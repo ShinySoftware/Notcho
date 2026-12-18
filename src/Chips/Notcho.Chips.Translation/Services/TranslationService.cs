@@ -66,8 +66,10 @@ public sealed class TranslationService
     readonly ITextToSpeechService? speech;
     /// <summary>The speakers picked in Settings, which reading aloud goes through.</summary>
     readonly SpeechOutput speakers;
-    /// <summary>The app's one speech recognizer, shared with the Teleprompter and voice notes: each acts only on what it started.</summary>
+    /// <summary>The app's one listening, shared with every feature that hears: Speak joins it while it's on.</summary>
     readonly SpeechToText listener;
+    /// <summary>Speak's share of the listening, while it's on.</summary>
+    SpeechListening? dictating;
     /// <summary>The text before the phrase being dictated, which each new hearing of it is added to.</summary>
     string dictatedBefore = "";
     readonly ILogger logger;
@@ -96,19 +98,6 @@ public sealed class TranslationService
         this.speakers = speakers;
         this.l = l;
         this.listener = listener;
-        this.listener.ResultReceived += (_, result) => dispatcher.Dispatch(() => this.OnDictated(result));
-        this.listener.Error += (_, error) => dispatcher.Dispatch(() =>
-        {
-            if (this.listener.IsPlatform)
-                Views.Dictation.Report(error.Message);
-            // A passing error the recognizer gets over by itself; one it couldn't, it has stopped.
-            if (this.IsDictating && !this.listener.IsListening)
-            {
-                this.IsDictating = false;
-                this.Problem = error.Message == SpeechText.Switched ? null : VoiceNotesText.Explain(error.Message);
-                this.Raise();
-            }
-        });
         // Another engine, or Whisper's model arriving: Speak shows whether it can listen.
         this.listener.Changed += (_, _) => dispatcher.Dispatch(this.Raise);
         this.settings = settings;
@@ -167,30 +156,25 @@ public sealed class TranslationService
             this.Raise();
             return;
         }
-        if (this.listener.IsListening)
-        {
-            this.Problem = this.l.MicrophoneBusy;
-            this.Raise();
-            return;
-        }
 
         try
         {
-            if (await this.listener.RequestAccess() != AccessState.Available)
-            {
-                this.Problem = this.l.AllowMicrophone;
-                this.Raise();
-                return;
-            }
             this.dictatedBefore = String.IsNullOrWhiteSpace(this.Text) ? "" : this.Text.TrimEnd() + " ";
-            await this.listener.Start(new SpeechRecognitionOptions
+            // Joined alongside whatever else listens; the language asked for is heard by all of them while Speak is on.
+            var dictating = await this.listener.ListenAsync(new SpeechListenOptions
             {
                 Culture = this.DictationCulture(),
                 PreferOnDevice = true,
                 SilenceTimeout = TimeSpan.FromSeconds(3)
             });
+            this.dictating = dictating;
             this.IsDictating = true;
             this.Problem = null;
+            _ = this.ReadDictationAsync(dictating);
+        }
+        catch (SpeechUnavailableException ex)
+        {
+            this.Problem = ex.Access != null ? this.l.AllowMicrophone : ex.Message;
         }
         catch (Exception ex)
         {
@@ -202,9 +186,14 @@ public sealed class TranslationService
 
     async Task StopListeningAsync()
     {
+        var dictating = this.dictating;
+        this.dictating = null;
+        if (dictating == null)
+            return;
         try
         {
-            await this.listener.Stop();
+            // The phrase being said is heard to its end, so it's in the text.
+            await dictating.StopAsync();
         }
         catch (Exception ex)
         {
@@ -228,10 +217,39 @@ public sealed class TranslationService
         }
     }
 
-    /// <summary>A phrase grows as it's said, then is final; the next one is added after it.</summary>
-    void OnDictated(SpeechRecognitionResult result)
+    /// <summary>What the listening hears for Speak, taken on on the main thread, until Speak leaves it.</summary>
+    async Task ReadDictationAsync(SpeechListening dictating)
     {
-        if (!this.IsDictating)
+        try
+        {
+            await foreach (var heard in dictating)
+                this.dispatcher.Dispatch(() => this.OnDictated(dictating, heard));
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogDebug(ex, "Listening for the text to translate");
+        }
+    }
+
+    /// <summary>A phrase grows as it's said, then is final; the next one is added after it.</summary>
+    void OnDictated(SpeechListening dictating, SpeechHeard result)
+    {
+        if (result.Error is { } error)
+        {
+            if (this.listener.IsPlatform)
+                Views.Dictation.Report(error.Message);
+            // A passing error the recognizer gets over by itself; one it couldn't has ended Speak's listening.
+            if (result.IsFatal && ReferenceEquals(dictating, this.dictating))
+            {
+                this.dictating = null;
+                this.IsDictating = false;
+                this.Problem = VoiceNotesText.Explain(error.Message);
+                this.Raise();
+            }
+            return;
+        }
+        // Its last phrase, heard as it left, still goes in; words for a Speak since started don't.
+        if (this.dictating != null && !ReferenceEquals(dictating, this.dictating))
             return;
         Views.Dictation.Heard();
         var text = this.dictatedBefore + result.Text.Trim();

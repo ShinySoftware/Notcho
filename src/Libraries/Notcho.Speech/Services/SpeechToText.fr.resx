@@ -13,7 +13,7 @@
   <data name="NeedsModel" xml:space="preserve">
     <value>Whisper a besoin d'un modèle : téléchargez-en un dans Paramètres ▸ Dictée.</value>
   </data>
-  <data name="Switched" xml:space="preserve">
-    <value>La dictée vocale a changé de moteur. Recommencez pour écouter avec le nouveau.</value>
+  <data name="Stopped" xml:space="preserve">
+    <value>L'écoute s'est arrêtée et n'a pas pu reprendre. Réessayez dans un instant.</value>
   </data>
 </root>

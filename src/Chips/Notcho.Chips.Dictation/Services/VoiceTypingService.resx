@@ -7,9 +7,6 @@
   <data name="NeedsModel" xml:space="preserve">
     <value>Dictation needs a speech model: download one in Settings ▸ Speech to Text</value>
   </data>
-  <data name="Busy" xml:space="preserve">
-    <value>Speech to text is busy with something else</value>
-  </data>
   <data name="CouldntListen" xml:space="preserve">
     <value>Couldn't use the microphone</value>
   </data>

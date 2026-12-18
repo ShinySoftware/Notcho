@@ -17,8 +17,9 @@ namespace Notcho.Services;
 /// </summary>
 /// <remarks>
 /// Only on while <see cref="AssistantSettings.AssistantVoiceOn"/>; it can be on with Dictation, each on its own key, and
-/// the key pressed last has the microphone (<see cref="VoiceInputs"/>): pressing Dictation's while this listens or reads
-/// a reply pauses it (the microphone closed, the reply silent, still shown), until this key is pressed again. Pressing
+/// the key pressed last has the turn (<see cref="VoiceInputs"/>): pressing Dictation's while this listens or reads a reply
+/// pauses it (out of the listening, the reply silent, still shown), until this key is pressed again. Captions and the
+/// Teleprompter hear alongside it whatever it does: the listening is shared (<see cref="SpeechToText.ListenAsync"/>). Pressing
 /// the key while a reply is read stops it and listens again; Esc stops it. A paired phone can be its microphone (the
 /// Deck's Microphone page): its button is the key, and while it's attached the voice hears the phone, by Parakeet or
 /// Whisper on this computer (<see cref="SpeechToText.FromPhone"/>), reply and all.

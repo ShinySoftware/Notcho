@@ -7,9 +7,6 @@
   <data name="NeedsModel" xml:space="preserve">
     <value>El Dictado necesita un modelo de voz: descarga uno en Ajustes ▸ Voz a texto</value>
   </data>
-  <data name="Busy" xml:space="preserve">
-    <value>La voz a texto está ocupada con otra cosa</value>
-  </data>
   <data name="CouldntListen" xml:space="preserve">
     <value>No se pudo usar el micrófono</value>
   </data>

@@ -13,7 +13,7 @@
   <data name="NeedsModel" xml:space="preserve">
     <value>Whisper necesita un modelo: descarga uno en Ajustes ▸ Voz a texto.</value>
   </data>
-  <data name="Switched" xml:space="preserve">
-    <value>Voz a texto cambió de motor. Vuelve a empezar para escuchar con el nuevo.</value>
+  <data name="Stopped" xml:space="preserve">
+    <value>La escucha se detuvo y no pudo volver a empezar. Inténtalo de nuevo en un momento.</value>
   </data>
 </root>

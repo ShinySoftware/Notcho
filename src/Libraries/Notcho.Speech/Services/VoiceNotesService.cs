@@ -30,8 +30,10 @@ public sealed record VoiceNote(string Path, DateTime Recorded, TimeSpan Duration
 /// so it isn't tried again.
 /// </para>
 /// <para>
-/// Where the recognizer couldn't listen (the Teleprompter had it, or it heard nothing), the recorded file is
-/// transcribed instead: by Whisper when it's picked, on any head, else by the head's own
+/// The listening is shared with every other feature (<see cref="SpeechToText.ListenAsync"/>), and it hears the
+/// microphones Settings ▸ Speech picks, so a note joins it only when that's the microphone the note records from: else
+/// the words wouldn't be the note's. Where it didn't listen (another microphone, a phone attached, or it heard
+/// nothing), the recorded file is transcribed instead: by Whisper when it's picked, on any head, else by the head's own
 /// (<see cref="IVoiceTranscriber"/>, macOS only). So are notes from before.
 /// </para>
 /// </remarks>
@@ -51,8 +53,10 @@ public sealed class VoiceNotesService
     readonly TimeProvider time;
     readonly IInputVolume inputVolume;
     readonly SpeechToText speech;
-    /// <summary>The recognizer is listening for this recording, not for the Teleprompter.</summary>
-    bool listening;
+    /// <summary>This recording's share of the listening, while it has one.</summary>
+    SpeechListening? listening;
+    /// <summary>Reading what the listening hears, until it leaves.</summary>
+    Task? reading;
     /// <summary>What it has heard so far: each finished phrase, and the one being said.</summary>
     readonly List<string> heard = [];
     string hearing = "";
@@ -71,21 +75,8 @@ public sealed class VoiceNotesService
         this.l = l;
         this.inputVolume = inputVolume;
         this.logger = logger;
-        // One recognizer for the app, shared with the Teleprompter and Translation: each acts only on what it started.
+        // One listening for the app, shared with every other feature that hears: a note joins it while it records.
         this.speech = speech;
-        this.speech.ResultReceived += (_, result) => dispatcher.Dispatch(() => this.OnHeard(result));
-        this.speech.Error += (_, error) => dispatcher.Dispatch(() =>
-        {
-            if (this.speech.IsPlatform)
-                Views.Dictation.Report(error.Message);
-            if (!this.listening)
-                return;
-            // Passing errors are got over by the recognizer itself; say so only when it has given up.
-            this.ListenProblem = this.speech.IsListening ? null : VoiceNotesText.Explain(error.Message);
-            if (this.ListenProblem != null)
-                this.listening = false;
-            this.HeardChanged?.Invoke(this, EventArgs.Empty);
-        });
         // Another engine, or Whisper's model arriving: the tab says whether notes can be transcribed.
         this.speech.Changed += (_, _) => dispatcher.Dispatch(() => this.Changed?.Invoke(this, EventArgs.Empty));
         this.recorder = recorder;
@@ -331,7 +322,7 @@ public sealed class VoiceNotesService
     public string LiveTranscript => String.Join(" ", this.heard.Append(this.hearing).Where(t => t.Length > 0));
 
     /// <summary>The recognizer is listening to the note being recorded.</summary>
-    public bool IsListening => this.listening;
+    public bool IsListening => this.listening?.IsListening == true;
 
     /// <summary>Why the recognizer stopped listening to the note being recorded; null while it's fine.</summary>
     public string? ListenProblem { get; private set; }
@@ -401,8 +392,9 @@ public sealed class VoiceNotesService
     }
 
     /// <summary>
-    /// The recognizer listens alongside the recorder, when transcribing is on and it's free. Without the
-    /// system's voice processing: the recorder already has it, and two of it on one microphone fight.
+    /// The listening joined alongside the recorder, when transcribing is on and it hears the note's own microphone.
+    /// Without the system's voice processing where it can be: the recorder already has it, and two of it on one
+    /// microphone fight.
     /// </summary>
     async Task StartListeningAsync()
     {
@@ -410,23 +402,20 @@ public sealed class VoiceNotesService
         this.hearing = "";
         this.ListenProblem = null;
         // Whisper without its model yet: the note is transcribed from the file once there is one.
-        if (!this.settings.VoiceNotesTranscribe || !this.speech.IsSupported || !this.speech.IsReady || this.speech.IsListening)
+        if (!this.settings.VoiceNotesTranscribe || !this.speech.IsSupported || !this.speech.IsReady || !this.HearsTheNote)
             return;
         try
         {
-            if (await this.speech.RequestAccess().ConfigureAwait(true) != AccessState.Available)
-                return;
-            await this.speech.Start(new SpeechRecognitionOptions
+            var listening = await this.speech.ListenAsync(new SpeechListenOptions
             {
                 // On the device where it can be: no network round trip, and no cap on a session's length.
                 PreferOnDevice = true,
                 // A pause to think shouldn't end a phrase early; the recognizer starts the next one by itself.
                 SilenceTimeout = TimeSpan.FromSeconds(4),
-                // What the note records from, so the words are the note's.
-                InputDevices = this.Input is { } input ? [input] : null,
-                AudioProcessing = AudioProcessingOptions.None
+                Unprocessed = true
             }).ConfigureAwait(true);
-            this.listening = true;
+            this.listening = listening;
+            this.reading = this.ReadAsync(listening);
         }
         catch (Exception ex)
         {
@@ -434,15 +423,52 @@ public sealed class VoiceNotesService
         }
     }
 
-    /// <summary>Stops listening, and returns what was heard.</summary>
-    async Task<string> StopListeningAsync()
+    /// <summary>
+    /// The shared listening hears the microphone the note records from: not a phone, and Settings' microphone is the
+    /// note's (or both are the system's default). Otherwise the note is transcribed from its file.
+    /// </summary>
+    bool HearsTheNote
     {
-        if (!this.listening)
-            return "";
-        this.listening = false;
+        get
+        {
+            if (this.speech.FromPhone)
+                return false;
+            var note = this.Input;
+            if (this.speech.InputFollowsDefault || !this.speech.CanPickInput)
+                return note == null || note.IsCurrent;
+            var heard = this.speech.Input ?? this.Inputs.FirstOrDefault(d => d.IsCurrent);
+            return note?.Id == heard?.Id;
+        }
+    }
+
+    /// <summary>What the listening hears, for this recording, until it leaves.</summary>
+    async Task ReadAsync(SpeechListening listening)
+    {
         try
         {
-            await this.speech.Stop().ConfigureAwait(true);
+            await foreach (var heard in listening)
+                this.dispatcher.Dispatch(() => this.OnHeard(listening, heard));
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogDebug(ex, "Listening to the voice note");
+        }
+    }
+
+    /// <summary>Leaves the listening once the phrase being said is heard, and returns what was heard.</summary>
+    async Task<string> StopListeningAsync()
+    {
+        if (this.listening is not { } listening)
+            return "";
+        this.listening = null;
+        var reading = this.reading;
+        this.reading = null;
+        try
+        {
+            await listening.StopAsync().ConfigureAwait(true);
+            // Read to its end, so its last phrase is in what was heard.
+            if (reading != null)
+                await reading.ConfigureAwait(true);
         }
         catch (Exception ex)
         {
@@ -454,9 +480,15 @@ public sealed class VoiceNotesService
         return words;
     }
 
-    void OnHeard(SpeechRecognitionResult result)
+    void OnHeard(SpeechListening listening, SpeechHeard result)
     {
-        if (!this.listening)
+        if (result.Error is { } error)
+        {
+            this.OnProblem(listening, result, error);
+            return;
+        }
+        // Words heard after this recording stopped listening (its last phrase, as it left) still count: they're the note's.
+        if (!ReferenceEquals(listening, this.listening) && this.listening != null)
             return;
         Views.Dictation.Heard();
         // A phrase grows as it's said, then is final; the next one starts over.
@@ -469,6 +501,22 @@ public sealed class VoiceNotesService
         {
             this.hearing = result.Text.Trim();
         }
+        this.HeardChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// The recognizer had a problem: a passing one it gets over by itself; a fatal one ended this recording's listening,
+    /// which is said (the note is still transcribed from its file).
+    /// </summary>
+    void OnProblem(SpeechListening listening, SpeechHeard result, SpeechRecognitionError error)
+    {
+        if (this.speech.IsPlatform)
+            Views.Dictation.Report(error.Message);
+        if (!result.IsFatal || !ReferenceEquals(listening, this.listening))
+            return;
+        this.listening = null;
+        this.reading = null;
+        this.ListenProblem = VoiceNotesText.Explain(error.Message);
         this.HeardChanged?.Invoke(this, EventArgs.Empty);
     }
 

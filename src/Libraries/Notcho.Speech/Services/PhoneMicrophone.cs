@@ -7,8 +7,9 @@ namespace Notcho.Services;
 /// <summary>
 /// A paired phone's microphone as the computer's (the Deck's Microphone page): Shiny.Audio's <see cref="IAudioSource"/>
 /// over the 16 kHz, 16-bit mono audio the phone sends, so Parakeet and Whisper hear it exactly as they hear the
-/// computer's own. <see cref="SpeechToText"/> and Dictation listen through it instead of the computer's microphone while
-/// a phone <see cref="IsAttached">is attached</see>.
+/// computer's own. The listening every feature shares (<see cref="SpeechToText.ListenAsync"/>) hears it instead of the
+/// computer's microphone while a phone <see cref="IsAttached">is attached</see>, starting again on it as it's attached
+/// (<see cref="Changed"/>) and on the computer's microphone once it's let go.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -20,8 +21,8 @@ namespace Notcho.Services;
 /// listening again while it reads its reply) gets nothing until the phone talks again, never the computer's microphone.
 /// </para>
 /// <para>
-/// Captures stop in the order they started (<see cref="StopCaptureAsync"/> has no handle), which is how every caller pairs
-/// them; one phone at a time, by its device id.
+/// Captures stop in the order they started (<see cref="StopCaptureAsync"/> has no handle); the listening only ever has one
+/// open at a time. One phone at a time, by its device id.
 /// </para>
 /// <para>
 /// Registered by its class alone (<see cref="Notcho.Chips.SpeechChip"/>), never as an <see cref="IAudioSource"/>: that

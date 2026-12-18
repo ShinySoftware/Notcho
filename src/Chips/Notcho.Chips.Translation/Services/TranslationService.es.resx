@@ -4,9 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="MicrophoneBusy" xml:space="preserve">
-    <value>El micrófono está escuchando otra cosa (el teleprompter o una nota de voz). Detén eso primero.</value>
-  </data>
   <data name="AllowMicrophone" xml:space="preserve">
     <value>Permite el micrófono y el reconocimiento de voz para Notcho en la configuración del sistema.</value>
   </data>

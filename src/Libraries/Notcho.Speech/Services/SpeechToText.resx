@@ -15,7 +15,7 @@
     <value>Whisper needs a model: download one in Settings ▸ Speech to Text.</value>
     <comment>Settings ▸ Speech to Text names a Settings section; keep it matching that section's translated title.</comment>
   </data>
-  <data name="Switched" xml:space="preserve">
-    <value>Speech to text changed engines. Start again to listen with the new one.</value>
+  <data name="Stopped" xml:space="preserve">
+    <value>Listening stopped and couldn't start again. Try again in a moment.</value>
   </data>
 </root>

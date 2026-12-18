@@ -10,19 +10,23 @@ using Notcho.Platform;
 namespace Notcho.Services;
 
 /// <summary>
-/// The app's one speech recognizer, shared by voice notes, Translation's Speak, the Teleprompter and Dictation: the
-/// computer's own (Apple's on macOS, Windows' on Windows), or Parakeet or Whisper on this computer, as Settings
-/// picks, and switched without a restart. Each user acts only on what it started.
+/// The app's one speech recognizer, shared by everything in Notcho that listens (Dictation, the Assistant's voice, live
+/// captions, the Teleprompter, Translation's Speak, voice notes): the computer's own (Apple's on macOS, Windows' on
+/// Windows), or Parakeet or Whisper on this computer, as Settings picks, and switched without a restart. Each feature
+/// joins the listening (<see cref="ListenAsync"/>) and hears everything said from then on, alongside the others.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Both are there all along. Whisper listens through its own microphone capture (Shiny.Audio's
-/// <see cref="IAudioSource"/>) and hears in bursts: a phrase at a time, once you pause, since it's a model that
-/// reads whole stretches of speech rather than following along word by word.
+/// The listening itself is <see cref="SpeechListeners"/>: the first feature in asks for access and starts the
+/// microphone, every feature in hears every phrase, and the last out stops it. Underneath, it's started again for
+/// everyone, without anyone's listening ending, when another engine is picked, another microphone is picked or plugged
+/// in, or a phone is attached or let go.
 /// </para>
 /// <para>
-/// Results and errors come from the recognizer that was started; switching engines while one is listening stops
-/// it, with an error saying why, so whoever started it knows it's no longer listening.
+/// Whisper and Parakeet hear through Shiny.Audio's <see cref="IAudioSource"/>, which the listening reads once and hands
+/// to the recognizer and to any feature that wants the audio itself (Dictation works a whole dictation out at once,
+/// which reads better than phrase by phrase). They hear in bursts: a phrase at a time, once you pause, and finish the
+/// phrase being said as they stop. The computer's own recognizer opens its microphone itself.
 /// </para>
 /// <para>
 /// A recorded note is transcribed from its file the same way: by Whisper when it's picked, else by the head's
@@ -34,7 +38,7 @@ namespace Notcho.Services;
 /// always listens to the default (<see cref="InputFollowsDefault"/>).
 /// </para>
 /// <para>
-/// While a paired phone is the microphone (<see cref="FromPhone"/>, the Deck's Microphone page), listening is to the
+/// While a paired phone is the microphone (<see cref="FromPhone"/>, the Deck's Microphone page), the listening hears the
 /// phone instead, by Parakeet or Whisper (<see cref="PhoneEngine"/>): the computer's own recognizer opens its own
 /// microphone and can't be given another, so with it picked, whichever model is on this computer hears the phone.
 /// Settings' choices are never changed for it.
@@ -45,11 +49,10 @@ public sealed class SpeechToText
 {
     readonly SpeechSettings settings;
     readonly ISpeechToTextService? platform;
+    /// <summary>Whisper and Parakeet, reading what the listening hands them: the computer's microphone, or a phone's.</summary>
     readonly ISpeechToTextService whisper;
     readonly ISpeechToTextService parakeet;
-    /// <summary>Whisper and Parakeet hearing a paired phone instead of the computer's microphone.</summary>
-    readonly ISpeechToTextService phoneWhisper;
-    readonly ISpeechToTextService phoneParakeet;
+    readonly SpeechFeed feed = new();
     readonly PhoneMicrophone phone;
     readonly IVoiceTranscriber platformFiles;
     readonly IWhisperTranscriber whisperFiles;
@@ -57,11 +60,10 @@ public sealed class SpeechToText
     /// <summary>The computer's microphones, where the head can list them; without, listening is always to the default.</summary>
     readonly IAudioDevices? devices;
     readonly ILogger logger;
-    /// <summary>The recognizer last started, until it's stopped: the one results and errors are taken from.</summary>
-    ISpeechToTextService? started;
-    /// <summary>Whisper is listening live (from Start to its Stop): its model is counted as in use, so it isn't unloaded.</summary>
-    bool listeningWithWhisper;
+    readonly SpeechListeners listeners;
     SpeechEngine shownEngine;
+    /// <summary>The microphone the listening hears now (its id, null for the default), so one plugged in or out that changes it starts it again.</summary>
+    string? heardInput;
 
     public SpeechToText(
         SpeechSettings settings,
@@ -76,6 +78,7 @@ public sealed class SpeechToText
         IWhisperTranscriber whisperFiles,
         IParakeetTranscriber parakeetFiles,
         IEnumerable<IAudioDevices> devices,
+        TimeProvider time,
         ILoggerFactory logging)
     {
         this.devices = devices.FirstOrDefault();
@@ -84,39 +87,36 @@ public sealed class SpeechToText
         this.ParakeetModels = parakeetModels;
         // Linux registers none: there's no recognizer of its own, so Whisper is all there is.
         this.platform = OperatingSystem.IsLinux() ? null : platform.FirstOrDefault();
-        this.whisper = new CloudSpeechToText(whisperProvider, audio, logging.CreateLogger<CloudSpeechToText>());
-        this.parakeet = new CloudSpeechToText(parakeetProvider, audio, logging.CreateLogger<CloudSpeechToText>());
+        this.whisper = new CloudSpeechToText(whisperProvider, this.feed, logging.CreateLogger<CloudSpeechToText>());
+        this.parakeet = new CloudSpeechToText(parakeetProvider, this.feed, logging.CreateLogger<CloudSpeechToText>());
         this.phone = phone;
         this.Audio = audio;
-        this.phoneWhisper = new CloudSpeechToText(whisperProvider, phone, logging.CreateLogger<CloudSpeechToText>());
-        this.phoneParakeet = new CloudSpeechToText(parakeetProvider, phone, logging.CreateLogger<CloudSpeechToText>());
         this.platformFiles = platformFiles;
         // Counted, so Whisper's model is never let go (idle, or for another model) while a file is being transcribed.
         this.whisperFiles = new CountedWhisperTranscriber(whisperFiles, models);
         this.parakeetFiles = parakeetFiles;
         this.logger = logging.CreateLogger<SpeechToText>();
         this.shownEngine = this.Engine;
-
-        foreach (var service in new[] { this.platform, this.whisper, this.parakeet, this.phoneWhisper, this.phoneParakeet }.OfType<ISpeechToTextService>())
-        {
-            var source = service;
-            source.ResultReceived += (_, result) =>
-            {
-                if (ReferenceEquals(source, this.started))
-                    this.ResultReceived?.Invoke(this, result);
-            };
-            source.Error += (_, error) =>
-            {
-                if (ReferenceEquals(source, this.started))
-                    this.Error?.Invoke(this, error);
-            };
-        }
+        this.listeners = new SpeechListeners(new Ears(this), time, logging.CreateLogger<SpeechListeners>());
+        this.listeners.ListeningChanged += (_, _) => this.ListeningChanged?.Invoke(this, EventArgs.Empty);
+        this.listeners.LevelChanged += (_, level) => this.LevelChanged?.Invoke(this, level);
 
         settings.Changed += (_, key) =>
         {
             if (key == nameof(SpeechSettings.SpeechEngine))
                 this.OnEngineChanged();
+            // Other microphones picked: heard from now on, by everyone listening.
+            else if (key == nameof(SpeechSettings.SpeechInputs) && this.IsListening && !this.FromPhone)
+                _ = this.listeners.RestartAsync();
         };
+        // A phone attached is heard instead of the computer's microphone, and the computer's again once it's let go.
+        phone.Changed += (_, _) =>
+        {
+            if (this.IsListening)
+                _ = this.listeners.RestartAsync();
+        };
+        if (this.devices != null)
+            this.devices.Changed += (_, _) => this.OnDevicesChanged();
         models.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
         parakeetModels.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -133,11 +133,8 @@ public sealed class SpeechToText
     /// <summary>A paired phone's microphone, which is listened to instead of the computer's while it's attached.</summary>
     public PhoneMicrophone Phone => this.phone;
 
-    /// <summary>A phone is the microphone now: <see cref="Start"/> and <see cref="Microphone"/> hear it.</summary>
+    /// <summary>A phone is the microphone now: the listening hears it.</summary>
     public bool FromPhone => this.phone.IsAttached;
-
-    /// <summary>What to capture from for audio of one's own (Dictation's): the phone while it's attached, else the computer's microphone.</summary>
-    public IAudioSource Microphone => this.FromPhone ? this.phone : this.Audio;
 
     /// <summary>The engine that hears a phone: Parakeet or Whisper as <see cref="ForPhone"/> picks; null when neither has a model here.</summary>
     public SpeechEngine? PhoneEngine => ForPhone(this.settings.SpeechEngine, this.ParakeetModels.IsSelectedReady, this.Models.IsSelectedReady);
@@ -167,13 +164,14 @@ public sealed class SpeechToText
     /// <summary>The Whisper transcriber, for Dictation's push to talk.</summary>
     public IWhisperTranscriber Whisper => this.whisperFiles;
 
-    /// <summary>A phrase heard, growing as it's said and then final; Whisper's come final, a phrase at a time.</summary>
-    public event EventHandler<SpeechRecognitionResult>? ResultReceived;
-
-    public event EventHandler<SpeechRecognitionError>? Error;
-
     /// <summary>The engine changed, or Whisper's model became ready or stopped being: what shows should be built again.</summary>
     public event EventHandler? Changed;
+
+    /// <summary><see cref="IsListening"/> changed: the first feature joined, or the last left. Raised on any thread.</summary>
+    public event EventHandler? ListeningChanged;
+
+    /// <summary>The microphone's level, 0 to 1, while listening, where the engine gives one. Raised on any thread, often.</summary>
+    public event EventHandler<double>? LevelChanged;
 
     /// <summary>The computer has a recognizer of its own to choose: never on Linux.</summary>
     public bool HasPlatform => this.platform != null;
@@ -210,7 +208,8 @@ public sealed class SpeechToText
     /// <summary>
     /// The picked microphones as Shiny.Audio and Shiny.Speech take them (<c>InputDevices</c>), in order, connected or
     /// not: they listen to the first one connected when they start, the system's default when none is. Read at each
-    /// start, so a microphone plugged in or picked counts from the next time anything listens.
+    /// start, so a microphone plugged in or picked counts from the next time the listening starts (which a change that
+    /// moves it to another microphone does at once).
     /// </summary>
     public IReadOnlyList<AudioDevice> InputDevices => AudioDeviceChoice.ToDevices(this.PickedInputs, AudioDeviceIo.Input);
 
@@ -255,8 +254,17 @@ public sealed class SpeechToText
     /// <summary>There's a recognizer to listen with at all.</summary>
     public bool IsSupported => this.Current?.IsSupported == true;
 
-    /// <summary>A recognizer is listening (for whoever started it).</summary>
-    public bool IsListening => this.started?.IsListening == true;
+    /// <summary>Anyone is listening: the microphone is on for them.</summary>
+    public bool IsListening => this.listeners.IsListening;
+
+    /// <summary>
+    /// Joins the listening every feature shares, and hears everything said from now until it leaves (the enumeration ending,
+    /// or <see cref="SpeechListening.StopAsync"/> for the end of the phrase being said). The first in asks for access and
+    /// starts the microphone; the last out stops it. Throws <see cref="SpeechUnavailableException"/> when it can't (not
+    /// allowed, no model for the engine, nothing to hear a phone with), its message a sentence to show.
+    /// </summary>
+    public Task<SpeechListening> ListenAsync(SpeechListenOptions? options = null, CancellationToken cancellationToken = default)
+        => this.listeners.ListenAsync(options, cancellationToken);
 
     ISpeechToTextService? Current => this.Engine switch
     {
@@ -265,80 +273,15 @@ public sealed class SpeechToText
         _ => this.platform
     };
 
-    /// <summary>The recognizer <see cref="Start"/> uses now: the phone's while one is attached (null when it has no model), else <see cref="Current"/>.</summary>
-    ISpeechToTextService? Listener => !this.FromPhone ? this.Current : this.PhoneEngine switch
-    {
-        SpeechEngine.Whisper => this.phoneWhisper,
-        SpeechEngine.Parakeet => this.phoneParakeet,
-        _ => null
-    };
-
-    /// <summary>The recognizer is Whisper, hearing the computer or a phone: its model is in use while it listens.</summary>
-    bool IsWhisperService(ISpeechToTextService service) => ReferenceEquals(service, this.whisper) || ReferenceEquals(service, this.phoneWhisper);
-
-    public Task<AccessState> RequestAccess()
-        => this.Current is { } current ? current.RequestAccess() : Task.FromResult(AccessState.NotSupported);
-
     /// <summary>
-    /// Starts listening with the engine in use, to the picked microphones (see <see cref="InputDevices"/>), or to the
-    /// phone while one is attached (<see cref="FromPhone"/>). Throws, with a sentence to show, when there's no model yet.
+    /// Asks for what the engine in use needs: the microphone for Parakeet and Whisper (which hear through the listening's
+    /// feed, so it's asked of the microphone itself), the microphone and speech recognition for the computer's own.
     /// </summary>
-    public async Task Start(SpeechRecognitionOptions? options = null)
+    public Task<AccessState> RequestAccess() => this.Engine switch
     {
-        var fromPhone = this.FromPhone;
-        if (fromPhone && this.PhoneEngine == null)
-            throw new InvalidOperationException(SpeechText.NeedsModel);
-        var current = this.Listener ?? throw new InvalidOperationException(SpeechText.NoRecognition);
-        if (!fromPhone && this.NeedsModel)
-            throw new InvalidOperationException(SpeechText.NeedsModel);
-        // The picked microphones, unless the caller named its own (a voice note hears what it records).
-        options ??= new SpeechRecognitionOptions();
-        if (options.InputDevices is not { Count: > 0 })
-            options = options with { InputDevices = this.InputDevices };
-        this.started = current;
-        if (this.IsWhisperService(current) && !this.listeningWithWhisper)
-        {
-            this.listeningWithWhisper = true;
-            this.Models.BeginUse();
-        }
-        try
-        {
-            await current.Start(options).ConfigureAwait(true);
-        }
-        catch
-        {
-            this.started = null;
-            this.EndWhisperListening(current);
-            throw;
-        }
-    }
-
-    public async Task Stop()
-    {
-        if (this.started is not { } listening)
-            return;
-        try
-        {
-            // Whisper delivers the phrase being said as it stops, so it's still the one listened to until then.
-            await listening.Stop().ConfigureAwait(true);
-        }
-        finally
-        {
-            if (ReferenceEquals(this.started, listening))
-                this.started = null;
-            this.EndWhisperListening(listening);
-        }
-    }
-
-    /// <summary>Live listening with Whisper ended: its model can be let go again (when idle, or now if it was asked for).</summary>
-    void EndWhisperListening(ISpeechToTextService stopped)
-    {
-        if (this.IsWhisperService(stopped) && this.listeningWithWhisper)
-        {
-            this.listeningWithWhisper = false;
-            this.Models.EndUse();
-        }
-    }
+        SpeechEngine.Whisper or SpeechEngine.Parakeet => this.Audio.RequestAccess(),
+        _ => this.platform is { } own ? own.RequestAccess() : Task.FromResult(AccessState.NotSupported)
+    };
 
     /// <summary>A recorded note can be transcribed from its file with the engine in use, once it's ready.</summary>
     public bool CanTranscribeFile => this.IsPlatform ? this.platformFiles.IsAvailable : this.IsReady;
@@ -367,30 +310,79 @@ public sealed class SpeechToText
         this.shownEngine = engine;
         this.logger.LogInformation("Speech to text is now {Engine}", engine);
 
-        // Listening with the engine that was: it stops, and whoever started it hears why.
-        if (this.started is { } listening && !ReferenceEquals(listening, this.Current) && !ReferenceEquals(listening, this.Listener))
-        {
-            this.started = null;
-            _ = this.StopSwitchedAsync(listening);
-        }
+        // Everyone listening hears with the new engine from now on (a phone is heard by a model either way).
+        if (this.IsListening)
+            _ = this.listeners.RestartAsync();
         // Whisper's cache keeps its model loaded until told: away from Whisper, let it go (once it's stopped listening).
         if (engine != SpeechEngine.Whisper)
             this.Models.Unload(whenFree: true);
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    async Task StopSwitchedAsync(ISpeechToTextService listening)
+    /// <summary>A microphone came or went: when that moves the listening to another one, it's started again on it.</summary>
+    void OnDevicesChanged()
     {
-        try
+        if (!this.IsListening || this.FromPhone || this.InputFollowsDefault)
+            return;
+        if (this.Input?.Id != this.heardInput)
+            _ = this.listeners.RestartAsync();
+    }
+
+    /// <summary>What the shared listening hears with: the engine Settings picks, or a model hearing a phone.</summary>
+    sealed class Ears(SpeechToText speech) : ISpeechEars
+    {
+        /// <summary>Whisper is listening live: its model is counted as in use, so it isn't unloaded.</summary>
+        bool listeningWithWhisper;
+
+        public IReadOnlyList<AudioDevice> InputDevices => speech.FromPhone ? [] : speech.InputDevices;
+
+        public Task<AccessState> RequestAccessAsync()
         {
-            await listening.Stop().ConfigureAwait(true);
+            // A phone asks nothing of this computer: it was allowed when it was paired.
+            if (speech.FromPhone)
+                return Task.FromResult(AccessState.Available);
+            return speech.RequestAccess();
         }
-        catch (Exception ex)
+
+        public SpeechEar Pick()
         {
-            this.logger.LogDebug(ex, "Stopping the recognizer that was switched away from");
+            if (speech.FromPhone)
+            {
+                return speech.PhoneEngine switch
+                {
+                    SpeechEngine.Parakeet => new SpeechEar(speech.parakeet, speech.phone, speech.feed),
+                    SpeechEngine.Whisper => new SpeechEar(speech.whisper, speech.phone, speech.feed),
+                    _ => throw new SpeechUnavailableException(SpeechText.NeedsModel)
+                };
+            }
+            if (speech.NeedsModel)
+                throw new SpeechUnavailableException(SpeechText.NeedsModel);
+            speech.heardInput = speech.Input?.Id;
+            return speech.Engine switch
+            {
+                SpeechEngine.Whisper => new SpeechEar(speech.whisper, speech.Audio, speech.feed),
+                SpeechEngine.Parakeet => new SpeechEar(speech.parakeet, speech.Audio, speech.feed),
+                _ => speech.platform is { } platform ? new SpeechEar(platform) : throw new SpeechUnavailableException(SpeechText.NoRecognition)
+            };
         }
-        this.EndWhisperListening(listening);
-        this.Error?.Invoke(this, new SpeechRecognitionError(SpeechText.Switched, null));
+
+        public void Started(SpeechEar ear)
+        {
+            if (ReferenceEquals(ear.Recognizer, speech.whisper) && !this.listeningWithWhisper)
+            {
+                this.listeningWithWhisper = true;
+                speech.Models.BeginUse();
+            }
+        }
+
+        public void Stopped(SpeechEar ear)
+        {
+            if (ReferenceEquals(ear.Recognizer, speech.whisper) && this.listeningWithWhisper)
+            {
+                this.listeningWithWhisper = false;
+                speech.Models.EndUse();
+            }
+        }
     }
 }
 
@@ -447,9 +439,10 @@ public static class SpeechText
 
     public static string NeedsModel => L.NeedsModel;
 
-    public static string Switched => L.Switched;
+    /// <summary>Listening stopped by itself and couldn't be started again.</summary>
+    public static string Stopped => L.Stopped;
 
-    internal static string NoRecognition => L.NoRecognition;
+    public static string NoRecognition => L.NoRecognition;
 
     internal static string SystemEngine => L.SystemEngine;
 }

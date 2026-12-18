@@ -4,33 +4,18 @@ using Shiny.Speech;
 namespace Notcho.Services;
 
 /// <summary>
-/// Notcho's one speech recognizer (<see cref="SpeechToText"/>, the engine Settings ▸ Speech picks) as the Assistant's
-/// voice conversation hears through it. Never registered as an <see cref="ISpeechToTextService"/>: that list is the
-/// heads' own recognizers, which <see cref="SpeechToText"/> chooses among. Results are passed on only while the
-/// Assistant is the one listening, as the recognizer is shared with Notes, Translation and the Teleprompter.
+/// Notcho's one listening (<see cref="SpeechToText.ListenAsync"/>, the engine Settings ▸ Speech picks) as the Assistant's
+/// voice conversation hears through it: each <see cref="Start"/> joins it and each <see cref="Stop"/> leaves, so live
+/// captions and the Teleprompter go on hearing alongside. Never registered as an <see cref="ISpeechToTextService"/>:
+/// that list is the heads' own recognizers, which <see cref="SpeechToText"/> chooses among.
 /// </summary>
-sealed class AssistantSpeechToText : ISpeechToTextService
+sealed class AssistantSpeechToText(SpeechToText speech) : ISpeechToTextService
 {
-    readonly SpeechToText speech;
-    bool listening;
+    SpeechListening? listening;
+    Task? reading;
 
-    public AssistantSpeechToText(SpeechToText speech)
-    {
-        this.speech = speech;
-        speech.ResultReceived += (_, result) =>
-        {
-            if (this.listening)
-                this.ResultReceived?.Invoke(this, result);
-        };
-        speech.Error += (_, error) =>
-        {
-            if (this.listening)
-                this.Error?.Invoke(this, error);
-        };
-    }
-
-    public bool IsSupported => this.speech.IsSupported;
-    public bool IsListening => this.listening && this.speech.IsListening;
+    public bool IsSupported => speech.IsSupported;
+    public bool IsListening => this.listening?.IsListening == true;
     public bool IsInputAnalysisSupported => false;
 
     public event EventHandler<SpeechRecognitionResult>? ResultReceived;
@@ -49,33 +34,65 @@ sealed class AssistantSpeechToText : ISpeechToTextService
         remove { }
     }
 
-    public Task<AccessState> RequestAccess() => this.speech.RequestAccess();
+    public Task<AccessState> RequestAccess() => speech.RequestAccess();
 
+    /// <summary>
+    /// Joins the listening with what the conversation asks: its language, its pause, and echo cancellation, so a reply
+    /// read aloud isn't heard as the person talking.
+    /// </summary>
     public async Task Start(SpeechRecognitionOptions? options = null)
     {
-        this.listening = true;
-        try
+        // Ended under it (a fatal problem): it's let go of before listening again.
+        if (this.listening is { IsListening: false } ended)
+            await this.LeaveAsync(ended, graceful: false);
+        if (this.listening != null)
+            throw new InvalidOperationException("The Assistant is already listening.");
+        var joined = await speech.ListenAsync(new SpeechListenOptions
         {
-            await this.speech.Start(options);
-        }
-        catch
-        {
-            this.listening = false;
-            throw;
-        }
+            Culture = options?.Culture,
+            PreferOnDevice = options?.PreferOnDevice == true,
+            SilenceTimeout = options?.SilenceTimeout,
+            EchoCancellation = options?.AudioProcessing?.EchoCancellation == true
+        });
+        this.listening = joined;
+        this.reading = Task.Run(() => this.ReadAsync(joined));
     }
 
-    public async Task Stop()
+    /// <summary>Leaves the listening once the phrase being said is heard: the conversation takes it as said.</summary>
+    public Task Stop() => this.listening is { } joined ? this.LeaveAsync(joined, graceful: true) : Task.CompletedTask;
+
+    async Task LeaveAsync(SpeechListening joined, bool graceful)
     {
-        if (!this.listening)
-            return;
+        var reading = this.reading;
+        if (ReferenceEquals(this.listening, joined))
+        {
+            this.listening = null;
+            this.reading = null;
+        }
+        if (graceful)
+            await joined.StopAsync();
+        else
+            await joined.DisposeAsync();
+        if (reading != null)
+            await reading;
+    }
+
+    /// <summary>Everything heard, passed on as the recognizer would: words, and problems (a fatal one after it has stopped listening).</summary>
+    async Task ReadAsync(SpeechListening joined)
+    {
         try
         {
-            await this.speech.Stop();
+            await foreach (var heard in joined)
+            {
+                if (heard.Error is { } error)
+                    this.Error?.Invoke(this, error);
+                else
+                    this.ResultReceived?.Invoke(this, new SpeechRecognitionResult(heard.Text, heard.IsFinal));
+            }
         }
-        finally
+        catch (Exception ex)
         {
-            this.listening = false;
+            this.Error?.Invoke(this, new SpeechRecognitionError(ex.Message, ex));
         }
     }
 }

@@ -4,9 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="MicrophoneBusy" xml:space="preserve">
-    <value>Le micro écoute déjà autre chose (le prompteur ou une note vocale). Arrêtez-le d'abord.</value>
-  </data>
   <data name="AllowMicrophone" xml:space="preserve">
     <value>Autorisez le micro et la reconnaissance vocale pour Notcho dans les réglages du système.</value>
   </data>

@@ -242,190 +242,203 @@ public sealed class CaptionsTests
     public void Colours_ReadAsArgb(string hex, uint argb) => Assert.Equal(argb, CaptionsSettings.Argb(hex, 0xFFFFFFFF));
 
     [Fact]
-    public async Task TurningOn_ShowsTheOverlay_AndTakesTheMicrophone()
+    public async Task TurningOn_ShowsTheOverlay_AndJoinsTheListening()
     {
-        var (captions, hearing, overlay, voices, _) = Make();
-        var dictation = new Input("dictation") { IsListening = true };
-        await voices.TakeAsync(dictation);
+        var c = Make();
 
-        await captions.TurnOnAsync(CaptionsFrom.Person);
+        await c.Captions.TurnOnAsync(CaptionsFrom.Person);
 
-        Assert.True(captions.IsOn);
-        Assert.True(overlay.Shown);
-        Assert.Equal(1, dictation.LetGo);
-        Assert.True(hearing.IsListening);
-        Assert.True(captions.IsHearing);
-        Assert.Same(captions, voices.Holder);
+        Assert.True(c.Captions.IsOn);
+        Assert.True(c.Overlay.Shown);
+        Assert.True(c.Recognizer.IsListening);
+        Assert.True(c.Captions.IsHearing);
+        Assert.Equal(1, c.Listeners.Count);
+        Assert.Equal(TimeSpan.FromSeconds(1.2), c.Recognizer.Options?.SilenceTimeout);
     }
 
     [Fact]
     public async Task Words_GoToTheOverlay_APartialInPlace_AFinalCommitted()
     {
-        var (captions, hearing, overlay, _, _) = Make();
-        await captions.TurnOnAsync(CaptionsFrom.Person);
+        var c = Make();
+        await c.Captions.TurnOnAsync(CaptionsFrom.Person);
 
-        hearing.Say("good mor", false);
-        Assert.Empty(overlay.Last.Phrases);
-        Assert.Equal("good mor", overlay.Last.Partial);
+        c.Recognizer.Say("good mor", false);
+        await WaitFor(() => c.Overlay.Last.Partial == "good mor");
+        Assert.Empty(c.Overlay.Last.Phrases);
 
-        hearing.Say("Good morning.", true);
-        Assert.Equal(["Good morning."], overlay.Last.Phrases);
-        Assert.Equal("", overlay.Last.Partial);
-        Assert.Equal("Good morning.", captions.Latest);
+        c.Recognizer.Say("Good morning.", true);
+        await WaitFor(() => c.Overlay.Last.Phrases.Count == 1);
+        Assert.Equal(["Good morning."], c.Overlay.Last.Phrases);
+        Assert.Equal("", c.Overlay.Last.Partial);
+        Assert.Equal("Good morning.", c.Captions.Latest);
     }
 
     [Fact]
-    public async Task WordsHeardForSomeoneElse_AreNotShown()
+    public async Task WhatsSaidToDictationAndTheAssistant_IsCaptionedToo()
     {
-        var (captions, hearing, overlay, _, _) = Make();
-        await captions.TurnOnAsync(CaptionsFrom.Person);
-        await ((IVoiceInput)captions).LetGoAsync();
-        var updates = overlay.Updates;
+        var c = Make();
+        await c.Captions.TurnOnAsync(CaptionsFrom.Person);
 
-        hearing.Say("dictated words", true);
+        // Dictation's key, then the Assistant's: they take turns with each other, never with captions.
+        var dictation = new Input("dictation", c.Listeners);
+        var assistant = new Input("assistant", c.Listeners);
+        await dictation.PressAsync(c.Voices);
+        c.Recognizer.Say("Dear team,", true);
+        await assistant.PressAsync(c.Voices);
+        c.Recognizer.Say("What's the weather?", true);
+        await WaitFor(() => c.Overlay.Last.Phrases.Count == 2);
 
-        Assert.Equal(updates, overlay.Updates);
-    }
+        Assert.Equal(1, dictation.LetGo);
+        Assert.False(dictation.IsListening);
+        Assert.True(assistant.IsListening);
+        Assert.True(c.Captions.IsHearing);
+        Assert.Equal(["Dear team,", "What's the weather?"], c.Overlay.Last.Phrases);
+        // One microphone all along.
+        Assert.Equal(1, c.Recognizer.Starts);
 
-    [Fact]
-    public async Task LettingGo_KeepsTheOverlay_AndTakesTheMicrophoneBackOnceItsFree()
-    {
-        var (captions, hearing, overlay, voices, clock) = Make();
-        await captions.TurnOnAsync(CaptionsFrom.Person);
-
-        var dictation = new Input("dictation");
-        var letGo = await voices.TakeAsync(dictation);
-        dictation.IsListening = true;
-
-        Assert.Same(captions, letGo);
-        Assert.False(hearing.IsListening);
-        Assert.False(captions.IsHearing);
-        Assert.True(overlay.Shown);
-
-        // Dictation still listening: captions wait.
-        clock.Advance(TimeSpan.FromSeconds(1));
-        await captions.TickAsync();
-        Assert.False(hearing.IsListening);
-
-        // Dictation done: captions take it back by themselves.
-        dictation.IsListening = false;
-        clock.Advance(TimeSpan.FromSeconds(1));
-        await captions.TickAsync();
-        Assert.True(hearing.IsListening);
-        Assert.Same(captions, voices.Holder);
-        Assert.Equal(2, hearing.Starts);
+        await assistant.LetGoAsync();
+        Assert.True(c.Captions.IsHearing);
+        Assert.True(c.Recognizer.IsListening);
     }
 
     [Fact]
     public async Task APhone_TurnsCaptionsOn_AndIsLetGoOfWhenItStops()
     {
-        var (captions, hearing, overlay, _, _) = Make(source: CaptionsSource.Phone);
-        var input = (IVoiceInput)captions;
+        var c = Make(source: CaptionsSource.Phone);
+        var input = (IVoiceInput)c.Captions;
         Assert.True(input.CanStartRemotely);
         Assert.Null(input.RemoteProblem);
         Assert.Equal("captions", input.Id);
 
-        hearing.FromPhone = true;
         await input.StartRemotelyAsync();
 
-        Assert.True(captions.IsOn);
-        Assert.True(overlay.Shown);
-        Assert.True(captions.FromPhone);
+        Assert.True(c.Captions.IsOn);
+        Assert.True(c.Overlay.Shown);
+        Assert.True(c.Captions.FromPhone);
         Assert.True(input.IsListening);
+        Assert.True(c.Captions.IsHearing);
 
-        // The phone's audio ends: the recognizer finishes and stops, and captions stop listening.
-        hearing.EndOfAudio();
+        // The phone's audio ends: with a phone as the source, captions leave the listening (and wait for the next).
+        c.Recognizer.FinalOnStop = "The last words.";
         await input.StopRemotelyAsync();
-        await WaitFor(() => !input.IsListening);
+        await WaitFor(() => !input.IsListening && !c.Captions.IsHearing && !c.Listeners.IsListening);
 
-        Assert.False(captions.FromPhone);
-        Assert.True(captions.IsOn);
-        Assert.Equal(1, hearing.Starts);
+        Assert.False(c.Captions.FromPhone);
+        Assert.True(c.Captions.IsOn);
+        Assert.Equal(1, c.Recognizer.Starts);
+        Assert.Equal(["The last words."], c.Overlay.Last.Phrases);
     }
 
     [Fact]
-    public async Task APhoneWhileHearingTheComputer_IsHeardInstead_ThenTheComputerAgain()
+    public async Task APhoneWhileHearingTheComputer_IsHeardAlongside_AndCaptionsCarryOn()
     {
-        var (captions, hearing, _, _, clock) = Make();
-        await captions.TurnOnAsync(CaptionsFrom.Person);
-        var input = (IVoiceInput)captions;
+        var c = Make();
+        await c.Captions.TurnOnAsync(CaptionsFrom.Person);
+        var input = (IVoiceInput)c.Captions;
 
-        hearing.FromPhone = true;
         await input.StartRemotelyAsync();
-        Assert.Equal(2, hearing.Starts);
-        Assert.Equal(1, hearing.Stops);
+        Assert.True(input.IsListening);
+        Assert.Equal(1, c.Recognizer.Starts);
 
-        hearing.EndOfAudio();
         await input.StopRemotelyAsync();
         await WaitFor(() => !input.IsListening);
 
-        // Still attached: not yet.
-        clock.Advance(TimeSpan.FromSeconds(1));
-        await captions.TickAsync();
-        Assert.False(hearing.IsListening);
-
-        // The module lets the phone go: the computer's microphone again.
-        hearing.FromPhone = false;
-        clock.Advance(TimeSpan.FromSeconds(1));
-        await captions.TickAsync();
-        Assert.True(hearing.IsListening);
-        Assert.Equal(3, hearing.Starts);
+        // The phone is let go of; captions go on hearing (the listening goes back to the computer underneath).
+        Assert.True(c.Captions.IsHearing);
+        Assert.True(c.Recognizer.IsListening);
     }
 
     [Fact]
     public async Task WithAPhoneAsTheSource_TurningOnWaitsForIt()
     {
-        var (captions, hearing, overlay, _, clock) = Make(source: CaptionsSource.Phone);
+        var c = Make(source: CaptionsSource.Phone);
 
-        await captions.TurnOnAsync(CaptionsFrom.Person);
-        clock.Advance(TimeSpan.FromSeconds(5));
-        await captions.TickAsync();
+        await c.Captions.TurnOnAsync(CaptionsFrom.Person);
+        c.Clock.Advance(TimeSpan.FromSeconds(5));
+        await c.Captions.TickAsync();
 
-        Assert.True(overlay.Shown);
-        Assert.True(captions.IsWaiting);
-        Assert.Equal(0, hearing.Starts);
+        Assert.True(c.Overlay.Shown);
+        Assert.True(c.Captions.IsWaiting);
+        Assert.Equal(0, c.Recognizer.Starts);
     }
 
     [Fact]
     public async Task AProblem_IsSaid_AndTriedAgainLater()
     {
-        var (captions, hearing, _, _, clock) = Make();
-        hearing.Problem = "No model";
+        var c = Make();
+        c.Ears.Unavailable = new SpeechUnavailableException("No model");
 
-        await captions.TurnOnAsync(CaptionsFrom.Person);
-        Assert.Equal("No model", captions.Problem);
-        Assert.False(hearing.IsListening);
+        await c.Captions.TurnOnAsync(CaptionsFrom.Person);
+        Assert.Equal("No model", c.Captions.Problem);
+        Assert.False(c.Recognizer.IsListening);
 
-        hearing.Problem = null;
-        clock.Advance(TimeSpan.FromSeconds(1));
-        await captions.TickAsync();
-        Assert.False(hearing.IsListening);
+        c.Ears.Unavailable = null;
+        c.Clock.Advance(TimeSpan.FromSeconds(1));
+        await c.Captions.TickAsync();
+        Assert.False(c.Recognizer.IsListening);
 
-        clock.Advance(CaptionsService.RetryAfter);
-        await captions.TickAsync();
-        Assert.True(hearing.IsListening);
-        Assert.Null(captions.Problem);
+        c.Clock.Advance(CaptionsService.RetryAfter);
+        await c.Captions.TickAsync();
+        Assert.True(c.Recognizer.IsListening);
+        Assert.Null(c.Captions.Problem);
+    }
+
+    [Fact]
+    public async Task NotAllowed_AsksForTheMicrophone()
+    {
+        var c = Make();
+        c.Ears.Access = Shiny.AccessState.Denied;
+
+        await c.Captions.TurnOnAsync(CaptionsFrom.Person);
+
+        Assert.NotNull(c.Captions.Problem);
+        Assert.True(c.Captions.IsWaiting);
+    }
+
+    [Fact]
+    public async Task ListeningThatEndsUnderCaptions_IsSaid_AndJoinedAgainLater()
+    {
+        var c = Make();
+        await c.Captions.TurnOnAsync(CaptionsFrom.Person);
+
+        // A recognizer that keeps stopping as it starts: the listening gives up for everyone.
+        for (var i = 0; i < SpeechListeners.MostQuickEnds; i++)
+        {
+            await WaitFor(() => c.Recognizer.IsListening);
+            c.Recognizer.Die("Siri and Dictation are off");
+            await Task.Delay(60);
+        }
+        await WaitFor(() => !c.Captions.IsHearing);
+        Assert.NotNull(c.Captions.Problem);
+        Assert.True(c.Captions.IsOn);
+
+        c.Clock.Advance(CaptionsService.RetryAfter);
+        await c.Captions.TickAsync();
+        Assert.True(c.Captions.IsHearing);
+        Assert.Null(c.Captions.Problem);
     }
 
     [Fact]
     public async Task TurningOff_StopsListening_AndTakesTheOverlayAway()
     {
-        var (captions, hearing, overlay, _, _) = Make();
-        await captions.TurnOnAsync(CaptionsFrom.Person);
-        hearing.Say("some words", true);
+        var c = Make();
+        await c.Captions.TurnOnAsync(CaptionsFrom.Person);
+        c.Recognizer.Say("some words", true);
+        await WaitFor(() => c.Captions.Latest.Length > 0);
 
-        await captions.ToggleAsync();
+        await c.Captions.ToggleAsync();
 
-        Assert.False(captions.IsOn);
-        Assert.False(overlay.Shown);
-        Assert.False(hearing.IsListening);
-        Assert.Equal("", captions.Latest);
+        Assert.False(c.Captions.IsOn);
+        Assert.False(c.Overlay.Shown);
+        Assert.False(c.Recognizer.IsListening);
+        Assert.False(c.Listeners.IsListening);
+        Assert.Equal("", c.Captions.Latest);
     }
 
     [Fact]
     public void WithoutAnOverlay_APhoneIsToldWhy()
     {
-        var (captions, _, _, _, _) = Make(overlay: false);
+        var captions = Make(overlay: false).Captions;
         var input = (IVoiceInput)captions;
 
         Assert.False(captions.IsSupported);
@@ -437,7 +450,9 @@ public sealed class CaptionsTests
     public async Task ASlideShow_TurnsCaptionsOnAndOff_OnItsDisplay()
     {
         var shows = new Shows();
-        var (captions, _, overlay, _, _) = Make(shows: shows, withShow: true);
+        var made = Make(shows: shows, withShow: true);
+        var captions = made.Captions;
+        var overlay = made.Overlay;
         captions.Start();
 
         shows.Run(new ShowDisplay("projector", "Projector", false, new Rect(0, 0, 1920, 1080)));
@@ -453,7 +468,9 @@ public sealed class CaptionsTests
     public async Task ASlideShow_LeavesCaptionsThatWereAlreadyOn()
     {
         var shows = new Shows();
-        var (captions, _, overlay, _, _) = Make(shows: shows, withShow: true);
+        var made = Make(shows: shows, withShow: true);
+        var captions = made.Captions;
+        var overlay = made.Overlay;
         captions.Start();
         await captions.TurnOnAsync(CaptionsFrom.Person);
 
@@ -479,58 +496,30 @@ public sealed class CaptionsTests
         return settings;
     }
 
-    static (CaptionsService Captions, FakeHearing Hearing, FakeOverlay Overlay, VoiceInputs Voices, Clock Clock) Make(
-        CaptionsSource source = CaptionsSource.Computer, bool overlay = true, Shows? shows = null, bool withShow = false)
+    /// <summary>Captions over the real shared listening, its recognizer a fake.</summary>
+    sealed record Made(CaptionsService Captions, FakeRecognizer Recognizer, FakeEars Ears, SpeechListeners Listeners, FakeOverlay Overlay, VoiceInputs Voices, Clock Clock);
+
+    static Made Make(CaptionsSource source = CaptionsSource.Computer, bool overlay = true, Shows? shows = null, bool withShow = false)
     {
         var settings = Settings();
         settings.CaptionsSource = source;
         settings.CaptionsWithShow = withShow;
-        var hearing = new FakeHearing();
+        var recognizer = new FakeRecognizer();
+        var ears = new FakeEars(new SpeechEar(recognizer));
+        var listeners = FakeSpeech.Listeners(ears);
         var screen = new FakeOverlay();
-        var voices = new VoiceInputs();
         var clock = new Clock();
         var captions = new CaptionsService(
-            hearing, voices, settings, overlay ? [screen] : [], shows == null ? [] : [shows], new Inline(), clock,
+            new Hearing(listeners), settings, overlay ? [screen] : [], shows == null ? [] : [shows], new Inline(), clock,
             NullLogger<CaptionsService>.Instance, new CaptionsServiceLocalized(Strings.For<CaptionsService>()));
-        return (captions, hearing, screen, voices, clock);
+        return new Made(captions, recognizer, ears, listeners, screen, new VoiceInputs(), clock);
     }
 
-    sealed class FakeHearing : ICaptionsHearing
+    /// <summary>Captions' ears as the chip has them, over the test's listening.</summary>
+    sealed class Hearing(SpeechListeners listeners) : ICaptionsHearing
     {
-        public bool IsListening { get; private set; }
-        public bool FromPhone { get; set; }
-        public string? Problem { get; set; }
-        public int Starts { get; private set; }
-        public int Stops { get; private set; }
-
-        public Task<bool> RequestAccessAsync() => Task.FromResult(true);
-
-        public Task StartAsync()
-        {
-            this.Starts++;
-            this.IsListening = true;
-            return Task.CompletedTask;
-        }
-
-        public Task StopAsync()
-        {
-            this.Stops++;
-            this.IsListening = false;
-            return Task.CompletedTask;
-        }
-
-        /// <summary>The phone's audio ended: the recognizer finishes by itself.</summary>
-        public void EndOfAudio() => this.IsListening = false;
-
-        public void Say(string text, bool isFinal) => this.Heard?.Invoke(this, (text, isFinal));
-
-        public event EventHandler<(string Text, bool IsFinal)>? Heard;
-
-        public event EventHandler<string>? Failed
-        {
-            add { }
-            remove { }
-        }
+        public Task<SpeechListening> ListenAsync()
+            => listeners.ListenAsync(new SpeechListenOptions { PreferOnDevice = true, SilenceTimeout = TimeSpan.FromSeconds(1.2) });
     }
 
     sealed class FakeOverlay : ICaptionOverlay
@@ -559,17 +548,27 @@ public sealed class CaptionsTests
         public void Hide() => this.Shown = false;
     }
 
-    sealed class Input(string id) : IVoiceInput
+    /// <summary>A push-to-talk input (Dictation, the Assistant's voice): its key takes its turn, then it joins the listening.</summary>
+    sealed class Input(string id, SpeechListeners listeners) : IVoiceInput
     {
+        SpeechListening? listening;
+
         public string Id => id;
-        public bool IsListening { get; set; }
+        public bool IsListening => this.listening?.IsListening == true;
         public int LetGo { get; private set; }
 
-        public Task LetGoAsync()
+        public async Task PressAsync(VoiceInputs voices)
+        {
+            await voices.TakeAsync(this);
+            this.listening = await listeners.ListenAsync();
+        }
+
+        public async Task LetGoAsync()
         {
             this.LetGo++;
-            this.IsListening = false;
-            return Task.CompletedTask;
+            if (this.listening is { } joined)
+                await joined.StopAsync();
+            this.listening = null;
         }
     }
 

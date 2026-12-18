@@ -7,9 +7,6 @@
   <data name="NeedsModel" xml:space="preserve">
     <value>La saisie vocale a besoin d'un modèle vocal : téléchargez-en un dans Réglages ▸ Dictée</value>
   </data>
-  <data name="Busy" xml:space="preserve">
-    <value>La reconnaissance vocale est occupée ailleurs</value>
-  </data>
   <data name="CouldntListen" xml:space="preserve">
     <value>Impossible d'utiliser le micro</value>
   </data>

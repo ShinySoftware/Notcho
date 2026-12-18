@@ -3,24 +3,29 @@ using Shiny;
 namespace Notcho.Chips;
 
 /// <summary>
-/// A feature that listens through the microphone when its own key is pressed: Dictation, the Assistant's voice. Several
-/// can be on at once, each on its key, but only one listens at a time: the one whose key was pressed last takes the
-/// microphone (<see cref="VoiceInputs.TakeAsync"/>), and the one listening lets go of it first. One that
-/// <see cref="CanStartRemotely"/> can also be started and stopped from a paired phone, whose microphone it then hears.
+/// A feature that listens when something starts it: its own key (Dictation, the Assistant's voice), or a paired phone
+/// that's the microphone (<see cref="CanStartRemotely"/>: Dictation, the Assistant's voice, live captions). Hearing itself
+/// is shared: any number of features listen at once through speech to text's one listening, each hearing every word.
+/// Only the push-to-talk ones take turns, as what's said is for one of them: the key pressed last has it
+/// (<see cref="VoiceInputs.TakeAsync"/>), and the one that had it lets go first (<see cref="LetGoAsync"/>).
 /// </summary>
 public interface IVoiceInput
 {
-    /// <summary>Lower case, unique, never renamed: for the logs.</summary>
+    /// <summary>Lower case, unique, never renamed: sent to the phone's Microphone page, and in the logs.</summary>
     string Id { get; }
 
-    /// <summary>Using the microphone now (listening, or reading a reply the microphone hears).</summary>
+    /// <summary>
+    /// Listening for what started it now (the key's words, a reply the microphone hears, or the phone that started it):
+    /// one that isn't is never asked to let go, and a phone it was started from is let go of.
+    /// </summary>
     bool IsListening { get; }
 
     /// <summary>
-    /// Another feature wants the microphone: stop listening without losing anything (Dictation types what it has, the
-    /// Assistant stops reading its reply and closes the microphone until its key is pressed again).
+    /// Another push-to-talk feature's key was pressed: stop listening without losing anything (Dictation types what it
+    /// has, the Assistant stops reading its reply and closes the microphone until its key is pressed again). Only ever
+    /// asked of an input that took its turn through <see cref="VoiceInputs.TakeAsync"/>; nothing for one that doesn't.
     /// </summary>
-    Task LetGoAsync();
+    Task LetGoAsync() => Task.CompletedTask;
 
     /// <summary>
     /// What the phone's Microphone page calls it, in Notcho's language. Only read for an input that
@@ -41,8 +46,9 @@ public interface IVoiceInput
     string? RemoteProblem => null;
 
     /// <summary>
-    /// Starts listening as its key would, but for as long as the phone talks rather than while a key is held. It still
-    /// takes the microphone through <see cref="VoiceInputs.TakeAsync"/>, so one listener at a time holds.
+    /// Starts listening as its key would, but for as long as the phone talks rather than while a key is held. A
+    /// push-to-talk input still takes its turn through <see cref="VoiceInputs.TakeAsync"/>, so Dictation and the
+    /// Assistant's voice never both take the same words.
     /// </summary>
     Task StartRemotelyAsync() => Task.CompletedTask;
 
@@ -54,8 +60,10 @@ public interface IVoiceInput
 }
 
 /// <summary>
-/// Which voice input has the microphone, so features that listen on keys of their own take turns without knowing one
-/// another: each calls <see cref="TakeAsync"/> when its key is pressed, before it starts listening.
+/// Which push-to-talk input has the words (Dictation or the Assistant's voice), so features that listen on keys of their
+/// own take turns without knowing one another: each calls <see cref="TakeAsync"/> when its key is pressed, before it
+/// starts listening. Features that only hear (live captions, the Teleprompter, voice notes, Translation) never take a
+/// turn: they join the shared listening and go on hearing whatever else listens.
 /// </summary>
 [Singleton]
 public sealed class VoiceInputs
@@ -63,12 +71,12 @@ public sealed class VoiceInputs
     readonly SemaphoreSlim gate = new(1, 1);
     IVoiceInput? holder;
 
-    /// <summary>The input that took the microphone last, listening or not.</summary>
+    /// <summary>The input that took its turn last, listening or not.</summary>
     public IVoiceInput? Holder => this.holder;
 
     /// <summary>
-    /// <paramref name="input"/>'s key was pressed: the input that had the microphone lets go of it if it's still
-    /// listening, and <paramref name="input"/> has it. Returns the input that let go, or null.
+    /// <paramref name="input"/>'s key was pressed: the input that had the turn lets go of it if it's still listening, and
+    /// <paramref name="input"/> has it. Returns the input that let go, or null.
     /// </summary>
     public async Task<IVoiceInput?> TakeAsync(IVoiceInput input)
     {

@@ -100,7 +100,7 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | AI tool source id (`IAiToolSource.Id`) | The Assistant's tool switches (`AssistantToolsOff`, `AssistantToolsWrite`) | Lower case, unique, never renamed: the chip's id (`contacts`, `calendar`). |
 | AI tool name (an `AITool`'s `Name`) | What the model calls, across every chip's tools in one turn | Unique across chips: a clash is dropped and logged, the first source (by id) keeping it. |
 | Photo target id (`IPhotoTarget.Id`) | What a phone's Scan page names to send a picture to | Lower case, unique, never renamed (`assistant`). |
-| Voice input id (`IVoiceInput.Id`) | Which feature has the microphone (`VoiceInputs.TakeOver`) | Lower case, unique, never renamed (`dictation`, `assistant`). |
+| Voice input id (`IVoiceInput.Id`) | Which push-to-talk feature has the turn (`VoiceInputs.TakeAsync`), what the phone's Microphone page offers | Lower case, unique, never renamed (`dictation`, `assistant`, `captions`). |
 | Tour id, phone page id, hub module names | Stored or sent over the wire | Unique, never renamed. |
 | Generated strings classes | `<Class>Localized`, internal to each chip | Two classes of the same name in one chip clash; keep views, pages and services named for the feature. |
 
@@ -164,30 +164,56 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   takes one first hands it back (`Deliver`). A photo sent unasked comes through `IPhotoTarget` (`AssistantPhotoTarget`).
   No chip references another (see **Scan from your phone**).
 - **Voice** is Shiny.AiConversation.Voice's `VoiceConversation`, built by `AssistantVoice` (never
-  `AddShinyAiConversationVoice`): it hears through `AssistantSpeechToText` over Notcho's one `SpeechToText`, never
-  registered as an `ISpeechToTextService` (that list is the heads' recognizers), and speaks through the head's
+  `AddShinyAiConversationVoice`): it hears through `AssistantSpeechToText`, an adapter whose `Start` joins Notcho's one
+  listening (`SpeechToText.ListenAsync`) and whose `Stop` leaves it, never registered as an `ISpeechToTextService` (that
+  list is the heads' recognizers), and speaks through the head's
   `ITextToSpeechService`, silent where there's none. Its key is the `IGlobalKey` owner `"Assistant"`; a press is a
   push-to-talk tap on the conversation the tab has open, and the view is given the conversation again after a spoken turn.
-  From a phone (the Microphone page) the button is the key, and `SpeechToText` hears the phone while it's attached: the
+  From a phone (the Microphone page) the button is the key, and the listening hears the phone while it's attached: the
   voice needs nothing of its own for it.
-- **One listener at a time.** Anything that listens on a key of its own (Dictation, the Assistant's voice, live captions) can be on
-  with the others, each on its own key, and is an `IVoiceInput` (its own `[Singleton]` service implements it). Before it
-  starts listening it calls `VoiceInputs.TakeAsync(this)` (the SDK's singleton), which asks the one that had the
-  microphone to let go if it's still using it (`LetGoAsync`: Dictation types what it has, the Assistant's voice pauses,
-  its reply silent, until its key is pressed again). A new one is added the same way, never by checking another chip's
-  settings or state.
+- **Speech is shared; only push to talk takes turns.** Everything that hears (Dictation, the Assistant's voice, live
+  captions, the Teleprompter, Translation's Speak, voice notes, and anything new) joins one listening,
+  `SpeechToText.ListenAsync(SpeechListenOptions)`, and gets a `SpeechListening`: an async enumerable of `SpeechHeard`
+  (a phrase growing, then final; or a problem, passing or `IsFatal`, the last thing before it ends) from when it joined.
+  The first in asks for access and starts the microphone and recognizer, a feature arriving while that start is under way
+  waits for it (one failing fails them all, nothing left on), and the last out stops them. Leaving is the enumeration
+  ending (`break`, its token, `DisposeAsync`: at once) or `StopAsync` (the last out hears the phrase being said to its
+  end, as Parakeet and Whisper finish it; one leaving while others stay waits up to 1.5 s for the final of a phrase it saw
+  begin, else leaves at once). Never `ISpeechToTextService.Start` of a feature's own, never the `IAudioSource` directly:
+  the head's microphone takes one capture at a time. The core is `SpeechListeners` over `ISpeechEars` (what to hear
+  with, picked afresh at each start), tested with fake recognizers.
+  - **Options** are combined (`SpeechSessionOptions.Combine`): words if anyone wants them, the last named language, on
+    the device if anyone asks, the shortest pause asked for, echo cancellation if anyone asks, no processing only when
+    all ask. A joiner needing more restarts the session underneath (`NeedsRestart`); leaving restarts it only to put the
+    language back. The microphones are always Settings ▸ Speech's: a voice note listens live only when that's the
+    microphone it records from (else its file is transcribed). A feature that works the audio out itself asks
+    `Words = false` and takes `Audio` (16 kHz PCM, copied in the callback): Dictation with Parakeet or Whisper, so the
+    recognizer runs only while someone wants words.
+  - **Underneath** it restarts without ending anyone's enumeration when another engine is picked, other microphones are
+    picked or plugged in so another is heard, a phone is attached or let go, or the recognizer stops by itself (three
+    short-lived sessions in a row and everyone gets a fatal problem). Each listener reads its own inbox (`SpeechInbox`,
+    64 waiting, a newer partial replacing an unread one, partials dropped before finals), so a slow one holds nobody up.
+    `IsListening` (anyone in), `ListeningChanged` and `LevelChanged` are for what shows it.
+  - **Push to talk** (Dictation, the Assistant's voice) is the one exclusive pair: each is an `IVoiceInput` (its own
+    `[Singleton]` service implements it) and calls `VoiceInputs.TakeAsync(this)` (the SDK's singleton) as its key is
+    pressed, which asks the other to let go if it's still listening (`LetGoAsync`: Dictation types what it has, the
+    Assistant's voice pauses, its reply silent, until its key is pressed again). Captions and the Teleprompter never take
+    a turn and are never asked to let go: they go on hearing. A new feature is added the same way, never by checking
+    another chip's settings or state.
 - **A phone as the microphone** (the Deck's Microphone page, module and grant `microphone`, in the Speech library) is
   `PhoneMicrophone`, a Shiny.Audio `IAudioSource` over the phone's 16 kHz PCM, registered by its class only (as an
   `IAudioSource` it would replace the head's microphone everywhere). While a phone is attached (`SpeechToText.FromPhone`)
-  `SpeechToText.Start` listens to it with Parakeet or Whisper (`SpeechToText.ForPhone`: the picked one if it's a model
-  that's downloaded, else whichever is, Parakeet first; the platform recognizer opens its own microphone, so never), and
-  a feature capturing audio itself takes `SpeechToText.Microphone` and `Hearing`, never the `IAudioSource` directly.
-  Settings' choices are never changed for it. An input offers itself to the phone with `IVoiceInput`'s default members
-  (`CanStartRemotely`, `Name`, `RemoteProblem`, `StartRemotelyAsync`, `StopRemotelyAsync`): Dictation (hands free until
-  the phone stops, then types), the Assistant's voice (a push-to-talk tap; the end of the phone's audio ends the
-  phrase) and live captions (on, hearing the phone while it talks). Starting still goes through `VoiceInputs.TakeAsync`. The module attaches the phone before starting the input
-  (what's said meanwhile waits for the first capture), ends the audio before stopping it, and lets the phone go once
-  the input stops listening, or the socket ends, or two seconds pass without audio: Dictation types what it has.
+  the shared listening hears it, for everyone in, with Parakeet or Whisper (`SpeechToText.ForPhone`: the picked one if it's
+  a model that's downloaded, else whichever is, Parakeet first; the platform recognizer opens its own microphone, so
+  never), restarting onto it as it attaches (`PhoneMicrophone.Changed`) and back onto the computer's microphone once it's
+  let go. Settings' choices are never changed for it. An input offers itself to the phone with `IVoiceInput`'s default
+  members (`CanStartRemotely`, `Name`, `RemoteProblem`, `StartRemotelyAsync`, `StopRemotelyAsync`): Dictation (hands free
+  until the phone stops, then types), the Assistant's voice (a push-to-talk tap; the end of the phone's audio ends the
+  phrase) and live captions (on, hearing the phone while it talks). Dictation and the Assistant still take their turn
+  through `VoiceInputs.TakeAsync`. The module attaches the phone before starting the input (what's said meanwhile waits
+  for the listening's next capture), ends the audio before stopping it, and lets the phone go once the input isn't
+  `IsListening` (captions: once the phone stops talking to them), or the socket ends, or two seconds pass without audio:
+  Dictation types what it has.
 
 ## Scan from your phone
 
@@ -348,14 +374,13 @@ The design, so it isn't redone:
 - **Presentation mode doesn't hide captions**: they're for presenting. Unlike decorations, widgets and Pixel Pals, they
   never watch `IPresentationMode`. `CaptionsWithShow` turns them on as a slide show starts and off as it ends, only when
   the show turned them on.
-- **Listening** is `SpeechToText` behind `ICaptionsHearing` (`CaptionsHearing`), so the rules are tested with fakes. A
-  partial replaces the phrase being said, a final commits it (`CaptionsTranscript`). Captions are a listener like the
-  others: `VoiceInputs.TakeAsync` before starting, `LetGoAsync` stops the recognizer and leaves the overlay up. Unlike the
-  others they come back by themselves (`TickAsync`, each second while on) once the holder isn't listening, the recognizer
-  is idle and no phone is attached; they never check another chip's state. With `CaptionsSource` Phone they wait for a
-  phone. A phone's `StartRemotelyAsync` turns them on, restarting the recognizer onto the phone; `StopRemotelyAsync`
-  lets the recognizer finish the phrase, then stops it, so the module lets the phone go before captions return to the
-  computer's microphone.
+- **Listening** is the shared listening behind `ICaptionsHearing` (`CaptionsHearing`), so the rules are tested over a fake
+  recognizer. A partial replaces the phrase being said, a final commits it (`CaptionsTranscript`). Captions never take a
+  turn and are never asked to let go: what's said to Dictation or the Assistant is captioned too. A fatal problem is said,
+  and they join again after `RetryAfter` (`TickAsync`). With `CaptionsSource` Phone they listen only while a phone talks
+  to them. A phone's `StartRemotelyAsync` turns them on (the listening hears the phone underneath); `StopRemotelyAsync`
+  leaves the listening once the phrase is shown with the phone as the source, and with the computer as the source they
+  carry on hearing its microphone once the module lets the phone go (their `IsListening` is the phone talking to them).
 - `Usage`: `captions.on` (with `from`: person, phone, show) and `captions.off`; never the words.
 
 ## Keyboard and Mouse (the KVM)

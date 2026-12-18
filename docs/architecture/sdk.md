@@ -252,8 +252,10 @@ flowchart LR
 
 More of the same kind:
 
-- `VoiceInputs` and `IVoiceInput`: Dictation, the Assistant's voice, Captions and the Teleprompter each implement
-  `IVoiceInput` and call `VoiceInputs.TakeAsync(this)` before listening, so only one has the microphone.
+- `VoiceInputs` and `IVoiceInput`: Dictation and the Assistant's voice, the push-to-talk inputs, call
+  `VoiceInputs.TakeAsync(this)` as their key is pressed, so only one has the words. Hearing itself is shared: everything
+  joins the Speech library's one listening (`SpeechToText.ListenAsync`), Captions and the Teleprompter never taking
+  turns. Captions implement `IVoiceInput` only so the phone's Microphone page offers them.
 - `IPresentationMode` (the Presentation chip's `PresentationService`) and `ISlideShows`: what Decor, Pixel Pals, Uptime,
   Captions and Draw watch to step aside or follow a slide show.
 - `IPhotoTarget`: the Assistant takes a photo nobody asked for (from the phone's Scan page).

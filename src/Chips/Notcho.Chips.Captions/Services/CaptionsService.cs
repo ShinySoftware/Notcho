@@ -12,17 +12,17 @@ namespace Notcho.Services;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Captions are a voice input like Dictation and the Assistant's voice: they take the microphone through
-/// <see cref="VoiceInputs.TakeAsync"/> as they start, and let go when another input takes it (<see cref="IVoiceInput.LetGoAsync"/>),
-/// the overlay staying up. Unlike those, captions are meant to run through a whole talk, so once the microphone is free
-/// again (the input that took it has stopped listening, and no phone is attached) they take it back by themselves, on
-/// the next <see cref="TickAsync"/>. What was said to Dictation meanwhile isn't captioned.
+/// Captions join the listening every feature shares and never take a turn with anyone: what's said to Dictation or the
+/// Assistant while they're up is captioned too, as the people in the room hear it. Should the listening end under them
+/// (a problem it couldn't get over), they say so and join again after <see cref="RetryAfter"/>, on a
+/// <see cref="TickAsync"/>.
 /// </para>
 /// <para>
-/// A phone's talk is captioned whatever the source picked: the phone's button turns captions on if they're off, the
-/// recognizer hears the phone while it talks, and once the phone lets go captions go back to the computer's microphone
-/// (when that's the source) after the phone's been let go of. Captions stay up through presentation mode: they're for
-/// presenting.
+/// A phone's talk is captioned whatever the source picked: the phone's button turns captions on if they're off, and the
+/// listening hears the phone while it's attached. Once the phone lets go, captions with the computer as their source go on
+/// hearing its microphone (the listening goes back to it by itself); with a phone as their source, they wait for the next.
+/// They're an <see cref="IVoiceInput"/> only so the phone's Microphone page offers them. Captions stay up through
+/// presentation mode: they're for presenting.
 /// </para>
 /// </remarks>
 [Singleton(AsSelf = true)]
@@ -37,7 +37,7 @@ sealed class CaptionsService : IVoiceInput
     /// <summary>Get started's step, done once captions first show a phrase (stored: never renamed).</summary>
     public const string ShownStep = "captions.first";
 
-    /// <summary>How often captions look at the quiet, the microphone and the recognizer while they're on.</summary>
+    /// <summary>How often captions look at the quiet, and at joining the listening again, while they're on.</summary>
     public static readonly TimeSpan TickEvery = TimeSpan.FromSeconds(1);
 
     /// <summary>After listening couldn't start, how long before it's tried again by itself.</summary>
@@ -47,7 +47,6 @@ sealed class CaptionsService : IVoiceInput
     const int LatestLength = 22;
 
     readonly ICaptionsHearing hearing;
-    readonly VoiceInputs voices;
     readonly CaptionsSettings settings;
     readonly ICaptionOverlay? overlay;
     readonly ISlideShows? shows;
@@ -58,9 +57,10 @@ sealed class CaptionsService : IVoiceInput
     readonly GuideMarks? guide;
     readonly CaptionsTranscript transcript = new();
     IDispatcherTimer? timer;
-    /// <summary>Moves on whenever listening is stopped or let go of: a start under way that finds it moved gives up.</summary>
+    /// <summary>Moves on whenever listening is stopped: a start under way that finds it moved gives up.</summary>
     int generation;
-    bool listening;
+    /// <summary>Captions' share of the listening, while they hear.</summary>
+    SpeechListening? listening;
     bool starting;
     /// <summary>A phone is talking to captions now.</summary>
     bool remote;
@@ -73,7 +73,6 @@ sealed class CaptionsService : IVoiceInput
 
     public CaptionsService(
         ICaptionsHearing hearing,
-        VoiceInputs voices,
         CaptionsSettings settings,
         IEnumerable<ICaptionOverlay> overlays,
         IEnumerable<ISlideShows> shows,
@@ -84,7 +83,6 @@ sealed class CaptionsService : IVoiceInput
         GuideMarks? guide = null)
     {
         this.hearing = hearing;
-        this.voices = voices;
         this.settings = settings;
         this.overlay = overlays.FirstOrDefault(o => o.IsSupported);
         this.shows = shows.FirstOrDefault();
@@ -93,8 +91,6 @@ sealed class CaptionsService : IVoiceInput
         this.logger = logger;
         this.l = l;
         this.guide = guide;
-        hearing.Heard += (_, heard) => this.dispatcher.Dispatch(() => this.OnHeard(heard.Text, heard.IsFinal));
-        hearing.Failed += (_, message) => this.dispatcher.Dispatch(() => this.OnFailed(message));
     }
 
     /// <summary>This head can show captions (macOS and Windows; never Linux).</summary>
@@ -104,13 +100,13 @@ sealed class CaptionsService : IVoiceInput
     public bool IsOn { get; private set; }
 
     /// <summary>Captions are hearing words now (from the computer or a phone).</summary>
-    public bool IsHearing => this.listening;
+    public bool IsHearing => this.listening != null;
 
     /// <summary>A phone is talking to captions now.</summary>
     public bool FromPhone => this.remote;
 
-    /// <summary>On, but not hearing anything: waiting for a phone, for the microphone to be free, or after a problem.</summary>
-    public bool IsWaiting => this.IsOn && !this.listening;
+    /// <summary>On, but not hearing anything: waiting for a phone, or after a problem.</summary>
+    public bool IsWaiting => this.IsOn && this.listening == null;
 
     /// <summary>Why captions can't listen (no model, no microphone allowed), until they next do.</summary>
     public string? Problem { get; private set; }
@@ -154,8 +150,8 @@ sealed class CaptionsService : IVoiceInput
     public Task ToggleAsync() => this.IsOn ? this.TurnOffAsync() : this.TurnOnAsync(CaptionsFrom.Person);
 
     /// <summary>
-    /// Puts the overlay up and, with this computer as the source, starts listening (taking the microphone from another
-    /// input that has it). With a phone as the source it waits for the phone's talk.
+    /// Puts the overlay up and, with this computer as the source, joins the listening (alongside anything else that hears).
+    /// With a phone as the source it waits for the phone's talk.
     /// </summary>
     public async Task TurnOnAsync(string from)
     {
@@ -171,7 +167,7 @@ sealed class CaptionsService : IVoiceInput
         this.timer?.Start();
         this.Changed?.Invoke(this, EventArgs.Empty);
         this.WordsChanged?.Invoke(this, EventArgs.Empty);
-        if (this.settings.CaptionsSource == CaptionsSource.Computer && !this.remote)
+        if (this.ShouldListen)
             await this.ListenAsync();
     }
 
@@ -182,6 +178,8 @@ sealed class CaptionsService : IVoiceInput
             return;
         this.IsOn = false;
         this.byShow = false;
+        // Off: a phone talking to captions is let go of too.
+        this.remote = false;
         this.Problem = null;
         this.timer?.Stop();
         await this.StopListeningAsync();
@@ -210,8 +208,8 @@ sealed class CaptionsService : IVoiceInput
     }
 
     /// <summary>
-    /// Once a second while on: old lines go after a quiet spell, a recognizer that stopped by itself is noticed, and
-    /// listening starts again once the microphone is free (and any wait after a problem is over).
+    /// Once a second while on: old lines go after a quiet spell, and listening that ended under captions is joined again
+    /// (once any wait after a problem is over).
     /// </summary>
     internal async Task TickAsync()
     {
@@ -220,59 +218,36 @@ sealed class CaptionsService : IVoiceInput
         var now = this.time.GetUtcNow();
         if (this.transcript.ClearIfQuiet(now))
             this.ShowWords();
-        // It stopped by itself: a phone's talk ended, or it gave up.
-        if (this.listening && !this.starting && !this.hearing.IsListening)
-        {
-            this.listening = false;
-            this.Changed?.Invoke(this, EventArgs.Empty);
-        }
-        if (this.ShouldListen && now >= this.retryAt && this.MicrophoneFree)
+        if (this.ShouldListen && now >= this.retryAt)
             await this.ListenAsync();
     }
 
-    /// <summary>On, with this computer as the source, not hearing a phone, and not listening already.</summary>
-    bool ShouldListen => this.IsOn && !this.listening && !this.starting && !this.remote && this.settings.CaptionsSource == CaptionsSource.Computer;
+    /// <summary>On, with this computer as the source or a phone talking to captions, and not listening already.</summary>
+    bool ShouldListen => this.IsOn && this.listening == null && !this.starting && (this.remote || this.settings.CaptionsSource == CaptionsSource.Computer);
 
-    /// <summary>Nobody's using the microphone: the input that took it last is done, the recognizer is idle, no phone is attached.</summary>
-    bool MicrophoneFree
-        => !this.hearing.IsListening
-            && !this.hearing.FromPhone
-            && (this.voices.Holder is not { } holder || ReferenceEquals(holder, this) || !holder.IsListening);
-
-    /// <summary>Takes the microphone and starts the recognizer; says why not when it can't, and tries again later.</summary>
+    /// <summary>Joins the listening; says why not when it can't, and tries again later.</summary>
     async Task ListenAsync()
     {
-        if (this.listening || this.starting || !this.IsOn)
+        if (this.listening != null || this.starting || !this.IsOn)
             return;
         var mine = ++this.generation;
         this.starting = true;
         try
         {
-            await this.voices.TakeAsync(this);
-            // Something that isn't a voice input holds the recognizer: waited for, quietly.
-            if (mine != this.generation || this.hearing.IsListening)
-                return;
-            if (this.hearing.Problem is { } problem)
-            {
-                this.Fail(problem);
-                return;
-            }
-            if (!await this.hearing.RequestAccessAsync())
-            {
-                this.Fail(this.l.AllowMicrophone);
-                return;
-            }
-            if (mine != this.generation || !this.IsOn)
-                return;
-            await this.hearing.StartAsync();
+            var joined = await this.hearing.ListenAsync();
             if (mine != this.generation || !this.IsOn)
             {
-                // Let go of, or turned off, while it started.
-                await this.hearing.StopAsync();
+                // Turned off, or stopped, while it started.
+                await joined.DisposeAsync();
                 return;
             }
-            this.listening = true;
+            this.listening = joined;
             this.Problem = null;
+            _ = this.ReadAsync(joined);
+        }
+        catch (SpeechUnavailableException ex)
+        {
+            this.Fail(ex.Access != null ? this.l.AllowMicrophone : ex.Message);
         }
         catch (Exception ex)
         {
@@ -286,38 +261,64 @@ sealed class CaptionsService : IVoiceInput
         }
     }
 
+    /// <summary>What the listening hears, taken on on the main thread, until captions leave it or it ends.</summary>
+    async Task ReadAsync(SpeechListening joined)
+    {
+        try
+        {
+            await foreach (var heard in joined)
+                this.dispatcher.Dispatch(() => this.OnHeard(joined, heard));
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogDebug(ex, "Captions' listening");
+        }
+    }
+
     void Fail(string problem)
     {
         this.Problem = problem;
         this.retryAt = this.time.GetUtcNow() + RetryAfter;
     }
 
-    /// <summary>Stops the recognizer, when it's captions that started it.</summary>
-    async Task StopListeningAsync()
+    /// <summary>
+    /// Leaves the listening: at once, or (<paramref name="finishPhrase"/>) once the phrase being said is shown to its end.
+    /// The overlay stays as it is.
+    /// </summary>
+    async Task StopListeningAsync(bool finishPhrase = false)
     {
         ++this.generation;
-        if (!this.listening)
+        if (this.listening is not { } joined)
             return;
-        this.listening = false;
+        this.listening = null;
+        this.Changed?.Invoke(this, EventArgs.Empty);
         try
         {
-            await this.hearing.StopAsync();
+            if (finishPhrase)
+                await joined.StopAsync();
+            else
+                await joined.DisposeAsync();
         }
         catch (Exception ex)
         {
-            this.logger.LogDebug(ex, "Stopping captions' recognizer");
+            this.logger.LogDebug(ex, "Leaving captions' listening");
         }
-        this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    void OnHeard(string text, bool isFinal)
+    void OnHeard(SpeechListening joined, SpeechHeard heard)
     {
-        if (!this.listening || !this.IsOn)
+        if (heard.Error is { } error)
+        {
+            this.OnFailed(joined, heard, error);
             return;
-        if (!this.transcript.Hear(text, isFinal, this.time.GetUtcNow()))
+        }
+        // A phrase finished as captions left still shows; words for a listening since joined again don't.
+        if (!this.IsOn || (this.listening != null && !ReferenceEquals(joined, this.listening)))
+            return;
+        if (!this.transcript.Hear(heard.Text, heard.IsFinal, this.time.GetUtcNow()))
             return;
         this.ShowWords();
-        if (isFinal && this.transcript.Phrases.Count > 0)
+        if (heard.IsFinal && this.transcript.Phrases.Count > 0)
             this.guide?.Mark(ShownStep);
     }
 
@@ -327,14 +328,14 @@ sealed class CaptionsService : IVoiceInput
         this.WordsChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    void OnFailed(string message)
+    void OnFailed(SpeechListening joined, SpeechHeard heard, Shiny.Speech.SpeechRecognitionError error)
     {
-        this.logger.LogDebug("Captions' recognizer: {Message}", message);
-        // A passing error the recognizer gets over by itself; one it couldn't, it has stopped.
-        if (!this.listening || this.hearing.IsListening)
+        this.logger.LogDebug(error.Exception, "Captions' recognizer: {Message}", error.Message);
+        // A passing error the listening gets over by itself; one it couldn't has ended captions' share of it.
+        if (!heard.IsFatal || !ReferenceEquals(joined, this.listening))
             return;
-        this.listening = false;
-        this.Fail(message);
+        this.listening = null;
+        this.Fail(VoiceNotesText.Explain(error.Message));
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -344,7 +345,7 @@ sealed class CaptionsService : IVoiceInput
             return;
         if (name == nameof(CaptionsSettings.CaptionsSource))
         {
-            // A phone from now on: the computer's microphone is let go of (a phone talking now carries on).
+            // A phone from now on: captions stop hearing the computer (a phone talking now carries on).
             if (this.settings.CaptionsSource == CaptionsSource.Phone && !this.remote)
                 _ = this.StopListeningAsync();
             this.Problem = null;
@@ -392,10 +393,8 @@ sealed class CaptionsService : IVoiceInput
 
     string IVoiceInput.Id => "captions";
 
-    bool IVoiceInput.IsListening => this.listening || this.starting;
-
-    /// <summary>Another input took the microphone: captions stop listening, the overlay staying up, until it's free again.</summary>
-    Task IVoiceInput.LetGoAsync() => this.dispatcher.DispatchAsync(this.StopListeningAsync);
+    /// <summary>A phone is talking to captions: while it is, the phone stays attached as the microphone.</summary>
+    bool IVoiceInput.IsListening => this.remote;
 
     string IVoiceInput.Name => this.l.Name;
 
@@ -404,12 +403,17 @@ sealed class CaptionsService : IVoiceInput
 
     string? IVoiceInput.RemoteProblem => this.IsSupported ? null : this.l.RemoteUnsupported;
 
-    /// <summary>The phone's button: captions on if they're off, and the recognizer hearing the phone (attached already).</summary>
+    /// <summary>
+    /// The phone's button: captions on if they're off, and listening (the listening hears the phone while it's attached,
+    /// for captions and everything else that hears).
+    /// </summary>
     Task IVoiceInput.StartRemotelyAsync() => this.dispatcher.DispatchAsync(this.StartRemoteAsync);
 
     /// <summary>
-    /// The phone let go, or went: its audio has ended, so the recognizer finishes the phrase it was hearing; given a
-    /// moment for that, then stopped. Not waited for, so the phone's next words aren't held up.
+    /// The phone let go, or went: its audio has ended and the listening works out the phrase it was hearing. With the
+    /// computer as their source captions go on listening (to the computer's microphone, once the phone is let go of);
+    /// with a phone as their source they leave once that phrase is shown, and wait for the next. Not waited for, so the
+    /// phone's next words aren't held up.
     /// </summary>
     Task IVoiceInput.StopRemotelyAsync()
     {
@@ -420,13 +424,13 @@ sealed class CaptionsService : IVoiceInput
     async Task StartRemoteAsync()
     {
         this.remote = true;
+        this.Problem = null;
+        this.retryAt = default;
         if (!this.IsOn)
             await this.TurnOnAsync(CaptionsFrom.Phone);
-        // Hearing the computer until now: started again, so the recognizer hears the phone.
-        else if (this.listening)
-            await this.StopListeningAsync();
-        this.Problem = null;
-        await this.ListenAsync();
+        else
+            await this.ListenAsync();
+        this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
     async Task FinishRemoteAsync()
@@ -434,12 +438,9 @@ sealed class CaptionsService : IVoiceInput
         if (!this.remote)
             return;
         this.remote = false;
-        var mine = this.generation;
-        for (var waited = 0; waited < 30 && mine == this.generation && this.listening && this.hearing.IsListening; waited++)
-            await Task.Delay(100);
-        if (mine == this.generation)
-            await this.StopListeningAsync();
         this.Changed?.Invoke(this, EventArgs.Empty);
+        if (this.settings.CaptionsSource == CaptionsSource.Phone)
+            await this.StopListeningAsync(finishPhrase: true);
     }
 }
 

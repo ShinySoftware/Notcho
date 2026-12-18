@@ -7,9 +7,10 @@ using Shiny.Speech;
 namespace Notcho.Services;
 
 /// <summary>
-/// The Microphone page's module (<c>/api/p/microphone</c>): a paired phone's microphone heard by Dictation or the
-/// Assistant's voice, whichever the phone picks, for a computer without a microphone or someone walking about while they
-/// present. Behind the <c>microphone</c> grant (<see cref="MicrophoneGrant"/>), off for a new phone, since what's said is
+/// The Microphone page's module (<c>/api/p/microphone</c>): a paired phone's microphone heard by Dictation, the
+/// Assistant's voice or live captions, whichever the phone picks, for a computer without a microphone or someone walking
+/// about while they present. While it's attached, the listening every feature shares hears it, so whatever else listens
+/// hears the phone too. Behind the <c>microphone</c> grant (<see cref="MicrophoneGrant"/>), off for a new phone, since what's said is
 /// typed on the computer.
 /// </summary>
 /// <remarks>
@@ -20,9 +21,10 @@ namespace Notcho.Services;
 /// fallback carries the same frames where a WebSocket won't open.
 /// </para>
 /// <para>
-/// The phone's button down attaches it as the microphone (<see cref="PhoneMicrophone.TryBegin"/>) before the input is
-/// started (<see cref="IVoiceInput.StartRemotelyAsync"/>, which takes the microphone through <see cref="VoiceInputs"/>),
-/// so nothing said while it starts is lost. Up ends the audio, then stops the input, which uses what it heard: Dictation
+/// The phone's button down attaches it as the microphone (<see cref="PhoneMicrophone.TryBegin"/>, which starts the
+/// listening again on the phone if anything's listening) before the input is started
+/// (<see cref="IVoiceInput.StartRemotelyAsync"/>; Dictation and the Assistant's voice take their turn through
+/// <see cref="VoiceInputs"/>), so nothing said while it starts is lost. Up ends the audio, then stops the input, which uses what it heard: Dictation
 /// types it. The phone stays attached until the input stops listening, so the Assistant reading its reply listens for
 /// the phone, not the computer's microphone. A phone that goes mid-word, or sends nothing for <see cref="QuietFor"/>
 /// (the HTTP fallback notices a phone gone only slowly), is stopped the same way.
@@ -70,7 +72,7 @@ public sealed class MicrophoneModule : IDeckSocketModule
 
     public DeckPageInfo Info => new(this.pageName, "mic");
 
-    /// <summary>Wherever there's something to talk to (Dictation or the Assistant's voice is running). Turned off, the page stays and says so.</summary>
+    /// <summary>Wherever there's something to talk to (Dictation, the Assistant's voice, live captions). Turned off, the page stays and says so.</summary>
     public bool IsShown => this.inputs.Count > 0;
 
     /// <summary>Never raised: which features can be talked to doesn't change while Notcho runs.</summary>

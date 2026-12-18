@@ -12,11 +12,11 @@ namespace Notcho.Services;
 /// Three ways to move (<see cref="PrompterGuidance"/>), picked in Settings, and play starts the one picked: the timer
 /// scrolls at a set speed; listening follows the reader's voice through the script word by word, with the speech to text
 /// Settings picks (the computer's own, or Whisper, which moves a phrase at a time); or the timer scrolls only while a
-/// voice is heard. The voice modes take the microphone as every voice input does (<see cref="VoiceInputs"/>), and pause
-/// when another feature takes it.
+/// voice is heard. The voice modes join the listening every feature shares (<see cref="SpeechToText.ListenAsync"/>), so
+/// they go on following while someone dictates, talks to the Assistant or has captions up.
 /// </remarks>
-[Singleton(AsSelf = true)]
-public sealed class TeleprompterService : IVoiceInput
+[Singleton]
+public sealed class TeleprompterService
 {
     /// <summary>How long the screen waits for the tab before it measures the script itself: the tab measures on every frame.</summary>
     static readonly TimeSpan LeadFor = TimeSpan.FromSeconds(1);
@@ -28,7 +28,8 @@ public sealed class TeleprompterService : IVoiceInput
     readonly SpeechToText speech;
     readonly ILogger logger;
     readonly TeleprompterServiceLocalized l;
-    readonly VoiceInputs? voices;
+    /// <summary>The Teleprompter's share of the listening, while it follows a voice.</summary>
+    SpeechListening? listening;
     readonly VoicePacer pacer = new();
     DateTimeOffset lastTick;
     /// <summary>When the tab last measured the script: until a second has gone by, the screen doesn't.</summary>
@@ -43,10 +44,9 @@ public sealed class TeleprompterService : IVoiceInput
     /// <summary>A phone sought while there was no layout: the tab goes there once it measures the script.</summary>
     bool seekPending;
 
-    public TeleprompterService(PrompterSettings settings, IDispatcher dispatcher, TimeProvider time, SpeechToText speech, ILogger<TeleprompterService> logger, Notcho.Services.TeleprompterServiceLocalized l, VoiceInputs? voices = null)
+    public TeleprompterService(PrompterSettings settings, IDispatcher dispatcher, TimeProvider time, SpeechToText speech, ILogger<TeleprompterService> logger, Notcho.Services.TeleprompterServiceLocalized l)
     {
         this.l = l;
-        this.voices = voices;
         this.settings = settings;
         this.time = time;
         this.dispatcher = dispatcher;
@@ -81,8 +81,6 @@ public sealed class TeleprompterService : IVoiceInput
         };
 
         this.speech = speech;
-        this.speech.ResultReceived += (_, result) => this.dispatcher.Dispatch(() => this.OnHeard(result));
-        this.speech.Error += (_, error) => this.dispatcher.Dispatch(() => this.OnSpeechError(error));
         // Another engine, or Whisper's model arriving: the bar says whether it can listen.
         this.speech.Changed += (_, _) => this.dispatcher.Dispatch(() => this.StateChanged?.Invoke(this, EventArgs.Empty));
     }
@@ -381,11 +379,6 @@ public sealed class TeleprompterService : IVoiceInput
     {
         if (this.IsListening || !this.CanFollowVoice)
             return;
-        // Dictation or the Assistant listening lets go first; the recognizer is one, shared.
-        if (this.voices != null)
-            await this.voices.TakeAsync(this);
-        if (this.speech.IsListening)
-            return;
         // Whisper without its model: the bar says so, with the way to Settings, rather than failing here.
         if (!this.speech.IsReady)
         {
@@ -396,25 +389,24 @@ public sealed class TeleprompterService : IVoiceInput
 
         try
         {
-            var access = await this.speech.RequestAccess();
-            if (access != AccessState.Available)
-            {
-                this.ListenProblem = access == AccessState.NotSupported
-                    ? this.l.NoRecognition
-                    : this.l.AllowMicrophone;
-                this.StateChanged?.Invoke(this, EventArgs.Empty);
-                return;
-            }
-
-            await this.speech.Start(new SpeechRecognitionOptions
+            // Joined alongside whatever else listens: Dictation, the Assistant and captions hear the same words.
+            var listening = await this.speech.ListenAsync(new SpeechListenOptions
             {
                 // On the device where it can be: no network round trip, and no cap on a session's length.
                 PreferOnDevice = true,
                 // Reading pauses for breath, a slide, a sip of water; none of those should end an utterance early.
                 SilenceTimeout = TimeSpan.FromSeconds(4)
             });
+            this.listening = listening;
             this.IsListening = true;
             this.ListenProblem = null;
+            _ = this.ReadAsync(listening);
+        }
+        catch (SpeechUnavailableException ex)
+        {
+            this.ListenProblem = ex.Access is { } access
+                ? access == AccessState.NotSupported ? this.l.NoRecognition : this.l.AllowMicrophone
+                : ex.Message;
         }
         catch (Exception ex)
         {
@@ -424,13 +416,31 @@ public sealed class TeleprompterService : IVoiceInput
         this.StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    async Task StopListening()
+    /// <summary>What the listening hears, taken on on the main thread, until the Teleprompter leaves it.</summary>
+    async Task ReadAsync(SpeechListening listening)
     {
-        this.IsListening = false;
-        this.StateChanged?.Invoke(this, EventArgs.Empty);
         try
         {
-            await this.speech.Stop();
+            await foreach (var heard in listening)
+                this.dispatcher.Dispatch(() => this.OnHeard(listening, heard));
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogDebug(ex, "Teleprompter's listening");
+        }
+    }
+
+    async Task StopListening()
+    {
+        var listening = this.listening;
+        this.listening = null;
+        this.IsListening = false;
+        this.StateChanged?.Invoke(this, EventArgs.Empty);
+        if (listening == null)
+            return;
+        try
+        {
+            await listening.DisposeAsync();
         }
         catch (Exception ex)
         {
@@ -438,12 +448,17 @@ public sealed class TeleprompterService : IVoiceInput
         }
     }
 
-    void OnHeard(SpeechRecognitionResult result)
+    void OnHeard(SpeechListening listening, SpeechHeard heard)
     {
-        if (!this.IsListening)
+        if (!this.IsListening || !ReferenceEquals(listening, this.listening))
             return;
+        if (heard.Error is { } error)
+        {
+            this.OnSpeechError(error, heard.IsFatal);
+            return;
+        }
         Views.Dictation.Heard();
-        this.Hear(result.Text, result.IsFinal);
+        this.Hear(heard.Text, heard.IsFinal);
     }
 
     /// <summary>
@@ -487,14 +502,15 @@ public sealed class TeleprompterService : IVoiceInput
         this.Stopped?.Invoke(this, EventArgs.Empty);
     }
 
-    void OnSpeechError(SpeechRecognitionError error)
+    void OnSpeechError(SpeechRecognitionError error, bool fatal)
     {
         this.logger.LogDebug(error.Exception, "Teleprompter speech: {Message}", error.Message);
         if (this.speech.IsPlatform)
             Views.Dictation.Report(error.Message);
-        // The session gets over passing errors on its own; one it couldn't, it has stopped.
-        if (this.IsListening && !this.speech.IsListening)
+        // The listening gets over passing errors on its own; one it couldn't, it has ended.
+        if (fatal)
         {
+            this.listening = null;
             this.IsListening = false;
             this.IsRunning = false;
             this.IsSpeaking = false;
@@ -533,9 +549,4 @@ public sealed class TeleprompterService : IVoiceInput
             return;
         this.End();
     }
-
-    string IVoiceInput.Id => "prompter";
-
-    /// <summary>Another feature took the microphone: the teleprompter pauses where it is, until play is pressed again.</summary>
-    Task IVoiceInput.LetGoAsync() => this.dispatcher.DispatchAsync(this.Pause);
 }
