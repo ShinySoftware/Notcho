@@ -150,13 +150,13 @@ sealed class HostsPage : ChipSettingsPage
         var candidate = Candidate(line?.Entry);
         var problems = checkedForm ? HostsValidation.Check(candidate, line?.Id ?? -1) : [];
 
-        section.Cells.Add(this.Field(line == null ? this.l.NewAddress : this.l.Address, address, "192.168.1.20", v => address = v));
+        section.Cells.Add(this.Field(line == null ? this.l.NewAddress : this.l.Address, address, "192.168.1.20", "network", v => address = v));
         this.AddProblems(section, problems.Where(p => p.Kind == HostsProblemKind.Address));
-        section.Cells.Add(this.Field(this.l.Names, names, "app.test www.app.test", v => names = v));
+        section.Cells.Add(this.Field(this.l.Names, names, "app.test www.app.test", "globe", v => names = v));
         this.AddProblems(section, problems.Where(p => p.Kind is not HostsProblemKind.Address and not HostsProblemKind.Comment));
         if (checkedForm && candidate.IsSystem)
             section.Cells.Add(new LabelCell { Title = this.l.SystemName, TitleColor = Ui.Red, IsSelectable = false, IconSource = Ui.SymbolSource("exclamationmark.triangle.fill", 14, Ui.Red) });
-        section.Cells.Add(this.Field(this.l.Comment, comment, this.l.CommentPlaceholder, v => comment = v));
+        section.Cells.Add(this.Field(this.l.Comment, comment, this.l.CommentPlaceholder, "text.bubble", v => comment = v));
         this.AddProblems(section, problems.Where(p => p.Kind == HostsProblemKind.Comment));
 
         section.Cells.Add(Button(line == null ? this.l.Add : this.l.Done, () => this.Commit(line)));
@@ -164,10 +164,14 @@ sealed class HostsPage : ChipSettingsPage
             section.Cells.Add(Button(this.l.Cancel, () => this.Change(ClearForm)));
     }
 
-    /// <summary>A text box that keeps what's typed in the form's fields as it's typed, so a rebuild doesn't lose it.</summary>
-    EntryCell Field(string title, string value, string placeholder, Action<string> typed)
+    /// <summary>
+    /// A text box that keeps what's typed in the form's fields as it's typed, so a rebuild doesn't lose it. It has an icon
+    /// so its title starts where the entries' titles above it do, and is wide enough for its whole example.
+    /// </summary>
+    EntryCell Field(string title, string value, string placeholder, string symbol, Action<string> typed)
     {
-        var cell = new EntryCell { Title = title, ValueText = value, Placeholder = placeholder };
+        var cell = new EntryCell { Title = title, ValueText = value, Placeholder = placeholder, IconSource = Ui.SymbolSource(symbol, 16, Ui.Teal) };
+        SettingsForm.FitPlaceholder(cell, placeholder);
         cell.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == EntryCell.ValueTextProperty.PropertyName)

@@ -74,9 +74,10 @@ public sealed class SettingsForm
     /// <summary>
     /// Widens an empty box to show its whole placeholder. The cell's box is as wide as its text, at least 120 points, and
     /// the placeholder isn't measured, so an example address ("https://example.com or host:443") was cut off a third of
-    /// the way in. Capped at half the cell, so the title beside it keeps its room.
+    /// the way in. Capped at half the cell, so the title beside it keeps its room. Public for a box a page makes outside a
+    /// form (Hosts' entry form, kept as it's typed).
     /// </summary>
-    static void FitPlaceholder(EntryCell cell, string placeholder)
+    public static void FitPlaceholder(EntryCell cell, string placeholder)
     {
         var box = Boxes(cell).FirstOrDefault();
         if (box == null || placeholder.Length == 0)
