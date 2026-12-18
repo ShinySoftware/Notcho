@@ -19,6 +19,12 @@ sealed partial class WindowsRemoteInput : IRemoteInput
     const uint LeftUp = 0x0004;
     const uint RightDown = 0x0008;
     const uint RightUp = 0x0010;
+    const uint MiddleDown = 0x0020;
+    const uint MiddleUp = 0x0040;
+    const uint XDown = 0x0080;
+    const uint XUp = 0x0100;
+    const uint Absolute = 0x8000;
+    const uint VirtualDesk = 0x4000;
     const uint WheelFlag = 0x0800;
     const uint HorizontalWheel = 0x1000;
     const uint KeyUp = 0x0002;
@@ -67,6 +73,24 @@ sealed partial class WindowsRemoteInput : IRemoteInput
     [LibraryImport("user32.dll", SetLastError = true)]
     private static partial uint SendInput(uint count, [In] Input[] inputs, int size);
 
+    [LibraryImport("user32.dll")]
+    private static partial int GetSystemMetrics(int index);
+
+    [LibraryImport("user32.dll", EntryPoint = "MapVirtualKeyW")]
+    private static partial uint MapVirtualKey(uint code, uint mapType);
+
+    const int SmXVirtualScreen = 76;
+    const int SmYVirtualScreen = 77;
+    const int SmCxVirtualScreen = 78;
+    const int SmCyVirtualScreen = 79;
+    const uint MapVkToVscEx = 4;
+
+    /// <summary>
+    /// What's in every input Notcho sends (<c>dwExtraInfo</c>), so its own hooks (the KVM's watch for the person's own
+    /// hands) can tell it from a person's, beside the injected flag that other apps' input has too.
+    /// </summary>
+    public static readonly IntPtr PostedMark = unchecked((IntPtr)0x4E6F7463686F);
+
     double wheelX;
     double wheelY;
     // Moves arrive in fractions of a pixel too.
@@ -97,7 +121,58 @@ sealed partial class WindowsRemoteInput : IRemoteInput
     }
 
     public void Button(int which, bool down, int clicks)
-        => Send(Mouse(which == 1 ? down ? RightDown : RightUp : down ? LeftDown : LeftUp));
+    {
+        // Windows counts a double-click itself, from the time and place of the clicks.
+        var input = which switch
+        {
+            0 => Mouse(down ? LeftDown : LeftUp),
+            1 => Mouse(down ? RightDown : RightUp),
+            2 => Mouse(down ? MiddleDown : MiddleUp),
+            // XBUTTON1 is back, XBUTTON2 forward.
+            3 or 4 => Mouse(down ? XDown : XUp, data: which - 2),
+            _ => (Input?)null
+        };
+        if (input is { } send)
+            Send(send);
+    }
+
+    public void MoveTo(double x, double y)
+    {
+        // Absolute moves are in 0 to 65535 across the whole virtual desktop, every monitor together.
+        var left = GetSystemMetrics(SmXVirtualScreen);
+        var top = GetSystemMetrics(SmYVirtualScreen);
+        var width = Math.Max(1, GetSystemMetrics(SmCxVirtualScreen) - 1);
+        var height = Math.Max(1, GetSystemMetrics(SmCyVirtualScreen) - 1);
+        var nx = (int)Math.Round(Math.Clamp((x - left) / width, 0, 1) * 65535);
+        var ny = (int)Math.Round(Math.Clamp((y - top) / height, 0, 1) * 65535);
+        this.moveX = 0;
+        this.moveY = 0;
+        Send(Mouse(MouseMove | Absolute | VirtualDesk, nx, ny));
+    }
+
+    public void Press(InputKey key, bool down)
+    {
+        // A second down is the key repeating, as a keyboard sends it.
+        if (key.OnWindows)
+            Send(Keyboard(key.Windows, key.Extended, !down));
+    }
+
+    public void Scroll(double dx, double dy, bool lines)
+    {
+        if (!lines)
+        {
+            this.Wheel(dx, dy);
+            return;
+        }
+        // A notch is a notch: 120 each, as the wheel itself would send.
+        var inputs = new List<Input>();
+        if (dy != 0)
+            inputs.Add(Mouse(WheelFlag, data: -(int)Math.Round(dy * WheelDelta)));
+        if (dx != 0)
+            inputs.Add(Mouse(HorizontalWheel, data: (int)Math.Round(dx * WheelDelta)));
+        if (inputs.Count > 0)
+            Send([.. inputs]);
+    }
 
     public void Wheel(double dx, double dy)
     {
@@ -140,8 +215,8 @@ sealed partial class WindowsRemoteInput : IRemoteInput
             }
             else
             {
-                inputs.Add(new Input { Type = InputKeyboard, Data = new InputUnion { Keyboard = new KeyboardInput { Scan = ch, Flags = Unicode } } });
-                inputs.Add(new Input { Type = InputKeyboard, Data = new InputUnion { Keyboard = new KeyboardInput { Scan = ch, Flags = Unicode | KeyUp } } });
+                inputs.Add(new Input { Type = InputKeyboard, Data = new InputUnion { Keyboard = new KeyboardInput { Scan = ch, Flags = Unicode, ExtraInfo = PostedMark } } });
+                inputs.Add(new Input { Type = InputKeyboard, Data = new InputUnion { Keyboard = new KeyboardInput { Scan = ch, Flags = Unicode | KeyUp, ExtraInfo = PostedMark } } });
             }
         }
         if (inputs.Count > 0)
@@ -149,10 +224,11 @@ sealed partial class WindowsRemoteInput : IRemoteInput
     }
 
     static Input Mouse(uint flags, int dx = 0, int dy = 0, int data = 0)
-        => new() { Type = InputMouse, Data = new InputUnion { Mouse = new MouseInput { Dx = dx, Dy = dy, MouseData = data, Flags = flags } } };
+        => new() { Type = InputMouse, Data = new InputUnion { Mouse = new MouseInput { Dx = dx, Dy = dy, MouseData = data, Flags = flags, ExtraInfo = PostedMark } } };
 
+    /// <summary>A key by its virtual key and its scan code too, which games and remote sessions read instead.</summary>
     static Input Keyboard(ushort vk, bool extended, bool up)
-        => new() { Type = InputKeyboard, Data = new InputUnion { Keyboard = new KeyboardInput { Vk = vk, Flags = (extended ? ExtendedKey : 0) | (up ? KeyUp : 0) } } };
+        => new() { Type = InputKeyboard, Data = new InputUnion { Keyboard = new KeyboardInput { Vk = vk, Scan = (ushort)(MapVirtualKey(vk, MapVkToVscEx) & 0xFF), Flags = (extended ? ExtendedKey : 0) | (up ? KeyUp : 0), ExtraInfo = PostedMark } } };
 
     static void Send(params Input[] inputs) => SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>());
 }

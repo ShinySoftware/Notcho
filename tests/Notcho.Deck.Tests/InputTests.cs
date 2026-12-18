@@ -57,8 +57,47 @@ public sealed class InputKeysTests
     public void EveryKeyHasItsOwnCodeOnEachSystem()
     {
         Assert.Equal(InputKeys.All.Count, InputKeys.All.Select(k => k.Code).Distinct().Count());
-        Assert.Equal(InputKeys.All.Count, InputKeys.All.Select(k => k.Mac).Distinct().Count());
-        Assert.Equal(InputKeys.All.Count, InputKeys.All.Select(k => k.Windows).Distinct().Count());
+        var mac = InputKeys.All.Where(k => k.OnMac).ToList();
+        Assert.Equal(mac.Count, mac.Select(k => k.Mac).Distinct().Count());
+        // Return and the numpad's Enter are one virtual key, told apart by the extended flag.
+        var windows = InputKeys.All.Where(k => k.OnWindows).ToList();
+        Assert.Equal(windows.Count, windows.Select(k => (k.Windows, k.Extended)).Distinct().Count());
+        var linux = InputKeys.All.Where(k => k.OnLinux).ToList();
+        Assert.Equal(linux.Count, linux.Select(k => k.Linux).Distinct().Count());
+    }
+
+    [Fact]
+    public void EveryKeyIsOnLinuxAndAtLeastOneOtherSystem()
+    {
+        Assert.All(InputKeys.All, k => Assert.True(new[] { k.OnMac, k.OnWindows, k.OnLinux }.Count(on => on) >= 2, k.Code));
+        Assert.All(InputKeys.All, k => Assert.True(k.OnLinux, k.Code));
+    }
+
+    [Theory]
+    [InlineData("KeyA", 0x00, 0x41, false, 30)]
+    [InlineData("KeyZ", 0x06, 0x5A, false, 44)]
+    [InlineData("Digit1", 0x12, 0x31, false, 2)]
+    [InlineData("Enter", 0x24, 0x0D, false, 28)]
+    [InlineData("NumpadEnter", 0x4C, 0x0D, true, 96)]
+    [InlineData("ShiftRight", 0x3C, 0xA1, false, 54)]
+    [InlineData("MetaLeft", 0x37, 0x5B, true, 125)]
+    [InlineData("F13", 0x69, 0x7C, false, 183)]
+    [InlineData("ArrowUp", 0x7E, 0x26, true, 103)]
+    public void EachSystemsCodeFindsItsKey(string code, int mac, int windows, bool extended, int linux)
+    {
+        Assert.Equal(code, InputKeys.FromMac((ushort)mac)?.Code);
+        Assert.Equal(code, InputKeys.FromWindows((ushort)windows, extended)?.Code);
+        Assert.Equal(code, InputKeys.FromLinux((ushort)linux)?.Code);
+    }
+
+    [Fact]
+    public void AKeyOnlyOneSideHasIsntFoundOnTheOther()
+    {
+        Assert.False(InputKeys.Find("PrintScreen")!.OnMac);
+        Assert.Null(InputKeys.FromMac(0x3F)); // fn
+        Assert.Equal("ShiftRight", InputKeys.FromWindows(0xA1, true)?.Code);
+        Assert.Equal(InputModifiers.Alt, InputKeys.ModifierOf("AltRight"));
+        Assert.Null(InputKeys.ModifierOf("KeyA"));
     }
 
     [Theory]

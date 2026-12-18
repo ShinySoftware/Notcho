@@ -40,8 +40,19 @@ sealed class MacRemoteInput : IRemoteInput
     [DllImport(CoreGraphicsLib)]
     static extern CGRect CGDisplayBounds(uint display);
 
+    [DllImport(CoreGraphicsLib)]
+    static extern void CGEventSetType(IntPtr @event, CGEventType type);
+
+    /// <summary>What's in every event Notcho posts (<c>kCGEventSourceUserData</c>), so its own taps can tell them from a person's.</summary>
+    public const long PostedMark = 0x4E6F7463686F; // "Notcho"
+
     readonly CGEventSource source = new(CGEventSourceStateID.HidSystem);
-    readonly bool[] held = new bool[2];
+    /// <summary>The buttons held: left, right, middle, back, forward.</summary>
+    readonly bool[] held = new bool[5];
+    /// <summary>The modifier keys held down on their own (<see cref="Press"/>), whose flags go on every event after.</summary>
+    readonly HashSet<string> heldModifiers = [];
+    /// <summary>The keys down, so a second down is the key repeating.</summary>
+    readonly HashSet<ushort> heldKeys = [];
     // Scrolls arrive in fractions of a pixel; what's left over is kept for the next one.
     double wheelX;
     double wheelY;
@@ -69,27 +80,117 @@ sealed class MacRemoteInput : IRemoteInput
     public void Move(double dx, double dy)
     {
         var from = Pointer();
-        var to = KeepOnScreen(from, new CGPoint(from.X + dx, from.Y + dy));
+        this.PostMove(from, KeepOnScreen(from, new CGPoint(from.X + dx, from.Y + dy)));
+    }
+
+    public void MoveTo(double x, double y)
+    {
+        var from = Pointer();
+        this.PostMove(from, KeepOnScreen(from, new CGPoint(x, y)));
+    }
+
+    void PostMove(CGPoint from, CGPoint to)
+    {
         // With a button down, a move is a drag: what lets a window be dragged by its title.
-        var type = this.held[0] ? CGEventType.LeftMouseDragged : this.held[1] ? CGEventType.RightMouseDragged : CGEventType.MouseMoved;
-        var button = !this.held[0] && this.held[1] ? CGMouseButton.Right : CGMouseButton.Left;
-        using var move = new CGEvent(this.source, type, to, button);
+        var which = Array.IndexOf(this.held, true);
+        var type = which switch
+        {
+            0 => CGEventType.LeftMouseDragged,
+            1 => CGEventType.RightMouseDragged,
+            > 1 => CGEventType.OtherMouseDragged,
+            _ => CGEventType.MouseMoved
+        };
+        using var move = new CGEvent(this.source, type, to, ButtonOf(Math.Max(0, which)));
+        if (which > 1)
+            move.SetValueField(CGEventField.MouseEventButtonNumber, which);
         move.SetValueField(CGEventField.MouseEventDeltaX, (long)Math.Round(to.X - from.X));
         move.SetValueField(CGEventField.MouseEventDeltaY, (long)Math.Round(to.Y - from.Y));
-        CGEvent.Post(move, CGEventTapLocation.HID);
+        this.Post(move);
     }
 
     public void Button(int which, bool down, int clicks)
     {
-        var right = which == 1;
-        var type = right
-            ? down ? CGEventType.RightMouseDown : CGEventType.RightMouseUp
-            : down ? CGEventType.LeftMouseDown : CGEventType.LeftMouseUp;
-        using var click = new CGEvent(this.source, type, Pointer(), right ? CGMouseButton.Right : CGMouseButton.Left);
+        if (which is < 0 or > 4)
+            return;
+        var type = which switch
+        {
+            0 => down ? CGEventType.LeftMouseDown : CGEventType.LeftMouseUp,
+            1 => down ? CGEventType.RightMouseDown : CGEventType.RightMouseUp,
+            _ => down ? CGEventType.OtherMouseDown : CGEventType.OtherMouseUp
+        };
+        using var click = new CGEvent(this.source, type, Pointer(), ButtonOf(which));
+        // The middle, back and forward buttons are "other" buttons 2, 3 and 4.
+        if (which > 1)
+            click.SetValueField(CGEventField.MouseEventButtonNumber, which);
         // Without the count, a double-click arrives as two single clicks.
         click.SetValueField(CGEventField.MouseEventClickState, (long)Math.Max(1, clicks));
-        CGEvent.Post(click, CGEventTapLocation.HID);
-        this.held[right ? 1 : 0] = down;
+        this.Post(click);
+        this.held[which] = down;
+    }
+
+    static CGMouseButton ButtonOf(int which) => which switch
+    {
+        0 => CGMouseButton.Left,
+        1 => CGMouseButton.Right,
+        _ => CGMouseButton.Center
+    };
+
+    public void Press(InputKey key, bool down)
+    {
+        if (!key.OnMac)
+            return;
+        var modifier = InputKeys.ModifierOf(key.Code);
+        if (modifier != null)
+        {
+            // A modifier's own event says it changed the flags, with the flags as they are after it.
+            if (down)
+                this.heldModifiers.Add(key.Code);
+            else
+                this.heldModifiers.Remove(key.Code);
+            using var change = new CGEvent(this.source, key.Mac, down);
+            CGEventSetType(change.Handle, CGEventType.FlagsChanged);
+            this.Post(change);
+            return;
+        }
+
+        using var press = new CGEvent(this.source, key.Mac, down);
+        if (down && !this.heldKeys.Add(key.Mac))
+            press.SetValueField(CGEventField.KeyboardEventAutorepeat, 1);
+        if (!down)
+            this.heldKeys.Remove(key.Mac);
+        this.Post(press);
+    }
+
+    public void Scroll(double dx, double dy, bool lines)
+    {
+        if (!lines)
+        {
+            this.Wheel(dx, dy);
+            return;
+        }
+        // A mouse wheel's notches as lines, which apps scroll by their own amount, as they would for the wheel itself.
+        using var scroll = new CGEvent(this.source, CGScrollEventUnit.Line, -(int)Math.Round(dy), -(int)Math.Round(dx));
+        this.Post(scroll);
+    }
+
+    /// <summary>
+    /// Posts an event with the modifiers held on their own in its flags, and Notcho's mark, so its own taps (the KVM's
+    /// watch for the person's own hands) pass it over.
+    /// </summary>
+    void Post(CGEvent posted)
+    {
+        if (this.heldModifiers.Count > 0)
+            posted.Flags |= this.HeldFlags();
+        posted.SetValueField(CGEventField.EventSourceUserData, PostedMark);
+        CGEvent.Post(posted, CGEventTapLocation.HID);
+    }
+
+    CGEventFlags HeldFlags()
+    {
+        var flags = (CGEventFlags)0;
+        foreach (var code in this.heldModifiers)
+            flags |= Flag(InputKeys.ModifierOf(code)!);
+        return flags;
     }
 
     public void Wheel(double dx, double dy)
@@ -104,7 +205,7 @@ sealed class MacRemoteInput : IRemoteInput
         this.wheelX -= x;
         this.wheelY -= y;
         using var scroll = new CGEvent(this.source, CGScrollEventUnit.Pixel, y, x);
-        CGEvent.Post(scroll, CGEventTapLocation.HID);
+        this.Post(scroll);
     }
 
     public void Key(InputKey key, IReadOnlyList<string> modifiers)

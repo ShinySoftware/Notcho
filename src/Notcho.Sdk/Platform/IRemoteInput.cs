@@ -4,8 +4,13 @@ namespace Notcho.Platform;
 
 /// <summary>
 /// Moves this computer's own pointer and types into whatever has focus: for a paired phone's touchpad and
-/// keyboard, and for the deck's keystroke keys. One per head. Calls may come on any thread, never two at once.
+/// keyboard, the deck's keystroke keys, and another computer's keyboard and mouse driving this one (the KVM). One per
+/// head. Calls may come on any thread, never two at once.
 /// </summary>
+/// <remarks>
+/// The members after <see cref="Text"/> are what a whole keyboard and mouse need; a head that can't do one leaves it as
+/// it is here, doing nothing. What's held down is the caller's to let go of: the KVM keeps track and lets go of it all.
+/// </remarks>
 public interface IRemoteInput
 {
     /// <summary>This head can do it at all.</summary>
@@ -23,7 +28,7 @@ public interface IRemoteInput
     /// <summary>Moves the pointer by this much from where it is, kept on a display.</summary>
     void Move(double dx, double dy);
 
-    /// <param name="which">0 left, 1 right.</param>
+    /// <param name="which">0 left, 1 right, 2 middle, 3 back, 4 forward.</param>
     /// <param name="clicks">1 for a click, 2 for the second of a double-click, and so on.</param>
     void Button(int which, bool down, int clicks);
 
@@ -35,4 +40,27 @@ public interface IRemoteInput
 
     /// <summary>Types text as it is, whatever the keyboard layout.</summary>
     void Text(string text);
+
+    /// <summary>
+    /// Puts the pointer at a place in global coordinates (this computer's own: points on a Mac, pixels on Windows, as
+    /// <see cref="SnapDisplay.Frame"/> has them), as a move or, with a button held, a drag. Absolute, so the system's
+    /// pointer acceleration isn't added to what the other computer's already had.
+    /// </summary>
+    void MoveTo(double x, double y)
+    {
+    }
+
+    /// <summary>
+    /// A key going down or up on its own, so it can be held: a held Shift, a held arrow, a modifier for the clicks after
+    /// it. A second down without an up is the key repeating. A key this system doesn't have is dropped.
+    /// </summary>
+    void Press(InputKey key, bool down)
+    {
+    }
+
+    /// <summary>
+    /// Scrolls the way a page moves (positive is down and right): by pixels, as a trackpad does, or by a wheel's notches
+    /// (<paramref name="lines"/>), as a mouse does.
+    /// </summary>
+    void Scroll(double dx, double dy, bool lines) => this.Wheel(lines ? dx * 40 : dx, lines ? dy * 40 : dy);
 }
