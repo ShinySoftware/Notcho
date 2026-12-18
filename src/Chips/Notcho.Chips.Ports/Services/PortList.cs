@@ -16,7 +16,8 @@ sealed record PortRow(int Port, int Pid, string? ProcessName, string? Project, s
 
 /// <summary>
 /// Turns what a head reads into the tab's rows: only what can be opened from this computer (loopback, or every
-/// interface), one row per process and port, in order of port, the user's own servers first.
+/// interface), one row per process and port, the user's own servers first, and within each part the ones started in a
+/// project ahead of the rest, then by port.
 /// </summary>
 static class PortList
 {
@@ -24,7 +25,7 @@ static class PortList
     public const int DynamicPorts = 49152;
 
     /// <summary>
-    /// The rows, by port. A dev server is the user's own process (not Notcho) on a port above 1024, either in a project
+    /// The rows, those in a project folder first, then by port. A dev server is the user's own process (not Notcho) on a port above 1024, either in a project
     /// folder or on a port someone picked (below the dynamic range): a helper app's own port picked at random goes under
     /// the fold with the system's.
     /// </summary>
@@ -42,7 +43,9 @@ static class PortList
                 var dev = first.IsMine && !notcho && first.Port > 1024 && (found != null || first.Port < DynamicPorts);
                 return new PortRow(first.Port, first.Pid, first.ProcessName, found, first.Folder, g.Any(l => IsAny(l.Address)), first.IsMine, notcho, dev);
             })
-            .OrderBy(r => r.Port)
+            // A server started in a project is what people open the tab for: those first, each part by port.
+            .OrderBy(r => r.Project == null)
+            .ThenBy(r => r.Port)
             .ThenBy(r => r.Pid)
             .ToList();
 

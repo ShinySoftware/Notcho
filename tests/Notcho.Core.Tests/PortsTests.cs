@@ -163,8 +163,9 @@ public sealed class PortsTests
 
         var rows = PortList.Arrange(listeners, Projects, Notcho);
 
-        Assert.Equal([5173, 8000, 52939], rows.Where(r => r.IsDevServer).Select(r => r.Port));
-        Assert.Equal([22, 631, 1024, 5432, 47950, 49185], rows.Where(r => !r.IsDevServer).Select(r => r.Port));
+        // In a project first (5173, 52939), then the rest (8000), each by port.
+        Assert.Equal([5173, 52939, 8000], rows.Where(r => r.IsDevServer).Select(r => r.Port));
+        Assert.Equal([1024, 22, 631, 5432, 47950, 49185], rows.Where(r => !r.IsDevServer).Select(r => r.Port));
         Assert.True(rows.Single(r => r.Port == 47950).IsNotcho);
         Assert.Equal(0, rows.Single(r => r.Port == 22).Pid);
     }

@@ -33,6 +33,8 @@ sealed class PortsService
     readonly IDispatcher dispatcher;
     /// <summary>Each folder's project, found once: a server's folder seldom becomes a project while Notcho runs.</summary>
     readonly Dictionary<string, string?> projects = new(StringComparer.Ordinal);
+    /// <summary>The folders being looked at for a project now, each once however often the list is read meanwhile.</summary>
+    readonly HashSet<string> looking = new(StringComparer.Ordinal);
     readonly string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     bool reading;
     int armedToken;
@@ -224,6 +226,11 @@ sealed class PortsService
         }
     }
 
+    /// <summary>
+    /// A folder's project as far as it's known now, never waiting on the disk: an unknown folder is looked at in the
+    /// background (<see cref="LookFor"/>), and the list shows without its project until then. Reading a folder can wait on
+    /// the system (one in Desktop or Documents asks the person first), and the list mustn't wait with it.
+    /// </summary>
     string? Project(string? folder)
     {
         if (folder is null)
@@ -232,11 +239,23 @@ sealed class PortsService
         {
             if (this.projects.TryGetValue(folder, out var known))
                 return known;
+            if (this.looking.Add(folder))
+                _ = Task.Run(() => this.LookFor(folder));
         }
+        return null;
+    }
+
+    /// <summary>Finds a folder's project off the UI thread, and reads the list again once it's known, so its row gets it.</summary>
+    void LookFor(string folder)
+    {
         var found = ProjectFolder.Find(folder, this.home, ProjectFolder.OnDisk);
         lock (this.projects)
+        {
             this.projects[folder] = found;
-        return found;
+            this.looking.Remove(folder);
+        }
+        if (found != null)
+            this.dispatcher.Dispatch(() => _ = this.RefreshAsync());
     }
 
     void RaiseChanged() => this.dispatcher.Dispatch(() => this.Changed?.Invoke(this, EventArgs.Empty));
