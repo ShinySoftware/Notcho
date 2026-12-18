@@ -49,7 +49,7 @@ public sealed class MinutesChip : NotchoChip
         chip.Services.AddSingleton<MinutesRefresh>();
         chip.Refresh<MinutesRefresh>(TimeSpan.FromMinutes(1));
         chip.GuideStep(MinutesService.RecordedStep, GuideGoals.Assistant, s => s
-            .New("7.2")
+            .New("8.0")
             .Order(20)
             .Title<MinutesChipLocalized>(l => l.GuideRecord)
             .Detail<MinutesChipLocalized>(l => l.GuideRecordDetail)

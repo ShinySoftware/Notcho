@@ -29,7 +29,7 @@ public sealed class PresentationChip : NotchoChip
             .Detail<PresentationChipLocalized>(l => l.GuidePresentDetail)
             .DoItOpens<PresentationChipLocalized>(l => l.GuideOpenPresentation, "Presentation"));
         chip.GuideStep(CaptionsService.ShownStep, GuideGoals.Present, s => s
-            .New("7.2")
+            .New("8.0")
             .Order(40)
             .Title<PresentationChipLocalized>(l => l.GuideCaptions)
             .Detail<PresentationChipLocalized>(l => l.GuideCaptionsDetail)

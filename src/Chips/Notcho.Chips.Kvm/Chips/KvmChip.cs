@@ -32,7 +32,7 @@ public sealed class KvmChip : NotchoChip
         chip.Lifecycle<KvmService>();
         chip.GuideStep(KvmGuide.TurnedOn, GuideGoals.Computers, s => s
             .Setup()
-            .New("7.2")
+            .New("8.0")
             .Order(10)
             .Title<KvmChipLocalized>(l => l.GuideTurnOn)
             .Detail<KvmChipLocalized>(l => l.GuideTurnOnDetail)
@@ -41,7 +41,7 @@ public sealed class KvmChip : NotchoChip
             .DoItSettings<KvmChipLocalized>(l => l.GuideOpenComputers, ComputersLibrary.PageId));
         chip.GuideStep(KvmGuide.Placed, GuideGoals.Computers, s => s
             .Setup()
-            .New("7.2")
+            .New("8.0")
             .Order(11)
             .Title<KvmChipLocalized>(l => l.GuidePlace)
             .Detail<KvmChipLocalized>(l => l.GuidePlaceDetail)
@@ -49,7 +49,7 @@ public sealed class KvmChip : NotchoChip
             .DoneWhen(sp => sp.GetRequiredService<KvmService>().Placements.Count > 0 && sp.GetRequiredService<KvmService>().IsTrusted)
             .DoItSettings<KvmChipLocalized>(l => l.GuideOpenKvm, KvmService.TabId));
         chip.GuideStep(KvmGuide.Crossed, GuideGoals.Computers, s => s
-            .New("7.2")
+            .New("8.0")
             .Order(12)
             .Title<KvmChipLocalized>(l => l.GuideCross)
             .Detail<KvmChipLocalized>(l => l.GuideCrossDetail)

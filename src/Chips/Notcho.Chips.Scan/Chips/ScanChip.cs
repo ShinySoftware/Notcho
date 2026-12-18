@@ -24,7 +24,7 @@ public sealed class ScanChip : NotchoChip
         chip.Services.AddSingleton<IPhotoSource, ScanPhotoSource>();
         chip.Notch<ScanNotch>();
         chip.GuideStep(ScanGuide.Scanned, GuideGoals.Phone, s => s
-            .New("7.2")
+            .New("8.0")
             .Order(2)
             .Title<ScanChipLocalized>(l => l.GuideScan)
             .Detail<ScanChipLocalized>(l => l.GuideScanDetail)
