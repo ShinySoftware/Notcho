@@ -253,4 +253,43 @@
   <data name="ViewerCantPlay" xml:space="preserve">
     <value>This file can't be played in this browser. Download it to open it here.</value>
   </data>
+  <data name="ViewerPlay" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="ViewerPause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="ViewerMute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="ViewerUnmute" xml:space="preserve">
+    <value>Unmute</value>
+  </data>
+  <data name="ViewerPlayerFullScreen" xml:space="preserve">
+    <value>Enter full screen</value>
+  </data>
+  <data name="ViewerPlayerExitFullScreen" xml:space="preserve">
+    <value>Exit full screen</value>
+  </data>
+  <data name="ViewerSeek" xml:space="preserve">
+    <value>Seek</value>
+  </data>
+  <data name="ViewerVolume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="ViewerPictureInPicture" xml:space="preserve">
+    <value>Picture in picture</value>
+  </data>
+  <data name="ViewerCast" xml:space="preserve">
+    <value>Play on another device</value>
+  </data>
+  <data name="ViewerPlayingElsewhere" xml:space="preserve">
+    <value>Playing on another device</value>
+  </data>
+  <data name="ViewerImageLoading" xml:space="preserve">
+    <value>Loading the picture</value>
+  </data>
+  <data name="ViewerImageFailed" xml:space="preserve">
+    <value>The picture didn't load</value>
+  </data>
 </root>

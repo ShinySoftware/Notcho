@@ -45,6 +45,7 @@
                     <div class="viewer-picture" role="button" tabindex="0" title="@T["ViewerFullScreen"]" aria-label="@T["ViewerFullScreen"]"
                          @onclick="OpenFullScreen" @onkeydown="OnPictureKey">
                         <ShinyImage @key="url" Uri="@url" Alt="@shown.Name" ObjectFit="contain" CssClass="viewer-image"
+                                    LoadingText="@T["ViewerImageLoading"]" FailedText="@T["ViewerImageFailed"]"
                                     RingColor="var(--accent)" RingTrackColor="rgba(255, 245, 225, .18)" ProgressTextColor="#fff5e1">
                             <ErrorContent Context="failed">
                                 <div class="viewer-problem"><strong>@T["ViewerCantShow"]</strong></div>
@@ -55,14 +56,14 @@
                     break;
 
                 case ShareMedia.Video:
-                    <MediaElement @key="url" Source="@url" AutoPlay="autoPlay" CssClass="viewer-video" OnMediaFailed="OnMediaFailed" />
+                    <MediaElement @key="url" Source="@url" AutoPlay="autoPlay" PlayText="@T["ViewerPlay"]" PauseText="@T["ViewerPause"]" MuteText="@T["ViewerMute"]" UnmuteText="@T["ViewerUnmute"]" FullScreenText="@T["ViewerPlayerFullScreen"]" ExitFullScreenText="@T["ViewerPlayerExitFullScreen"]" SeekText="@T["ViewerSeek"]" VolumeText="@T["ViewerVolume"]" PictureInPictureText="@T["ViewerPictureInPicture"]" CastText="@T["ViewerCast"]" PlayingElsewhereText="@T["ViewerPlayingElsewhere"]" CssClass="viewer-video" OnMediaFailed="OnMediaFailed" />
                     break;
 
                 default:
                     <div class="viewer-audio">
                         <div class="viewer-art">@ViewerIcons.Music</div>
                         <div class="viewer-audio-name">@shown.Name</div>
-                        <MediaElement @key="url" Source="@url" AutoPlay="autoPlay" CssClass="viewer-sound" ShowFullScreenButton="false" AutoHideTransportBar="false" OnMediaFailed="OnMediaFailed" />
+                        <MediaElement @key="url" Source="@url" AutoPlay="autoPlay" PlayText="@T["ViewerPlay"]" PauseText="@T["ViewerPause"]" MuteText="@T["ViewerMute"]" UnmuteText="@T["ViewerUnmute"]" FullScreenText="@T["ViewerPlayerFullScreen"]" ExitFullScreenText="@T["ViewerPlayerExitFullScreen"]" SeekText="@T["ViewerSeek"]" VolumeText="@T["ViewerVolume"]" PictureInPictureText="@T["ViewerPictureInPicture"]" CastText="@T["ViewerCast"]" PlayingElsewhereText="@T["ViewerPlayingElsewhere"]" CssClass="viewer-sound" ShowFullScreenButton="false" AutoHideTransportBar="false" OnMediaFailed="OnMediaFailed" />
                     </div>
                     break;
             }
@@ -134,11 +135,6 @@
 
     protected override async Task OnInitializedAsync()
     {
-        // The viewer formats no numbers or dates for people (its words come from the server, in the visitor's language),
-        // so it runs invariant: under a culture with a decimal comma ShinyImage's loading ring wrote r="45,8", which isn't
-        // an SVG length (fixed in Shiny.Blazor.Controls after 3.1.7). Here rather than before Blazor starts, which it refuses.
-        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
-        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
         this.T = ViewerText.From(await this.JS.InvokeAsync<string>("notchoViewer.strings"));
         await this.ShowAsync(await this.JS.InvokeAsync<string>("notchoViewer.hash"));
     }

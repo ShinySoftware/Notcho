@@ -235,4 +235,43 @@
   <data name="ViewerCantPlay" xml:space="preserve">
     <value>Ce fichier ne peut pas être lu dans ce navigateur. Téléchargez-le pour l'ouvrir ici.</value>
   </data>
+  <data name="ViewerPlay" xml:space="preserve">
+    <value>Lire</value>
+  </data>
+  <data name="ViewerPause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="ViewerMute" xml:space="preserve">
+    <value>Couper le son</value>
+  </data>
+  <data name="ViewerUnmute" xml:space="preserve">
+    <value>Rétablir le son</value>
+  </data>
+  <data name="ViewerPlayerFullScreen" xml:space="preserve">
+    <value>Plein écran</value>
+  </data>
+  <data name="ViewerPlayerExitFullScreen" xml:space="preserve">
+    <value>Quitter le plein écran</value>
+  </data>
+  <data name="ViewerSeek" xml:space="preserve">
+    <value>Position de lecture</value>
+  </data>
+  <data name="ViewerVolume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="ViewerPictureInPicture" xml:space="preserve">
+    <value>Image dans l'image</value>
+  </data>
+  <data name="ViewerCast" xml:space="preserve">
+    <value>Lire sur un autre appareil</value>
+  </data>
+  <data name="ViewerPlayingElsewhere" xml:space="preserve">
+    <value>Lecture sur un autre appareil</value>
+  </data>
+  <data name="ViewerImageLoading" xml:space="preserve">
+    <value>Chargement de l'image</value>
+  </data>
+  <data name="ViewerImageFailed" xml:space="preserve">
+    <value>L'image ne s'est pas chargée</value>
+  </data>
 </root>
