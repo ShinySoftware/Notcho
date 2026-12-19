@@ -24,7 +24,8 @@ static class ShareWeb
 
     public static ShareAsset? Find(string path) => Assets.GetValueOrDefault(path);
 
-    static ShareAsset Load(string name, string contentType)
+    /// <summary>One of Web/'s files, read from the assembly; a build without it is a broken build, so it throws.</summary>
+    public static ShareAsset Load(string name, string contentType)
     {
         using var stream = typeof(ShareWeb).Assembly.GetManifestResourceStream($"Notcho.Share.Web.{name}")
             ?? throw new InvalidOperationException($"The share's {name} isn't in the build.");
@@ -50,11 +51,22 @@ static class ContentTypes
         [".jpeg"] = "image/jpeg",
         [".gif"] = "image/gif",
         [".webp"] = "image/webp",
+        [".avif"] = "image/avif",
+        [".bmp"] = "image/bmp",
+        // Only ever shown through an image element (no script runs there), and the page's policy forbids inline
+        // script anyway; opened on its own it's an attachment, so it downloads rather than showing.
+        [".svg"] = "image/svg+xml",
         [".heic"] = "image/heic",
         [".mp3"] = "audio/mpeg",
         [".m4a"] = "audio/mp4",
+        [".aac"] = "audio/aac",
         [".wav"] = "audio/wav",
+        [".ogg"] = "audio/ogg",
+        [".oga"] = "audio/ogg",
+        [".opus"] = "audio/ogg",
+        [".flac"] = "audio/flac",
         [".mp4"] = "video/mp4",
+        [".m4v"] = "video/mp4",
         [".mov"] = "video/quicktime",
         [".webm"] = "video/webm"
     };

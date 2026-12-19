@@ -28,5 +28,50 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="Notcho.Deck.Tests" />
+        <!-- The media viewer's tests (ShareViewerTests), beside the other Share tests. -->
+        <InternalsVisibleTo Include="Notcho.Core.Tests" />
+    </ItemGroup>
+    <!-- The media viewer: Notcho.Share.Viewer published and zipped (with its .gz copies), then embedded as
+         Notcho.Share.Viewer.zip and served under /_/view/ (ShareViewer). As the Deck's phone app is: only when the
+         viewer's sources changed, through the MSBuild task with the calling head's TFM and RID taken off (a Blazor
+         WebAssembly app publishes for the browser whatever builds it), in a configuration of its own so it never
+         builds into folders the main build is writing. SkipShareViewer=true leaves it out: media then only downloads. -->
+    <PropertyGroup>
+        <ShareViewerProject>$(MSBuildThisFileDirectory)../Notcho.Share.Viewer/Notcho.Share.Viewer.csproj</ShareViewerProject>
+        <ShareViewerPublishDir>$(MSBuildThisFileDirectory)obj/shareviewer/publish/</ShareViewerPublishDir>
+        <ShareViewerZip>$(MSBuildThisFileDirectory)obj/shareviewer/Notcho.Share.Viewer.zip</ShareViewerZip>
+    </PropertyGroup>
+
+    <!-- What the viewer is built from: its own folder, and the files it shares with this server. -->
+    <ItemGroup>
+        <ShareViewerInputs Include="$(MSBuildThisFileDirectory)../Notcho.Share.Viewer/**/*" Exclude="$(MSBuildThisFileDirectory)../Notcho.Share.Viewer/bin/**;$(MSBuildThisFileDirectory)../Notcho.Share.Viewer/obj/**" />
+        <ShareViewerInputs Include="$(MSBuildThisFileDirectory)ShareContracts.cs;$(MSBuildThisFileDirectory)ShareViewerRoute.cs" />
+    </ItemGroup>
+
+    <Target Name="PublishShareViewer" BeforeTargets="BeforeBuild" Inputs="@(ShareViewerInputs)" Outputs="$(ShareViewerZip)" Condition="'$(SkipShareViewer)' != 'true'">
+        <RemoveDir Directories="$(ShareViewerPublishDir)" />
+        <PropertyGroup>
+            <_ShareViewerProperties>Configuration=ShareViewer;Optimize=true;DebugType=none;DebugSymbols=false;DebuggerSupport=false</_ShareViewerProperties>
+        </PropertyGroup>
+        <MSBuild Projects="$(ShareViewerProject)"
+                 Targets="Restore"
+                 Properties="$(_ShareViewerProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
+                 RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;Platform;PublishDir;OutputPath" />
+        <MSBuild Projects="$(ShareViewerProject)"
+                 Targets="Publish"
+                 Properties="$(_ShareViewerProperties);PublishDir=$(ShareViewerPublishDir)"
+                 RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;Platform;OutputPath" />
+        <!-- The .gz copies are served where the browser takes gzip; Brotli would double the zip for little. No source maps. -->
+        <ItemGroup>
+            <ShareViewerFiles Include="$(ShareViewerPublishDir)wwwroot/**/*" Exclude="$(ShareViewerPublishDir)wwwroot/**/*.br;$(ShareViewerPublishDir)wwwroot/**/*.map;$(ShareViewerPublishDir)wwwroot/**/*.map.gz" />
+        </ItemGroup>
+        <RemoveDir Directories="$(ShareViewerPublishDir)zip" />
+        <Copy SourceFiles="@(ShareViewerFiles)" DestinationFiles="@(ShareViewerFiles->'$(ShareViewerPublishDir)zip/%(RecursiveDir)%(Filename)%(Extension)')" />
+        <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(ShareViewerZip)'))" />
+        <ZipDirectory SourceDirectory="$(ShareViewerPublishDir)zip" DestinationFile="$(ShareViewerZip)" Overwrite="true" />
+    </Target>
+
+    <ItemGroup>
+        <EmbeddedResource Include="$(ShareViewerZip)" LogicalName="Notcho.Share.Viewer.zip" Condition="Exists('$(ShareViewerZip)') Or '$(SkipShareViewer)' != 'true'" />
     </ItemGroup>
 </Project>

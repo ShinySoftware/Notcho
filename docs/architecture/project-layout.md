@@ -120,6 +120,7 @@ flowchart LR
     dav["Notcho.Dav library"]
     server["Notcho.Deck.Server"]
     shareserver["Notcho.Share.Server"]
+    shareviewer["Notcho.Share.Viewer<br/>Blazor WebAssembly"]
 
     computers["Notcho.Computers library"]
     traychip["Notcho.Chips.Tray"]
@@ -137,6 +138,7 @@ flowchart LR
     present --> server
     sharechip --> server
     sharechip --> shareserver
+    shareserver -.->|"serves the built media viewer"| shareviewer
     dav --> server
 
     clipchip --> computers

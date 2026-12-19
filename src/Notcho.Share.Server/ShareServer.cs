@@ -447,6 +447,13 @@ public sealed class ShareServer : IAsyncDisposable
             return;
         }
 
+        // The media viewer: its page and its WebAssembly, only once signed in, and only read.
+        if (ShareViewer.Owns(path) && (HttpMethods.IsGet(method) || HttpMethods.IsHead(method)))
+        {
+            await this.ViewerAsync(ctx, path, client);
+            return;
+        }
+
         switch (path)
         {
             case "/":
@@ -540,7 +547,9 @@ public sealed class ShareServer : IAsyncDisposable
     async Task RefuseAsync(HttpContext ctx, string path, string client)
     {
         // The page and anything else a browser navigates to get the entry page; the page's calls get a 401 to act on.
-        var navigation = HttpMethods.IsGet(ctx.Request.Method) && !path.StartsWith("/_/", StringComparison.Ordinal);
+        // The viewer's page is one too: a link to a picture, opened before signing in, asks for the code and then shows it.
+        var navigation = HttpMethods.IsGet(ctx.Request.Method)
+            && (!path.StartsWith("/_/", StringComparison.Ordinal) || path == ShareViewer.Prefix || ShareViewer.IsPage(path));
         if (navigation)
         {
             ctx.Response.Headers.Set("Cache-Control", "no-store");
@@ -665,7 +674,7 @@ public sealed class ShareServer : IAsyncDisposable
         var entries = new DirectoryInfo(full).EnumerateFileSystemInfos()
             .Where(i => SharePaths.IsListable(top, i))
             .Select(i => i is FileInfo f
-                ? new ShareEntry(f.Name, false, f.Length, f.LastWriteTimeUtc)
+                ? new ShareEntry(f.Name, false, f.Length, f.LastWriteTimeUtc, Kind: ShareMedia.KindOf(f.Name))
                 : new ShareEntry(i.Name, true, 0, i.LastWriteTimeUtc))
             .OrderByDescending(e => e.IsFolder)
             .ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -673,7 +682,7 @@ public sealed class ShareServer : IAsyncDisposable
 
         var shown = SharePaths.Relative(this.Root, full);
         this.Activity.Log(client, ShareRequestKind.Browsed, "/" + shown, 200);
-        var listing = new ShareListing(shown, Path.GetFileName(Path.GetFullPath(this.Root).TrimEnd(Path.DirectorySeparatorChar)), this.CanWrite, this.HasCode, entries);
+        var listing = new ShareListing(shown, Path.GetFileName(Path.GetFullPath(this.Root).TrimEnd(Path.DirectorySeparatorChar)), this.CanWrite, this.HasCode, entries, CanView: ShareViewer.IsAvailable);
         ctx.Response.Headers.Set("Cache-Control", "no-store");
         // How long the folder took to read here, for the browser's network tools: a slow listing is either this, or the way there.
         var took = timer.Elapsed;
@@ -748,6 +757,41 @@ public sealed class ShareServer : IAsyncDisposable
     }
 
     // ---------------------------------------------------------------------------------------------
+    // The media viewer
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The viewer's page (with the visitor's strings, as the folder page has them) or one of its files. Its own
+    /// policy, which lets WebAssembly start; everything it shows it reads through the routes above.
+    /// </summary>
+    async Task ViewerAsync(HttpContext ctx, string path, string client)
+    {
+        ctx.Response.Headers.Set("Content-Security-Policy", ShareViewer.ContentSecurityPolicy);
+        if (path == ShareViewer.Prefix)
+        {
+            // Its files are found from its base, /_/view/, so the page is only ever there.
+            ctx.Response.StatusCode = 302;
+            ctx.Response.Headers.Set("Location", ShareViewer.Prefix + "/");
+            ctx.Response.Headers.Set("Cache-Control", "no-store");
+            return;
+        }
+        if (ShareViewer.IsPage(path))
+        {
+            if (!ShareViewer.IsAvailable)
+            {
+                await WriteErrorAsync(ctx, 404, L.NotFound);
+                return;
+            }
+            if (HttpMethods.IsGet(ctx.Request.Method))
+                this.Activity.Log(client, ShareRequestKind.Opened, ShareViewer.Prefix + "/", 200);
+            ctx.Response.Headers.Set("Cache-Control", "no-cache");
+            await ctx.Response.WriteBytesAsync(SharePage.Render(ShareViewer.Page, this.options.Files != null), ShareViewer.Page.ContentType, ctx.RequestAborted);
+            return;
+        }
+        await ShareViewer.ServeFileAsync(ctx, notFound => WriteErrorAsync(notFound, 404, L.NotFound));
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // A set of files
     // ---------------------------------------------------------------------------------------------
 
@@ -755,7 +799,7 @@ public sealed class ShareServer : IAsyncDisposable
     {
         var entries = set.List();
         this.Activity.Log(client, ShareRequestKind.Browsed, "/", 200);
-        var listing = new ShareListing("", L.SharedFiles, false, this.HasCode, entries, IsSet: true);
+        var listing = new ShareListing("", L.SharedFiles, false, this.HasCode, entries, IsSet: true, CanView: ShareViewer.IsAvailable);
         ctx.Response.Headers.Set("Cache-Control", "no-store");
         await WriteJsonAsync(ctx, 200, listing, ShareJson.Default.ShareListing);
     }

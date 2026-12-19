@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+    <!-- The share's media viewer: pictures (Shiny's ShinyImage, then its ImageViewer full screen), videos and sound
+         (Shiny's MediaElement), with previous and next through the folder. Notcho.Share.Server publishes this, zips it
+         and serves it under /_/view/ behind the share's sign-in; the folder page stays plain script and only opening a
+         picture, a video or a sound loads this. Its page (view.html, with the visitor's strings) is the server's. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>Notcho.Share.Viewer</RootNamespace>
+        <!-- As the Deck's phone app: trimmed, with no WebAssembly AOT or native relinking, which would need the
+             wasm-tools workload on every machine that builds Notcho. -->
+        <PublishTrimmed>true</PublishTrimmed>
+        <WasmBuildNative>false</WasmBuildNative>
+        <!-- The policy allows no inline script, so no import map in the page. -->
+        <WasmFingerprintAssets>false</WasmFingerprintAssets>
+        <ServiceWorkerAssetsManifest></ServiceWorkerAssetsManifest>
+        <!-- BL0016: every function in viewer.js catches its own errors. BL0012: StateHasChanged after an await. -->
+        <NoWarn>$(NoWarn);BL0016;BL0012</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+        <PackageReference Include="Shiny.Blazor.Controls" />
+        <PackageReference Include="Shiny.Blazor.Controls.MediaElement" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The listing, which files are media, and the viewer's addresses: compiled here and in the server, so the two
+             agree and the rules are tested with the server. -->
+        <Compile Include="../Notcho.Share.Server/ShareContracts.cs" Link="ShareContracts.cs" />
+        <Compile Include="../Notcho.Share.Server/ShareViewerRoute.cs" Link="ShareViewerRoute.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Notcho.Deck.Tests" />
+    </ItemGroup>
+</Project>

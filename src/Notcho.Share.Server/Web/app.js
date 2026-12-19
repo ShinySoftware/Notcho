@@ -87,7 +87,11 @@
         return date.toLocaleString(undefined, { month: "short", day: "numeric", year: sameYear ? undefined : "numeric", hour: "numeric", minute: "2-digit" });
     }
 
-    function iconFor(name) {
+    // The server says which files open in the viewer (the entry's kind); the icon goes by that first, then by extension.
+    function iconFor(name, kind) {
+        if (kind === "image") return icons.image;
+        if (kind === "video") return icons.film;
+        if (kind === "audio") return icons.music;
         const ext = name.split(".").pop().toLowerCase();
         if (["png", "jpg", "jpeg", "gif", "webp", "heic", "svg", "bmp", "tiff"].includes(ext)) return icons.image;
         if (["mp4", "mov", "webm", "mkv", "avi", "m4v"].includes(ext)) return icons.film;
@@ -116,6 +120,23 @@
     async function errorOf(response) {
         const body = await response.json().catch(() => ({}));
         return body.error || t("SomethingWrong", response.status);
+    }
+
+    // ------------------------------------------------------------------------------ the viewer
+
+    // A picture, a video or a sound opens in the viewer (a Blazor app under /_/view/, fetched only then), at an
+    // address naming the file: #/f/<path> in the folder, #/s/<id> in a set. Every file still downloads from its
+    // row's download button; the viewer has its own for the one it shows.
+    const viewable = (entry) => !entry.isFolder && !!entry.kind && !!(listing && listing.canView);
+    const escapePath = (path) => path.split("/").map(encodeURIComponent).join("/");
+
+    function viewerLink(link, href) {
+        link.href = href;
+        link.title = t("ViewerOpen");
+        // The viewer's Back to the list is then the browser's Back, to this list as it was left.
+        link.addEventListener("click", () => {
+            try { sessionStorage.setItem("notcho-share-viewer-from", location.href); } catch { }
+        });
     }
 
     // ------------------------------------------------------------------------------ the folder
@@ -217,11 +238,15 @@
         const href = `/_/get?id=${encodeURIComponent(entry.id)}`;
         const saveAs = entry.isFolder ? `${entry.name}.zip` : entry.name;
         const node = el("div", "row item");
-        node.append(el("span", `icon ${entry.isFolder ? "folder" : "file"}`, entry.isFolder ? icons.archive : iconFor(entry.name)));
+        node.append(el("span", `icon ${entry.isFolder ? "folder" : "file"}`, entry.isFolder ? icons.archive : iconFor(entry.name, entry.kind)));
         const name = el("span", "name");
         const link = text("a", "", entry.isFolder ? saveAs : entry.name);
-        link.href = href;
-        link.setAttribute("download", saveAs);
+        if (viewable(entry)) {
+            viewerLink(link, `/_/view/#/s/${encodeURIComponent(entry.id)}`);
+        } else {
+            link.href = href;
+            link.setAttribute("download", saveAs);
+        }
         name.append(link);
         node.append(name);
         node.append(text("span", "size", entry.isFolder ? "" : bytes(entry.size)));
@@ -239,14 +264,17 @@
     function row(entry, path, canWrite) {
         const full = join(path, entry.name);
         const node = el("div", "row item");
-        node.append(el("span", `icon ${entry.isFolder ? "folder" : "file"}`, entry.isFolder ? icons.folder : iconFor(entry.name)));
+        node.append(el("span", `icon ${entry.isFolder ? "folder" : "file"}`, entry.isFolder ? icons.folder : iconFor(entry.name, entry.kind)));
 
         const name = el("span", "name");
         const link = text("a", "", entry.name);
+        const href = `/_/dl?path=${encodeURIComponent(full)}`;
         if (entry.isFolder) {
-            link.href = "#/" + full.split("/").map(encodeURIComponent).join("/");
+            link.href = "#/" + escapePath(full);
+        } else if (viewable(entry)) {
+            viewerLink(link, "/_/view/#/f/" + escapePath(full));
         } else {
-            link.href = `/_/dl?path=${encodeURIComponent(full)}`;
+            link.href = href;
             link.setAttribute("download", entry.name);
         }
         name.append(link);
@@ -257,7 +285,7 @@
         const tools = el("span", "tools");
         if (!entry.isFolder) {
             const download = el("a", "tool", icons.download);
-            download.href = link.href;
+            download.href = href;
             download.setAttribute("download", entry.name);
             download.title = t("Download");
             tools.append(download);

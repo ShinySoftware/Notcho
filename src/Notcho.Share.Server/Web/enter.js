@@ -27,7 +27,9 @@
                 credentials: "same-origin"
             });
             if (response.ok) {
-                location.replace("/" + location.hash);
+                // Back where they were going: the viewer, when a link to a picture brought them here, else the folder.
+                const viewer = location.pathname.startsWith("/_/view");
+                location.replace((viewer ? "/_/view/" : "/") + location.hash);
                 return;
             }
             const body = await response.json().catch(() => ({}));

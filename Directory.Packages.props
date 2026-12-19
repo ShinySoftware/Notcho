@@ -43,6 +43,8 @@
         <PackageVersion Include="Shiny.Blazor.Controls" Version="3.1.7" />
         <!-- The phone app's Gamepad page: Shiny's on-screen controller. -->
         <PackageVersion Include="Shiny.Blazor.Controls.Gamepad" Version="3.1.7" />
+        <!-- Notcho Share's media viewer: Shiny's video and sound player. -->
+        <PackageVersion Include="Shiny.Blazor.Controls.MediaElement" Version="3.1.7" />
         <PackageVersion Include="Shiny.Calendar" Version="7.3.2" />
         <PackageVersion Include="Shiny.Contacts" Version="7.3.2" />
         <PackageVersion Include="Shiny.Core" Version="7.3.2" />

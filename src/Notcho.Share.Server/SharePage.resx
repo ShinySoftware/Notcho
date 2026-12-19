@@ -217,4 +217,40 @@
     <value>Download as a zip</value>
     <comment>A folder in a set of shared files downloads as a zip of what's in it.</comment>
   </data>
+  <data name="ViewerOpen" xml:space="preserve">
+    <value>Open</value>
+    <comment>On a picture, video or sound in the list: opens it in the page's viewer.</comment>
+  </data>
+  <data name="ViewerLoading" xml:space="preserve">
+    <value>Opening…</value>
+  </data>
+  <data name="ViewerBack" xml:space="preserve">
+    <value>Back to the list</value>
+  </data>
+  <data name="ViewerPrevious" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="ViewerNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="ViewerPosition" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>Which file of the folder's pictures, videos and sounds is shown: 3 of 12.</comment>
+  </data>
+  <data name="ViewerFullScreen" xml:space="preserve">
+    <value>Show full screen</value>
+    <comment>A tap on a picture shows it full screen, where it zooms.</comment>
+  </data>
+  <data name="ViewerClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="ViewerGone" xml:space="preserve">
+    <value>This file isn't shared any more</value>
+  </data>
+  <data name="ViewerCantShow" xml:space="preserve">
+    <value>This picture can't be shown here</value>
+  </data>
+  <data name="ViewerCantPlay" xml:space="preserve">
+    <value>This file can't be played in this browser. Download it to open it here.</value>
+  </data>
 </root>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="{{Lang}}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#0b0603">
+    <title>{{SharedFolder}}</title>
+    <!-- The viewer (Notcho.Share.Viewer): its files are found from here, behind the share's sign-in. -->
+    <base href="/_/view/">
+    <link rel="icon" href="/_/icon.svg">
+    <link rel="stylesheet" href="/_/app.css">
+    <link rel="stylesheet" href="css/viewer.css">
+    <link rel="stylesheet" href="Notcho.Share.Viewer.styles.css">
+    {{Strings}}
+</head>
+<body>
+    <div id="app"><div class="viewer-boot" role="status" aria-label="{{ViewerLoading}}"><div class="viewer-spinner"></div></div></div>
+    <!-- Before Blazor: it stands in for crypto.subtle on plain HTTP, which the runtime needs to start. -->
+    <script src="js/viewer.js"></script>
+    <script src="_framework/blazor.webassembly.js"></script>
+</body>
+</html>

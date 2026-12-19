@@ -236,6 +236,21 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   both show it, whichever shoots first answers), `IPhotoTarget` (a feature that takes one unasked). A new camera or a
   new taker is one of these, never a reference to the Assistant, the Mirror or Scan.
 
+## Share's media viewer
+
+- **Where**: `src/Notcho.Share.Viewer`, a Blazor WebAssembly app (Shiny's `ShinyImage` with `ImageViewer` for full screen,
+  `MediaElement` for video and sound). `Notcho.Share.Server` publishes it, zips it (`Notcho.Share.Viewer.zip`, embedded
+  as the Deck's phone app is) and serves it under `/_/view/` (`ShareViewer`); its page is the server's `Web/view.html`,
+  rendered with `SharePage`'s strings in the visitor's language, so the viewer has no string table of its own. The
+  file list stays plain script: only opening a picture, a video or a sound loads WebAssembly.
+- **Reads only through the page's routes**: `/_/api/list`, `/_/dl` (a folder's file) and `/_/get` (a set's, by id), so
+  the access code, read only, a set's ids and the activity record apply as they do to the list. Never a route of its
+  own to a file. Its files are behind the same sign-in, and it has its own policy (`wasm-unsafe-eval`, inline styles).
+- **One rule for what's media**: `ShareMedia.KindOf` (by extension, only what browsers show), carried in each listing
+  entry's `Kind`. `ShareContracts.cs` and `ShareViewerRoute.cs` (the `#/f/<path>` and `#/s/<id>` addresses, previous and
+  next) are compiled into both the server and the viewer, and tested in `ShareViewerTests`. Every file keeps its
+  download button on the list.
+
 ## Usage data
 
 - **One source**: `Usage` in the SDK (`ActivitySource("Notcho")`). A feature says `Usage.Screen(name)` for a screen,

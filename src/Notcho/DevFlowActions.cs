@@ -728,6 +728,34 @@ public static class DevFlowActions
             return $"running={share.IsRunning} files={share.SharesFiles} set={share.Files.Count}";
         });
 
+    [DevFlowAction("share-start", Description = "Share: shares this folder (stopping any share first), as choosing it on the tab and pressing Share does. Returns what was shared before, to put back with share-folder")]
+    public static Task<string> ShareStart([Description("The folder's full path")] string folder)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(async () =>
+        {
+            if (!Directory.Exists(folder))
+                return "no such folder";
+            var share = Services.GetRequiredService<Services.ShareService>();
+            var settings = Services.GetRequiredService<Services.ShareSettings>();
+            var before = $"before={settings.ShareFolder} files={settings.ShareFilesOn}";
+            await share.StopAsync();
+            settings.ShareFolder = folder;
+            await share.ShareFolderAsync();
+            await share.StartAsync();
+            return $"{before} running={share.IsRunning} url={share.LocalUrl ?? "none"} error={share.Error ?? "none"}";
+        });
+
+    [DevFlowAction("share-folder", Description = "Share: stops sharing and sets the folder the tab shares (and whether the set of files is shared instead) without sharing anything, to put back what share-start replaced")]
+    public static Task<string> ShareFolder([Description("The folder's full path, or empty for none")] string folder, bool files = false)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(async () =>
+        {
+            var share = Services.GetRequiredService<Services.ShareService>();
+            var settings = Services.GetRequiredService<Services.ShareSettings>();
+            await share.StopAsync();
+            settings.ShareFolder = folder;
+            settings.ShareFilesOn = files;
+            return $"running={share.IsRunning} folder={settings.ShareFolder} files={settings.ShareFilesOn}";
+        });
+
     [DevFlowAction("drop-send", Description = "Sends what the picker is open for to the Notcho with this name, as clicking it does")]
     public static Task<string> DropSend(string name)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

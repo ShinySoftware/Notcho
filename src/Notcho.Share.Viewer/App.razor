@@ -1,0 +1,295 @@
+@using System.Net
+@using System.Text.Json
+@implements IAsyncDisposable
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@* The viewer: one file of the folder (or of the shared set) at a time, the file named in the address's fragment
+   (ShareViewerRoute), with previous and next through the folder's media, download, and back to the list. Everything it
+   shows it reads through the share's own routes, as the folder page does. *@
+<div class="viewer">
+    <header class="viewer-top">
+        <button type="button" class="vbtn" title="@T["ViewerBack"]" aria-label="@T["ViewerBack"]" @onclick="BackAsync">@ViewerIcons.Back</button>
+        <div class="viewer-title">
+            <div class="viewer-name">@(Current?.Name ?? "")</div>
+            @if (Current != null && media.Count > 1)
+            {
+                <div class="viewer-count">@T["ViewerPosition", index + 1, media.Count]</div>
+            }
+        </div>
+        @if (Current is { } file && route is { } at)
+        {
+            <a class="vbtn" href="@at.FileUrl(file)" download="@file.Name" title="@T["Download"]" aria-label="@T["Download"]">@ViewerIcons.Download</a>
+        }
+    </header>
+
+    <main class="viewer-stage" @ref="stage">
+        @if (loading)
+        {
+            <div class="viewer-spinner" role="status" aria-label="@T["ViewerLoading"]"></div>
+        }
+        else if (problem != null)
+        {
+            <div class="viewer-problem">
+                <strong>@problem</strong>
+                <button type="button" class="button accent" @onclick="BackAsync">@ViewerIcons.Back<span>@T["ViewerBack"]</span></button>
+            </div>
+        }
+        else if (Current is { } shown && route is { } here)
+        {
+            var url = here.FileUrl(shown);
+            @switch (shown.Kind)
+            {
+                case ShareMedia.Image:
+                    <div class="viewer-picture" role="button" tabindex="0" title="@T["ViewerFullScreen"]" aria-label="@T["ViewerFullScreen"]"
+                         @onclick="OpenFullScreen" @onkeydown="OnPictureKey">
+                        <ShinyImage @key="url" Uri="@url" Alt="@shown.Name" ObjectFit="contain" CssClass="viewer-image"
+                                    RingColor="var(--accent)" RingTrackColor="rgba(255, 245, 225, .18)" ProgressTextColor="#fff5e1">
+                            <ErrorContent Context="failed">
+                                <div class="viewer-problem"><strong>@T["ViewerCantShow"]</strong></div>
+                            </ErrorContent>
+                        </ShinyImage>
+                        <span class="viewer-expand" aria-hidden="true">@ViewerIcons.Expand</span>
+                    </div>
+                    break;
+
+                case ShareMedia.Video:
+                    <MediaElement @key="url" Source="@url" AutoPlay="autoPlay" CssClass="viewer-video" OnMediaFailed="OnMediaFailed" />
+                    break;
+
+                default:
+                    <div class="viewer-audio">
+                        <div class="viewer-art">@ViewerIcons.Music</div>
+                        <div class="viewer-audio-name">@shown.Name</div>
+                        <MediaElement @key="url" Source="@url" AutoPlay="autoPlay" CssClass="viewer-sound" ShowFullScreenButton="false" AutoHideTransportBar="false" OnMediaFailed="OnMediaFailed" />
+                    </div>
+                    break;
+            }
+
+            @if (mediaProblem != null)
+            {
+                <div class="viewer-problem viewer-overlay">
+                    <strong>@mediaProblem</strong>
+                    <a class="button accent" href="@url" download="@shown.Name">@ViewerIcons.Download<span>@T["Download"]</span></a>
+                </div>
+            }
+
+            @if (media.Count > 1)
+            {
+                <button type="button" class="viewer-nav previous" disabled="@(index <= 0)" title="@T["ViewerPrevious"]" aria-label="@T["ViewerPrevious"]" @onclick="() => Go(-1)">@ViewerIcons.Previous</button>
+                <button type="button" class="viewer-nav next" disabled="@(index >= media.Count - 1)" title="@T["ViewerNext"]" aria-label="@T["ViewerNext"]" @onclick="() => Go(1)">@ViewerIcons.Next</button>
+            }
+        }
+    </main>
+</div>
+
+@* Full screen, with its zoom and pan: a tap on the picture opens it. A new one for each picture (its key), so the zoom
+   starts again when previous or next is pressed while it's open. *@
+@if (!loading && problem == null && Current is { Kind: ShareMedia.Image } picture && route is { } there)
+{
+    <ImageViewer @key="there.FileUrl(picture)" Source="@there.FileUrl(picture)" @bind-IsOpen="fullScreen" MaxZoom="8">
+        <HeaderTemplate>
+            <div class="viewer-full-head">
+                <span class="viewer-name">@picture.Name</span>
+                @if (media.Count > 1)
+                {
+                    <span class="viewer-count">@T["ViewerPosition", index + 1, media.Count]</span>
+                }
+            </div>
+        </HeaderTemplate>
+        <CloseButtonTemplate>
+            <button type="button" class="vbtn viewer-full-close" title="@T["ViewerClose"]" aria-label="@T["ViewerClose"]">@ViewerIcons.Close</button>
+        </CloseButtonTemplate>
+        <FooterTemplate>
+            @if (media.Count > 1)
+            {
+                <div class="viewer-full-foot">
+                    <button type="button" class="vbtn" disabled="@(index <= 0)" title="@T["ViewerPrevious"]" aria-label="@T["ViewerPrevious"]" @onclick="() => Go(-1)">@ViewerIcons.Previous</button>
+                    <button type="button" class="vbtn" disabled="@(index >= media.Count - 1)" title="@T["ViewerNext"]" aria-label="@T["ViewerNext"]" @onclick="() => Go(1)">@ViewerIcons.Next</button>
+                </div>
+            }
+        </FooterTemplate>
+    </ImageViewer>
+}
+
+@code {
+    ViewerText T = ViewerText.From(null);
+    ElementReference stage;
+    DotNetObjectReference<App>? self;
+    ShareViewerRoute? route;
+    ShareListing? listing;
+    string? listedFrom;
+    IReadOnlyList<ShareEntry> media = [];
+    int index = -1;
+    bool loading = true;
+    string? problem;
+    string? mediaProblem;
+    bool fullScreen;
+    // Only once someone has pressed previous or next here: a video opened from the list waits for its play button,
+    // as a browser won't start sound the visitor didn't ask for.
+    bool autoPlay;
+
+    ShareEntry? Current => index >= 0 && index < media.Count ? media[index] : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // The viewer formats no numbers or dates for people (its words come from the server, in the visitor's language),
+        // so it runs invariant: under a culture with a decimal comma ShinyImage's loading ring wrote r="45,8", which isn't
+        // an SVG length (fixed in Shiny.Blazor.Controls after 3.1.7). Here rather than before Blazor starts, which it refuses.
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        this.T = ViewerText.From(await this.JS.InvokeAsync<string>("notchoViewer.strings"));
+        await this.ShowAsync(await this.JS.InvokeAsync<string>("notchoViewer.hash"));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        this.self = DotNetObjectReference.Create(this);
+        await this.JS.InvokeVoidAsync("notchoViewer.watch", this.self, this.stage);
+    }
+
+    /// <summary>The address was changed by hand, or by the browser's Back or Forward (viewer.js hears it).</summary>
+    [JSInvokable]
+    public async Task OnAddressChanged()
+    {
+        await this.ShowAsync(await this.JS.InvokeAsync<string>("notchoViewer.hash"));
+        this.StateHasChanged();
+    }
+
+    /// <summary>Shows the file the address's fragment names, reading its folder's listing when it's another folder's.</summary>
+    async Task ShowAsync(string fragment)
+    {
+        var next = ShareViewerRoute.Parse(fragment);
+        if (next == null)
+        {
+            // Nothing named: the list is the place to pick something.
+            this.Navigation.NavigateTo("/", forceLoad: true, replace: true);
+            return;
+        }
+
+        this.mediaProblem = null;
+        if (this.listing == null || this.listedFrom != next.ListUrl)
+        {
+            this.loading = true;
+            this.StateHasChanged();
+            this.listing = await this.ListAsync(next);
+            if (this.listing == null)
+                return;
+            this.listedFrom = next.ListUrl;
+            this.media = ShareViewerRoute.Media(this.listing);
+        }
+
+        this.route = next;
+        // The share changed between a folder and a set of files since the link was made: nothing it names is there.
+        this.index = this.listing.IsSet == next.IsSet ? next.IndexIn(this.media) : -1;
+        this.loading = false;
+        this.problem = this.index < 0 ? this.T["ViewerGone"] : null;
+        if (this.Current is not { Kind: ShareMedia.Image })
+            this.fullScreen = false;
+        var title = this.Current is { } shown ? $"{shown.Name} - {this.listing.Share}" : this.listing.Share;
+        await this.JS.InvokeVoidAsync("notchoViewer.title", title);
+    }
+
+    /// <summary>The folder's (or the set's) listing, or null with <see cref="problem"/> saying why.</summary>
+    async Task<ShareListing?> ListAsync(ShareViewerRoute next)
+    {
+        try
+        {
+            using var response = await this.Http.GetAsync(next.ListUrl);
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                // Signed out since the page loaded: the same address again asks for the code, then comes back here.
+                await this.JS.InvokeVoidAsync("notchoViewer.reload");
+                return null;
+            }
+            if (!response.IsSuccessStatusCode)
+            {
+                this.Fail(this.T["ViewerGone"]);
+                return null;
+            }
+            await using var body = await response.Content.ReadAsStreamAsync();
+            var read = await JsonSerializer.DeserializeAsync(body, ViewerJson.Default.ShareListing);
+            if (read == null)
+                this.Fail(this.T["ViewerGone"]);
+            return read;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
+        {
+            this.Fail(this.T["CantReach"]);
+            return null;
+        }
+    }
+
+    void Fail(string message)
+    {
+        this.loading = false;
+        this.problem = message;
+        this.listing = null;
+        this.listedFrom = null;
+        this.media = [];
+        this.index = -1;
+    }
+
+    /// <summary>The file before or after this one, in place of it in the history, so Back still goes to the list.</summary>
+    async Task Go(int step)
+    {
+        var to = this.index + step;
+        if (this.route == null || to < 0 || to >= this.media.Count)
+            return;
+        this.autoPlay = true;
+        var fragment = this.route.To(this.media[to]).Fragment;
+        await this.JS.InvokeVoidAsync("notchoViewer.show", fragment);
+        await this.ShowAsync(fragment);
+    }
+
+    void OpenFullScreen() => this.fullScreen = true;
+
+    void OnPictureKey(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or " ")
+            this.fullScreen = true;
+    }
+
+    void OnMediaFailed(string message) => this.mediaProblem = this.T["ViewerCantPlay"];
+
+    async Task BackAsync() => await this.JS.InvokeVoidAsync("notchoViewer.back", this.route?.BackUrl ?? "/");
+
+    /// <summary>The page's arrow keys, Esc and swipes (viewer.js).</summary>
+    [JSInvokable]
+    public async Task OnKey(string key)
+    {
+        switch (key)
+        {
+            case "Previous":
+                await this.Go(-1);
+                this.StateHasChanged();
+                break;
+            case "Next":
+                await this.Go(1);
+                this.StateHasChanged();
+                break;
+            case "Escape" when this.fullScreen:
+                this.fullScreen = false;
+                this.StateHasChanged();
+                break;
+            case "Escape":
+                await this.BackAsync();
+                break;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await this.JS.InvokeVoidAsync("notchoViewer.unwatch");
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        this.self?.Dispose();
+    }
+}

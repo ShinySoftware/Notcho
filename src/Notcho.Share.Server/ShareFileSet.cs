@@ -157,7 +157,7 @@ public sealed class ShareFileSet
         if (File.Exists(item.Path))
         {
             var file = new FileInfo(item.Path);
-            return new ShareEntry(item.Name, false, file.Length, file.LastWriteTimeUtc, item.Id);
+            return new ShareEntry(item.Name, false, file.Length, file.LastWriteTimeUtc, item.Id, ShareMedia.KindOf(item.Name));
         }
         if (Directory.Exists(item.Path))
             return new ShareEntry(item.Name, true, 0, Directory.GetLastWriteTimeUtc(item.Path), item.Id);

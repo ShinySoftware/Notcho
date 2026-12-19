@@ -19,6 +19,7 @@ public static class OpenSourceLicenses
         new("Shiny.Audio.Linux", "4.1.0", "MIT", "https://github.com/shinyorg/speech", OpenSourceGroup.Shiny, OpenSourceNote.None, null),
         new("Shiny.Blazor.Controls", "3.1.7", "MIT", "https://github.com/shinyorg/controls", OpenSourceGroup.Shiny, OpenSourceNote.None, null),
         new("Shiny.Blazor.Controls.Gamepad", "3.1.7", "MIT", "https://github.com/shinyorg/controls", OpenSourceGroup.Shiny, OpenSourceNote.None, null),
+        new("Shiny.Blazor.Controls.MediaElement", "3.1.7", "MIT", "https://github.com/shinyorg/controls", OpenSourceGroup.Shiny, OpenSourceNote.None, null),
         new("Shiny.Calendar", "7.3.2", "MIT", "https://github.com/shinyorg/shiny", OpenSourceGroup.Shiny, OpenSourceNote.None, null),
         new("Shiny.Calendar.Extensions.AI", "7.3.2", "MIT", "https://github.com/shinyorg/shiny", OpenSourceGroup.Shiny, OpenSourceNote.None, null),
         new("Shiny.Contacts", "7.3.2", "MIT", "https://github.com/shinyorg/shiny", OpenSourceGroup.Shiny, OpenSourceNote.None, null),

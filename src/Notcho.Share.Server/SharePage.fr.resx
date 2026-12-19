@@ -202,4 +202,37 @@
   <data name="DownloadZip" xml:space="preserve">
     <value>Télécharger en zip</value>
   </data>
+  <data name="ViewerOpen" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
+  <data name="ViewerLoading" xml:space="preserve">
+    <value>Ouverture…</value>
+  </data>
+  <data name="ViewerBack" xml:space="preserve">
+    <value>Retour à la liste</value>
+  </data>
+  <data name="ViewerPrevious" xml:space="preserve">
+    <value>Précédent</value>
+  </data>
+  <data name="ViewerNext" xml:space="preserve">
+    <value>Suivant</value>
+  </data>
+  <data name="ViewerPosition" xml:space="preserve">
+    <value>{0} sur {1}</value>
+  </data>
+  <data name="ViewerFullScreen" xml:space="preserve">
+    <value>Afficher en plein écran</value>
+  </data>
+  <data name="ViewerClose" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="ViewerGone" xml:space="preserve">
+    <value>Ce fichier n'est plus partagé</value>
+  </data>
+  <data name="ViewerCantShow" xml:space="preserve">
+    <value>Cette image ne peut pas s'afficher ici</value>
+  </data>
+  <data name="ViewerCantPlay" xml:space="preserve">
+    <value>Ce fichier ne peut pas être lu dans ce navigateur. Téléchargez-le pour l'ouvrir ici.</value>
+  </data>
 </root>
