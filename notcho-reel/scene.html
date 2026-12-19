@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Lilita One"; src: url(fonts/lilitaone.woff2) format("woff2"); }
+  @font-face { font-family: "Pacifico"; src: url(fonts/pacifico.woff2) format("woff2"); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #140a05; }
+  body { font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif; color: #fff5e1; -webkit-font-smoothing: antialiased; }
+  #stage { position: absolute; inset: 0; overflow: hidden; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(130px); opacity: .42; }
+  #chips { position: absolute; inset: 0; }
+  .scene { position: absolute; inset: 0; opacity: 0; }
+  .center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+
+  .display { font-family: "Lilita One", "Avenir Next", sans-serif; font-weight: 400; }
+  .grad { background: linear-gradient(100deg, #ffd23f, #ff9f1c 45%, #ff5a4e); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .grad2 { background: linear-gradient(100deg, #2ec4b6, #8ac926); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .kicker { font-size: 26px; letter-spacing: .28em; text-transform: uppercase; color: #ffc93c; font-weight: 700; }
+  .kicker .new { display: inline-block; letter-spacing: .08em; background: #ff5a4e; color: #fff; padding: 4px 12px; border-radius: 8px; margin-right: 14px; }
+  .h1 { font-family: "Lilita One", sans-serif; font-size: 100px; line-height: 1.0; letter-spacing: .005em; }
+  .h2 { font-family: "Lilita One", sans-serif; font-size: 80px; line-height: 1.02; letter-spacing: .005em; }
+  .sub { font-size: 34px; color: #d9bf9f; line-height: 1.38; }
+  .script { font-family: "Pacifico", cursive; }
+
+  .pill { display: inline-flex; align-items: center; gap: 12px; padding: 13px 24px; border-radius: 999px; font-size: 26px; font-weight: 600;
+          background: rgba(52,32,20,.72); border: 1px solid rgba(255,196,110,.25); color: #fff5e1; white-space: nowrap; }
+  .pill .dot { width: 12px; height: 12px; border-radius: 50%; background: #8ac926; box-shadow: 0 0 12px #8ac926; }
+  .pills { display: flex; flex-wrap: wrap; gap: 14px; }
+
+  .layout2 > * { min-width: 0; }
+  .layout2 { position: absolute; inset: 0; display: grid; grid-template-columns: 700px 1fr; gap: 60px; padding: 0 110px; align-items: center; }
+  .stack > * + * { margin-top: 26px; }
+
+  /* a MacBook screen with a notch */
+  .mac { position: relative; }
+  .mac-screen { position: relative; border: 14px solid #050505; border-radius: 30px; overflow: hidden;
+                box-shadow: 0 0 0 2px #3a2a20, 0 50px 120px rgba(0,0,0,.6), 0 0 120px rgba(255,159,28,.15); }
+  .mac-wall { position: absolute; inset: 0; background:
+      radial-gradient(circle at 18% 85%, rgba(46,196,182,.75), transparent 45%),
+      radial-gradient(circle at 85% 25%, rgba(255,159,28,.7), transparent 50%),
+      radial-gradient(circle at 60% 70%, rgba(255,90,78,.45), transparent 45%),
+      linear-gradient(160deg, #3b1d0f, #1a0c06); }
+  .mac-menubar { position: absolute; left: 0; right: 0; top: 0; height: 30px; background: rgba(20,10,5,.35); }
+  .mac-menubar i { position: absolute; top: 10px; height: 10px; border-radius: 5px; background: rgba(255,245,225,.35); }
+  .mac-notch { position: absolute; top: 0; left: 50%; height: 32px; background: #000; border-radius: 0 0 14px 14px;
+               display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font: 600 15px -apple-system, sans-serif; color: #fff; }
+  .mac-panel { position: absolute; top: 0; left: 50%; }
+  .mac-panel img { display: block; width: 100%; }
+  .mac-base { height: 18px; margin: 0 -40px; border-radius: 0 0 22px 22px; background: linear-gradient(#5a4a40, #2a1f19); position: relative; }
+  .mac-base::after { content: ""; position: absolute; left: 50%; top: 0; width: 160px; margin-left: -80px; height: 7px; border-radius: 0 0 8px 8px; background: #1a120d; }
+  .cursor { position: absolute; width: 34px; height: 46px; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.5)); }
+
+  .shot { display: block; border-radius: 26px; box-shadow: 0 40px 100px rgba(0,0,0,.6); }
+  .card { background: rgba(28,28,30,.96); border: 1px solid rgba(255,255,255,.1); border-radius: 24px; box-shadow: 0 40px 100px rgba(0,0,0,.55); }
+  .badge { display: inline-flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 700; padding: 15px 26px; border-radius: 18px;
+           background: rgba(34,17,10,.8); border: 1px solid rgba(138,201,38,.45); color: #e6f7c7; }
+  .badge::before { content: "✓"; color: #8ac926; font-weight: 900; }
+  .caret { display: inline-block; width: 3px; height: 1em; background: currentColor; vertical-align: -0.12em; margin-left: 2px; }
+  #fx { position: absolute; inset: 0; pointer-events: none; }
+  #flash { position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(255,233,168,.9), rgba(255,159,28,.4) 40%, transparent 70%); opacity: 0; pointer-events: none; }
+  #vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55)); pointer-events: none; }
+  #fade { position: absolute; inset: 0; background: #000; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg">
+    <div class="blob" id="b1" style="width:900px;height:900px;background:#ff9f1c"></div>
+    <div class="blob" id="b2" style="width:800px;height:800px;background:#2ec4b6;opacity:.3"></div>
+    <div class="blob" id="b3" style="width:700px;height:700px;background:#ff5a4e;opacity:.32"></div>
+    <div class="blob" id="b4" style="width:600px;height:600px;background:#8ac926;opacity:.18"></div>
+    <canvas id="chips" width="1920" height="1080"></canvas>
+  </div>
+  <canvas id="fxb" width="1920" height="1080" style="position:absolute;inset:0"></canvas>
+  <div id="scenes"></div>
+  <canvas id="fx" width="1920" height="1080"></canvas>
+  <div id="flash"></div>
+  <div id="vignette"></div>
+  <div id="fade"></div>
+</div>
+
+<template id="tpl-stacked"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1215 388" width="1215" height="388" role="img" aria-label="Shiny Platform"><title>Shiny Platform</title><defs><linearGradient id="saturndarkword" x1="295.1" y1="0" x2="1006.44" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6088"/><stop offset="0.5" stop-color="#C83FCB"/><stop offset="1" stop-color="#8228F8"/></linearGradient>
+<linearGradient id="saturndarkorbit" x1="131.95833333333326" y1="0" x2="1154.44" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8B5CFF"/><stop offset="0.65" stop-color="#C83FCB"/><stop offset="1" stop-color="#FDA82F"/></linearGradient>
+<linearGradient id="saturndarksun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE83C"/><stop offset="1" stop-color="#FFD426"/></linearGradient></defs><path d="M131.95833333333326 190.45999999999998 A511.2408333333334 136.61 0 0 1 1154.44 190.45999999999998" transform="rotate(-6 643.1991666666667 190.45999999999998)" fill="none" stroke="url(#saturndarkorbit)" stroke-width="7" stroke-opacity="0.55" stroke-linecap="round"/><svg x="40" y="40" width="250" height="250" viewBox="0 0 360 360">
+  <defs>
+    <linearGradient id="saturndarkdisc" x1="0" y1="0.3" x2="1" y2="0.7">
+      <stop offset="0" stop-color="#FF6088"/>
+      <stop offset="0.5" stop-color="#C83FCB"/>
+      <stop offset="1" stop-color="#8228F8"/>
+    </linearGradient>
+    <linearGradient id="saturndarkcore" x1="0.05" y1="0.3" x2="0.95" y2="0.7">
+      <stop offset="0" stop-color="#A2FF44"/>
+      <stop offset="1" stop-color="#36DE48"/>
+    </linearGradient>
+    <linearGradient id="saturndarksun" x1="0.2" y1="0.1" x2="0.8" y2="0.9">
+      <stop offset="0" stop-color="#FFE83C"/>
+      <stop offset="1" stop-color="#FFD426"/>
+    </linearGradient>
+    <radialGradient id="saturndarkstar" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0.55" stop-color="#FDA82F"/>
+      <stop offset="1" stop-color="#FC8D26"/>
+    </radialGradient>
+  </defs>
+  <circle cx="178.5" cy="182" r="126.5" fill="none" stroke="#7E46FF" stroke-width="8"/>
+  <circle cx="178.5" cy="183" r="103.5" fill="url(#saturndarkdisc)"/>
+  <circle cx="178.5" cy="183.5" r="48" fill="url(#saturndarkcore)"/>
+  <circle cx="233.5" cy="124.5" r="14" fill="#F5D1FF" stroke="#D88AF0" stroke-width="1"/>
+  <circle cx="108.5" cy="256" r="33.5" fill="url(#saturndarksun)"/>
+  <circle cx="290" cy="79" r="37" fill="url(#saturndarkstar)"/>
+  
+  <path fill="#FFD91D" d="M290 42 C294 67 302 75 327 79 C302 83 294 91 290 116 C286 91 278 83 253 79 C278 75 286 67 290 42 Z"/>
+</svg><path fill="#FFFFFF" d="M300 163.95L300 163.95L338.22 163.95Q339.20 166.89 343.96 168.92Q348.72 170.95 356.77 172Q364.82 173.05 375.46 173.05L375.46 173.05Q385.96 173.05 392.05 172.42Q398.14 171.79 400.66 170.18Q403.18 168.57 403.18 165.77L403.18 165.77Q403.18 163.11 399.12 161.64Q395.06 160.17 384.70 159.61Q374.34 159.05 355.58 159.05L355.58 159.05Q341.58 159.05 331.43 157.72Q321.28 156.39 314.77 153.52Q308.26 150.65 305.18 146.24Q302.10 141.83 302.10 135.67L302.10 135.67Q302.10 125.03 309.31 118.10Q316.52 111.17 331.15 107.74Q345.78 104.31 367.76 104.31L367.76 104.31Q399.96 104.31 416.97 113.62Q433.98 122.93 433.98 140.43L433.98 140.43L397.72 140.43Q397.02 135.81 389.04 133.36Q381.06 130.91 366.36 130.91L366.36 130.91Q351.80 130.91 344.73 132.59Q337.66 134.27 337.66 138.33L337.66 138.33Q337.66 140.43 339.62 141.69Q341.58 142.95 346.41 143.72Q351.24 144.49 360.06 144.77Q368.88 145.05 382.46 145.05L382.46 145.05Q397.44 145.05 407.94 146.52Q418.44 147.99 424.95 150.93Q431.46 153.87 434.40 158.42Q437.34 162.97 437.34 169.13L437.34 169.13Q437.34 179.77 430.62 186.49Q423.90 193.21 409.34 196.43Q394.78 199.65 371.26 199.65L371.26 199.65Q357.96 199.65 346.83 198.11Q335.70 196.57 327.02 193.56Q318.34 190.55 312.32 186.14Q306.30 181.73 303.15 176.20Q300 170.67 300 163.95ZM479.90 164.79L479.90 138.19L578.46 138.19L578.46 164.79L479.90 164.79ZM574.54 196.85L574.54 107.25L609.54 107.25L609.54 196.85L574.54 196.85ZM449.94 196.85L449.94 107.25L484.94 107.25L484.94 196.85L449.94 196.85ZM628.44 196.85L628.44 107.25L663.44 107.25L663.44 196.85L628.44 196.85ZM717.34 107.25L822.76 169.41L809.74 176.83L809.74 107.25L844.74 107.25L844.74 196.85L809.74 196.85L704.32 135.81L717.34 128.25L717.34 196.85L682.34 196.85L682.34 107.25L717.34 107.25ZM959.54 107.25L1000.84 107.25L944.14 174.03L944.14 196.85L909.14 196.85L909.14 174.03L852.44 107.25L893.74 107.25L939.80 165.35L913.90 165.35L959.54 107.25Z"/><path fill="url(#saturndarkword)" d="M340.81 253.37L313.76 253.37L313.76 243.08L343.10 243.08Q344.86 243.08 346.07 242.52Q347.28 241.96 347.28 240.14L347.28 240.14Q347.28 238.26 346.07 237.73Q344.86 237.20 343.10 237.20L343.10 237.20L314.70 237.20L314.70 263.07L300 263.07L300 225.44L340.81 225.44Q345.22 225.44 349.07 226.06Q352.92 226.67 355.80 228.26Q358.68 229.85 360.33 232.73Q361.98 235.61 361.98 240.14L361.98 240.14Q361.98 244.67 360.33 247.31Q358.68 249.96 355.80 251.25Q352.92 252.54 349.07 252.96Q345.22 253.37 340.81 253.37L340.81 253.37ZM390.61 225.44L405.31 225.44L405.31 251.90L439.59 251.90L439.59 263.07L390.61 263.07L390.61 225.44ZM517.21 257.37L476.99 257.37L476.99 248.55L517.21 248.55L517.21 257.37ZM479.99 263.07L463.82 263.07L489.05 225.44L505.39 225.44L530.85 263.07L514.68 263.07L492.87 229.38L501.63 229.38L479.99 263.07ZM546.85 236.61L546.85 225.44L608.00 225.44L608.00 236.61L546.85 236.61ZM570.08 263.07L570.08 235.85L584.78 235.85L584.78 263.07L570.08 263.07ZM635.17 225.44L694.44 225.44L694.44 236.61L649.87 236.61L649.87 241.61L686.33 241.61L686.33 251.60L649.87 251.60L649.87 263.07L635.17 263.07L635.17 225.44ZM755.42 264.25L755.42 264.25Q742.60 264.25 734.78 261.98Q726.96 259.72 723.40 255.28Q719.84 250.84 719.84 244.25L719.84 244.25Q719.84 237.67 723.40 233.23Q726.96 228.79 734.78 226.53Q742.60 224.26 755.42 224.26L755.42 224.26Q768.24 224.26 776.06 226.53Q783.88 228.79 787.43 233.23Q790.99 237.67 790.99 244.25L790.99 244.25Q790.99 250.84 787.43 255.28Q783.88 259.72 776.06 261.98Q768.24 264.25 755.42 264.25ZM755.42 253.07L755.42 253.07Q761.47 253.07 765.88 252.34Q770.29 251.60 772.71 249.69Q775.12 247.78 775.12 244.25L775.12 244.25Q775.12 240.73 772.71 238.81Q770.29 236.90 765.88 236.17Q761.47 235.43 755.42 235.43L755.42 235.43Q749.36 235.43 744.80 236.17Q740.25 236.90 737.69 238.81Q735.13 240.73 735.13 244.25L735.13 244.25Q735.13 247.78 737.69 249.69Q740.25 251.60 744.80 252.34Q749.36 253.07 755.42 253.07ZM834.62 263.07L819.92 263.07L819.92 225.44L865.38 225.44Q870.73 225.44 874.99 226.64Q879.25 227.85 881.75 230.67Q884.25 233.49 884.25 238.37L884.25 238.37Q884.25 241.61 883.08 243.72Q881.90 245.84 879.84 247.02Q877.78 248.19 875.14 248.72Q872.49 249.25 869.61 249.37L869.61 249.37L865.32 248.55Q872.31 248.61 876.11 249.13Q879.90 249.66 881.40 251.05Q882.90 252.43 882.90 255.01L882.90 255.01L882.90 263.07L868.20 263.07L868.20 256.78Q868.20 255.01 867.52 254.10Q866.85 253.19 864.58 252.84Q862.32 252.49 857.61 252.49L857.61 252.49L834.62 252.49L834.62 263.07ZM834.62 237.20L834.62 242.67L865.38 242.67Q867.14 242.67 868.35 242.08Q869.55 241.49 869.55 239.84L869.55 239.84Q869.55 238.32 868.35 237.76Q867.14 237.20 865.38 237.20L865.38 237.20L834.62 237.20ZM928.35 225.44L960.34 258.60L951.52 258.60L983.63 225.44L998.33 225.44L998.33 263.07L983.63 263.07L983.63 237.43L988.04 239.26L964.81 263.07L947.17 263.07L923.88 239.31L928.35 237.49L928.35 263.07L913.65 263.07L913.65 225.44L928.35 225.44Z"/><path d="M1154.44 190.45999999999998 A511.2408333333334 136.61 0 0 1 131.95833333333326 190.45999999999998" transform="rotate(-6 643.1991666666667 190.45999999999998)" fill="none" stroke="url(#saturndarkorbit)" stroke-width="7" stroke-linecap="round"/><circle cx="1130.3205100652526" cy="182.47112852159057" r="15" fill="url(#saturndarksun)"/></svg></template>
+
+<script>
+// ---------- helpers ----------
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const eo = t => 1 - Math.pow(1 - clamp(t), 3);
+const eio = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const back = t => { t = clamp(t); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const h = html => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; };
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function enter(el, lt, delay, dur = .7, dy = 50, scale = 0) {
+  const p = eo((lt - delay) / dur);
+  el.style.opacity = p;
+  el.style.transform = `translateY(${(1 - p) * dy}px) scale(${1 - (1 - p) * scale})`;
+  el.style.filter = p < 1 ? `blur(${(1 - p) * 10}px)` : 'none';
+  return p;
+}
+const pop = (el, lt, t0, dur = .5, from = .5) => { const p = back((lt - t0) / dur); el.style.opacity = clamp((lt - t0) / (dur * .4)); el.style.transform = `scale(${lerp(from, 1, p)})`; return p; };
+const pillsIn = (sel, lt, t0, step = .07) => $$(sel).forEach((p, i) => pop(p, lt, t0 + i * step, .45));
+const typed = (text, lt, t0, cps) => text.slice(0, Math.floor(clamp((lt - t0) * cps / text.length) * text.length));
+// seeded random
+const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// screenshot sizes (pixels, 2x)
+const IMG = { 'all-tabs': [1280, 1120], 'calendar-agenda': [1280, 1132], 'deck-tab': [1280, 976], 'draw-tab': [1280, 704], 'minutes-tab': [1280, 494],
+  'now-playing-tab': [1280, 440], 'pixels-tab': [1280, 760], 'ports-tab': [1280, 756], 'presentation-captions': [1424, 246], 'sports-tab': [1280, 582],
+  'stocks-tab': [1280, 750], 'system-tab': [1280, 1144], 'tasks-tab': [1280, 458], 'teleprompter-tab': [1280, 1024], 'tidy-tab': [1280, 1000],
+  'timer-tab': [1280, 528], 'translation-tab': [1280, 668], 'weather': [1280, 1028] };
+
+const CURSOR = `<svg class="cursor" viewBox="0 0 17 23"><path d="M1 1 L1 19 L5.5 14.8 L8.6 21.6 L11.4 20.4 L8.4 13.8 L14.6 13.8 Z" fill="#fff" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+
+// A MacBook screen whose notch opens into a real Notcho panel
+function macScreen(w, h, opts = {}) {
+  const nw = opts.notch || 150;
+  const el = h_(`<div class="mac" style="width:${w}px">
+    <div class="mac-screen" style="height:${h}px">
+      <div class="mac-wall"></div>
+      <div class="mac-menubar"><i style="left:20px;width:18px"></i><i style="left:52px;width:50px"></i><i style="left:116px;width:36px"></i><i style="left:166px;width:40px"></i>
+        <i style="right:20px;width:60px"></i><i style="right:96px;width:22px"></i><i style="right:132px;width:22px"></i></div>
+      <div class="mac-content" style="position:absolute;inset:0"></div>
+      <div class="mac-notch" style="width:${nw}px;margin-left:${-nw / 2}px"><span class="nl"></span><span class="nr"></span></div>
+      <div class="mac-panel"></div>
+      ${CURSOR}
+    </div>
+    ${opts.base === false ? '' : '<div class="mac-base"></div>'}</div>`);
+  const inner = w - 28;
+  const panel = $('.mac-panel', el), notch = $('.mac-notch', el), cur = $('.cursor', el);
+  let pw = 0, ph = 0;
+  el._panel = (name, width) => {
+    const [W, H] = IMG[name]; pw = width; ph = H * width / W;
+    panel.style.width = pw + 'px'; panel.style.marginLeft = -pw / 2 + 'px';
+    panel.innerHTML = `<img src="assets/${name}.png">`;
+    return { scale: pw / W, panel };
+  };
+  // p: 0 closed (just the notch) .. 1 open
+  el._open = p => {
+    const q = eio(p);
+    const side = (1 - q) * (pw - nw) / 2, bottom = (1 - q) * (ph - 32);
+    panel.style.clipPath = `inset(0px ${side}px ${bottom}px ${side}px round 0 0 ${lerp(14, 34, q)}px ${lerp(14, 34, q)}px)`;
+    panel.style.opacity = clamp(p * 5);
+  };
+  el._cursor = (x, y, o = 1, press = 0) => { cur.style.left = x + 'px'; cur.style.top = y + 'px'; cur.style.opacity = o; cur.style.transform = `scale(${1 - press * .15})`; };
+  el._notch = (width, left = '', right = '') => { notch.style.width = width + 'px'; notch.style.marginLeft = -width / 2 + 'px'; $('.nl', notch).innerHTML = left; $('.nr', notch).innerHTML = right; };
+  el._inner = inner;
+  el._open(0);
+  el._cursor(0, 0, 0);
+  return el;
+}
+const h_ = h;
+
+// ---------- Shiny Platform lockup (brand SVGs embedded as templates) ----------
+// Each copy gets its own gradient ids. Parts: back orbit, planet mark, SHINY, PLATFORM, front orbit, moon.
+let LOGO_N = 0;
+function lockup(tplId, width) {
+  const n = ++LOGO_N;
+  const src = $('#' + tplId).innerHTML.replace(/id="([a-z]+)/g, `id="L${n}$1`).replace(/url\(#([a-z]+)/g, `url(#L${n}$1`);
+  const svg = h(src);
+  svg.setAttribute('width', width);
+  svg.removeAttribute('height');
+  svg.style.overflow = 'visible';
+  const vb = svg.viewBox.baseVal;
+  svg.style.height = (width * vb.height / vb.width) + 'px';
+  const kids = [...svg.children].filter(k => k.tagName !== 'title' && k.tagName !== 'defs');
+  const [orbitBack, markSvg, shiny, platform, orbitFront, moon] = kids;
+  // wrap the nested <svg> mark in a <g> so it can be transformed
+  const mark = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  markSvg.replaceWith(mark); mark.appendChild(markSvg);
+  const mx = +markSvg.getAttribute('x'), my = +markSvg.getAttribute('y'), ms = +markSvg.getAttribute('width');
+  const mc = [mx + ms * 178.5 / 360, my + ms * 182 / 360];
+  [orbitBack, orbitFront].forEach(o => { o.setAttribute('pathLength', '1'); o.setAttribute('stroke-dasharray', '1 1'); });
+  return { svg, orbitBack, mark, shiny, platform, orbitFront, moon,
+    // p = 0..1 for each part
+    set({ mark: pm = 1, spin = 0, orbit = 1, moon: pmo = 1, shiny: ps = 1, platform: pp = 1 }) {
+      mark.setAttribute('transform', `translate(${mc[0]} ${mc[1]}) rotate(${spin}) scale(${Math.max(.001, pm)}) translate(${-mc[0]} ${-mc[1]})`);
+      mark.style.opacity = clamp(pm * 3);
+      const ob = clamp(orbit * 2), of = clamp(orbit * 2 - 1);
+      orbitBack.setAttribute('stroke-dashoffset', 1 - ob); orbitBack.style.opacity = ob > 0 ? 1 : 0;
+      orbitFront.setAttribute('stroke-dashoffset', 1 - of); orbitFront.style.opacity = of > 0 ? 1 : 0;
+      moon.setAttribute('transform', `translate(${moon.getAttribute('cx')} ${moon.getAttribute('cy')}) scale(${Math.max(.001, pmo)}) translate(${-moon.getAttribute('cx')} ${-moon.getAttribute('cy')})`);
+      moon.style.opacity = clamp(pmo * 3);
+      [[shiny, ps], [platform, pp]].forEach(([el, p]) => {
+        el.style.opacity = clamp(p);
+        el.setAttribute('transform', `translate(0 ${(1 - clamp(p)) * 40})`);
+        el.style.filter = p < 1 ? `blur(${(1 - clamp(p)) * 8}px)` : 'none';
+      });
+    } };
+}
+
+const scenes = [];
+function scene(start, end, build, render, opts = {}) {
+  const el = h(`<div class="scene"></div>`); $('#scenes').appendChild(el);
+  const s = { start, end, el, opts };
+  build(el, s); s.render = render; scenes.push(s);
+}
+const IN = .35, OUT = .45;
+
+// ---------- celebration: nachos and confetti (drawn on #fx) ----------
+const CONF = []; { const r = rng(11); for (let i = 0; i < 170; i++) CONF.push({ x: r() * 1920, d: r() * 1.4, v: 260 + r() * 300, s: 14 + r() * 22, rot: r() * 6.28, vr: (r() - .5) * 6, sway: r() * 6.28, kind: r() < .45 ? 'nacho' : 'conf', c: ['#ffc93c', '#ff5a4e', '#8ac926', '#2ec4b6', '#ff9f1c', '#fff5e1'][Math.floor(r() * 6)] }); }
+function celebrate(ctx, lt, t0, amount = 1) {
+  const t = lt - t0; if (t < 0) return;
+  for (const p of CONF.slice(0, Math.floor(CONF.length * amount))) {
+    const tt = t - p.d; if (tt < 0) continue;
+    const y = -60 + tt * p.v; if (y > 1140) continue;
+    const x = p.x + Math.sin(tt * 2 + p.sway) * 40;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot + tt * p.vr);
+    if (p.kind === 'nacho') {
+      const s = p.s * 1.6;
+      ctx.fillStyle = '#f4b23e'; ctx.strokeStyle = '#c97f12'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, -s * .6); ctx.lineTo(s * .55, s * .4); ctx.lineTo(-s * .55, s * .4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(-s * .05, s * .05, s * .18, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#ff5a4e'; ctx.beginPath(); ctx.arc(s * .18, s * .22, s * .07, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#8ac926'; ctx.beginPath(); ctx.arc(-s * .2, s * .25, s * .06, 0, 6.29); ctx.fill();
+    } else {
+      ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 5, p.s, p.s / 2.5);
+    }
+    ctx.restore();
+  }
+}
+
+// ======================= SCENES =======================
+
+// 0 — intro: the notch, the hat, the name
+scene(0, 6, (el) => {
+  el.innerHTML = `
+    <div id="n0" style="position:absolute;left:50%;top:0;width:420px;margin-left:-210px;height:62px;background:#000;border-radius:0 0 30px 30px;box-shadow:0 0 0 1px rgba(255,196,110,.12)"></div>
+    ${CURSOR.replace('class="cursor"', 'class="cursor" id="c0" style="width:44px;height:60px"')}
+    <div class="center" style="position:absolute;inset:0;padding-top:40px">
+      <img id="i0" src="assets/icon.svg" style="width:330px;height:330px;filter:drop-shadow(0 30px 60px rgba(0,0,0,.5))">
+      <div id="t0" class="h1 grad" style="font-size:210px;line-height:1;margin-top:10px">Notcho</div>
+      <div id="s0" class="script" style="font-size:62px;color:#ff5a4e;margin-top:6px">Notcho Notcho Man!</div>
+      <div id="f0" class="sub" style="font-size:40px;margin-top:8px;color:#fff5e1">We got all the “fixins”.</div>
+    </div>`;
+}, (lt) => {
+  // pointer glides to the notch
+  const cp = eio((lt - .3) / 1.2);
+  const c = $('#c0');
+  c.style.left = lerp(1500, 1000, cp) + 'px'; c.style.top = lerp(760, 30, cp) + 'px';
+  c.style.opacity = clamp((lt - .3) / .3) * (1 - clamp((lt - 2.2) / .3));
+  // notch wobbles when hovered, then lets the hat drop out
+  const n = $('#n0');
+  const wob = lt > 1.5 ? Math.sin((lt - 1.5) * 18) * Math.exp(-(lt - 1.5) * 4) : 0;
+  const grow = back((lt - 1.5) / .5) * (1 - eio((lt - 2.3) / .5));
+  n.style.transform = `scaleX(${1 + wob * .12 + grow * .25}) scaleY(${1 + grow * .6})`;
+  n.style.transformOrigin = 'top center';
+  const ip = back((lt - 1.9) / .8);
+  const i = $('#i0');
+  i.style.opacity = clamp((lt - 1.9) / .2);
+  i.style.transform = `translateY(${(1 - ip) * -420}px) scale(${lerp(.3, 1, ip)}) rotate(${(1 - eo((lt - 1.9) / 1)) * -25 + Math.sin(lt * 2) * 2}deg)`;
+  const t = $('#t0');
+  if (!t._split) { t._split = 1; t.innerHTML = [...'Notcho'].map(ch => `<span style="display:inline-block" class="grad">${ch}</span>`).join(''); t.classList.remove('grad'); }
+  [...t.children].forEach((ch, k) => enter(ch, lt, 2.5 + k * .07, .55, 70));
+  enter($('#s0'), lt, 3.2, .7, 30, .1);
+  enter($('#f0'), lt, 3.7, .7, 20);
+});
+
+// 1 — the notch, put to work
+scene(6, 12, (el, s) => {
+  el.innerHTML = `<div class="layout2" style="grid-template-columns: 680px 1fr">
+    <div class="stack">
+      <div class="kicker" id="k1">Meet Notcho</div>
+      <div class="h1" id="h1">Your notch,<br><span class="grad">put to work</span></div>
+      <div class="sub" id="s1">Hover over it and it opens into a panel: your music, the weather, your next meeting, a timer, a spot to drop files, and plenty more. Move away and it tucks back behind the camera.</div>
+    </div>
+    <div id="m1" style="display:flex;justify-content:center"></div></div>`;
+  s.mac = macScreen(1000, 720, { notch: 150 });
+  s.mac._panel('calendar-agenda', 700);
+  $('#m1', el).appendChild(s.mac);
+}, (lt, s) => {
+  enter($('#k1'), lt, .05, .6, 20); enter($('#h1'), lt, .15, .7); enter($('#s1'), lt, .4, .7);
+  enter($('#m1'), lt, .1, .8, 80, .04);
+  const m = s.mac, cx = m._inner / 2;
+  const go = eio((lt - .7) / .9), away = eio((lt - 4.3) / .7);
+  m._cursor(lerp(cx + 300, cx + 10, go) + away * 330, lerp(560, 12, go) + away * 520, clamp((lt - .6) / .3));
+  m._open(clamp((lt - 1.6) / .7) * (1 - clamp((lt - 4.5) / .6)));
+});
+
+// 2 — forty-five fixins
+const TABNAMES = ['Now Playing', 'Weather', 'Calendar', 'Timer', 'File Tray', 'Clipboard', 'Deck', 'Assistant', 'Translation', 'Passwords', 'Converter', 'Units', 'System', 'Ports', 'Tidy', 'Teleprompter', 'Draw', 'Pixel Pals'];
+scene(12, 18, (el, s) => {
+  el.innerHTML = `<div class="layout2" style="grid-template-columns: 820px 1fr">
+    <div class="stack">
+      <div class="kicker" id="k2">All tabs</div>
+      <div style="display:flex;align-items:baseline;gap:26px" id="h2">
+        <div id="n2" class="h1 grad" style="font-size:250px;line-height:.9;font-variant-numeric:tabular-nums">0</div>
+        <div class="h2" style="font-size:90px">fixins,<br><span style="color:#ffc93c">one bigger plate</span></div>
+      </div>
+      <div class="sub" id="s2">Everything you glance at, piled under the camera. Star your favourites onto the strip; the rest wait in All tabs, one click away.</div>
+      <div class="pills" id="p2" style="margin-top:34px"></div>
+    </div>
+    <div id="m2" style="display:flex;justify-content:center"></div></div>`;
+  TABNAMES.forEach(t => $('#p2', el).appendChild(h(`<div class="pill" style="font-size:22px;padding:10px 18px">${t}</div>`)));
+  s.mac = macScreen(860, 720, { notch: 130 });
+  s.mac._panel('all-tabs', 740);
+  $('#m2', el).appendChild(s.mac);
+}, (lt, s) => {
+  enter($('#k2'), lt, .05, .6, 20); enter($('#h2'), lt, .15, .7); enter($('#s2'), lt, .5, .7);
+  $('#n2').textContent = Math.round(eio((lt - .3) / 1.8) * 45);
+  pillsIn('#p2 .pill', lt, 1.3, .08);
+  enter($('#m2'), lt, .1, .8, 80, .04);
+  s.mac._open(clamp((lt - .6) / .8));
+});
+
+// 3 — New in 8.0: Keyboard and Mouse
+scene(18, 24, (el) => {
+  el.innerHTML = `<div class="center" style="position:absolute;inset:0">
+    <div class="kicker" id="k3"><span class="new">New in 8.0</span>Keyboard and Mouse</div>
+    <div class="h2" id="h3" style="margin-top:20px">One keyboard and mouse<br><span class="grad">for all your computers</span></div>
+    <div class="sub" id="s3" style="margin-top:20px;max-width:1300px">Push the pointer off the edge of your Mac's screen and it carries on onto the next one, keys and all.</div>
+    <div id="kv" style="position:relative;width:1440px;height:520px;margin-top:36px">
+      <div style="position:absolute;left:40px;width:660px;top:478px;font-size:28px;font-weight:700;color:#d9bf9f">Mac</div>
+      <div style="position:absolute;left:740px;width:660px;top:478px;font-size:28px;font-weight:700;color:#d9bf9f">PC</div>
+      <div id="mac3" style="position:absolute;left:40px;top:20px;width:660px">
+        <div style="height:400px;border:12px solid #050505;border-radius:24px;overflow:hidden;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.6)">
+          <div class="mac-wall"></div>
+          <div class="mac-notch" style="width:110px;margin-left:-55px;height:24px"></div>
+        </div>
+        <div class="mac-base" style="margin:0 -30px;height:16px"></div>
+              </div>
+      <div id="edge3" style="position:absolute;left:712px;top:40px;width:6px;height:370px;border-radius:3px;background:#2ec4b6;box-shadow:0 0 30px #2ec4b6"></div>
+      <div id="pc3" style="position:absolute;left:740px;top:20px;width:660px">
+        <div style="height:400px;border:12px solid #111;border-radius:14px;overflow:hidden;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.6);
+             background:radial-gradient(circle at 70% 30%, rgba(46,196,182,.55), transparent 50%), linear-gradient(150deg,#123a6b,#0b1730)">
+          <div style="position:absolute;left:0;right:0;bottom:0;height:34px;background:rgba(10,15,30,.7)"></div>
+          <div class="card" style="position:absolute;left:70px;top:70px;width:520px;height:200px;border-radius:14px;padding:0">
+            <div style="height:38px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;padding:0 16px;font-size:17px;color:#aaa">Notes</div>
+            <div id="ty3" style="text-align:left;padding:22px 24px;font-size:30px;line-height:1.35;color:#fff"></div>
+          </div>
+        </div>
+        <div style="margin:0 auto;width:120px;height:40px;background:linear-gradient(#2a2a2a,#151515)"></div>
+        <div style="margin:0 auto;width:260px;height:12px;border-radius:6px;background:#222"></div>
+              </div>
+      ${CURSOR.replace('class="cursor"', 'class="cursor" id="c3"')}
+    </div>
+    <div id="x3" class="pill" style="margin-top:6px;font-size:26px">⌘ and Ctrl swap, so <b style="color:#ffc93c;margin:0 6px">⌘C</b> still copies</div>
+  </div>`;
+}, (lt) => {
+  enter($('#k3'), lt, .05, .6, 20); enter($('#h3'), lt, .15, .7); enter($('#s3'), lt, .35, .7);
+  enter($('#mac3'), lt, .4, .7, 60); enter($('#pc3'), lt, .55, .7, 60);
+  // pointer: across the Mac, over the edge, onto the PC's note
+  const a = eio((lt - 1.2) / 1.1), b = eio((lt - 2.3) / .7);
+  const x = lt < 2.3 ? lerp(260, 726, a) : lerp(752, 1240, b), y = lt < 2.3 ? lerp(300, 230, a) : lerp(230, 330, b);
+  const c = $('#c3'); c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.opacity = clamp((lt - 1) / .3);
+  const e = $('#edge3'); const glow = clamp(1 - Math.abs(lt - 2.3) / .5);
+  e.style.opacity = .15 + glow * .85; e.style.transform = `scaleY(${.6 + glow * .4})`;
+  const txt = 'Typed on the Mac’s keyboard, clicked with its mouse.';
+  const k = typed(txt, lt, 3.1, 26);
+  $('#ty3').innerHTML = esc(k) + (lt > 3 && (k.length < txt.length || Math.floor(lt * 2.2) % 2) ? '<span class="caret" style="color:#ffc93c"></span>' : '');
+  pop($('#x3'), lt, 4.2, .5);
+});
+
+// 4 — Meeting minutes
+scene(24, 30, (el, s) => {
+  el.innerHTML = `<div class="layout2" style="grid-template-columns: 660px 1fr">
+    <div class="stack">
+      <div class="kicker" id="k4"><span class="new">New in 8.0</span>Minutes</div>
+      <div class="h2" id="h4">One press.<br><span class="grad">Minutes, written.</span></div>
+      <div class="sub" id="s4">Records both sides of a call. Stop, and you get the transcript, a summary, and the action items on your task list.</div>
+      <div class="pills" id="p4" style="margin-top:30px"><div class="pill"><span class="dot"></span>Whisper, on your computer</div><div class="pill"><span class="dot"></span>Summary</div><div class="pill"><span class="dot"></span>Action items → Tasks</div></div>
+    </div>
+    <div id="m4" style="display:flex;justify-content:center;position:relative"></div></div>`;
+  s.mac = macScreen(1000, 660, { notch: 150 });
+  s.info = s.mac._panel('minutes-tab', 760);
+  const content = $('.mac-content', s.mac);
+  content.appendChild(h(`<div id="sum4" class="card" style="position:absolute;left:150px;top:170px;width:672px;padding:28px 30px">
+      <div style="font-size:16px;letter-spacing:.14em;color:#8e8e93;font-weight:700">MEETING · 12:48</div>
+      <div style="font-size:30px;font-weight:800;margin:8px 0 18px">Summary and action items</div>
+      <div class="ai4" style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:#2c2c2e;margin-bottom:12px;font-size:24px"><span><b style="color:#ffc93c;margin-right:10px">☐</b>Send the draft by Friday</span><span class="tk" style="font-size:18px;font-weight:700;padding:6px 12px;border-radius:10px;background:#0a84ff;color:#fff">Tasks</span></div>
+      <div class="ai4" style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:#2c2c2e;font-size:24px"><span><b style="color:#ffc93c;margin-right:10px">☐</b>Book the room for the demo</span><span class="tk" style="font-size:18px;font-weight:700;padding:6px 12px;border-radius:10px;background:#0a84ff;color:#fff">Tasks</span></div>
+    </div>`));
+  $('#m4', el).appendChild(s.mac);
+}, (lt, s) => {
+  enter($('#k4'), lt, .05, .6, 20); enter($('#h4'), lt, .15, .7); enter($('#s4'), lt, .35, .7);
+  pillsIn('#p4 .pill', lt, 1, .1);
+  enter($('#m4'), lt, .1, .8, 80, .04);
+  const m = s.mac, cx = m._inner / 2, sc = s.info.scale;
+  // record button in the panel, in screen coordinates
+  const rx = cx - 380 + 103 * sc, ry = 158 * sc;
+  const open = clamp((lt - .5) / .6) * (1 - clamp((lt - 2.0) / .5));
+  m._open(open);
+  const toBtn = eio((lt - .8) / .7), toNotch = eio((lt - 3.0) / .5), away = eio((lt - 3.9) / .6);
+  let x = lerp(cx + 260, rx, toBtn), y = lerp(480, ry, toBtn);
+  x = lerp(x, cx + 60, toNotch); y = lerp(y, 12, toNotch);
+  x += away * 300; y += away * 520;
+  const press = clamp(1 - Math.abs(lt - 1.65) / .12) + clamp(1 - Math.abs(lt - 3.6) / .12);
+  m._cursor(x, y, clamp((lt - .7) / .3), press);
+  // closed notch while recording: red dot and the time
+  if (lt > 2.1 && lt < 3.65) {
+    const secs = Math.floor(lerp(0, 768, clamp((lt - 2.1) / 1.4)));
+    const blink = Math.floor(lt * 3) % 2 ? 1 : .35;
+    m._notch(lerp(150, 250, eo((lt - 2.1) / .3)), `<span style="color:#ff453a;opacity:${blink}">●</span>`, `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
+  } else m._notch(150);
+  const sum = $('#sum4', m); const sp = back((lt - 3.8) / .6);
+  sum.style.opacity = clamp((lt - 3.8) / .2); sum.style.transform = `scale(${lerp(.6, 1, sp)})`;
+  $$('.ai4', m).forEach((row, i) => {
+    const t0 = 4.5 + i * .35, g = clamp((lt - t0) / .25);
+    $('b', row).textContent = g > .5 ? '☑' : '☐';
+    $('b', row).style.color = g > .5 ? '#30d158' : '#ffc93c';
+    const tk = $('.tk', row); tk.style.transform = `scale(${1 + clamp(1 - Math.abs(lt - t0 - .1) / .2) * .25})`;
+    tk.style.background = g > .5 ? '#30d158' : '#0a84ff'; tk.textContent = g > .5 ? '✓ Tasks' : 'Tasks';
+  });
+});
+
+// 5 — Live captions
+scene(30, 36, (el) => {
+  el.innerHTML = `<div class="layout2" style="grid-template-columns: 640px 1fr">
+    <div class="stack">
+      <div class="kicker" id="k5"><span class="new">New in 8.0</span>Live captions</div>
+      <div class="h2" id="h5">Say it.<br><span class="grad2">They read it.</span></div>
+      <div class="sub" id="s5">What you say, written over your slides as you say it, for anyone in the room who can't hear you. From your Mac's microphone or your phone's.</div>
+    </div>
+    <div>
+      <div id="sl5" style="position:relative;width:1000px;height:562px;border-radius:20px;overflow:hidden;box-shadow:0 40px 100px rgba(0,0,0,.6);
+           background:radial-gradient(circle at 85% 20%, rgba(255,159,28,.5), transparent 45%), linear-gradient(150deg,#2a140a,#120804)">
+        <div class="display" style="position:absolute;left:70px;top:60px;font-size:64px;color:#fff5e1">What's new</div>
+        <div style="position:absolute;left:70px;top:160px;display:grid;gap:22px">
+          <div style="width:520px;height:22px;border-radius:11px;background:rgba(255,245,225,.25)"></div>
+          <div style="width:440px;height:22px;border-radius:11px;background:rgba(255,245,225,.2)"></div>
+          <div style="width:480px;height:22px;border-radius:11px;background:rgba(255,245,225,.2)"></div>
+        </div>
+        <div style="position:absolute;right:70px;top:150px;display:flex;align-items:flex-end;gap:18px;height:200px">
+          <div style="width:50px;height:90px;background:#2ec4b6;border-radius:8px 8px 0 0"></div><div style="width:50px;height:140px;background:#ffc93c;border-radius:8px 8px 0 0"></div><div style="width:50px;height:200px;background:#ff5a4e;border-radius:8px 8px 0 0"></div>
+        </div>
+        <div id="cap5" style="position:absolute;left:50%;bottom:40px;transform:translateX(-50%);width:880px;padding:18px 26px;border-radius:14px;background:rgba(0,0,0,.78);
+             font-size:36px;font-weight:600;line-height:1.35;color:#fff;text-align:center;min-height:116px"></div>
+      </div>
+      <img id="ui5" src="assets/presentation-captions.png" style="display:block;width:860px;margin:30px auto 0;border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.5)">
+    </div></div>`;
+}, (lt) => {
+  enter($('#k5'), lt, .05, .6, 20); enter($('#h5'), lt, .15, .7); enter($('#s5'), lt, .35, .7);
+  enter($('#sl5'), lt, .2, .8, 80, .04); enter($('#ui5'), lt, .7, .7, 40);
+  const words = 'Welcome, everyone. Today I’ll show you what’s new.'.split(' ');
+  const n = Math.floor(clamp((lt - 1.4) / 2.6) * words.length);
+  const cap = $('#cap5');
+  cap.innerHTML = words.slice(0, n).join(' ') + (lt > 1.2 && n < words.length ? ' <span class="caret" style="color:#ffc93c"></span>' : '');
+  cap.style.opacity = clamp((lt - 1.1) / .3);
+});
+
+// 6 — NotchoDeck
+const DECKKEYS = [['▶', 'Play', 0, 1], ['⏭', 'Next', 0, 2], ['🔇', 'Mute', 0, 5], ['☕', 'Awake', 0, 6], ['⏳', '5 min', 0, 7], ['🎙', 'Record', 1, 1], ['☾', 'Dimmer', 1, 3], ['☀', 'Brighter', 1, 4]];
+const PRESSES = [[0, 2.0], [2, 2.7], [4, 3.4], [7, 4.1], [3, 4.8]];
+scene(36, 42, (el, s) => {
+  el.innerHTML = `<div class="layout2" style="grid-template-columns: 640px 1fr">
+    <div class="stack">
+      <div class="kicker" id="k6">NotchoDeck</div>
+      <div class="h2" id="h6">A deck of keys,<br><span class="grad">in the notch and in your hand</span></div>
+      <div class="sub" id="s6">Play, mute, start a timer, open an app or run a whole sequence. Turn on Remote, scan the QR code, and the same deck is on your phone.</div>
+    </div>
+    <div style="position:relative;height:900px">
+      <div id="m6" style="position:absolute;left:-30px;top:110px"></div>
+      <div id="ph6" style="position:absolute;right:-90px;top:340px;width:300px;height:600px;border-radius:52px;border:10px solid #0a0a0a;background:#000;
+           box-shadow:0 0 0 2px #3a2a20,0 40px 100px rgba(0,0,0,.7);padding:70px 22px 22px">
+        <div style="position:absolute;top:16px;left:50%;width:90px;margin-left:-45px;height:26px;border-radius:14px;background:#111"></div>
+        <div style="font-size:15px;color:#8e8e93;font-weight:700;letter-spacing:.1em;margin-bottom:14px">DECK · REMOTE</div>
+        <div id="pk6" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div>
+      </div>
+    </div></div>`;
+  DECKKEYS.forEach(([ic, lb]) => $('#pk6', el).appendChild(h(`<div style="height:104px;border-radius:18px;background:#1c1c1e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">
+     <div style="font-size:34px;line-height:1">${ic}</div><div style="font-size:16px;font-weight:700">${lb}</div></div>`)));
+  s.mac = macScreen(880, 640, { notch: 140 });
+  const info = s.mac._panel('deck-tab', 700);
+  DECKKEYS.forEach(([, , r, c]) => info.panel.appendChild(h(`<div class="hl6" style="position:absolute;left:${(58 + 148 * c) * info.scale}px;top:${(198 + 148 * r) * info.scale}px;
+     width:${128 * info.scale}px;height:${128 * info.scale}px;border-radius:${18 * info.scale}px;border:3px solid #ffc93c;box-shadow:0 0 30px #ffc93c;opacity:0"></div>`)));
+  $('#m6', el).appendChild(s.mac);
+}, (lt, s) => {
+  enter($('#k6'), lt, .05, .6, 20); enter($('#h6'), lt, .15, .7); enter($('#s6'), lt, .35, .7);
+  enter($('#m6'), lt, .1, .8, 80, .04);
+  s.mac._open(clamp((lt - .5) / .7));
+  const ph = $('#ph6'), pp = back((lt - 1.1) / .6);
+  ph.style.opacity = clamp((lt - 1.1) / .25); ph.style.transform = `translateY(${(1 - pp) * 200}px) rotate(${(1 - pp) * 8 + 3}deg)`;
+  const keys = $$('#pk6 > div'), hls = $$('.hl6', s.mac);
+  keys.forEach((k, i) => {
+    let g = 0; for (const [ki, t0] of PRESSES) if (ki === i) g = Math.max(g, clamp(1 - Math.abs(lt - t0 - .15) / .35));
+    k.style.background = `rgb(${lerp(28, 255, g * .85)},${lerp(28, 201, g * .85)},${lerp(30, 60, g * .85)})`;
+    k.style.color = g > .4 ? '#2a1206' : '#fff';
+    k.style.transform = `scale(${1 - g * .08})`;
+    hls[i].style.opacity = g;
+  });
+});
+
+// 7 — everything you glance at
+const WALL = ['weather', 'sports-tab', 'stocks-tab', 'system-tab', 'ports-tab', 'tidy-tab', 'translation-tab', 'timer-tab', 'now-playing-tab', 'tasks-tab'];
+scene(42, 48, (el) => {
+  el.innerHTML = `<div id="w7" style="position:absolute;inset:-100px -300px;transform:rotate(-6deg)"></div>
+    <div class="center" style="position:absolute;inset:0">
+      <div id="c7" style="padding:50px 80px;border-radius:40px;background:rgba(20,10,5,.84);border:1px solid rgba(255,196,110,.35);box-shadow:0 0 140px rgba(255,159,28,.35)">
+        <div class="h1" style="font-size:110px">Everything you<br><span class="grad">glance at</span></div>
+        <div class="sub" style="margin-top:16px;font-size:36px">Weather · Sports · Stocks · System · Ports · Tidy · Translation · Timer</div>
+      </div>
+    </div>`;
+  for (let r = 0; r < 3; r++) {
+    const row = h(`<div class="wr7" style="position:absolute;left:0;top:${r * 420}px;display:flex;gap:36px;align-items:center;height:400px"></div>`);
+    for (let k = 0; k < 10; k++) {
+      const name = WALL[(r * 3 + k) % WALL.length], [W, H] = IMG[name], hgt = Math.min(380, 640 * H / W);
+      row.appendChild(h(`<img src="assets/${name}.png" style="height:${hgt}px;border-radius:22px;box-shadow:0 30px 70px rgba(0,0,0,.6)">`));
+    }
+    $('#w7', el).appendChild(row);
+  }
+}, (lt) => {
+  $$('.wr7').forEach((row, r) => {
+    const dir = r % 2 ? 1 : -1;
+    row.style.transform = `translateX(${-900 + dir * lt * (130 + r * 30)}px)`;
+    row.style.opacity = clamp((lt - r * .1) / .5) * .85;
+  });
+  const p = back((lt - .6) / .7);
+  $('#c7').style.opacity = clamp((lt - .6) / .3); $('#c7').style.transform = `scale(${lerp(.6, 1, p)})`;
+});
+
+// 8 — present it: teleprompter and draw
+scene(48, 54, (el, s) => {
+  el.innerHTML = `<div class="layout2" style="grid-template-columns: 620px 1fr">
+    <div class="stack">
+      <div class="kicker" id="k8">Presenting</div>
+      <div class="h2" id="h8">Point, prompt<br><span class="grad">and present</span></div>
+      <div class="sub" id="s8">Draw over anything on the screen. Read your script right under the camera, eyes on the lens. Show a PowerPoint deck, no PowerPoint needed.</div>
+      <div class="pills" id="p8" style="margin-top:30px"><div class="pill"><span class="dot"></span>Draw</div><div class="pill"><span class="dot"></span>Teleprompter</div><div class="pill"><span class="dot"></span>Present a deck</div><div class="pill"><span class="dot"></span>Edge light</div></div>
+    </div>
+    <div style="position:relative;height:960px">
+      <div id="m8" style="position:absolute;left:0;top:40px"></div>
+      <div id="sl8" style="position:absolute;right:-30px;top:520px;width:700px;height:394px;border-radius:18px;overflow:hidden;box-shadow:0 40px 100px rgba(0,0,0,.7);
+           background:linear-gradient(150deg,#fff8ea,#f3e3c8)">
+        <div class="display" style="position:absolute;left:44px;top:34px;font-size:42px;color:#2a1206">Sales by quarter</div>
+        <div style="position:absolute;left:60px;bottom:40px;display:flex;align-items:flex-end;gap:28px;height:230px">
+          <div style="width:70px;height:90px;background:#2ec4b6;border-radius:8px 8px 0 0"></div><div style="width:70px;height:120px;background:#2ec4b6;border-radius:8px 8px 0 0"></div>
+          <div style="width:70px;height:150px;background:#2ec4b6;border-radius:8px 8px 0 0"></div><div style="width:70px;height:225px;background:#ff9f1c;border-radius:8px 8px 0 0"></div>
+        </div>
+        <svg width="700" height="394" style="position:absolute;inset:0">
+          <path id="ar8" d="M600 110 C 560 150, 520 150, 470 160" fill="none" stroke="#ff3b30" stroke-width="9" stroke-linecap="round" pathLength="1"/>
+          <path id="ah8" d="M492 140 L466 161 L494 178" fill="none" stroke="#ff3b30" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+          <ellipse id="el8" cx="417" cy="250" rx="70" ry="120" fill="none" stroke="#ff3b30" stroke-width="7" pathLength="1" transform="rotate(-8 417 250)"/>
+        </svg>
+      </div>
+    </div></div>`;
+  s.mac = macScreen(840, 560, { notch: 140, base: false });
+  s.mac._panel('teleprompter-tab', 600);
+  $('#m8', el).appendChild(s.mac);
+}, (lt, s) => {
+  enter($('#k8'), lt, .05, .6, 20); enter($('#h8'), lt, .15, .7); enter($('#s8'), lt, .35, .7);
+  pillsIn('#p8 .pill', lt, 1, .08);
+  enter($('#m8'), lt, .1, .8, 80, .04);
+  s.mac._open(clamp((lt - .5) / .7));
+  enter($('#sl8'), lt, 1.2, .7, 60);
+  const draw = (id, t0, d) => { const p = eo((lt - t0) / d); const e = $(id); e.setAttribute('stroke-dasharray', '1 1'); e.setAttribute('stroke-dashoffset', 1 - p); e.style.opacity = p > 0 ? 1 : 0; };
+  draw('#el8', 2.2, .7); draw('#ar8', 3.0, .5); draw('#ah8', 3.45, .25);
+});
+
+// 9 — extra cheese: Pixel Pals and celebrations
+scene(54, 60, (el) => {
+  el.innerHTML = `<div class="center" style="position:absolute;inset:0">
+    <div class="kicker" id="k9">Extra cheese</div>
+    <div class="h2" id="h9" style="margin-top:16px">Pixel Pals, decorations<br>and <span class="grad">celebrations</span></div>
+    <img id="i9" src="assets/pixels-tab.png" class="shot" style="width:960px;margin-top:40px">
+    <div class="sub" id="s9" style="margin-top:28px">Confetti, nachos or fireworks over everything.</div>
+  </div>`;
+}, (lt) => {
+  enter($('#k9'), lt, .05, .6, 20); enter($('#h9'), lt, .15, .7);
+  enter($('#i9'), lt, .4, .8, 80, .05); enter($('#s9'), lt, 2.2, .6, 20);
+});
+
+// 10 — built on Shiny
+scene(60, 66, (el, s) => {
+  el.innerHTML = `<div class="center" style="position:absolute;inset:0">
+    <div class="kicker" id="k10">Open source, all the way down</div>
+    <div id="l10" style="margin-top:20px;filter:drop-shadow(0 0 50px rgba(167,139,250,.4))"></div>
+    <div class="sub" id="s10" style="margin-top:26px;font-size:40px;color:#fff5e1">Notcho is built with <b>.NET MAUI</b> and <b>Shiny</b> open source.</div>
+    <div class="pills" id="p10" style="justify-content:center;margin-top:40px"></div>
+  </div>`;
+  ['MIT licensed', '.NET MAUI on the AppKit head', 'Shiny Controls NotchView', 'Windows and Linux builds too'].forEach(t => $('#p10', el).appendChild(h(`<div class="pill"><span class="dot"></span>${t}</div>`)));
+  s.logo = lockup('tpl-stacked', 1100);
+  $('#l10', el).appendChild(s.logo.svg);
+}, (lt, s) => {
+  enter($('#k10'), lt, .05, .6, 20);
+  s.logo.set({ mark: back((lt - .2) / .9), spin: (1 - eo((lt - .2) / 1.4)) * -200, orbit: eio((lt - .7) / 1.2), moon: back((lt - 1.6) / .5), shiny: eo((lt - 1.2) / .6), platform: eo((lt - 1.5) / .6) });
+  enter($('#s10'), lt, 2.1, .7, 30);
+  pillsIn('#p10 .pill', lt, 2.6, .12);
+});
+
+// 11 — outro
+scene(66, 74, (el) => {
+  el.innerHTML = `<div class="center" style="position:absolute;inset:0">
+    <img id="i11" src="assets/icon.svg" style="width:250px;height:250px;filter:drop-shadow(0 30px 60px rgba(0,0,0,.5))">
+    <div id="t11" class="h1 grad" style="font-size:170px;line-height:1;margin-top:8px">Notcho</div>
+    <div id="u11" style="font-size:54px;font-weight:800;margin-top:14px;color:#fff5e1">shinysoftware.github.io/Notcho</div>
+    <div id="b11" style="display:flex;gap:18px;margin-top:40px"></div>
+    <div id="o11" style="display:flex;align-items:center;gap:22px;margin-top:56px">
+      <img src="assets/shinysoft-logo-dark.png" style="width:300px">
+      <div class="sub" style="font-size:26px;text-align:left">Designed, built and maintained by<br><b style="color:#fff5e1">ShinySoft Technologies</b></div>
+    </div>
+  </div>`;
+  ['Free', 'Signed and notarized', 'Updates itself', 'macOS 14+ · Apple silicon'].forEach(b => $('#b11', el).appendChild(h(`<div class="badge">${b}</div>`)));
+}, (lt) => {
+  const p = back((lt - .1) / .8);
+  $('#i11').style.opacity = clamp((lt - .1) / .2);
+  $('#i11').style.transform = `scale(${lerp(.3, 1, p)}) rotate(${(1 - eo((lt - .1) / 1)) * 20 + Math.sin(lt * 2) * 2}deg)`;
+  enter($('#t11'), lt, .5, .7, 50, .1);
+  enter($('#u11'), lt, 1, .7, 30);
+  $$('#b11 .badge').forEach((b, i) => enter(b, lt, 1.5 + i * .12, .6, 30));
+  enter($('#o11'), lt, 2.4, .8, 20);
+}, { noOut: true });
+
+// ---------- tortilla chips drifting in the background ----------
+const CHIPS = []; { const r = rng(5); for (let i = 0; i < 46; i++) CHIPS.push([r() * 1920, r() * 1080, 8 + r() * 16, r() * 6.28, (r() - .5) * .6, r() * .5 + .3]); }
+function drawChips(t) {
+  const c = $('#chips').getContext('2d'); c.clearRect(0, 0, 1920, 1080);
+  for (const [x, y, s, a, va, sp] of CHIPS) {
+    const px = (x + t * sp * 14) % 1980 - 30, py = (y - t * sp * 9 + 1110) % 1110 - 15;
+    c.save(); c.translate(px, py); c.rotate(a + t * va);
+    c.globalAlpha = .18 + .1 * Math.sin(t + a);
+    c.fillStyle = '#f4b23e';
+    c.beginPath(); c.moveTo(0, -s * .6); c.lineTo(s * .55, s * .4); c.lineTo(-s * .55, s * .4); c.closePath(); c.fill();
+    c.restore();
+  }
+}
+
+// ---------- master render ----------
+const CUTS = [6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66];
+window.render = (t) => {
+  const pos = (id, x, y) => { $(id).style.transform = `translate(${x}px, ${y}px)`; };
+  pos('#b1', -200 + Math.sin(t * .21) * 260, -250 + Math.cos(t * .17) * 160);
+  pos('#b2', 1250 + Math.cos(t * .19) * 240, 450 + Math.sin(t * .23) * 180);
+  pos('#b3', 600 + Math.sin(t * .13 + 2) * 400, 600 + Math.cos(t * .11) * 120);
+  pos('#b4', 1300 + Math.sin(t * .27) * 200, -300 + Math.cos(t * .2) * 150);
+  drawChips(t);
+
+  for (const s of scenes) {
+    const lt = t - s.start;
+    const visible = t >= s.start - .01 && t < s.end + OUT;
+    if (!visible) { s.el.style.opacity = 0; s.el.style.display = 'none'; }
+    else {
+      s.el.style.display = '';
+      s.render(lt, s);
+      const pin = eo(lt / IN);
+      const pout = s.opts.noOut ? 0 : eio((t - (s.end - OUT * .5)) / OUT);
+      s.el.style.opacity = Math.min(pin, 1 - pout);
+      s.el.style.transform = `scale(${lerp(1.06, 1, pin) + pout * .08})`;
+      s.el.style.filter = pout > 0.01 ? `blur(${pout * 14}px)` : 'none';
+    }
+  }
+  // celebrations over everything: the Pixel Pals scene, and a lighter one at the end
+  const fx = $('#fx').getContext('2d'); fx.clearRect(0, 0, 1920, 1080);
+  fx.globalAlpha = 1;
+  if (t >= 56 && t < 60.5) { fx.globalAlpha = 1 - clamp((t - 59.6) / .8); celebrate(fx, t - 54, 2.4, .6); }
+  fx.globalAlpha = 1;
+  const fxb = $('#fxb').getContext('2d'); fxb.clearRect(0, 0, 1920, 1080);
+  if (t >= 67) celebrate(fxb, t - 66, 1.2, .5);
+
+  let f = 0; for (const c of CUTS) { const d = t - c; if (d >= -0.05 && d < .5) f = Math.max(f, (1 - clamp(d / .5)) * (c === 6 || c === 66 ? .5 : .13)); }
+  $('#flash').style.opacity = f;
+  $('#fade').style.opacity = Math.max(1 - clamp(t / .8), clamp((t - 72.6) / 1.2));
+};
+window.DURATION = 74;
+window.render(0);
+</script>
+</body>
+</html>

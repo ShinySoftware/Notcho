@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Lilita+One&family=Monoton&family=Pacifico&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=8.0">
+<link rel="stylesheet" href="styles.css?v=8.0.1">
 <link rel="stylesheet" href="deck.css?v=8.0">
 <link rel="canonical" href="https://shinysoftware.github.io/Notcho/">
 <link rel="alternate" hreflang="en" href="https://shinysoftware.github.io/Notcho/?lang=en">
@@ -33,7 +33,7 @@
 <link rel="alternate" hreflang="es" href="https://shinysoftware.github.io/Notcho/?lang=es">
 <link rel="alternate" hreflang="x-default" href="https://shinysoftware.github.io/Notcho/">
 <!-- English, French or Spanish (see i18n.js): picks the language and loads its table before the page is drawn. -->
-<script src="i18n.js?v=8.0"></script>
+<script src="i18n.js?v=8.0.1"></script>
 </head>
 <body data-page="home">
 
@@ -1310,7 +1310,21 @@
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 <script>NotchoI18n.apply();</script>
+<!-- The reel: a floating button that plays the 74-second product video in a pop-up player (reel.js) -->
+<button class="reel-fab" type="button" id="reelOpen" aria-haspopup="dialog" aria-controls="reelDialog">
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+  <span>Watch it in 74 seconds</span>
+</button>
+<dialog class="reel-dialog" id="reelDialog" aria-label="Notcho, the product video">
+  <button class="reel-close" type="button" id="reelClose" aria-label="Close">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+  </button>
+  <video class="reel-video" id="reelVideo" controls playsinline preload="none" poster="assets/video/notcho-reel.jpg" width="1920" height="1080">
+    <source src="assets/video/notcho-reel.mp4" type="video/mp4">
+  </video>
+</dialog>
 <script src="downloads.js?v=8.0"></script>
+<script src="reel.js?v=8.0.1"></script>
 <script src="app.js?v=8.0"></script>
 </body>
 </html>
