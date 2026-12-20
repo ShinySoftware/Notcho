@@ -29,6 +29,11 @@ public sealed class Notches : INotches
     readonly SystemControlsService controls;
     readonly ChipRegistry chips;
     readonly List<NotchController> notches = [];
+    /// <summary>For the shortcut that moves the top plates aside; null on a head that can't watch one.</summary>
+    readonly IGlobalKey? keys;
+
+    /// <summary>The shortcut's owner with <see cref="IGlobalKey"/>.</summary>
+    const string AsideKeyOwner = "TopPlate.Aside";
 
     Action? openSettings;
     bool started;
@@ -44,8 +49,10 @@ public sealed class Notches : INotches
         IDispatcher dispatcher,
         TimeProvider time,
         SystemControlsService controls,
-        ChipRegistry chips)
+        ChipRegistry chips,
+        IEnumerable<IGlobalKey> keys)
     {
+        this.keys = services.GetService<ITopPlateWindows>() == null ? null : keys.FirstOrDefault(k => k.CanWatchShortcuts);
         this.services = services;
         this.factory = factory;
         this.settings = settings;
@@ -127,7 +134,12 @@ public sealed class Notches : INotches
         {
             if (key == nameof(AppSettings.NotchDisplays))
                 _ = this.ReconcileAsync();
+            else if (key is nameof(AppSettings.TopPlateAsideKey) or nameof(AppSettings.TopPlateWidths))
+                this.WatchAsideKey();
         };
+        if (this.keys != null)
+            this.keys.Changed += (_, e) => this.OnKey(e);
+        this.WatchAsideKey();
 
         await this.ReconcileAsync();
     }
@@ -161,6 +173,26 @@ public sealed class Notches : INotches
         return notch?.DropDown(item) == true;
     }
 
+    /// <summary>Watches the shortcut only while there's a plate wider than the notch for it to move.</summary>
+    void WatchAsideKey()
+    {
+        if (this.keys == null)
+            return;
+        var isWide = Chosen(this.Displays, this.settings.NotchDisplays).Any(d => this.settings.TopPlateWidth(d.Id) > 0);
+        if (isWide && KeyShortcuts.Normalise(this.settings.TopPlateAsideKey) is { } shortcut)
+            this.keys.Watch(AsideKeyOwner, shortcut);
+        else
+            this.keys.Stop(AsideKeyOwner);
+    }
+
+    void OnKey(GlobalKeyEventArgs e)
+    {
+        if (e.Owner != AsideKeyOwner || e.Event != GlobalKeyEvent.Down)
+            return;
+        foreach (var notch in this.notches)
+            notch.TogglePlateAside();
+    }
+
     /// <summary>What each notch's plate shows and where, for DevFlow.</summary>
     public string DescribePlates() => String.Join("\n", this.notches.Select(n => $"{n.DisplayId ?? "primary"}: {n.DescribePlate()}"));
 
@@ -170,6 +202,9 @@ public sealed class Notches : INotches
         foreach (var notch in this.notches)
             notch.SetPlateAside(aside);
     }
+
+    /// <summary>The shortcut pressed, for DevFlow.</summary>
+    public void TogglePlatesAside() => this.OnKey(new GlobalKeyEventArgs(AsideKeyOwner, GlobalKeyEvent.Down));
 
     /// <summary>Opens Settings, on a chip's page when one is given (a tab's "Add ... in Settings").</summary>
     void INotches.OpenSettings(string? page)
@@ -188,6 +223,7 @@ public sealed class Notches : INotches
             if (token != this.screensToken)
                 return;
             await this.ReconcileAsync();
+            this.WatchAsideKey();
             this.DisplaysChanged?.Invoke(this, EventArgs.Empty);
         });
     }

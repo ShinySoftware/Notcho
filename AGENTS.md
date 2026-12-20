@@ -34,12 +34,14 @@ agents alike. The README's **How it works** has the detail of each feature; this
   popout works without knowing where it is. Usage name `popout/<item id>`; the DevFlow action `popout` opens one.
 - **The top plate** (`TopPlate`, one per `NotchController`) is the wide part either side of the notch: a window of its own
   right behind the notch's, so the notch never moves or changes size for it. `TopPlateWidths` per display (0, just the
-  notch, until widened; not synced), `TopPlateStyle` (solid, one shape with the notch; islands, a pill each side) and
+  notch, until widened; not synced), `TopPlateStyles` per display (solid, one shape with the notch; islands, a pill each side) and
   `TopPlateWidgets` (`Right|Weather|Medium`, each side's from the notch outwards). An item is drawn there by
   `NotchItem.Widget(kit, size)`, null at a size it doesn't have; small is never null, so a widget is always there to click.
   Every sum is `TopPlateLayout` (tested): the outermost shrink, then go, when there's no room. A click drops down the same
   popout as a part of the notch does, unless `WidgetPressed` says it acted itself. Holding Option on it moves it aside until
-  the pointer leaves the top. A head with an `ITopPlateWindows` has one (the Mac's only so far); the DevFlow action
+  the pointer leaves the top; the shortcut `TopPlateAsideKey` (`IGlobalKey` owner `TopPlate.Aside`, none to start with) until
+  it's pressed again. Its ends are dragged by reading the pointer and the button (`TopPlate.FollowDrag`), as the end is built
+  again at every width. What there was no room for is first in All tabs (`TabHost.LeftOut`). A head with an `ITopPlateWindows` has one (the Mac's only so far); the DevFlow action
   `top-plate` sets and describes it. Test clicks with a real mouse: a debug action goes round the window and its first click.
 - **Platform services** are an interface in `Notcho.Sdk/Platform` and a `[Singleton]` class per head that can do it. A
   chip takes `IEnumerable<IThing>` and uses the first, so a head without one (Linux, mostly) just hides the feature

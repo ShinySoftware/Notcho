@@ -58,10 +58,11 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
     /// <summary>A tile, its symbol and its star: what changes when the tab goes on or off the strip.</summary>
     sealed record TileParts(NotchTabInfo Info, Border Tile, Image Symbol, Border Star);
 
+    /// <param name="leftOut">The tabs of widgets the top plate had no room for, above everything else.</param>
     /// <param name="recent">The tabs opened lately that can be opened here, most recent first (see <see cref="RecentTabList.Showing"/>).</param>
     /// <param name="keywordsOf">The other words a tab is found by (see <see cref="TabOptions.Keywords"/>), by its id.</param>
     /// <param name="quickEntry">The entry popup, for the search where the panel can't take the keyboard (Windows, Linux).</param>
-    public AllTabsView(IReadOnlyList<NotchTabInfo> usable, IReadOnlyList<string> strip, IReadOnlyList<NotchTabInfo> recent, Action<string> open, Action<string> toggle, Func<string, string> keywordsOf, IQuickEntryService? quickEntry, AllTabsViewLocalized l)
+    public AllTabsView(IReadOnlyList<NotchTabInfo> usable, IReadOnlyList<string> strip, IReadOnlyList<NotchTabInfo> leftOut, IReadOnlyList<NotchTabInfo> recent, Action<string> open, Action<string> toggle, Func<string, string> keywordsOf, IQuickEntryService? quickEntry, AllTabsViewLocalized l)
     {
         this.l = l;
         this.quickEntry = quickEntry;
@@ -106,18 +107,21 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
         // Recently used first, then the groups. A recent tab's tile is a second one for the same tab, so the search,
         // which finds the groups' tiles, leaves this section out (Recent).
         var sections = new List<(Label Heading, List<(string Id, View Tile)> Tiles, bool Recent)>();
-        var shown = groups.Select(g => (g.Name, g.Tabs, Recent: false)).ToList();
+        // So are those the top plate had no room for.
+        var shown = groups.Select(g => (g.Name, g.Tabs, Section: "all")).ToList();
         if (recent.Count > 0)
-            shown.Insert(0, (l.RecentlyUsed, recent.ToList(), true));
-        foreach (var (name, tabs, isRecent) in shown)
+            shown.Insert(0, (l.RecentlyUsed, recent.ToList(), "recent"));
+        if (leftOut.Count > 0)
+            shown.Insert(0, (l.LeftOut, leftOut.ToList(), "left-out"));
+        foreach (var (name, tabs, section) in shown)
         {
             var heading = Ui.Label(name.ToUpper(), 9, bold: true, color: Ui.Secondary);
             // The room above a group and a heading's closeness to its tiles, as when each group had a stack of its own.
             heading.Margin = new Thickness(0, sections.Count == 0 ? 0 : 3, 0, -2);
             board.Children.Add(heading.At(columnSpan: Columns));
-            var tiles = tabs.Select(t => (t.Id, this.Tile(t, Open, toggle, isRecent ? "recent" : "all"))).ToList();
+            var tiles = tabs.Select(t => (t.Id, this.Tile(t, Open, toggle, section))).ToList();
             tiles.ForEach(t => board.Children.Add(t.Item2));
-            sections.Add((heading, tiles, isRecent));
+            sections.Add((heading, tiles, section != "all"));
         }
         var nothingFound = Ui.Label(l.NothingFound, 11, color: Ui.Secondary);
         board.Children.Add(nothingFound.At(columnSpan: Columns));
@@ -128,12 +132,11 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
         double Natural() => Math.Ceiling(board.Measure(scroll.Width > 0 ? scroll.Width : Ui.ContentWidth, Double.PositiveInfinity).Height);
         // No taller than the tiles showing, so a search that finds a few doesn't leave the room the rest took.
         // There's always a row, so nothing at all is the board not being able to say yet: swapped into an open popout, it's
-        // loaded before its tiles are.
+        // loaded before its tiles are. It's the usual height until then.
         void Fit()
         {
             var natural = Natural();
-            if (natural > 0)
-                scroll.HeightRequest = Math.Min(natural, BoardHeight + extra);
+            scroll.HeightRequest = natural > 0 ? Math.Min(natural, BoardHeight + extra) : BoardHeight + extra;
         }
         // Measured again once on screen, where the headings' labels can say how tall they are.
         scroll.Loaded += (_, _) =>
@@ -319,7 +322,7 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
     /// A tab's tile: its symbol and name, and in the corner a star, filled while it's on the strip. How it looks for
     /// the strip is <see cref="ShowStrip"/>'s.
     /// </summary>
-    /// <param name="section">Where the tile is, for its automation id: "all" in its group, "recent" in Recently used.</param>
+    /// <param name="section">Where the tile is, for its automation id: "all" in its group, "recent" in Recently used, "left-out" with those the plate had no room for.</param>
     View Tile(NotchTabInfo info, Action<string> open, Action<string> toggle, string section)
     {
         var tab = info.Id;

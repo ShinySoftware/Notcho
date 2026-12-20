@@ -240,4 +240,21 @@ public class TopPlateLayoutTests
         Assert.Contains(start, w => w.Right);
         Assert.Contains(start, w => !w.Right);
     }
+
+    [Fact]
+    public void An_end_is_taken_hold_of_only_at_its_very_end()
+    {
+        Assert.Equal(false, TopPlateLayout.GripAt(new Point(243, 10), 38, 242, 1558));
+        Assert.Equal(true, TopPlateLayout.GripAt(new Point(1555, 10), 38, 242, 1558));
+        Assert.Null(TopPlateLayout.GripAt(new Point(260, 10), 38, 242, 1558));
+        Assert.Null(TopPlateLayout.GripAt(new Point(241, 10), 38, 242, 1558));
+        Assert.Null(TopPlateLayout.GripAt(new Point(243, 60), 38, 242, 1558));
+        Assert.Null(TopPlateLayout.GripAt(new Point(1555, 10), 38, 242, null));
+    }
+
+    [Theory]
+    [InlineData(0.02, 0)]
+    [InlineData(0.4321, 0.432)]
+    [InlineData(0.98, 1)]
+    public void A_dragged_end_settles(double share, double settled) => Assert.Equal(settled, TopPlateLayout.Settle(share));
 }

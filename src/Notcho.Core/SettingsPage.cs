@@ -190,7 +190,7 @@ public sealed partial class SettingsPage : ContentPage
                     break;
                 case CorePages.Plate when plate.IsSupported:
                     if (services.GetService<ITopPlateWindows>() != null)
-                        this.AddTopPlateSections(sections, settings, notch, chips.Items());
+                        this.AddTopPlateSections(sections, services, settings, notch, chips.Items());
                     this.AddPlateSections(sections, settings, plate, notch, chips.Items());
                     break;
                 case CorePages.Licenses:

@@ -245,9 +245,9 @@ renamed.
    out of the notch and back up into it. Windows and Linux compile against it and are untried.
 2. **A wide top plate** (built on the Mac): filling from the centre, widgets at three sizes, All Notchos, widths up to Full, Solid and
    Islands, stepping aside with ⌥, all in Settings ▸ Plate. Medium and Large are drawn for Music, Weather, the readings, World
-   clock and (Medium) Clock, Battery, Keep Awake and the volume; the rest are Small. Still to do: dragging the ends, a global key for
-   stepping aside, the style per display (it's one for all), files dropped on the plate, widgets that didn't fit listed
-   first in All Notchos, and opening from an app's full-screen Space.
+   clock and (Medium) Clock, Battery, Keep Awake and the volume; the rest are Small. The ends
+   drag, a shortcut moves it aside too, files dropped on it go to the tray, and widgets that didn't fit are first in All
+   Notchos. The drag, the shortcut's real key, ⌥ and file drops still need trying by hand.
 3. **The Mac's two sides**: `AppMenu` on the left, `MenuBarExtras` on the right, and the Menu Bar page's settings moved in. Full on a Mac isn't released without it.
 4. **Windows Full**: the app bar, auto-hide, several monitors and scales. Needs a PC.
 5. **Several plates**: the list, Settings ▸ Plates, bringing today's plate across.

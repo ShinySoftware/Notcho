@@ -629,7 +629,7 @@
     <value>Parte superior de la pantalla</value>
   </data>
   <data name="TopPlateFooter" xml:space="preserve">
-    <value>El notch puede crecer hasta ser una barra en la parte superior de la pantalla, con widgets a cada lado. Cubre la barra de menús hasta donde llega: mantén pulsada Opción con el puntero encima para apartarla hasta que el puntero salga de la parte superior.</value>
+    <value>El notch puede crecer hasta ser una barra en la parte superior de la pantalla, con widgets a cada lado. Cubre la barra de menús hasta donde llega: mantén pulsada Opción con el puntero encima para apartarla hasta que el puntero salga de la parte superior. Sus extremos se pueden arrastrar.</value>
   </data>
   <data name="TopPlateWidth" xml:space="preserve">
     <value>Ancho</value>
@@ -681,5 +681,11 @@
   </data>
   <data name="TopPlateSizeFormat" xml:space="preserve">
     <value>El tamaño de {0}</value>
+  </data>
+  <data name="TopPlateAside" xml:space="preserve">
+    <value>Apartarla</value>
+  </data>
+  <data name="TopPlateNoKey" xml:space="preserve">
+    <value>Ninguno</value>
   </data>
 </root>

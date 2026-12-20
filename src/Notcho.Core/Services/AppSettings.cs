@@ -699,11 +699,34 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         this.TopPlateWidths = others.Append($"{id}|{Math.Clamp(share, 0, 1).ToString("0.###", CultureInfo.InvariantCulture)}").ToList();
     }
 
-    /// <summary>How the top plate is drawn: a <c>TopPlateStyle</c> name. Solid unless changed.</summary>
-    public TopPlateStyle TopPlateStyle
+    /// <summary>How the top plate is drawn on each display, as <c>id|style</c>: solid on one without a line.</summary>
+    public IReadOnlyList<string> TopPlateStyles
     {
-        get => Enum.TryParse<TopPlateStyle>(this.Text(nameof(this.TopPlateStyle)), out var s) ? s : TopPlateStyle.Solid;
-        set => this.Set(nameof(this.TopPlateStyle), value.ToString());
+        get => this.List(nameof(this.TopPlateStyles)) ?? [];
+        set => this.Set(nameof(this.TopPlateStyles), value.ToArray());
+    }
+
+    /// <summary>How the top plate is drawn on this display (see <see cref="TopPlateStyles"/>).</summary>
+    public TopPlateStyle TopPlateStyle(string? displayId) => this.TopPlateStyles
+        .Select(p => p.Split('|'))
+        .Where(p => p.Length == 2 && p[0] == (displayId ?? ""))
+        .Select(p => Enum.TryParse<TopPlateStyle>(p[1], out var style) ? style : Services.TopPlateStyle.Solid)
+        .FirstOrDefault(Services.TopPlateStyle.Solid);
+
+    public void SetTopPlateStyle(string? displayId, TopPlateStyle style)
+    {
+        var id = displayId ?? "";
+        this.TopPlateStyles = this.TopPlateStyles.Where(p => !p.StartsWith(id + "|", StringComparison.Ordinal)).Append($"{id}|{style}").ToList();
+    }
+
+    /// <summary>The shortcuts Settings offers for <see cref="TopPlateAsideKey"/>.</summary>
+    public static readonly IReadOnlyList<string> TopPlateAsideKeys = ["Control+Option+Command+P", "Control+Option+Command+Up"];
+
+    /// <summary>The shortcut that moves the top plate aside and brings it back (<see cref="KeyShortcuts"/>), or empty for none.</summary>
+    public string TopPlateAsideKey
+    {
+        get => this.Text(nameof(this.TopPlateAsideKey)) ?? "";
+        set => this.Set(nameof(this.TopPlateAsideKey), value);
     }
 
     /// <summary>The widgets on the top plate, either side of the notch (see <see cref="TopPlateWidgetSetting"/>).</summary>
@@ -735,7 +758,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         nameof(UseHardwareNotch), nameof(NotchLeftWidth), nameof(NotchRightWidth), nameof(NotchWidthsLocked), nameof(NotchExtraHeight),
         nameof(NotchDisplays), nameof(NotchPositionLocked), nameof(NotchPositions), nameof(PanelHeights), nameof(StandInCameraHeight),
         nameof(StandInMinWidth), nameof(DesktopWidgets), nameof(WidgetsOnTop), nameof(PlatePosition), nameof(PlateEdge), nameof(PlateWindowMode), nameof(PlateSize),
-        nameof(TopPlateWidths), nameof(SettingsSyncOff)
+        nameof(TopPlateWidths), nameof(TopPlateStyles), nameof(SettingsSyncOff)
     ];
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;

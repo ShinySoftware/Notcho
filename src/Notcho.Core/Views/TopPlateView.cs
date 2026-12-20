@@ -61,8 +61,30 @@ sealed class TopPlateView : AbsoluteLayout, ILiveView
 
         foreach (var widget in content.Widgets)
             this.AddWidget(content.Items[widget.Id], widget);
+        foreach (var (end, right) in new[] { (this.LeftEnd, false), (this.RightEnd, true) }.Where(e => e.Item1 != null))
+        {
+            var grip = new BoxView { Color = Ui.Secondary, CornerRadius = 1.5, Opacity = 0, InputTransparent = true };
+            this.Put(grip, new Rect(right ? end!.Value - 5 : end!.Value + 2, content.Notch.Y + 12, 3, content.Notch.Height - 24));
+            this.grips.Add((grip, right));
+        }
         this.Paint();
         Ui.Platform.TrackHover(this, content.PointerChanged);
+    }
+
+    readonly List<(BoxView View, bool Right)> grips = [];
+
+    /// <summary>Where what's drawn ends on the left, in the display's points: the plate, or its island; null with nothing there.</summary>
+    public double? LeftEnd => this.c.Plate.X >= this.c.Notch.X ? null
+        : this.c.Style == TopPlateStyle.Solid ? this.c.Plate.X : TopPlateLayout.Island(this.c.Widgets.Where(w => !w.Right).ToList())?.X;
+
+    public double? RightEnd => this.c.Plate.Right <= this.c.Notch.Right ? null
+        : this.c.Style == TopPlateStyle.Solid ? this.c.Plate.Right : TopPlateLayout.Island(this.c.Widgets.Where(w => w.Right).ToList())?.Right;
+
+    /// <summary>Shows the grip at the end the pointer is on (true the right), or neither.</summary>
+    public void ShowGrip(bool? right)
+    {
+        foreach (var grip in this.grips)
+            grip.View.Opacity = grip.Right == right ? 1 : 0;
     }
 
     /// <summary>When a button inside a widget was last clicked, which the widget's own click then leaves alone.</summary>

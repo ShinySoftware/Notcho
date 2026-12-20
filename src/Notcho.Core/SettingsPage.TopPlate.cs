@@ -1,4 +1,5 @@
 using Notcho.Chips;
+using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Views;
 using static Notcho.Chips.SettingsKit;
@@ -16,16 +17,25 @@ public sealed partial class SettingsPage
     /// <summary>Wide, as a stop along the way to the whole width.</summary>
     const double WideShare = 0.6;
 
-    void AddTopPlateSections(IList<TableSection> sections, AppSettings settings, Notches notches, IReadOnlyList<NotchItem> items)
+    void AddTopPlateSections(IList<TableSection> sections, IServiceProvider services, AppSettings settings, Notches notches, IReadOnlyList<NotchItem> items)
     {
         var section = Section(this.l.TopPlateTitle, this.l.TopPlateFooter);
         var displays = Notches.Chosen(notches.Displays, settings.NotchDisplays);
         foreach (var display in displays)
+        {
             this.AddWidth(section, settings, display.Id, displays.Count > 1 ? display.Name : this.l.TopPlateWidth);
-        section.Cells.Add(ChoiceCell(this.l.TopPlateStyleTitle, "rectangle.split.2x1", Ui.Indigo,
-            [(TopPlateStyle.Solid, this.l.TopPlateSolid), (TopPlateStyle.Islands, this.l.TopPlateIslands)],
-            settings.TopPlateStyle,
-            style => settings.TopPlateStyle = style));
+            section.Cells.Add(ChoiceCell(this.l.TopPlateStyleTitle, "rectangle.split.2x1", Ui.Indigo,
+                [(TopPlateStyle.Solid, this.l.TopPlateSolid), (TopPlateStyle.Islands, this.l.TopPlateIslands)],
+                settings.TopPlateStyle(display.Id),
+                style => settings.SetTopPlateStyle(display.Id, style)));
+        }
+        if (services.GetServices<IGlobalKey>().Any(k => k.CanWatchShortcuts))
+        {
+            List<(string Value, string Text)> keys = [("", this.l.TopPlateNoKey)];
+            keys.AddRange(AppSettings.TopPlateAsideKeys.Select(k => (k, KeyShortcuts.Parse(k) is { } shortcut ? KeyShortcuts.Label(shortcut, OperatingSystem.IsMacOS()) : k)));
+            var current = settings.TopPlateAsideKey;
+            section.Cells.Add(ChoiceCell(this.l.TopPlateAside, "keyboard", Ui.Purple, keys, keys.Any(k => k.Value == current) ? current : "", key => settings.TopPlateAsideKey = key));
+        }
         sections.Add(section);
         sections.Add(this.TopPlateWidgetsSection(settings, items));
     }

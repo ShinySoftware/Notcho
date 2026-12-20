@@ -38,7 +38,7 @@ public static class DevFlowActions
         return $"dropped={dropped}; {frames}";
     }
 
-    [DevFlowAction("top-plate", Description = "The plate beside the notch: width 0 to 100 (-1 leaves it), style Solid or Islands, widgets as Left|Music|Medium comma separated, aside true or false; empty leaves each as it is. Says what's shown where")]
+    [DevFlowAction("top-plate", Description = "The plate beside the notch: width 0 to 100 (-1 leaves it), style Solid or Islands, widgets as Left|Music|Medium comma separated, aside true, false or key (the shortcut pressed); empty leaves each as it is. Says what's shown where")]
     public static async Task<string> TopPlate(int width = -1, string style = "", string widgets = "", string aside = "")
     {
         var dispatcher = Services.GetRequiredService<IDispatcher>();
@@ -46,18 +46,23 @@ public static class DevFlowActions
         var was = await dispatcher.DispatchAsync(() =>
         {
             var settings = Services.GetRequiredService<Services.AppSettings>();
-            var before = $"was {String.Join(',', settings.TopPlateWidths)} {settings.TopPlateStyle} {String.Join(',', settings.TopPlateWidgets)}";
+            var before = $"was {String.Join(',', settings.TopPlateWidths)} {String.Join(',', settings.TopPlateStyles)} {String.Join(',', settings.TopPlateWidgets)}";
             if (width >= 0)
             {
                 foreach (var display in Notches.Chosen(notches.Displays, settings.NotchDisplays))
                     settings.SetTopPlateWidth(display.Id, width / 100d);
             }
             if (Enum.TryParse<Services.TopPlateStyle>(style, true, out var picked))
-                settings.TopPlateStyle = picked;
+            {
+                foreach (var display in Notches.Chosen(notches.Displays, settings.NotchDisplays))
+                    settings.SetTopPlateStyle(display.Id, picked);
+            }
             if (widgets.Length > 0)
                 settings.TopPlateWidgets = Notcho.Services.TopPlateWidgetSetting.Parse(widgets.Split(','));
             if (Boolean.TryParse(aside, out var away))
                 notches.SetPlatesAside(away);
+            else if (aside == "key")
+                notches.TogglePlatesAside();
             return before;
         });
         await Task.Delay(1200);

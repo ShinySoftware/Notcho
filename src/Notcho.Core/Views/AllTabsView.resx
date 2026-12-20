@@ -43,4 +43,8 @@
     <value>Recently used</value>
     <comment>The heading over the last few tabs opened, at the top of All tabs</comment>
   </data>
+  <data name="LeftOut" xml:space="preserve">
+    <value>Didn't fit beside the notch</value>
+    <comment>The heading over the widgets picked for the top plate that it had no room for</comment>
+  </data>
 </root>

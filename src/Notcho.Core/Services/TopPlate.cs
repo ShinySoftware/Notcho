@@ -8,7 +8,7 @@ namespace Notcho.Services;
 /// The wide part of the plate at the top of one display: a window right behind the notch's, as wide as Settings says, with
 /// the widgets either side of the notch. Laid out from where the notch is (<see cref="TopPlateLayout"/>), so the notch never
 /// moves for it. Put away while presenting or full screen, and moved aside, to reach what's under it, by resting on it with
-/// the Option key down. One for each <see cref="NotchController"/>, which opens what's clicked.
+/// the Option key down. Its ends can be dragged, both together, as Settings' width does. One for each <see cref="NotchController"/>, which opens what's clicked.
 /// </summary>
 sealed class TopPlate(
     ITopPlateWindows windows,
@@ -22,6 +22,8 @@ sealed class TopPlate(
 {
     /// <summary>How often the pointer and the Option key are looked at, only while the pointer's on the plate or it's aside.</summary>
     static readonly TimeSpan AsideEvery = TimeSpan.FromMilliseconds(60);
+    /// <summary>And while an end is dragged, which follows the pointer.</summary>
+    static readonly TimeSpan DragEvery = TimeSpan.FromMilliseconds(25);
 
     Window? window;
     ContentPage? page;
@@ -32,7 +34,23 @@ sealed class TopPlate(
     IDispatcherTimer? watch;
     bool visible;
     bool aside;
+    /// <summary>Moved aside by the shortcut, until it's pressed again, wherever the pointer goes.</summary>
+    bool keyedAside;
     bool disposed;
+    /// <summary>What it was last laid out from, to lay it out again as an end is dragged.</summary>
+    (IReadOnlyList<NotchItem> Items, Rect Notch, Size Display)? from;
+    /// <summary>The end the pointer rested on with the button up, which pressing then takes hold of.</summary>
+    bool? grip;
+    Drag? drag;
+
+    /// <summary>An end being dragged: which, how far the pointer took hold from the plate's own end, and the width so far.</summary>
+    sealed record Drag(bool Right, double Offset, double Share);
+
+    /// <summary>Its window, to tell files dragged over it from those over others.</summary>
+    public Window? Window => this.window;
+
+    /// <summary>The items picked for it that there was no room for, which All Notchos lists first.</summary>
+    public IReadOnlyList<NotchItem> LeftOut => !this.IsUp || this.content is not { } c ? [] : c.Items.Values.Where(i => c.Widgets.All(w => w.Id != i.Id)).ToList();
 
     /// <summary>It's wider than the notch and on screen (aside or not).</summary>
     public bool IsUp => this.window != null && this.visible;
@@ -71,14 +89,15 @@ sealed class TopPlate(
         if (this.disposed)
             return;
         this.notchWindow = above;
-        var share = settings.TopPlateWidth(displayId);
+        this.from = (items, notch, display);
+        var share = this.drag?.Share ?? settings.TopPlateWidth(displayId);
         if (!this.IsWanted || notch.Width <= 0 && notch.Height <= 0 || display.Width <= 0)
         {
             this.Close();
             return;
         }
 
-        var style = settings.TopPlateStyle;
+        var style = settings.TopPlateStyle(displayId);
         var picked = Picked(settings.TopPlateWidgets, items);
         var key = String.Join('|', style, share, notch, display, Ui.ClosedFill.Serialize(), Ui.OpenFill.Serialize(),
             String.Join(',', picked.Select(p => p.Setting)), String.Join('|', picked.Select(p => p.Item.Key)));
@@ -180,7 +199,7 @@ sealed class TopPlate(
     {
         if (this.window?.Handler?.PlatformView == null)
             return;
-        var show = !this.aside && !windows.IsFullScreen(displayId);
+        var show = !this.aside && !this.keyedAside && !windows.IsFullScreen(displayId);
         if (show == this.visible)
             return;
         this.visible = show;
@@ -205,6 +224,7 @@ sealed class TopPlate(
             this.watch.Interval = AsideEvery;
             this.watch.Tick += (_, _) => this.LookAside();
         }
+        this.watch.Interval = AsideEvery;
         if (!this.watch.IsRunning)
             this.watch.Start();
     }
@@ -213,6 +233,8 @@ sealed class TopPlate(
     void LookAside()
     {
         var at = windows.PointerOn(displayId);
+        if (this.FollowDrag(at))
+            return;
         var frame = this.Frame;
         var onTop = at.Y >= frame.Y && at.Y <= frame.Bottom;
         if (this.aside)
@@ -221,6 +243,55 @@ sealed class TopPlate(
             this.aside = windows.IsAsideKeyDown && !this.open;
         else
             this.watch?.Stop();
+        this.UpdateVisibility();
+    }
+
+    /// <summary>
+    /// Takes hold of an end pressed, follows the pointer with it and lets go, true while one is held. Read from the pointer
+    /// and the button rather than a gesture on the end: the end is built again at every width it's dragged to.
+    /// </summary>
+    bool FollowDrag(Point at)
+    {
+        var down = windows.IsButtonDown;
+        if (this.drag is { } drag)
+        {
+            if (this.from is { } from)
+            {
+                var screen = new Rect(0, 0, from.Display.Width, from.Display.Height);
+                var share = Math.Max(TopPlateLayout.LeastShare, TopPlateLayout.ShareOf(screen, from.Notch, at.X + drag.Offset, drag.Right));
+                if (down)
+                {
+                    this.drag = drag with { Share = Math.Round(share, 3) };
+                    this.Update(from.Items, from.Notch, from.Display, this.notchWindow);
+                    this.view?.ShowGrip(drag.Right);
+                    return true;
+                }
+                // The least it's shown at while held means just the notch once let go.
+                this.drag = null;
+                settings.SetTopPlateWidth(displayId, share <= TopPlateLayout.LeastShare ? 0 : TopPlateLayout.Settle(share));
+                return true;
+            }
+            this.drag = null;
+        }
+
+        var on = this.open || this.aside || !this.IsUp ? null : TopPlateLayout.GripAt(at, this.Frame.Height, this.view?.LeftEnd, this.view?.RightEnd);
+        // Pressed where it was already resting: not a click carried here from somewhere else.
+        if (down && on != null && on == this.grip && this.watch != null)
+        {
+            this.drag = new Drag(on.Value, (on.Value ? this.Frame.Right : this.Frame.X) - at.X, settings.TopPlateWidth(displayId));
+            this.watch.Interval = DragEvery;
+            return true;
+        }
+        if (!down)
+            this.grip = on;
+        this.view?.ShowGrip(on);
+        return false;
+    }
+
+    /// <summary>The shortcut: moves it aside, or brings it back.</summary>
+    public void ToggleAside()
+    {
+        this.keyedAside = !this.keyedAside;
         this.UpdateVisibility();
     }
 
@@ -250,6 +321,9 @@ sealed class TopPlate(
         this.shownKey = null;
         this.visible = false;
         this.aside = false;
+        this.keyedAside = false;
+        this.grip = null;
+        this.drag = null;
         this.IsPointerOver = false;
         Application.Current?.CloseWindow(closing);
     }

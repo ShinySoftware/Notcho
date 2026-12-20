@@ -659,7 +659,7 @@
     <comment>Settings section: the wide plate either side of the notch</comment>
   </data>
   <data name="TopPlateFooter" xml:space="preserve">
-    <value>The notch can grow into a plate along the top of the screen, with widgets either side of it. It covers the menu bar as far as it reaches: hold Option with the pointer on it to move it aside until the pointer leaves the top.</value>
+    <value>The notch can grow into a plate along the top of the screen, with widgets either side of it. It covers the menu bar as far as it reaches: hold Option with the pointer on it to move it aside until the pointer leaves the top. Its ends can be dragged.</value>
   </data>
   <data name="TopPlateWidth" xml:space="preserve">
     <value>Width</value>
@@ -720,5 +720,12 @@
   <data name="TopPlateSizeFormat" xml:space="preserve">
     <value>How big {0} is</value>
     <comment>Accessibility: the size button of a widget</comment>
+  </data>
+  <data name="TopPlateAside" xml:space="preserve">
+    <value>Move it aside</value>
+    <comment>Shortcut that hides the wide plate until pressed again</comment>
+  </data>
+  <data name="TopPlateNoKey" xml:space="preserve">
+    <value>None</value>
   </data>
 </root>

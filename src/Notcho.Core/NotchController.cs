@@ -337,7 +337,8 @@ public sealed class NotchController : INotch, IDisposable
         this.On<EventHandler<FileDragEventArgs>>(h => this.fileDrop.DragEnter += h, h => this.fileDrop.DragEnter -= h, (_, e) => this.OnDragEnter(e));
         this.On<EventHandler<FileDragEventArgs>>(h => this.fileDrop.DragOver += h, h => this.fileDrop.DragOver -= h, (_, e) =>
         {
-            if (this.dropTargets != null && IsNotchWindow(e.Window))
+            // Over the plate the drop targets are in the panel below, not under the pointer yet.
+            if (this.dropTargets != null && IsNotchWindow(e.Window) && e.Window != this.plate?.Window)
                 this.LiveDropView?.DragMoved(e.Position);
         });
         this.On<EventHandler<FileDragEventArgs>>(h => this.fileDrop.DragLeave += h, h => this.fileDrop.DragLeave -= h, (_, e) =>
@@ -436,7 +437,7 @@ public sealed class NotchController : INotch, IDisposable
             this.notch.HorizontalPosition = this.settings.NotchPosition(this.DisplayId);
             this.UpdatePlate();
         }
-        else if (key is nameof(AppSettings.TopPlateWidths) or nameof(AppSettings.TopPlateStyle) or nameof(AppSettings.TopPlateWidgets))
+        else if (key is nameof(AppSettings.TopPlateWidths) or nameof(AppSettings.TopPlateStyles) or nameof(AppSettings.TopPlateWidgets))
             this.OnPlateChanged();
         else if (key is nameof(AppSettings.NotchLeftWidth) or nameof(AppSettings.NotchRightWidth) or nameof(AppSettings.NotchWidthsLocked) or nameof(AppSettings.NotchExtraHeight) or nameof(AppSettings.StandInCameraHeight) or nameof(AppSettings.StandInMinWidth))
             this.PreviewSize();
@@ -451,7 +452,7 @@ public sealed class NotchController : INotch, IDisposable
     }
 
     /// <summary>A drag or drop over this notch's own window or its popout's, not another display's notch or Settings.</summary>
-    bool IsNotchWindow(Window? window) => window != null && (window == this.notch.Window || window == this.popout.Window);
+    bool IsNotchWindow(Window? window) => window != null && (window == this.notch.Window || window == this.popout.Window || window == this.plate?.Window);
 
     /// <summary>Hears a shared service's event until disposed, when the handler is taken off again.</summary>
     void On<T>(Action<T> add, Action<T> remove, T handler) where T : Delegate
@@ -604,7 +605,7 @@ public sealed class NotchController : INotch, IDisposable
         var paths = e.Files.Select(f => f.FullPath).OfType<string>().ToList();
         var targets = this.chips.DropTargets();
         var target = this.droppingStraightTo
-            ?? (this.dropTargets != null && this.LiveDropView?.TargetAt(e.Position) is { } id ? targets.FirstOrDefault(t => t.Id == id) : null)
+            ?? (this.dropTargets != null && e.Window != this.plate?.Window && this.LiveDropView?.TargetAt(e.Position) is { } id ? targets.FirstOrDefault(t => t.Id == id) : null)
             ?? targets.FirstOrDefault();
         this.dropTargets = null;
         this.droppingStraightTo = null;
@@ -828,6 +829,17 @@ public sealed class NotchController : INotch, IDisposable
 
     /// <summary>What the plate is showing and where, for DevFlow.</summary>
     public string DescribePlate() => this.plate?.Describe() ?? "not on this platform";
+
+    /// <summary>The shortcut for what's under the plate: aside until it's pressed again. A popout under it goes away first.</summary>
+    public void TogglePlateAside()
+    {
+        if (this.dropped != null)
+            this.Show(Mode.Peek);
+        this.plate?.ToggleAside();
+    }
+
+    /// <summary>The tabs of the widgets there was no room for on the plate.</summary>
+    IReadOnlyList<string> PlateLeftOut => this.plate?.LeftOut.Select(i => i.Tab).OfType<string>().Distinct().ToList() ?? [];
 
     /// <summary>Moves the plate aside, or back, for DevFlow.</summary>
     public void SetPlateAside(bool aside) => this.plate?.SetAside(aside);
@@ -1115,7 +1127,7 @@ public sealed class NotchController : INotch, IDisposable
     string PeekKey => $"{this.SizeKey}|{String.Join(',', this.settings.PeekItems)}|{this.settings.ClickToOpen}|{String.Join('|', this.PeekItems().Select(i => i.Key))}|{String.Join('|', this.dressings.Select(d => d.Key))}|{String.Join('|', this.attentions.Select(a => a.Key))}|{this.BesidePlate}";
 
     /// <summary>A solid plate carries on either side of the notch, which then only shows its dip below it.</summary>
-    bool BesidePlate => this.plate?.IsWanted == true && this.settings.TopPlateStyle == TopPlateStyle.Solid;
+    bool BesidePlate => this.plate?.IsWanted == true && this.settings.TopPlateStyle(this.DisplayId) == TopPlateStyle.Solid;
 
     /// <summary>What the closed notch wears now, from the first feature dressing it; null for nothing.</summary>
     IDrawable? Dress => this.dressings.Select(d => d.Dress).FirstOrDefault(d => d != null);
@@ -1568,7 +1580,8 @@ public sealed class NotchController : INotch, IDisposable
     {
         Usable = this.UsableTabs,
         OpenTab = this.OpenInNotch,
-        ToggleStrip = this.ToggleStrip
+        ToggleStrip = this.ToggleStrip,
+        LeftOut = this.PlateLeftOut
     });
 
     /// <summary>

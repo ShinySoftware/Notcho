@@ -26,6 +26,9 @@ public interface ITopPlateWindows
     /// <summary>The key that moves the plate aside is down: the left or right Option on a Mac.</summary>
     bool IsAsideKeyDown { get; }
 
+    /// <summary>The main mouse button is down, wherever the pointer is: an end of the plate being dragged.</summary>
+    bool IsButtonDown { get; }
+
     /// <summary>The system draws its recording indicator in the display's top right corner, over everything.</summary>
     bool HasCornerIndicator { get; }
 }

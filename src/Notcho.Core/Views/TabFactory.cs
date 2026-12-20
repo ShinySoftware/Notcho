@@ -16,6 +16,9 @@ public sealed record TabHost(Action OpenSettings, Action Rebuild, Action FoldAwa
     /// <summary>Every tab that can be opened, for All tabs.</summary>
     public IReadOnlyList<NotchTabInfo> Usable { get; init; } = [];
 
+    /// <summary>The tabs of widgets picked for the top plate that it had no room for: listed first in All tabs.</summary>
+    public IReadOnlyList<string> LeftOut { get; init; } = [];
+
     /// <summary>Opens a tab (All tabs' tiles, the Capture tab's new capture).</summary>
     public Action<string> OpenTab { get; init; } = _ => { };
 
@@ -52,7 +55,8 @@ public sealed class TabFactory
         {
             var strip = this.settings.StripTabs.Where(n => host.Usable.Any(t => t.Id == n)).ToList();
             var recent = RecentTabList.Showing(this.settings.RecentTabs, host.Usable);
-            return new AllTabsView(host.Usable, strip, recent, host.OpenTab, host.ToggleStrip, id => this.chips.Tab(id)?.Options.Keywords(this.services) ?? "", this.services.GetService<Shiny.Maui.Controls.QuickEntry.IQuickEntryService>(), this.services.GetRequiredService<AllTabsViewLocalized>());
+            var leftOut = host.LeftOut.Select(id => host.Usable.FirstOrDefault(t => t.Id == id)).OfType<NotchTabInfo>().ToList();
+            return new AllTabsView(host.Usable, strip, leftOut, recent, host.OpenTab, host.ToggleStrip, id => this.chips.Tab(id)?.Options.Keywords(this.services) ?? "", this.services.GetService<Shiny.Maui.Controls.QuickEntry.IQuickEntryService>(), this.services.GetRequiredService<AllTabsViewLocalized>());
         }
 
         var registration = this.chips.Tab(tab) ?? throw new InvalidOperationException($"No running chip has a {tab} tab.");

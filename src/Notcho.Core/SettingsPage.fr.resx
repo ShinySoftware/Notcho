@@ -629,7 +629,7 @@
     <value>Haut de l'écran</value>
   </data>
   <data name="TopPlateFooter" xml:space="preserve">
-    <value>L'encoche peut devenir une barre le long du haut de l'écran, avec des widgets de chaque côté. Elle couvre la barre des menus sur toute sa largeur : maintenez Option avec le pointeur dessus pour l'écarter jusqu'à ce que le pointeur quitte le haut.</value>
+    <value>L'encoche peut devenir une barre le long du haut de l'écran, avec des widgets de chaque côté. Elle couvre la barre des menus sur toute sa largeur : maintenez Option avec le pointeur dessus pour l'écarter jusqu'à ce que le pointeur quitte le haut. Ses extrémités se font glisser.</value>
   </data>
   <data name="TopPlateWidth" xml:space="preserve">
     <value>Largeur</value>
@@ -681,5 +681,11 @@
   </data>
   <data name="TopPlateSizeFormat" xml:space="preserve">
     <value>La taille de {0}</value>
+  </data>
+  <data name="TopPlateAside" xml:space="preserve">
+    <value>L'écarter</value>
+  </data>
+  <data name="TopPlateNoKey" xml:space="preserve">
+    <value>Aucun</value>
   </data>
 </root>

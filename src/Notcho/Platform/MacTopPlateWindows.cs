@@ -17,6 +17,8 @@ sealed class MacTopPlateWindows(IPlateWindows plates) : ITopPlateWindows
 
     public bool IsAsideKeyDown => NSEvent.CurrentModifierFlags.HasFlag(NSEventModifierMask.AlternateKeyMask);
 
+    public bool IsButtonDown => (NSEvent.CurrentPressedMouseButtons & 1) != 0;
+
     public void Configure(Window window)
     {
         if (window.Handler?.PlatformView is not NSWindow native)

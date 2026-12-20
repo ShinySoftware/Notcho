@@ -34,4 +34,7 @@
   <data name="RecentlyUsed" xml:space="preserve">
     <value>Usadas recientemente</value>
   </data>
+  <data name="LeftOut" xml:space="preserve">
+    <value>No cabían junto al notch</value>
+  </data>
 </root>

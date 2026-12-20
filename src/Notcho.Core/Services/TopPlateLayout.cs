@@ -103,6 +103,27 @@ public static class TopPlateLayout
         return spare <= 0 ? 0 : Math.Clamp(asked / spare, 0, 1);
     }
 
+    /// <summary>Less than this and no widget fits: it's just the notch.</summary>
+    public const double LeastShare = 0.05;
+    /// <summary>How near an end of the plate the pointer takes hold of it.</summary>
+    public const double EndGrip = 8;
+
+    /// <summary>Where a dragged end settles: just the notch when there's next to nothing, the whole width when it's nearly there.</summary>
+    public static double Settle(double share) => share < LeastShare ? 0 : share > 0.97 ? 1 : Math.Round(share, 3);
+
+    /// <summary>
+    /// The end of what's drawn the pointer is on, true for the right one; null on neither. A side with nothing on it
+    /// (an island's) gives null for its end.
+    /// </summary>
+    public static bool? GripAt(Point pointer, double depth, double? leftEnd, double? rightEnd)
+    {
+        if (pointer.Y < 0 || pointer.Y > depth)
+            return null;
+        if (leftEnd is { } left && pointer.X >= left && pointer.X <= left + EndGrip)
+            return false;
+        return rightEnd is { } right && pointer.X <= right && pointer.X >= right - EndGrip ? true : null;
+    }
+
     /// <summary>
     /// The room for widgets on one side of the notch, which is never part of it. With an indicator drawn in the display's
     /// corner, the right side gives up only what of that corner the plate reaches into.
