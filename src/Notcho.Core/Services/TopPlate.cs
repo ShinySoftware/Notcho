@@ -191,6 +191,9 @@ sealed class TopPlate(
             windows.Shape(this.window, shaped.Shapes);
     }
 
+    /// <summary>Where the plate starts down from the display's top (see <see cref="ITopPlateWindows.ClearTop"/>).</summary>
+    public double ClearTop => windows.ClearTop(displayId);
+
     /// <summary>How far the system moved the top of the display down for this plate's window: the notch goes up by as much.</summary>
     public double TopInset => this.window != null ? windows.TopInset(displayId) : 0;
 

@@ -794,7 +794,7 @@ public sealed class NotchController : INotch, IDisposable
         var camera = this.Cutout.Width / 2;
         var (left, right) = this.blackEnds ?? (-camera, camera);
         var middle = this.notch.Frame.Center.X;
-        this.plate.Update(this.items, new Rect(middle + left, 0, right - left, this.PeekHeight), this.notch.DisplaySize, this.notch.Window);
+        this.plate.Update(this.items, new Rect(middle + left, this.plate.ClearTop, right - left, this.PeekHeight), this.notch.DisplaySize, this.notch.Window);
         this.KeepAtTop();
         this.dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(400), this.KeepAtTop);
         if (this.dropped == null && !this.rollingUp)

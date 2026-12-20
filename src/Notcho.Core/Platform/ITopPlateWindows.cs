@@ -28,6 +28,12 @@ public interface ITopPlateWindows
     /// </summary>
     double TopInset(string? displayId) => 0;
 
+    /// <summary>
+    /// How far below the display's top the plate starts, in its points: clear of a bar the system draws over every window
+    /// (GNOME's top bar), and never moved by the plate's own band. Nothing where the plate can have the very top.
+    /// </summary>
+    double ClearTop(string? displayId) => 0;
+
     /// <summary>Lets go of the window, and of anything kept for it, before it closes.</summary>
     void Release(Window window) { }
 

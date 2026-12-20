@@ -265,4 +265,120 @@ static class X11
         XMoveWindow(h.Display, h.Window, (int)Math.Round(topLeft.X * h.Scale), (int)Math.Round(topLeft.Y * h.Scale));
         XFlush(h.Display);
     }
+
+    [DllImport(Xlib)]
+    static extern int XMoveResizeWindow(IntPtr display, ulong window, int x, int y, uint width, uint height);
+
+    [DllImport(Xlib)]
+    static extern int XChangeProperty(IntPtr display, ulong window, IntPtr property, IntPtr type, int format, int mode, long[] data, int count);
+
+    [DllImport(Xlib)]
+    static extern int XDeleteProperty(IntPtr display, ulong window, IntPtr property);
+
+    [DllImport(Xlib)]
+    static extern int XGetWindowProperty(IntPtr display, ulong window, IntPtr property, long offset, long length, bool delete, IntPtr type,
+        out IntPtr actualType, out int actualFormat, out ulong items, out ulong bytesAfter, out IntPtr data);
+
+    [DllImport(Xlib)]
+    static extern int XFree(IntPtr data);
+
+    const int PropModeReplace = 0;
+    const int XaCardinal = 6;
+    const int XaAtom = 4;
+    const int XaWindow = 33;
+    const uint Button1Mask = 1 << 8;
+    const uint Mod1Mask = 1 << 3;
+
+    /// <summary>Puts a window at a place and size in the display's points, scaled to the X server's pixels.</summary>
+    public static void MoveResize(Gtk.Window native, Rect frame)
+    {
+        if (Handles(native) is not { } h)
+            return;
+        XMoveResizeWindow(h.Display, h.Window,
+            (int)Math.Round(frame.X * h.Scale), (int)Math.Round(frame.Y * h.Scale),
+            (uint)Math.Max(1, Math.Round(frame.Width * h.Scale)), (uint)Math.Max(1, Math.Round(frame.Height * h.Scale)));
+        XFlush(h.Display);
+    }
+
+    /// <summary>
+    /// Keeps a band along the top of the screen from other windows (EWMH's partial strut): from the root's top down to
+    /// <paramref name="bottom"/>, between <paramref name="left"/> and <paramref name="right"/>, all in points. Null takes it away.
+    /// </summary>
+    public static void Strut(Gtk.Window native, (double Bottom, double Left, double Right)? band)
+    {
+        if (Handles(native) is not { } h)
+            return;
+        var partial = XInternAtom(h.Display, "_NET_WM_STRUT_PARTIAL", false);
+        var whole = XInternAtom(h.Display, "_NET_WM_STRUT", false);
+        if (band is not { } b)
+        {
+            XDeleteProperty(h.Display, h.Window, partial);
+            XDeleteProperty(h.Display, h.Window, whole);
+            XFlush(h.Display);
+            return;
+        }
+        var top = (long)Math.Round(b.Bottom * h.Scale);
+        var from = (long)Math.Round(b.Left * h.Scale);
+        var to = (long)Math.Round(b.Right * h.Scale) - 1;
+        XChangeProperty(h.Display, h.Window, partial, XaCardinal, 32, PropModeReplace, [0, 0, top, 0, 0, 0, 0, 0, from, to, 0, 0], 12);
+        XChangeProperty(h.Display, h.Window, whole, XaCardinal, 32, PropModeReplace, [0, 0, top, 0], 4);
+        XFlush(h.Display);
+    }
+
+    /// <summary>
+    /// Says what kind of window it is (EWMH's window type, <c>_NET_WM_WINDOW_TYPE_&lt;kind&gt;</c>): a dock is kept where it's put
+    /// rather than inside the work area, which a window keeping a strut would otherwise push it below.
+    /// </summary>
+    public static void WindowType(Gtk.Window native, string kind)
+    {
+        if (Handles(native) is not { } h)
+            return;
+        var type = XInternAtom(h.Display, "_NET_WM_WINDOW_TYPE", false);
+        XChangeProperty(h.Display, h.Window, type, XaAtom, 32, PropModeReplace, [(long)XInternAtom(h.Display, "_NET_WM_WINDOW_TYPE_" + kind, false)], 1);
+        XFlush(h.Display);
+    }
+
+    /// <summary>Which of the first button and Alt are held, from the X server: both false off X11.</summary>
+    public static (bool Button, bool Alt) Held(Gtk.Window native)
+    {
+        if (Handles(native) is not { } h)
+            return (false, false);
+        XQueryPointer(h.Display, XDefaultRootWindow(h.Display), out _, out _, out _, out _, out _, out _, out var mask);
+        return ((mask & Button1Mask) != 0, (mask & Mod1Mask) != 0);
+    }
+
+    /// <summary>
+    /// The window with the keyboard fills its screen (EWMH's full-screen state): a film or a game, which the plate steps
+    /// aside for. Only windows on X11 can be seen from here, so a full-screen Wayland app isn't.
+    /// </summary>
+    public static bool ActiveIsFullScreen(Gtk.Window native)
+    {
+        if (Handles(native) is not { } h)
+            return false;
+        var active = Atoms(h.Display, XDefaultRootWindow(h.Display), "_NET_ACTIVE_WINDOW", XaWindow).FirstOrDefault();
+        if (active == 0)
+            return false;
+        var full = (long)XInternAtom(h.Display, "_NET_WM_STATE_FULLSCREEN", false);
+        return Atoms(h.Display, (ulong)active, "_NET_WM_STATE", XaAtom).Contains(full);
+    }
+
+    /// <summary>A property's 32-bit values (atoms, windows, cardinals), which Xlib hands back as longs.</summary>
+    static long[] Atoms(IntPtr display, ulong window, string name, int type)
+    {
+        var property = XInternAtom(display, name, false);
+        if (XGetWindowProperty(display, window, property, 0, 64, false, type, out _, out var format, out var items, out _, out var data) != 0 || data == IntPtr.Zero)
+            return [];
+        try
+        {
+            if (format != 32)
+                return [];
+            var values = new long[(int)items];
+            Marshal.Copy(data, values, 0, values.Length);
+            return values;
+        }
+        finally
+        {
+            XFree(data);
+        }
+    }
 }
