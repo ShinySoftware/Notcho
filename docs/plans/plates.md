@@ -27,8 +27,13 @@ Not tried yet: full screen, Spaces, Stage Manager, a second display, and moving 
 
 ## The rules
 
-1. **The notch comes first.** It's always at the very top of the screen, it's the way to every tab, and nothing a plate
-   does moves it, shrinks it or hides it.
+1. **The notch comes first**, on every display, style and width, as it does now:
+   - It's at the very top of the screen, it's the way to every tab, and nothing moves it, shrinks it, hides it or covers it.
+   - Everything is laid out from it. Nothing is ever drawn in a Mac's camera, and each side has its own room beside it.
+   - Where there's no camera it can still be dragged along the top, and its size settings still apply. The plate grows from
+     wherever it is, so the two sides needn't match.
+   - Popouts open on their own side of it. Decorations go round it.
+   - Opening it, dropping files on it and the volume and brightness display work as they do today.
 2. **A plate is as big as the person makes it.** If it covers something, it covers it. No measuring of what's beneath,
    no sharing modes, no refusing a size.
 3. **What's covered can always be reached.** One gesture moves the plate aside (see **Stepping aside**).
@@ -45,7 +50,7 @@ Not tried yet: full screen, Spaces, Stage Manager, a second display, and moving 
 - **Style**, on every platform and at every width: **Solid**, one black shape that popouts grow out of, or **Islands**, the
   black notch with a see-through pill round each group and popouts floating below them. Full, Wide and Islands in the
   designs are a width and a style, so any mix of the two can be picked, per display.
-- **Still a notch.** On a wide plate it dips a little below the rest. On a Mac with a camera, the centre is the camera.
+- **Still a notch.** On a solid plate it always dips a little below the rest, and with Islands it's the one black shape. On a Mac with a camera, the centre is the camera.
 - Today's closed notch is this plate at its narrowest, so an update changes nothing until someone widens it.
 
 ## Other plates

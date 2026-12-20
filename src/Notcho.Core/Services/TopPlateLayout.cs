@@ -54,30 +54,44 @@ public static class TopPlateLayout
     public const double IndicatorRoom = 34;
 
     /// <summary>
-    /// The plate's frame on a display: centred on it and against its top edge, from just the notch (<paramref name="share"/>
-    /// 0) to the whole width (1). The notch is in the middle whatever the width, so it never moves as the plate grows.
+    /// The notch on a display: the camera's place where there is one, else wherever the person has it along the top, kept on
+    /// the display. Everything else here is worked out from it, so it's never moved, covered or written over.
     /// </summary>
-    public static Rect Frame(Rect display, double notchWidth, double depth, double share)
+    /// <param name="centre">How far along the display its middle is, 0 to 1: a camera's, or the notch's saved position.</param>
+    public static Rect Notch(Rect display, double width, double depth, double centre = 0.5)
     {
-        var narrowest = Math.Min(notchWidth, display.Width);
-        var width = Math.Round(narrowest + (display.Width - narrowest) * Math.Clamp(share, 0, 1));
-        return new Rect(display.X + (display.Width - width) / 2, display.Y, width, depth);
-    }
-
-    /// <summary>The <c>share</c> that makes the plate this wide, for its ends being dragged. The other way round from <see cref="Frame"/>.</summary>
-    public static double ShareOf(Rect display, double notchWidth, double width)
-    {
-        var spare = display.Width - notchWidth;
-        return spare <= 0 ? 0 : Math.Clamp((width - notchWidth) / spare, 0, 1);
+        var wide = Math.Min(width, display.Width);
+        var x = Math.Clamp(display.X + display.Width * centre - wide / 2, display.X, display.Right - wide);
+        return new Rect(Math.Round(x), display.Y, wide, depth);
     }
 
     /// <summary>
-    /// The room for widgets on one side of the notch. With an indicator drawn in the display's corner, the right side gives
-    /// up only what of that corner the plate reaches into.
+    /// The plate's frame: against the display's top edge, from just the notch (<paramref name="share"/> 0) to the whole width
+    /// (1). Each side grows from the notch towards its own end of the display, so the notch stays put at every width, in the
+    /// middle or not.
     /// </summary>
-    public static double SideRoom(Rect display, Rect plate, double notchWidth, bool right, bool hasIndicator)
+    public static Rect Frame(Rect display, Rect notch, double share)
     {
-        var side = (plate.Width - notchWidth) / 2 - EndInset;
+        var grown = Math.Clamp(share, 0, 1);
+        var left = Math.Round(notch.X - (notch.X - display.X) * grown);
+        var right = Math.Round(notch.Right + (display.Right - notch.Right) * grown);
+        return new Rect(left, notch.Y, right - left, notch.Height);
+    }
+
+    /// <summary>The <c>share</c> that puts an end of the plate here, for that end being dragged. The other way round from <see cref="Frame"/>.</summary>
+    public static double ShareOf(Rect display, Rect notch, double end, bool right)
+    {
+        var (asked, spare) = right ? (end - notch.Right, display.Right - notch.Right) : (notch.X - end, notch.X - display.X);
+        return spare <= 0 ? 0 : Math.Clamp(asked / spare, 0, 1);
+    }
+
+    /// <summary>
+    /// The room for widgets on one side of the notch, which is never part of it. With an indicator drawn in the display's
+    /// corner, the right side gives up only what of that corner the plate reaches into.
+    /// </summary>
+    public static double SideRoom(Rect display, Rect plate, Rect notch, bool right, bool hasIndicator)
+    {
+        var side = (right ? plate.Right - notch.Right : notch.X - plate.X) - EndInset;
         var clearFrom = display.Right - IndicatorRoom;
         var corner = right && hasIndicator ? Math.Max(0, plate.Right - EndInset - clearFrom) : 0;
         return Math.Max(0, side - corner);
@@ -124,14 +138,16 @@ public static class TopPlateLayout
         => widgets.Select((w, i) => sizes[i] is { } size ? WidthOf(w, size) + Spacing : 0).Sum();
 
     /// <summary>
-    /// Where a popout's top left goes: centred under the widget that opened it, kept on the display. It touches a solid
-    /// plate, to grow out of it, and floats a little below an island.
+    /// Where a popout's top left goes: centred under the widget that opened it, kept on the display and on its own side of the
+    /// notch, so the notch is there to open whatever else is. Only one too wide for its side goes under the notch, to stay
+    /// on the display. It touches a solid plate, to grow out of it, and floats a little below an island.
     /// </summary>
-    public static Point Popout(Rect display, Rect plate, double widgetCentre, double width, TopPlateStyle style)
+    public static Point Popout(Rect display, Rect notch, Rect plate, double widgetCentre, double width, TopPlateStyle style)
     {
+        var centred = widgetCentre - width / 2;
+        var beside = widgetCentre >= notch.Center.X ? Math.Max(centred, notch.Right) : Math.Min(centred, notch.X - width);
         var left = display.X + PopoutMargin;
         var furthest = Math.Max(left, display.Right - PopoutMargin - width);
-        var x = Math.Clamp(widgetCentre - width / 2, left, furthest);
-        return new Point(Math.Round(x), plate.Bottom + (style == TopPlateStyle.Islands ? IslandGap : 0));
+        return new Point(Math.Round(Math.Clamp(beside, left, furthest)), plate.Bottom + (style == TopPlateStyle.Islands ? IslandGap : 0));
     }
 }
