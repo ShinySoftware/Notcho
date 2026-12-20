@@ -147,6 +147,30 @@ time limit. Opening a menu, best first:
 
 Needs Accessibility. Without it the left side is just covered, and Settings says what allowing it would add.
 
+### The Menu Bar page, built in
+
+Menu Bar is a page, a tab and a look of its own today, because it was about Apple's bar. With a plate there, it's about
+ours, so a person sets it up as part of the top plate and never has to know there were two features:
+
+| Menu Bar today | With the top plate |
+|---|---|
+| Colour, gradient, glass, presets, border, shadow | The plate's own look, on every platform. The presets come across |
+| Shapes: Full, Rounded, Split, Fit | Solid or Islands, at any width. Fit is what Islands does |
+| Hide items, always hide items, the arrow | `MenuBarExtras`, a widget: which status items are on the plate, and the rest in its popout |
+| The tab listing every item | That popout |
+| The key that shows hidden items | Opens the popout |
+| Space between items | Only for Apple's own bar |
+
+- **It stays a chip.** Core still never references one: the widgets come from the Menu Bar chip like any other, and what it
+  adds to the top plate's settings comes through an interface in the SDK. Its ids and stored settings keep their names.
+- **A narrow plate leaves Apple's bar showing**, so hiding, spacing and the look go on working on it as they do now. They
+  show in Settings only then. The look has nothing to draw once the plate covers it, and stops.
+- **The dividers come out while it's covered.** A status item macOS has dropped can't be read or pressed, so behind the
+  plate as many as possible should be there. On a MacBook some may still not fit beside the camera: those can't be
+  offered, and the popout says so, as the tab does today.
+- **Pictures** of the items are taken when the popout opens, not on a timer, as taking them shows the recording
+  indicator.
+
 **GNOME.** The notch sits *below* the top bar today, because the notch window is placed in the work area. Rule 1 says
 the top of the screen, so this is worth fixing even without wide plates. If drawing over the bar fails, a small GNOME
 extension that hides the bar is the fallback: dependable, but installed separately and kept up with each release.
@@ -160,6 +184,32 @@ extension that hides the bar is the fallback: dependable, but installed separate
 - Full screen and presentation mode: the top plate goes to its narrowest, as the closed notch is now. Other plates go
   away, as now.
 - Quitting, or anything failing, leaves the notch or nothing. No system setting is changed, so there's nothing to undo.
+
+## Decorations
+
+Today the closed notch wears a trim (`INotchDressing`), and strips along the edges of the desktop hang lights and the
+rest (`IScreenDecor`), the top one from just under the menu bar. A plate changes both:
+
+- **The plate is what things hang from.** The top strip starts at the plate's bottom edge and follows it: round the notch
+  where it dips, and from pill to pill with Islands. On a narrow plate it runs either side of the notch, as now.
+- **The plate wears the trim, not just the notch.** Fur, melting cheese or frost along the whole bottom edge of a solid
+  plate, or of each island. The notch keeps the fancier piece (the hat), as it's still the star.
+- **Never under the words.** The trim has the few points below the widgets (about 6 of a 39 point plate) and no more;
+  the notch's dip can take deeper. It never hangs out of the plate over an app's window. What hangs lower is the strips',
+  behind windows unless Always on top is on.
+- **Other plates** can wear something too: snow settled along the top of one at the bottom. Off the edges, not over tiles.
+- **Corners** (holly, cobwebs, chips) start below a full width plate, and stay at the top of the screen beside a narrow one.
+- **Popouts aren't dressed**, and open over the decorations.
+- **Attention beats dress.** Uptime's red still shows on the notch, over whatever it wears.
+- **Presentation mode** takes it all away, as now.
+
+The decorations' cost rules hold. A trim is one picture, drawn once per width, style and theme. Nothing in a plate's
+window blinks or moves: the lights stay in the strips, where that's been measured. `INotchDressing` grows to say which part
+it's dressing (the notch, a plate's edge, an island), and one that only knows the notch goes on dressing only that.
+`DecorLayout.Strips` is given the plate's outline, and keeps its tests.
+
+The trim is the Decorations chip's, so each theme needs a full width version of what it draws for the notch. Holiday and
+Notcho first; a theme without one dresses the notch only.
 
 ## In the code
 
@@ -188,11 +238,13 @@ renamed.
    opens its tab under itself.
 2. **A wide top plate**: filling from the centre, widgets at three sizes, All Notchos, widths up to Full, stepping aside. Mac first, as
    it can be tried here.
-3. **The Mac's two sides**: `AppMenu` on the left, `MenuBarExtras` on the right. Full on a Mac isn't released without it.
+3. **The Mac's two sides**: `AppMenu` on the left, `MenuBarExtras` on the right, and the Menu Bar page's settings moved in. Full on a Mac isn't released without it.
 4. **Windows Full**: the app bar, auto-hide, several monitors and scales. Needs a PC.
 5. **Several plates**: the list, Settings ▸ Plates, bringing today's plate across.
 6. **Linux**: at the top on GNOME, struts on KDE and XFCE, and other plates there for the first time.
-7. **Words**: three languages, Get started, the README, the guide, the website, release notes.
+7. **Decorations**: strips that hang from the plate, then trims, Holiday and Notcho first. Until then a wide plate leaves
+   them as they are, with the notch dressed as now.
+8. **Words**: three languages, Get started, the README, the guide, the website, release notes.
 
 ## Risks
 
