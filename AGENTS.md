@@ -26,6 +26,12 @@ agents alike. The README's **How it works** has the detail of each feature; this
   short under 480 high. Only the bar, which spans the screen, goes by `@media`. Split view (`deck.js`'s `watchLayout`,
   wide or a fold from viewport segments) draws a second page with `DeckPageContext.IsSecond`; a page that writes a title
   of its own uses `Context.TitleSection`, never `DeckBar.TitleSection`.
+- **Popouts under the notch's parts**: a click on a part of the closed notch drops down `NotchItem.Popout` (a small view and
+  its width), or the part's tab when that's null, in a second window (`NotchPopout`) joined to the notch as the open panel is
+  to its neck. The notch's window never moves and goes on ticking above it. One thing is open on a display, the notch's panel
+  or a popout, and both are `INotch.IsOpen`, on that tab. `PeekView.Join` and `PopoutView.Join` shape the two from one
+  `PopoutJoin` (`TopPlateLayout`, tested); a popout stays on its part's side of the camera. Anything a part does in its
+  popout works without knowing where it is. Usage name `popout/<item id>`; the DevFlow action `popout` opens one.
 - **Platform services** are an interface in `Notcho.Sdk/Platform` and a `[Singleton]` class per head that can do it. A
   chip takes `IEnumerable<IThing>` and uses the first, so a head without one (Linux, mostly) just hides the feature
   (`IsSupported`, the tab's `IsAvailable`, the Settings page's `IsShown`).

@@ -152,6 +152,25 @@ public class TopPlateLayoutTests
         Assert.Equal(new Point(x, Depth + TopPlateLayout.IslandGap), TopPlateLayout.Popout(Display, Notch, plate, centre, 380, TopPlateStyle.Islands));
     }
 
+    [Theory]
+    // The notch from 635 to 1165; a popout from the camera's edge reaching past its right end.
+    [InlineData(1010, 640, -375, 485, 12, 12, 0, 0, 12)]
+    // Wholly under the right wing: the notch keeps both its corners.
+    [InlineData(1010, 100, -375, -55, 12, 12, 12, 0, 0)]
+    // Ending where the notch does: one straight side.
+    [InlineData(1010, 155, -375, 0, 0, 12, 0, 0, 0)]
+    // Nearly so: a curve that fits.
+    [InlineData(1010, 165, -375, 10, 5, 12, 0, 0, 5)]
+    public void A_popout_joins_the_notch_on_both_sides(double left, double width, double overLeft, double overRight, double rightCurve, double notchLeft, double notchRight, double popoutLeft, double popoutRight)
+    {
+        var join = TopPlateLayout.Join(635, 1165, left, width);
+
+        Assert.Equal(new PopoutJoin(overLeft, overRight), join);
+        Assert.Equal(rightCurve, PopoutJoin.CurveOf(join.Right));
+        Assert.Equal((notchLeft, notchRight), (PopoutJoin.NotchCorner(join.Left), PopoutJoin.NotchCorner(join.Right)));
+        Assert.Equal((popoutLeft, popoutRight), (PopoutJoin.PopoutCorner(join.Left), PopoutJoin.PopoutCorner(join.Right)));
+    }
+
     [Fact]
     public void A_popout_too_wide_for_its_side_stays_on_the_display()
     {

@@ -3,6 +3,14 @@ namespace Notcho.Chips;
 /// <summary>A part of the closed notch: its view, and how wide it is, so the parts can be split evenly across the camera.</summary>
 public sealed record PeekPart(View View, double Width);
 
+/// <summary>A part's own popout: its view, and how wide it is. The popout is as tall as the view needs.</summary>
+public sealed record PopoutPart(View View, double Width);
+
+/// <summary>What a part's popout can ask of the notch it dropped down from.</summary>
+/// <param name="OpenTab">Opens the feature's whole tab in the notch, in the popout's place; nothing for a part without one.</param>
+/// <param name="Close">Puts the popout away.</param>
+public sealed record PopoutHost(Action OpenTab, Action Close);
+
 /// <summary>
 /// Something the closed notch and the plate can show: what's playing, the weather, a reading, a recording under way.
 /// Each is a part of the closed notch, a tile on the plate, or both; turned on in Settings, or shown whenever it has
@@ -23,7 +31,7 @@ public abstract class NotchItem
     /// <summary>The short name a percentage goes by on the closed notch ("CPU 23%"); null for anything else.</summary>
     public virtual string? Tag => null;
 
-    /// <summary>The tab a click on it opens; null for one that acts itself or opens nothing.</summary>
+    /// <summary>The tab a click on it opens; null for one that acts itself, has only a popout, or opens nothing.</summary>
     public virtual string? Tab => null;
 
     // ---------------------------------------------------------------------------------------------
@@ -56,6 +64,13 @@ public abstract class NotchItem
     /// opens Settings): then the click opens nothing, however the notch opens.
     /// </summary>
     public virtual bool PeekPressed() => false;
+
+    /// <summary>
+    /// What drops down from its part when it's clicked, when that's something smaller than its tab: the countdown and its
+    /// buttons. Null (as now, for most) drops down the tab itself; a part with neither opens nothing. Built again whenever
+    /// <see cref="Key"/> changes while it's open, and ticked every second if it's an <c>ILiveView</c>.
+    /// </summary>
+    public virtual PopoutPart? Popout(PopoutHost host) => null;
 
     // ---------------------------------------------------------------------------------------------
     // The plate

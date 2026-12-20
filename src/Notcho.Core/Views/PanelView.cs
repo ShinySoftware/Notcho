@@ -1,5 +1,4 @@
 using Microsoft.Maui.Controls.Shapes;
-using Path = Microsoft.Maui.Controls.Shapes.Path;
 using Notcho.Services;
 using Notcho.Chips;
 
@@ -153,8 +152,8 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     readonly Action openSettings;
     readonly PanelResizing resizing;
     // Concave: black in the corner between the neck's side and the panel's top, cut away by a quarter circle.
-    readonly Border leftFlare = Flare($"M {FlareRadius},0 L {FlareRadius},{FlareRadius} L 0,{FlareRadius} A {FlareRadius},{FlareRadius} 0 0 0 {FlareRadius},0 Z", LayoutOptions.Start);
-    readonly Border rightFlare = Flare($"M 0,0 A {FlareRadius},{FlareRadius} 0 0 0 {FlareRadius},{FlareRadius} L 0,{FlareRadius} Z", LayoutOptions.End);
+    readonly Border leftFlare = Flare.Make(FlareCorner.OnLeft, FlareRadius);
+    readonly Border rightFlare = Flare.Make(FlareCorner.OnRight, FlareRadius);
     /// <summary>Where the window can't be see-through beside the neck, the panel's colour across it (see <see cref="SeeThroughBesideNeck"/>).</summary>
     readonly Border? band = SeeThroughBesideNeck ? null : Band();
     // The body, the controls and the strip in the order Settings asks for, then the handle. No bottom
@@ -653,23 +652,6 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         };
         Ui.Paint(band, Ui.OpenFill.TopOnly());
         return band;
-    }
-
-    /// <summary>A Border cut to the curve rather than a Path, so frosted glass can blur behind it like the rest.</summary>
-    static Border Flare(string data, LayoutOptions side)
-    {
-        var flare = new Border
-        {
-            StrokeShape = new Path((Geometry)new PathGeometryConverter().ConvertFromInvariantString(data)!),
-            StrokeThickness = 0,
-            WidthRequest = FlareRadius,
-            HeightRequest = FlareRadius,
-            HorizontalOptions = side,
-            VerticalOptions = LayoutOptions.End,
-            InputTransparent = true
-        };
-        Ui.Paint(flare, Ui.OpenFill.TopOnly());
-        return flare;
     }
 
     public void Tick()

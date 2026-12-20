@@ -239,8 +239,10 @@ renamed.
 0. **Spikes**: macOS, a full width window over the menu bar with the indicators, Spaces, Stage Manager and full screen,
    and an app's real menus pressed from under it, then copied (Finder, Safari, an Electron app, Office). GNOME, a window over the top bar.
    The AppKit head rebuilding one side of a wide window.
-1. **The panel that moves**: the anchor, in Shiny's window and `NotchController`. Useful alone: an icon on today's notch
-   opens its tab under itself.
+1. **The panel under the icon** (built on the Mac): each part of today's notch drops down a popout of its own, or its tab, under
+   itself. Two windows a display rather than one that moves, so the notch stays where it is and goes on ticking. They're
+   drawn as one shape (`PopoutJoin`): square where they meet, curved where one reaches past the other, the popout unrolling
+   out of the notch and back up into it. Windows and Linux compile against it and are untried.
 2. **A wide top plate**: filling from the centre, widgets at three sizes, All Notchos, widths up to Full, stepping aside. Mac first, as
    it can be tried here.
 3. **The Mac's two sides**: `AppMenu` on the left, `MenuBarExtras` on the right, and the Menu Bar page's settings moved in. Full on a Mac isn't released without it.

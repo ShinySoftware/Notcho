@@ -150,6 +150,17 @@ public sealed class Notches : INotches
         notch?.OpenPinned(tab);
     }
 
+    /// <summary>
+    /// Drops down the popout of a part of the closed notch, by its item's id, on the primary display (or the first notch):
+    /// false when that part isn't showing.
+    /// </summary>
+    public bool DropDown(string item)
+    {
+        var primary = this.Displays.FirstOrDefault(d => d.IsPrimary)?.Id;
+        var notch = this.notches.FirstOrDefault(n => n.DisplayId == primary) ?? this.notches.FirstOrDefault();
+        return notch?.DropDown(item) == true;
+    }
+
     /// <summary>Opens Settings, on a chip's page when one is given (a tab's "Add ... in Settings").</summary>
     void INotches.OpenSettings(string? page)
     {

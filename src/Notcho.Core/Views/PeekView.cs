@@ -31,6 +31,17 @@ interface IWinged
 sealed class PeekView : Grid, ILiveView, IWinged
 {
     readonly Border black;
+    readonly Border leftFlare = Flare.Make(FlareCorner.OnLeft, 0);
+    readonly Border rightFlare = Flare.Make(FlareCorner.OnRight, 0);
+    /// <summary>Where the black is, by itself: joined to a popout, there's room for the curves either side as well.</summary>
+    readonly Wings alone;
+    /// <summary>Both outer columns' width, by itself.</summary>
+    readonly double wingWidth;
+    readonly View? leftWing;
+    readonly View? rightWing;
+    /// <summary>What's drawn over the black, put away while a popout hangs from it.</summary>
+    readonly List<View> trims = [];
+    bool joined;
     /// <summary>What the parts update every second, in place: a recording's length, a reading.</summary>
     readonly IReadOnlyList<Action> ticks;
     /// <summary>What the parts update whenever the clock ticks: a meeting's minutes to go.</summary>
@@ -57,8 +68,11 @@ sealed class PeekView : Grid, ILiveView, IWinged
         Tours.SetName(this, "notch.closed");
 
         this.HeightRequest = height;
-        this.Wings = Lay(this, cutoutWidth, leftWidth, rightWidth, minWidth, out this.black);
-        var (leftInset, rightInset, _) = this.Wings;
+        this.alone = Lay(this, cutoutWidth, leftWidth, rightWidth, minWidth, out this.black);
+        this.wingWidth = Math.Max(leftWidth, rightWidth);
+        this.leftWing = left;
+        this.rightWing = right;
+        var (leftInset, rightInset, _) = this.alone;
 
         // Something wrong (a site down): the black washed and outlined in its colour, under any dress and the parts.
         if (attention != null)
@@ -70,6 +84,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
                 InputTransparent = true,
                 Margin = this.black.Margin
             };
+            this.trims.Add(washed);
             this.Children.Add(washed.At(columnSpan: 3));
         }
 
@@ -83,6 +98,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
                 InputTransparent = true,
                 Margin = this.black.Margin
             };
+            this.trims.Add(dressed);
             this.Children.Add(dressed.At(columnSpan: 3));
         }
 
@@ -96,9 +112,72 @@ sealed class PeekView : Grid, ILiveView, IWinged
             right.Margin = new Thickness(0, 0, rightInset + EdgeGap, 0);
             this.Children.Add(right.At(column: 2));
         }
+        this.Children.Add(this.leftFlare.At(column: 0));
+        this.Children.Add(this.rightFlare.At(column: 2));
     }
 
-    public Wings Wings { get; }
+    public Wings Wings => this.joined
+        ? new Wings(this.alone.LeftInset + PopoutJoin.Curve, this.alone.RightInset + PopoutJoin.Curve, this.alone.Width + PopoutJoin.Curve * 2)
+        : this.alone;
+
+    /// <summary>How far the black's ends are from the middle of the notch: the left one negative.</summary>
+    public (double Left, double Right) BlackEnds => (this.alone.LeftInset - this.alone.Width / 2, this.alone.Width / 2 - this.alone.RightInset);
+
+    /// <summary>
+    /// Shapes the notch to the popout hanging from it, in place: its fill, square where the popout carries on and curving
+    /// out onto one that reaches past it, with nothing worn across the join. The parts stay just where they are. Null goes
+    /// back to the closed notch.
+    /// </summary>
+    public void Join(PopoutJoin? join)
+    {
+        if (join == null && !this.joined)
+            return;
+        this.joined = join != null;
+        var (left, right) = (join?.Left ?? 0, join?.Right ?? 0);
+        // The window is evenly wider, so it stays centred on the camera.
+        var (leftInset, rightInset, width) = this.Wings;
+        var room = (width - this.alone.Width) / 2;
+        this.black.Margin = new Thickness(leftInset, 0, rightInset, 0);
+        this.ColumnDefinitions[0].Width = this.wingWidth + room;
+        this.ColumnDefinitions[2].Width = this.wingWidth + room;
+        if (this.leftWing != null)
+            this.leftWing.Margin = new Thickness(leftInset + EdgeGap, 0, 0, 0);
+        if (this.rightWing != null)
+            this.rightWing.Margin = new Thickness(0, 0, rightInset + EdgeGap, 0);
+        foreach (var trim in this.trims)
+            trim.IsVisible = join == null;
+
+        this.black.StrokeShape = new RoundRectangle
+        {
+            CornerRadius = join == null
+                ? new CornerRadius(0, 0, CornerRadius, CornerRadius)
+                : new CornerRadius(0, 0, PopoutJoin.NotchCorner(left), PopoutJoin.NotchCorner(right))
+        };
+        Ui.Paint(this.black, join == null ? Ui.ClosedFill : Ui.OpenFill.TopOnly());
+
+        var (leftCurve, rightCurve) = (Math.Max(0, Math.Sign(left)) * PopoutJoin.CurveOf(left), Math.Max(0, Math.Sign(right)) * PopoutJoin.CurveOf(right));
+        this.leftFlare.Margin = new Thickness(leftInset - leftCurve, 0, 0, 0);
+        this.rightFlare.Margin = new Thickness(0, 0, rightInset - rightCurve, 0);
+        Flare.Size(this.leftFlare, FlareCorner.OnLeft, leftCurve);
+        Flare.Size(this.rightFlare, FlareCorner.OnRight, rightCurve);
+    }
+
+    /// <summary>Each part's view, by its item, for what drops down from it.</summary>
+    IReadOnlyDictionary<string, View> parts = new Dictionary<string, View>();
+
+    /// <summary>
+    /// How far the middle of an item's part is from the middle of the notch, in points, left of it negative; null for one
+    /// that isn't showing, or before it's laid out. The notch's window is centred on the notch, however wide either is.
+    /// </summary>
+    public double? CentreOf(NotchItem item)
+    {
+        if (!this.parts.TryGetValue(item.Id, out var part) || part.Width <= 0 || this.Width <= 0)
+            return null;
+        var centre = part.Width / 2;
+        for (VisualElement? at = part; at != null && at != this; at = at.Parent as VisualElement)
+            centre += at.X;
+        return centre - this.Width / 2;
+    }
 
     /// <summary>Hung above the open panel (see <see cref="PanelView"/>): the black runs on into it, so it has no bottom corners.</summary>
     public void JoinPanel()
@@ -156,18 +235,26 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// <param name="items">The items to show, in their order along the notch: those turned on, and those always shown.</param>
     /// <param name="clickToOpen">The notch opens on a click: only then do parts carry buttons (the music ones).</param>
     /// <param name="pressed">A button on a part was clicked, before it acts - so the notch can tell it from a click on itself.</param>
-    /// <param name="partPressed">A part was clicked (the share's badge opens Share).</param>
+    /// <param name="partPressed">A part was clicked (the share's badge drops down Share).</param>
+    /// <param name="partRested">The pointer came onto a part (with its popout open, resting on the next one slides it along).</param>
     /// <param name="dress">What the notch wears over its black (see <see cref="INotchDressing"/>), or null.</param>
     /// <param name="attention">The colour something wrong washes the notch in (see <see cref="INotchAttention"/>), or null.</param>
-    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlyList<NotchItem> items, bool clickToOpen, Action pressed, Action<NotchItem> partPressed, IDrawable? dress = null, Color? attention = null)
+    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlyList<NotchItem> items, bool clickToOpen, Action pressed, Action<NotchItem> partPressed, Action<NotchItem> partRested, IDrawable? dress = null, Color? attention = null)
     {
         var kit = new PeekKit(pressed, clickToOpen);
         // Every part with its width, in order from the left wing's outer edge round to the right wing's.
         var parts = new List<(View View, double Width)>();
+        var views = new Dictionary<string, View>();
+        void Add(NotchItem item, PeekPart part)
+        {
+            var view = Opens(part.View, item, partPressed, partRested);
+            views[item.Id] = view;
+            parts.Add((view, part.Width));
+        }
         foreach (var item in items.Where(i => i.RightEndPriority == null))
         {
             if (item.Peek(kit) is { } part)
-                parts.Add((Opens(part.View, item, partPressed), part.Width));
+                Add(item, part);
         }
 
         // The countdown, a meeting or the weather always ends the right wing, at its outer edge: the most urgent with something to say.
@@ -175,7 +262,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
             .Select(i => (Item: i, Part: i.Peek(kit)))
             .FirstOrDefault(p => p.Part != null);
         if (rightEnd.Part is { } right)
-            parts.Add((Opens(right.View, rightEnd.Item, partPressed), right.Width));
+            Add(rightEnd.Item, right);
 
         if (parts.Count == 0 && !preview)
             return null;
@@ -188,14 +275,14 @@ sealed class PeekView : Grid, ILiveView, IWinged
         var rightNeeds = rightWing != null ? Math.Ceiling(innerGap + rightContent + EdgeGap) : 0;
 
         var (leftWidth, rightWidth) = Widths(leftWish, rightWish, locked, leftNeeds, rightNeeds);
-        return new PeekView(cutoutWidth, leftWidth, rightWidth, minWidth, height, left, rightWing, kit, dress, attention);
+        return new PeekView(cutoutWidth, leftWidth, rightWidth, minWidth, height, left, rightWing, kit, dress, attention) { parts = views };
     }
 
     /// <summary>
-    /// A part that opens its own tab when clicked. It sits on the notch, whose click opens the last tab;
-    /// the controller decides which click wins, and only acts on it when the notch opens on a click.
+    /// A part that drops down its own popout when clicked. It sits on the notch, whose click opens the last tab;
+    /// the controller decides which click wins.
     /// </summary>
-    static Border Opens(View part, NotchItem item, Action<NotchItem> pressed)
+    static Border Opens(View part, NotchItem item, Action<NotchItem> pressed, Action<NotchItem> rested)
     {
         var border = new Border
         {
@@ -206,6 +293,11 @@ sealed class PeekView : Grid, ILiveView, IWinged
             Content = part
         };
         border.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => pressed(item)) });
+        Ui.Platform.TrackHover(border, over =>
+        {
+            if (over)
+                rested(item);
+        });
         return border;
     }
 

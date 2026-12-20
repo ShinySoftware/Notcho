@@ -25,6 +25,19 @@ public static class DevFlowActions
                 notches.OpenPinned(which.Id);
         });
 
+    [DevFlowAction("popout", Description = "Drops down the popout of a part of the closed notch, by its item's name (Weather, Timer, Music...), as clicking it does, and says where the notch's windows are")]
+    public static async Task<string> Popout(string item = "Weather")
+    {
+        var dropped = await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().DropDown(item));
+        await Task.Delay(1200);
+        var frames = await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => String.Join("; ", Application.Current!.Windows
+            .Where(w => w.Title == "Notch")
+            .Select(w => w.Handler?.PlatformView)
+            .OfType<AppKit.NSWindow>()
+            .Select(w => $"{w.Frame} visible={w.IsVisible}")));
+        return $"dropped={dropped}; {frames}";
+    }
+
     [DevFlowAction("open-setup", Description = "Opens the setup window: Welcome, Goals or WhatsNew")]
     public static Task OpenSetup(string mode = "Welcome")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

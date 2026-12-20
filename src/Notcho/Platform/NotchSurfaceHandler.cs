@@ -18,6 +18,8 @@ namespace Notcho.MacOS;
 sealed class NotchSurfaceHandler : BorderHandler
 {
     const string GradientName = "NotchoGradient";
+    /// <summary>How far past a cut-out shape its glass reaches, which puts the glass's rim out of sight.</summary>
+    const double GlassRim = 8;
 
     NSVisualEffectView? frost;
     CGSize maskSize;
@@ -111,6 +113,7 @@ sealed class NotchSurfaceHandler : BorderHandler
     {
         this.maskSize = CGSize.Empty;
         this.Mask();
+        this.PlaceLiquid();
     }
 
     void UpdateFrost()
@@ -184,7 +187,9 @@ sealed class NotchSurfaceHandler : BorderHandler
     /// <summary>
     /// The glass over the Border, its corners the shape's bottom ones. The glass rounds every corner alike, so it reaches
     /// above the Border by a corner's height, cut off by its holder: the top stays square, where the notch meets the
-    /// screen's edge.
+    /// screen's edge. Where one bottom corner is squarer than the other (the notch, with a popout joined to one end of it),
+    /// it reaches past that side too, and its outline cuts that corner. A shape that isn't a rectangle (the curves beside a
+    /// join) is cut out of a larger piece, so the glass's bright rim isn't drawn down the edges that join.
     /// </summary>
     void PlaceLiquid()
     {
@@ -193,7 +198,11 @@ sealed class NotchSurfaceHandler : BorderHandler
             return;
 
         var bounds = view.Bounds;
-        var radius = this.VirtualView?.Shape is RoundRectangle shape ? Math.Max(shape.CornerRadius.BottomLeft, shape.CornerRadius.BottomRight) : 0;
+        var corners = (this.VirtualView?.Shape as RoundRectangle)?.CornerRadius;
+        var radius = corners is { } c ? Math.Max(c.BottomLeft, c.BottomRight) : 0;
+        var beyond = corners == null ? GlassRim : 0;
+        var left = corners is { } l && l.BottomLeft < radius ? radius : beyond;
+        var right = corners is { } r && r.BottomRight < radius ? radius : beyond;
         CATransaction.Begin();
         CATransaction.DisableActions = true;
         this.liquid.Frame = bounds;
@@ -202,7 +211,7 @@ sealed class NotchSurfaceHandler : BorderHandler
         {
             glass.CornerRadius = (nfloat)radius;
             // The holder is flipped, so above it is a negative y.
-            glass.Frame = new CGRect(0, -radius, bounds.Width, bounds.Height + radius);
+            glass.Frame = new CGRect(-left, -radius - beyond, bounds.Width + left + right, bounds.Height + radius + beyond * 2);
         }
         // Cut to the Border's own outline as well: the open panel's pieces have top corners of their own (the card) or
         // aren't rectangles at all (the curves either side of the neck), which the glass's one radius can't make.

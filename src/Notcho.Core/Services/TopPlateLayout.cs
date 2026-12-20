@@ -33,6 +33,26 @@ public sealed record TopPlateWidget(string Id, WidgetSize Wanted, double Small, 
 public sealed record FittedWidget(string Id, WidgetSize? Size, double Width);
 
 /// <summary>
+/// How a popout joins the notch it drops down from, side by side: how far it reaches past the notch's end (the notch then
+/// curves out onto it), or, negative, how far the notch reaches past it (it then curves out onto the notch). So the two are
+/// one shape, as the open panel and its neck are.
+/// </summary>
+public readonly record struct PopoutJoin(double Left, double Right)
+{
+    /// <summary>The widest the curves get.</summary>
+    public const double Curve = 12;
+
+    /// <summary>A side's curve: smaller where the two ends nearly line up, and nothing where they do.</summary>
+    public static double CurveOf(double over) => Math.Min(Curve, Math.Abs(over) / 2);
+
+    /// <summary>The notch's bottom corner on a side: square under a popout that reaches past it, else its own.</summary>
+    public static double NotchCorner(double over) => over >= 0 ? 0 : CurveOf(over);
+
+    /// <summary>The popout's top corner on a side: rounded where it reaches past the notch, else square against it.</summary>
+    public static double PopoutCorner(double over) => over > 0 ? CurveOf(over) : 0;
+}
+
+/// <summary>
 /// The sums for the plate at the top of the screen, the one that holds the notch: how wide it is, which widgets fit
 /// either side of the notch and at what size, and where a popout hangs. Apart from the platform so it's tested.
 /// </summary>
@@ -136,6 +156,10 @@ public static class TopPlateLayout
 
     static double Total(IReadOnlyList<TopPlateWidget> widgets, WidgetSize?[] sizes)
         => widgets.Select((w, i) => sizes[i] is { } size ? WidthOf(w, size) + Spacing : 0).Sum();
+
+    /// <summary>How a popout joins the black it drops down from, whose ends are <paramref name="blackLeft"/> and <paramref name="blackRight"/>.</summary>
+    public static PopoutJoin Join(double blackLeft, double blackRight, double popoutLeft, double width)
+        => new(blackLeft - popoutLeft, popoutLeft + width - blackRight);
 
     /// <summary>
     /// Where a popout's top left goes: centred under the widget that opened it, kept on the display and on its own side of the

@@ -75,9 +75,11 @@ sealed class TimerItem : NotchItem
     readonly CountdownService countdown;
     readonly FocusSessionService focus;
     readonly TimerItemLocalized l;
+    readonly TimerTabLocalized tab;
 
-    public TimerItem(CountdownService countdown, FocusSessionService focus, TimerItemLocalized l)
+    public TimerItem(CountdownService countdown, FocusSessionService focus, TimerItemLocalized l, TimerTabLocalized tab)
     {
+        this.tab = tab;
         this.countdown = countdown;
         this.focus = focus;
         this.l = l;
@@ -108,6 +110,12 @@ sealed class TimerItem : NotchItem
         kit.Follow(() => label.Text = CountdownService.Format(c.Remaining));
         return part;
     }
+
+    /// <summary>A countdown's own buttons; a focus session drops down the tab, which has its phases.</summary>
+    public override PopoutPart? Popout(PopoutHost host)
+        => this.countdown.IsActive && !this.focus.IsActive
+            ? new PopoutPart(new TimerPopout(this.countdown, this.tab, host.OpenTab), TimerPopout.PopoutWidth)
+            : null;
 
     /// <summary>The phase by its symbol and colour (grey while paused or waiting), and the time left in it.</summary>
     PeekPart FocusPeek(PeekKit kit)

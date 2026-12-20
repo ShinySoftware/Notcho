@@ -55,11 +55,13 @@
         <PackageVersion Include="Shiny.Gps" Version="7.3.2" />
         <PackageVersion Include="Shiny.Gps.Linux" Version="7.3.2" />
         <PackageVersion Include="Shiny.Hosting.Maui" Version="7.3.2" />
-        <PackageVersion Include="Shiny.Maui.Controls" Version="3.1.9" />
+        <!-- The plates branch only: the notch window's Anchor, packed from the shinyorg/controls checkout into its
+             artifacts/plates (see nuget.config) until it's released. Then both go to that release, with the rest. -->
+        <PackageVersion Include="Shiny.Maui.Controls" Version="3.1.10-plates.4" />
         <PackageVersion Include="Shiny.Maui.Controls.Analysis.Barcode" Version="3.1.9" />
         <PackageVersion Include="Shiny.Maui.Controls.Barcodes" Version="3.1.9" />
         <PackageVersion Include="Shiny.Maui.Controls.Camera" Version="3.1.9" />
-        <PackageVersion Include="Shiny.Maui.Controls.Desktop" Version="3.1.9" />
+        <PackageVersion Include="Shiny.Maui.Controls.Desktop" Version="3.1.10-plates.4" />
         <PackageVersion Include="Shiny.Maui.Controls.Markdown" Version="3.1.9" />
         <!-- Presenting a .pptx (the Presentation chip's slide show): the deck model, its Skia painters, and the AppKit
              SKCanvasView handler (UseShinyOffice). The views follow the SkiaSharp above rather than the 4.151.1 they ask for. -->

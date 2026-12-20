@@ -16,6 +16,12 @@ namespace Notcho;
 /// </summary>
 /// <remarks>
 /// <para>
+/// The closed notch's parts each have a popout of their own, which drops down under the part
+/// (<see cref="NotchItem.Popout"/>, or its tab) in a window beside the notch's, joined to it as the open panel is to its neck. The
+/// notch itself goes on as it was above it, so it's still there to open. It counts as the panel being open, on that tab: one or the
+/// other is open on a display, never both, and what a chip asks of <see cref="INotch"/> is true of either.
+/// </para>
+/// <para>
 /// Three modes. <b>Peek</b> is the resting state: a wing either side of the camera with what's playing and
 /// the countdown — or nothing, in which case the notch vanishes into the camera housing. <b>Panel</b> is
 /// the expanded notch with tabs, opened by hovering. <b>Hud</b> flashes for a moment when the volume or
@@ -49,7 +55,18 @@ public sealed class NotchController : INotch, IDisposable
     /// <summary>How long the notch stays out, even with nothing to show, after its size is changed in Settings.</summary>
     static readonly TimeSpan SizePreviewHold = TimeSpan.FromSeconds(2.5);
 
+    /// <summary>What the open panel drops down from, when that's a part of the notch rather than the notch.</summary>
+    /// <param name="Item">The part's item.</param>
+    /// <param name="Centre">The middle of the part, in points from the display's left edge.</param>
+    /// <param name="TabBefore">The notch's own tab, which it has again once the popout is away.</param>
+    sealed record Dropped(NotchItem Item, double Centre, string TabBefore);
+
+    /// <summary>Resting this long on another part slides an open popout along to it: passing over one doesn't.</summary>
+    static readonly TimeSpan SlideDelay = TimeSpan.FromMilliseconds(120);
+
     readonly INotchWindowService notch;
+    /// <summary>The window the parts' popouts are in.</summary>
+    readonly NotchPopout popout;
     readonly IFileDropService fileDrop;
     readonly AppSettings settings;
     readonly INowPlayingService media;
@@ -107,6 +124,18 @@ public sealed class NotchController : INotch, IDisposable
     string? shownKey;
     /// <summary>What the open panel's neck was built from (see <see cref="BuildNeck"/>).</summary>
     string? neckKey;
+    /// <summary>The part whose popout is open, or null while the open panel is the notch's own (or nothing's open).</summary>
+    Dropped? dropped;
+    /// <summary>What the notch itself shows while a popout is open under it: the closed notch, or for a moment the volume.</summary>
+    ILiveView? resting;
+    /// <summary>What <see cref="resting"/> was built from, as <see cref="shownKey"/> is for what's live.</summary>
+    string? restingKey;
+    /// <summary>The volume or brightness is on the notch over an open popout.</summary>
+    bool restingHud;
+    /// <summary>How wide what dropped down is, to join it again when the notch above it changes.</summary>
+    double droppedWidth;
+    int joinToken;
+    int slideToken;
     bool dragging;
     /// <summary>Files are being dragged over the notch, and the drop tab offers these targets besides its own.</summary>
     IReadOnlyList<IFileDropTarget>? dropTargets;
@@ -147,6 +176,7 @@ public sealed class NotchController : INotch, IDisposable
 
     public NotchController(
         INotchWindowService notch,
+        INotchWindowFactory windows,
         IFileDropService fileDrop,
         AppSettings settings,
         INowPlayingService media,
@@ -178,6 +208,8 @@ public sealed class NotchController : INotch, IDisposable
         this.logger = logger;
         this.services = services;
         this.tab = settings.LastTab;
+        this.popout = new NotchPopout(windows, notch.DisplayId, services.GetService<IPointerPresence>());
+        this.popout.PointerChanged += this.OnPopoutPointer;
     }
 
     /// <summary>Opens Settings. Set by <see cref="Notches"/>, from the app, which owns the window.</summary>
@@ -218,7 +250,7 @@ public sealed class NotchController : INotch, IDisposable
     }
 
     /// <summary>The pointer is over the notch, as far as anything can tell.</summary>
-    bool IsPointerOver => this.notch.IsPointerOver && !this.pointerAway;
+    bool IsPointerOver => (this.notch.IsPointerOver && !this.pointerAway) || this.popout.IsPointerOver;
 
     /// <summary>The notch should stay open even when the pointer leaves.</summary>
     bool IsPinned => this.pinnedByUser || this.resizing || this.dragging || this.behaviours.Any(b => b.HoldsOpen(this));
@@ -231,7 +263,15 @@ public sealed class NotchController : INotch, IDisposable
 
     string INotch.Tab => this.tab;
 
-    View? INotch.Body => (this.live as PanelView)?.Body;
+    View? INotch.Body => this.OpenBody;
+
+    /// <summary>The open tab's view, in the notch's panel or a popout.</summary>
+    View? OpenBody => this.live switch
+    {
+        PanelView panel => panel.Body,
+        PopoutView popped => popped.Body,
+        _ => null
+    };
 
     bool INotch.IsPointerOver => this.IsPointerOver;
 
@@ -390,8 +430,8 @@ public sealed class NotchController : INotch, IDisposable
         }
     }
 
-    /// <summary>A drag or drop over this notch's own window, not another display's notch or Settings.</summary>
-    bool IsNotchWindow(Window? window) => window != null && window == this.notch.Window;
+    /// <summary>A drag or drop over this notch's own window or its popout's, not another display's notch or Settings.</summary>
+    bool IsNotchWindow(Window? window) => window != null && (window == this.notch.Window || window == this.popout.Window);
 
     /// <summary>Hears a shared service's event until disposed, when the handler is taken off again.</summary>
     void On<T>(Action<T> add, Action<T> remove, T handler) where T : Delegate
@@ -427,6 +467,7 @@ public sealed class NotchController : INotch, IDisposable
 
         (this.live as IDisposable)?.Dispose();
         this.live = null;
+        this.popout.Dispose();
         this.notch.Dispose();
     }
 
@@ -444,6 +485,12 @@ public sealed class NotchController : INotch, IDisposable
             if (token != this.screensToken || this.disposed)
                 return;
 
+            // Dropped down from a place on a display that's no longer the same: put away rather than moved.
+            if (this.dropped != null)
+            {
+                this.restingKey = null;
+                this.Show(Mode.Peek);
+            }
             this.shownKey = null;
             this.reseat = true;
             // A camera notch may have come or gone with the display: only a plain one can be moved.
@@ -546,7 +593,7 @@ public sealed class NotchController : INotch, IDisposable
     /// <summary>The tab files dragged over the notch open, which draws the drop targets (the tray's).</summary>
     string? DropTab => this.chips.Tabs.FirstOrDefault(t => t.Options.IsDropTab)?.Id;
 
-    IDropTargetsView? LiveDropView => (this.live as PanelView)?.Body as IDropTargetsView;
+    IDropTargetsView? LiveDropView => this.OpenBody as IDropTargetsView;
 
     /// <summary>A drag that left without dropping: back to the plain drop tab.</summary>
     void EndDrag()
@@ -593,25 +640,24 @@ public sealed class NotchController : INotch, IDisposable
     /// </remarks>
     void OnTapped()
     {
-        if (!this.OpensOnClick || this.mode == Mode.Panel)
+        // Over an open popout the notch is still the notch: a click on it opens it, however it usually opens.
+        if (this.dropped == null && (!this.OpensOnClick || this.mode == Mode.Panel))
             return;
 
         this.dispatcher.Dispatch(() =>
         {
             var now = this.time.GetUtcNow();
             var pressed = now - this.buttonPressedAt < ButtonClickGuard || now - this.partPressedAt < ButtonClickGuard;
-            if (!pressed && this.mode != Mode.Panel)
-                this.OpenByPointer(this.tab);
+            if (!pressed && (this.dropped != null || this.mode != Mode.Panel))
+                this.OpenByPointer(this.dropped?.TabBefore ?? this.tab);
         });
     }
 
     void OnButtonPressed() => this.buttonPressedAt = this.time.GetUtcNow();
 
     /// <summary>
-    /// With click to open, a click on a part with a tab of its own opens that tab rather than the last one.
-    /// With that tab turned off, a close cousin opens (Processes for the System readings), else the last tab.
-    /// Hovering to open, the part is just part of the notch. A part that acts itself (the red dot of a screen
-    /// recording stops it) does so however the notch opens.
+    /// A part was clicked: its popout drops down under it, or goes away if it was the one open. However the notch opens,
+    /// and from the open panel's neck too. A part that acts itself (the red dot of a screen recording stops it) does so.
     /// </summary>
     void OnPartPressed(NotchItem item)
     {
@@ -620,20 +666,107 @@ public sealed class NotchController : INotch, IDisposable
             this.partPressedAt = this.time.GetUtcNow();
             return;
         }
-        if (!this.OpensOnClick || this.mode == Mode.Panel || item.Tab is not { } tab)
-            return;
-
-        this.partPressedAt = this.time.GetUtcNow();
         // Settings can have every click open the last tab, whichever icon it landed on.
         if (!this.settings.PeekIconsOpenTheirTab)
         {
-            this.OpenByPointer(this.tab);
+            if (this.OpensOnClick && this.mode != Mode.Panel && item.Tab != null)
+            {
+                this.partPressedAt = this.time.GetUtcNow();
+                this.OpenByPointer(this.tab);
+            }
             return;
         }
-        var usable = this.UsableTabs;
-        string?[] wanted = [tab, this.chips.Tab(tab)?.Options.Cousin];
-        var open = wanted.OfType<string>().FirstOrDefault(t => usable.Any(u => u.Id == t));
-        this.OpenByPointer(open ?? this.tab);
+        if (this.dropped?.Item == item)
+        {
+            this.partPressedAt = this.time.GetUtcNow();
+            this.Show(Mode.Peek);
+        }
+        else if (this.DropDown(item))
+        {
+            this.partPressedAt = this.time.GetUtcNow();
+            this.services.GetService<GuideMarks>()?.Mark(GuideService.OpenStep);
+        }
+    }
+
+    /// <summary>With a popout open, resting on another part slides it along to that one, as menus do.</summary>
+    void OnPartRested(NotchItem item)
+    {
+        var token = ++this.slideToken;
+        if (this.dropped == null || this.dropped.Item == item)
+            return;
+        this.dispatcher.DispatchDelayed(SlideDelay, () =>
+        {
+            if (token == this.slideToken && !this.disposed && this.dropped != null && this.notch.IsPointerOver)
+                this.DropDown(item);
+        });
+    }
+
+    /// <summary>
+    /// Drops a part's popout down under it: its own, or the tab it opens. With that tab turned off, a close cousin's
+    /// (Processes for the System readings), else the notch's last tab. False for a part with nothing to drop down.
+    /// </summary>
+    bool DropDown(NotchItem item)
+    {
+        if (this.ClosedNotch?.CentreOf(item) is not { } centre)
+            return false;
+        string tab;
+        if (item.Tab is { } own)
+        {
+            var usable = this.UsableTabs;
+            string?[] wanted = [own, this.chips.Tab(own)?.Options.Cousin];
+            tab = wanted.OfType<string>().FirstOrDefault(t => usable.Any(u => u.Id == t)) ?? this.NotchTab;
+        }
+        else if (this.OwnPopout(item) != null)
+            tab = $"popout/{item.Id}";
+        else
+            return false;
+
+        this.dropped = new Dropped(item, this.notch.Frame.Center.X + centre, this.NotchTab);
+        this.tab = tab;
+        this.tabBeforePop = null;
+        this.pinnedByUser = false;
+        // Called off: the hover that was about to open the notch, and a close the last popout was about to have.
+        ++this.hoverToken;
+        this.chips.Tab(tab)?.Options.OnOpen?.Invoke(this.services);
+        Usage.Screen($"popout/{item.Id}");
+        this.Show(Mode.Panel);
+        return true;
+    }
+
+    /// <summary>Drops down the popout of the part with this item's id, as a click on it does; false when it isn't showing.</summary>
+    public bool DropDown(string item) => this.items.FirstOrDefault(i => i.Id == item) is { } found && this.DropDown(found);
+
+    /// <summary>The closed notch as it shows now: by itself, over a popout, or as the open panel's neck.</summary>
+    PeekView? ClosedNotch => (this.dropped != null ? this.resting : this.live) switch
+    {
+        PeekView peek => peek,
+        PanelView { Neck: PeekView neck } => neck,
+        _ => null
+    };
+
+    /// <summary>The notch's own tab, whatever popped open or dropped down since.</summary>
+    string NotchTab => this.dropped?.TabBefore ?? this.tabBeforePop ?? this.tab;
+
+    PopoutPart? OwnPopout(NotchItem item) => item.Popout(new PopoutHost(
+        () =>
+        {
+            if (item.Tab is { } tab)
+                this.OpenInNotch(tab);
+        },
+        () =>
+        {
+            if (this.dropped?.Item == item)
+                this.Show(Mode.Peek);
+        }));
+
+    /// <summary>The pointer came onto the popout, which calls off a close, or left it.</summary>
+    void OnPopoutPointer(bool over)
+    {
+        ++this.slideToken;
+        if (over)
+            ++this.hoverToken;
+        else
+            this.ScheduleClose();
     }
 
     /// <summary>The person opened the panel themselves (hovering or clicking): Get started's first step.</summary>
@@ -702,6 +835,19 @@ public sealed class NotchController : INotch, IDisposable
 
     void Open(string tab)
     {
+        // Already showing, dropped down from its part: it stays there (a countdown that finished under its own popout),
+        // drawn again for whatever it was opened to show.
+        if (this.dropped != null && this.tab == tab)
+        {
+            _ = this.RenderAsync();
+            return;
+        }
+        this.OpenInNotch(tab);
+    }
+
+    void OpenInNotch(string tab)
+    {
+        this.dropped = null;
         // The tab was turned off, or the platform lost it (a camera unplugged), since it was last open. Any
         // other tab opens, on the strip or not: one that isn't shows at the end of the strip while it's open.
         var usable = this.UsableTabs;
@@ -729,7 +875,7 @@ public sealed class NotchController : INotch, IDisposable
 
     void ShowHud(HudKind kind)
     {
-        if (this.mode == Mode.Panel)
+        if (this.mode == Mode.Panel && this.dropped == null)
         {
             // The panel has the sliders under every tab already; just keep them current. Only the bar:
             // ticking the whole panel would also take an extra, off-schedule reading on the Stats tab.
@@ -743,7 +889,17 @@ public sealed class NotchController : INotch, IDisposable
             return;
 
         var token = ++this.hudToken;
-        if (this.mode == Mode.Hud && this.live is HudView hud)
+        if (this.dropped != null)
+        {
+            // A popout has no sliders, and the notch above it is free: there, as with nothing open.
+            this.hudKind = kind;
+            this.restingHud = true;
+            if (this.resting is HudView over)
+                over.Show(kind);
+            else
+                this.RefreshNeck();
+        }
+        else if (this.mode == Mode.Hud && this.live is HudView hud)
         {
             // A held key: update in place, and push the dismissal back.
             hud.Show(kind);
@@ -757,8 +913,15 @@ public sealed class NotchController : INotch, IDisposable
 
         this.dispatcher.DispatchDelayed(HudDuration, () =>
         {
-            if (token == this.hudToken && this.mode == Mode.Hud)
+            if (token != this.hudToken)
+                return;
+            if (this.mode == Mode.Hud)
                 this.Show(Mode.Peek);
+            else if (this.restingHud)
+            {
+                this.restingHud = false;
+                this.RefreshNeck();
+            }
         });
     }
 
@@ -775,6 +938,12 @@ public sealed class NotchController : INotch, IDisposable
             this.tab = restore;
             this.tabBeforePop = null;
         }
+        // So does a popout going away.
+        if (next != Mode.Panel && this.dropped is { } was)
+        {
+            this.tab = was.TabBefore;
+            this.dropped = null;
+        }
         this.mode = next;
         this.UpdateDraggable();
         _ = this.RenderAsync();
@@ -790,7 +959,9 @@ public sealed class NotchController : INotch, IDisposable
     /// </summary>
     void Rebuild(string tab)
     {
-        if (this.mode == Mode.Peek || (this.mode == Mode.Panel && this.tab == tab))
+        // A part's own popout isn't the tab: it's built again by its item's key (see OnPeekChanged).
+        var own = this.live is PopoutView { OwnKey: not null };
+        if (this.mode == Mode.Peek || (this.mode == Mode.Panel && this.tab == tab && !own))
             _ = this.RenderAsync();
         else
             this.RefreshNeck();
@@ -803,21 +974,29 @@ public sealed class NotchController : INotch, IDisposable
             return;
         if (this.mode == Mode.Peek && this.Key() != this.shownKey)
             _ = this.RenderAsync();
+        else if (this.dropped is { } open && this.live is PopoutView { OwnKey: { } built } && built != open.Item.Key)
+            _ = this.RenderAsync();
         this.RefreshNeck();
         this.ScheduleTick();
     }
 
-    /// <summary>The open panel hangs from the closed notch, so it follows what that would show now.</summary>
+    /// <summary>The open panel hangs from the closed notch, or a popout is open under it: either way it follows what that would show now.</summary>
     void RefreshNeck()
     {
+        if (this.dropped != null && this.live is PopoutView)
+            _ = this.RefreshRestingAsync();
         if (this.mode == Mode.Panel && this.live is PanelView panel && this.PeekKey != this.neckKey)
             panel.Neck = this.BuildNeck();
     }
 
+    string ClosedKey => $"peek|{this.previewingSize}|{this.PeekKey}|{Ui.ClosedFill.Serialize()}";
+
+    string HudKey => $"hud|{this.SizeKey}|{Ui.ClosedFill.Serialize()}";
+
     string Key() => this.mode switch
     {
-        Mode.Peek => $"peek|{this.previewingSize}|{this.PeekKey}|{Ui.ClosedFill.Serialize()}",
-        Mode.Hud => $"hud|{this.SizeKey}|{Ui.ClosedFill.Serialize()}",
+        Mode.Peek => this.ClosedKey,
+        Mode.Hud => this.HudKey,
         // Panels are rebuilt on every structural change, and those are rare.
         _ => $"panel|{this.tab}|{Guid.NewGuid()}"
     };
@@ -892,6 +1071,26 @@ public sealed class NotchController : INotch, IDisposable
 
     async Task RenderOnceAsync()
     {
+        // The popout went: what the notch went on showing above it is what's live again.
+        if (this.dropped == null && this.live is PopoutView gone)
+        {
+            gone.Dispose();
+            this.live = this.resting;
+            this.shownKey = this.restingKey;
+            this.resting = null;
+            this.restingKey = null;
+            this.restingHud = false;
+            if (this.mode == Mode.Panel)
+                await this.popout.HideAsync(roll: false);
+            else
+                _ = this.RollUpAsync(this.live as PeekView);
+        }
+        if (this.dropped is { } from)
+        {
+            await this.RenderPopoutAsync(from);
+            return;
+        }
+
         var key = this.Key();
         if (key == this.shownKey)
             return;
@@ -914,8 +1113,7 @@ public sealed class NotchController : INotch, IDisposable
                 break;
 
             case Mode.Hud:
-                var cutout = this.Cutout;
-                var hud = new HudView(this.hudKind, cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, this.controls);
+                var hud = this.BuildHud();
                 this.live = hud;
                 await this.notch.SetContentAsync(hud, this.ConfigurePeek);
                 this.TrimMorph(hud);
@@ -948,6 +1146,161 @@ public sealed class NotchController : INotch, IDisposable
         }
     }
 
+    /// <summary>
+    /// Shows the open part's popout under it: built afresh, or in place of what another part (or the same one, before
+    /// something changed) had there. The notch above is left as it is, and kept up to date on its own.
+    /// </summary>
+    async Task RenderPopoutAsync(Dropped open)
+    {
+        var current = this.live as PopoutView;
+        if (current == null)
+        {
+            // What the notch shows now stays there, when that's the closed notch; an open panel or a HUD gives way to it.
+            var closed = this.live is PeekView && this.shownKey != null;
+            if (!closed)
+                (this.live as IDisposable)?.Dispose();
+            this.resting = closed ? this.live : null;
+            this.restingKey = closed ? this.shownKey : null;
+            this.controlsShowPlay = null;
+        }
+        else
+        {
+            current.Dispose();
+        }
+        this.shownKey = null;
+        // Before what hangs from it, which is shaped to it.
+        await this.RefreshRestingAsync();
+
+        var own = this.OwnPopout(open.Item);
+        // It had only its own popout, and that has nothing left to show.
+        if (own == null && open.Item.Tab == null)
+        {
+            this.live = current ?? this.resting;
+            this.dispatcher.Dispatch(() =>
+            {
+                if (this.dropped == open)
+                    this.Show(Mode.Peek);
+            });
+            return;
+        }
+        var body = own?.View ?? this.BuildBody();
+        var width = own?.Width ?? this.Options?.Width?.Invoke(this.services) ?? Ui.PanelWidth;
+        var (at, join) = this.PopoutPlace(open, width);
+        var ownKey = own != null ? open.Item.Key : null;
+        if (current != null && !this.reseat)
+        {
+            current.Show(body, width, ownKey);
+            current.Join(join);
+            this.JoinNotch(this.resting as PeekView, join);
+            this.popout.MoveTo(at);
+        }
+        else
+        {
+            var view = new PopoutView();
+            view.Show(body, width, ownKey);
+            view.Join(join);
+            this.live = view;
+            this.JoinNotch(this.resting as PeekView, join);
+            await this.popout.ShowAsync(view, at);
+        }
+        this.droppedWidth = width;
+        this.reseat = false;
+        this.ScheduleTick();
+        if (body is IShownView shown)
+            WhenLoaded(body, shown.Shown);
+    }
+
+    /// <summary>
+    /// Shapes the notch on screen to a popout, or back. Its window gains or loses room for the curves either side of
+    /// what's drawn, at once: morphing to it would drift the parts in and back out.
+    /// </summary>
+    async void JoinNotch(PeekView? notch, PopoutJoin? join)
+    {
+        if (notch == null)
+            return;
+        var token = ++this.joinToken;
+        this.notch.AnimatesResize = false;
+        notch.Join(join);
+        // Joined, its parts coming and going are as instant; let go, the new size is only known once it's laid out, a
+        // frame or two later.
+        if (join != null)
+            return;
+        await Task.Delay(100);
+        if (token == this.joinToken)
+            this.notch.AnimatesResize = true;
+    }
+
+    /// <summary>The popout went: it rolls up into the notch, which is the closed notch again once it has.</summary>
+    async Task RollUpAsync(PeekView? notch)
+    {
+        try
+        {
+            if (await this.popout.HideAsync(roll: true) && this.dropped == null)
+                this.JoinNotch(notch, null);
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(ex, "A popout couldn't roll up");
+        }
+    }
+
+    /// <summary>
+    /// Where the popout's window goes: hanging from the notch under its part, kept on the display and on the part's own side
+    /// of the camera (see <see cref="TopPlateLayout.Popout"/>), or of the notch's middle without one. And how the two join.
+    /// </summary>
+    (Point At, PopoutJoin Join) PopoutPlace(Dropped open, double width)
+    {
+        var size = this.notch.DisplaySize;
+        var frame = this.notch.Frame;
+        var camera = this.Cutout.Width;
+        var notch = new Rect(frame.Center.X - camera / 2, frame.Y, camera, this.PeekHeight);
+        var at = TopPlateLayout.Popout(new Rect(0, 0, size.Width, size.Height), notch, notch, open.Centre, width, TopPlateStyle.Solid);
+        var (left, right) = (this.resting as PeekView)?.BlackEnds ?? (-camera / 2, camera / 2);
+        var join = TopPlateLayout.Join(frame.Center.X + left, frame.Center.X + right, at.X, width);
+        return (new Point(at.X - PopoutView.Room(join.Left), at.Y), join);
+    }
+
+    /// <summary>The notch itself, above an open popout: built again only when what it shows has changed.</summary>
+    async Task RefreshRestingAsync()
+    {
+        var key = this.restingHud ? this.HudKey : this.ClosedKey;
+        if (key == this.restingKey)
+            return;
+        this.restingKey = key;
+        try
+        {
+            if (this.restingHud)
+            {
+                var hud = this.BuildHud();
+                this.resting = hud;
+                await this.notch.SetContentAsync(hud, this.ConfigurePeek);
+                this.TrimMorph(hud);
+            }
+            else
+            {
+                var peek = this.BuildPeek();
+                this.resting = peek;
+                // Its ends may be somewhere else now (a part came or went): joined again as they are.
+                if (this.dropped is { } open && this.live is PopoutView hanging)
+                {
+                    var (at, join) = this.PopoutPlace(open, this.droppedWidth);
+                    peek?.Join(join);
+                    hanging.Join(join);
+                    this.popout.MoveTo(at);
+                }
+                await this.notch.SetContentAsync(peek, this.ConfigurePeek);
+                this.TrimMorph(peek);
+            }
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(ex, "The notch couldn't render over a popout");
+            this.restingKey = null;
+        }
+    }
+
+    HudView BuildHud() => new(this.hudKind, this.Cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, this.controls);
+
     /// <param name="dressed">
     /// With what the notch wears (see <see cref="INotchDressing"/>) and any colour it's asked to show
     /// (<see cref="INotchAttention"/>): the closed notch, not the open panel's neck.
@@ -960,7 +1313,7 @@ public sealed class NotchController : INotch, IDisposable
         // An empty peek vanishes into a real camera notch; the stand-in has to stay drawn, and so does one that's dressed
         // or asked to show something's wrong.
         var keepEmpty = this.previewingSize || !this.HasHardwareCutout || dress != null || attention != null;
-        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, this.PeekItems(), this.settings.ClickToOpen, this.OnButtonPressed, this.OnPartPressed, dress, attention);
+        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, this.PeekItems(), this.settings.ClickToOpen, this.OnButtonPressed, this.OnPartPressed, this.OnPartRested, dress, attention);
     }
 
     /// <summary>
@@ -1067,7 +1420,7 @@ public sealed class NotchController : INotch, IDisposable
     View BuildBody() => this.tabs.Build(this.tab, new TabHost(() => this.OpenSettings?.Invoke(), () => _ = this.RenderAsync(), this.FoldAway, this.dropTargets)
     {
         Usable = this.UsableTabs,
-        OpenTab = this.Open,
+        OpenTab = this.OpenInNotch,
         ToggleStrip = this.ToggleStrip
     });
 
@@ -1127,6 +1480,7 @@ public sealed class NotchController : INotch, IDisposable
     bool NeedsSeconds =>
         (this.mode == Mode.Peek && this.live is PeekView { TicksEverySecond: true }) ||
         (this.mode == Mode.Panel && this.live is PanelView { Neck: PeekView { TicksEverySecond: true } }) ||
+        (this.dropped != null && (this.resting is PeekView { TicksEverySecond: true } || this.live is PopoutView { OwnKey: not null, Body: ILiveView })) ||
         this.behaviours.Any(b => b.NeedsSeconds(this));
 
     /// <summary>
@@ -1180,6 +1534,8 @@ public sealed class NotchController : INotch, IDisposable
             behaviour.OnTick(this);
 
         this.live?.Tick();
+        if (this.dropped != null)
+            this.resting?.Tick();
 
         // The peek re-renders when what it would show has changed - a meeting coming within 15 minutes.
         if (this.mode == Mode.Peek && this.Key() != this.shownKey)
