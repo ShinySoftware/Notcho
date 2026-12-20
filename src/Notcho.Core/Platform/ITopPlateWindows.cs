@@ -13,7 +13,23 @@ public interface ITopPlateWindows
 
     /// <summary>Places the window on a display, right behind the notch's.</summary>
     /// <param name="covers">It hides the whole of what the system draws there: one solid shape, the whole width.</param>
-    void Place(Window window, string? displayId, Rect frame, Window? notch, bool covers);
+    /// <param name="fullWidth">It's the whole width, which keeps the top of the display from other windows where the system can.</param>
+    void Place(Window window, string? displayId, Rect frame, Window? notch, bool covers, bool fullWidth);
+
+    /// <summary>
+    /// Cuts the window to what's drawn, in its points, where a window can't be see-through itself (Windows); nothing
+    /// elsewhere. Each piece with its corners.
+    /// </summary>
+    void Shape(Window window, IReadOnlyList<(Rect Frame, CornerRadius Corners)> pieces) { }
+
+    /// <summary>
+    /// How far below the very top of the display the system starts its work area now because of this plate's window, which
+    /// the notch is placed from: the notch goes up by as much. Nothing where nothing's kept.
+    /// </summary>
+    double TopInset(string? displayId) => 0;
+
+    /// <summary>Lets go of the window, and of anything kept for it, before it closes.</summary>
+    void Release(Window window) { }
 
     /// <summary>Shows or hides the window without closing it. Hidden, what's under it gets the clicks.</summary>
     void SetVisible(Window window, bool visible);

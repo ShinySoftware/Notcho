@@ -70,6 +70,8 @@ public sealed class NotchController : INotch, IDisposable
     readonly NotchPopout popout;
     /// <summary>The wide plate either side of the notch, on a platform with one; nothing until Settings widens it.</summary>
     readonly TopPlate? plate;
+    /// <summary>How far from the top the notch's window is placed, which a plate keeping the top for itself moves (see <see cref="NotchTop"/>).</summary>
+    readonly NotchTop top;
     /// <summary>Where the closed notch's black was last, from the middle of the notch: what the plate is laid out from.</summary>
     (double Left, double Right)? blackEnds;
     /// <summary>A popout is rolling back up, and the plate above it stays joined to it until it has.</summary>
@@ -196,8 +198,10 @@ public sealed class NotchController : INotch, IDisposable
         ILogger<NotchController> logger,
         IServiceProvider services,
         IEnumerable<INotchDressing> dressings,
-        IEnumerable<INotchAttention> attentions)
+        IEnumerable<INotchAttention> attentions,
+        NotchTop top)
     {
+        this.top = top;
         this.dressings = dressings.ToList();
         this.attentions = attentions.ToList();
         this.notch = notch;
@@ -385,7 +389,10 @@ public sealed class NotchController : INotch, IDisposable
 
         this.notch.HorizontalPosition = this.settings.NotchPosition(this.DisplayId);
         this.UpdateDraggable();
-        await this.notch.ShowAsync(this.BuildPeek(), this.ConfigurePeek);
+        // Kept as what's showing, as every later render keeps it: the plate measures the black from it, and it's ticked.
+        var first = this.BuildPeek();
+        this.live = first;
+        await this.notch.ShowAsync(first, this.ConfigurePeek);
         this.shownKey = this.Key();
         if (this.services.GetService<IPresentationMode>() is { } presentation)
             this.On<EventHandler>(h => presentation.Changed += h, h => presentation.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnPlateChanged));
@@ -788,9 +795,28 @@ public sealed class NotchController : INotch, IDisposable
         var (left, right) = this.blackEnds ?? (-camera, camera);
         var middle = this.notch.Frame.Center.X;
         this.plate.Update(this.items, new Rect(middle + left, 0, right - left, this.PeekHeight), this.notch.DisplaySize, this.notch.Window);
+        this.KeepAtTop();
+        this.dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(400), this.KeepAtTop);
         if (this.dropped == null && !this.rollingUp)
             this.plate.SetOpen(this.mode == Mode.Panel, null);
         this.ScheduleTick();
+    }
+
+    /// <summary>
+    /// Keeps the notch at the very top when the plate has the top of the display to itself, and the work area the notch's
+    /// window is placed from starts below it. Looked at again a moment after the plate's placed: the system moves the work
+    /// area once it has heard.
+    /// </summary>
+    void KeepAtTop()
+    {
+        if (this.top.Options is not { } options || this.plate == null || this.disposed)
+            return;
+        var margin = this.top.Margin - this.plate.TopInset;
+        if (Math.Abs(options.TopMargin - margin) < 0.5)
+            return;
+        options.TopMargin = margin;
+        // Placed again where it is along the top, from the new margin.
+        this.notch.HorizontalPosition = this.notch.HorizontalPosition;
     }
 
     /// <summary>A widget was clicked: it acts itself, or its popout drops down under it, or goes away if it was the one open.</summary>
@@ -1699,6 +1725,7 @@ public sealed class NotchController : INotch, IDisposable
             this.resting?.Tick();
         this.plate?.Tick();
         this.UpdatePlate();
+        this.KeepAtTop();
 
         // The peek re-renders when what it would show has changed - a meeting coming within 15 minutes.
         if (this.mode == Mode.Peek && this.Key() != this.shownKey)

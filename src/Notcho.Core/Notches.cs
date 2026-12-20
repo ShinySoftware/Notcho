@@ -274,7 +274,8 @@ public sealed class Notches : INotches
         var arriving = wanted.Where(id => this.notches.All(n => n.DisplayId != id)).ToList();
         foreach (var id in arriving)
         {
-            var notch = ActivatorUtilities.CreateInstance<NotchController>(this.services, this.factory.Create(id));
+            var (window, top) = NotchTop.Create(this.services, this.factory, id);
+            var notch = ActivatorUtilities.CreateInstance<NotchController>(this.services, window, top);
             notch.OpenSettings = this.openSettings;
             this.notches.Add(notch);
             await notch.StartAsync();

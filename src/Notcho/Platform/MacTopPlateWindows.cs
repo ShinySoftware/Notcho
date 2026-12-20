@@ -73,7 +73,7 @@ sealed class MacTopPlateWindows(IPlateWindows plates, IEnumerable<IMenuBarLook> 
         }, window);
     }
 
-    public void Place(Window window, string? displayId, Rect frame, Window? notch, bool covers)
+    public void Place(Window window, string? displayId, Rect frame, Window? notch, bool covers, bool fullWidth)
     {
         if (window.Handler?.PlatformView is not NSWindow native)
             return;

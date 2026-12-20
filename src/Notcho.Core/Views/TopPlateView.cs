@@ -81,6 +81,14 @@ sealed class TopPlateView : AbsoluteLayout, ILiveView
     public double? RightEnd => this.c.Plate.Right <= this.c.Notch.Right ? null
         : this.c.Style == TopPlateStyle.Solid ? this.c.Plate.Right : TopPlateLayout.Islands(this.c.Widgets).Where(i => i.Right).Select(i => (double?)i.Frame.Right).Max();
 
+    /// <summary>The pieces drawn, in the window's points, with their corners: for a head that cuts its window to them.</summary>
+    public IReadOnlyList<(Rect Frame, CornerRadius Corners)> Shapes => this.pieces
+        .Select(p => (this.GetLayoutBounds(p.Piece), p.Piece.StrokeShape is RoundRectangle round ? round.CornerRadius : new CornerRadius(0)))
+        .ToList();
+
+    /// <summary>The pieces changed shape (deeper while something hangs from a solid plate).</summary>
+    public event Action? Reshaped;
+
     /// <summary>Shows the grip at the end the pointer is on (true the right), or neither.</summary>
     public void ShowGrip(bool? right)
     {
@@ -192,6 +200,7 @@ sealed class TopPlateView : AbsoluteLayout, ILiveView
             }
             Ui.Paint(piece, this.open && this.c.Style == TopPlateStyle.Solid ? Ui.OpenFill.TopOnly() : Ui.ClosedFill);
         }
+        this.Reshaped?.Invoke();
     }
 
     public bool TicksEverySecond => this.kit.Ticks.Count > 0;

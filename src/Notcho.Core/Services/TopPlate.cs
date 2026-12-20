@@ -166,6 +166,7 @@ sealed class TopPlate(
         if (this.page == null || this.content == null || this.window?.Handler?.PlatformView == null)
             return;
         var built = new TopPlateView(this.content);
+        built.Reshaped += () => this.Reshape(built);
         built.SetOpen(this.open, this.join);
         this.view = built;
         var showing = this.page;
@@ -183,11 +184,23 @@ sealed class TopPlate(
         });
     }
 
+    /// <summary>Cuts the window to the view's pieces, where the head has to.</summary>
+    void Reshape(TopPlateView shaped)
+    {
+        if (this.view == shaped && this.window?.Handler?.PlatformView != null)
+            windows.Shape(this.window, shaped.Shapes);
+    }
+
+    /// <summary>How far the system moved the top of the display down for this plate's window: the notch goes up by as much.</summary>
+    public double TopInset => this.window != null ? windows.TopInset(displayId) : 0;
+
     void Place()
     {
         if (this.window?.Handler?.PlatformView != null)
         {
-            windows.Place(this.window, displayId, this.Frame, this.notchWindow, this.content is { Style: TopPlateStyle.Solid, ToLeftEdge: true, ToRightEdge: true });
+            if (this.view != null)
+                windows.Shape(this.window, this.view.Shapes);
+            windows.Place(this.window, displayId, this.Frame, this.notchWindow, this.content is { Style: TopPlateStyle.Solid, ToLeftEdge: true, ToRightEdge: true }, this.content is { ToLeftEdge: true, ToRightEdge: true });
             this.TellPlaces();
         }
     }
@@ -356,6 +369,7 @@ sealed class TopPlate(
         this.grip = null;
         this.drag = null;
         this.IsPointerOver = false;
+        windows.Release(closing);
         Application.Current?.CloseWindow(closing);
     }
 
