@@ -148,6 +148,24 @@ static class NotchDresses
             canvas.FillCircle(x, y, 2.8f);
     }
 
+    /// <summary>
+    /// Snow settled along the top of a plate that isn't the notch's, for the snowy themes; null for the rest, which leave
+    /// those plates bare. A ridge a few points deep, its bumps hanging down from the plate's top edge.
+    /// </summary>
+    public static IDrawable? Settled(DecorTheme theme) => theme is DecorTheme.Holiday or DecorTheme.Winter ? new Drawn(Settled) : null;
+
+    static void Settled(ICanvas canvas, RectF r)
+    {
+        var y = r.Top + 2.4f;
+        canvas.FillColor = Color.FromArgb("#C9D8EA");
+        foreach (var x in Along(r, 8, 4))
+            canvas.FillCircle(x, y + 1f, 3f);
+        canvas.FillColor = Color.FromArgb("#F7FBFF");
+        canvas.FillRectangle(r.Left, r.Top, r.Width, y - r.Top);
+        foreach (var x in Along(r, 8, 4))
+            canvas.FillCircle(x, y, 2.8f);
+    }
+
     /// <summary>Little hearts along the bottom.</summary>
     static void Hearts(ICanvas canvas, RectF r)
     {

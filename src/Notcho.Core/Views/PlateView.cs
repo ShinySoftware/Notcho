@@ -32,7 +32,9 @@ public sealed record PlateContext(
     IReadOnlyList<NotchItem> Badges,
     IReadOnlyList<NotchItem> StandIns,
     Action<string, View> OpenTab,
-    Action OpenSettings);
+    Action OpenSettings,
+    IDrawable? Cap = null,
+    string CapKey = "");
 
 /// <summary>
 /// The Notcho Plate: a rounded bar of tiles, each a closed-notch item with room to say more, in the order set in
@@ -66,7 +68,7 @@ sealed class PlateView : ContentView, ILiveView
             // Windows rounds the window itself, to its own radius: a rounder plate inside it left the backdrop showing at the corners.
             StrokeShape = new RoundRectangle { CornerRadius = OperatingSystem.IsWindows() ? 0 : this.m.Corner },
             Padding = context.Vertical ? new Thickness(this.m.Inset) : new Thickness(this.m.Inset, 0),
-            Content = this.row
+            Content = this.Capped(context)
         };
         // Across, the plate is as tall as its size; stacked down, it's as tall as its tiles and the window sets its width.
         if (!context.Vertical)
@@ -74,6 +76,31 @@ sealed class PlateView : ContentView, ILiveView
         Ui.Paint(this.Plate, context.Fill);
         this.Content = this.Plate;
     }
+
+    /// <summary>
+    /// The row, with what the plate wears along its top (see <see cref="INotchDressing.PlateCap"/>) under it: drawn once,
+    /// taking no clicks, out past the padding to the plate's ends. Only across: a plate down a side wears nothing.
+    /// </summary>
+    View Capped(PlateContext context)
+    {
+        if (context.Cap is not { } cap || context.Vertical)
+            return this.row;
+        var grid = new Grid();
+        grid.Children.Add(new GraphicsView
+        {
+            Drawable = cap,
+            HeightRequest = CapDepth,
+            VerticalOptions = LayoutOptions.Start,
+            Margin = new Thickness(-this.m.Inset, 0),
+            InputTransparent = true,
+            BackgroundColor = Colors.Transparent
+        });
+        grid.Children.Add(this.row);
+        return grid;
+    }
+
+    /// <summary>How deep a cap may be: the room above the tiles.</summary>
+    const double CapDepth = 6;
 
     /// <summary>The plate's surface.</summary>
     public Border Plate { get; }
@@ -109,7 +136,7 @@ sealed class PlateView : ContentView, ILiveView
     /// <summary>Everything a rebuild depends on. What ticks in place (a length, a reading, the clock) isn't in it.</summary>
     public static string Key(PlateContext c)
         => String.Join('|',
-            c.Size, c.Floating, c.Vertical, c.Fill.Serialize(), c.TileBackgrounds,
+            c.Size, c.Floating, c.Vertical, c.Fill.Serialize(), c.TileBackgrounds, c.CapKey,
             String.Join(',', c.Items.Select(i => i.Id)), String.Join('|', c.Items.Select(i => i.Key)),
             String.Join(',', c.Badges.Select(i => i.Id)), String.Join('|', c.Badges.Select(i => i.Key)), String.Join('|', c.StandIns.Select(i => i.Key)));
 

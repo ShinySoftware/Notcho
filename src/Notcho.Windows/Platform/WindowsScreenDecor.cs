@@ -375,6 +375,9 @@ sealed class WindowsScreenDecor : IScreenDecor
                     owner.OnTimer((nuint)wParam);
                     return IntPtr.Zero;
                 case WmDisplayChange:
+                case WmSettingChange when window == owner.waker && (int)wParam == SpiSetWorkArea:
+                    // A display, or a work area: an app bar (the top plate's) taken or given back, so the top strip
+                    // hangs from it.
                     if (!owner.relayoutQueued)
                     {
                         owner.relayoutQueued = true;
@@ -729,6 +732,8 @@ sealed class WindowsScreenDecor : IScreenDecor
     const uint WmWtsSessionChange = 0x02B1;
     const uint WmPowerBroadcast = 0x0218;
     const uint WmSettingChange = 0x001A;
+    /// <summary>WM_SETTINGCHANGE's word for a work area that changed.</summary>
+    const int SpiSetWorkArea = 0x002F;
     const uint WmWindowPosChanging = 0x0046;
     const int WtsSessionLock = 7;
     const int WtsSessionUnlock = 8;

@@ -33,6 +33,8 @@ public sealed class NotchoPlate
     readonly Notches notches;
     readonly IPlatformShell shell;
     readonly IPresentationMode? presentation;
+    /// <summary>What decorates the notch, which may put snow on the plate's top too (see <see cref="INotchDressing.PlateCap"/>).</summary>
+    readonly IReadOnlyList<INotchDressing> dressings;
     /// <summary>This plate's settings: today's plate's, or an added one's line.</summary>
     readonly IPlateSettings spec;
     /// <summary>Takes this plate's handlers back off what it follows (see <see cref="Stop"/>).</summary>
@@ -70,8 +72,10 @@ public sealed class NotchoPlate
         DesktopWidgets widgets,
         Notches notches,
         IPlatformShell shell,
-        IEnumerable<IPresentationMode> presentation)
+        IEnumerable<IPresentationMode> presentation,
+        IEnumerable<INotchDressing> dressings)
     {
+        this.dressings = dressings.ToList();
         this.presentation = presentation.FirstOrDefault();
         this.settings = settings;
         this.windows = windows.FirstOrDefault();
@@ -89,6 +93,7 @@ public sealed class NotchoPlate
     NotchoPlate(NotchoPlate from, IPlateSettings spec)
     {
         this.presentation = from.presentation;
+        this.dressings = from.dressings;
         this.settings = from.settings;
         this.windows = from.windows;
         this.dispatcher = from.dispatcher;
@@ -179,6 +184,8 @@ public sealed class NotchoPlate
         this.items = this.chips.Items();
         foreach (var item in this.items)
             this.On<EventHandler>(h => item.Changed += h, h => item.Changed -= h, (_, _) => this.QueueRefresh());
+        foreach (var dressing in this.dressings)
+            this.On<EventHandler>(h => dressing.Changed += h, h => dressing.Changed -= h, (_, _) => this.QueueRefresh());
         this.On<EventHandler<HudKind>>(h => this.controls.ChangedExternally += h, h => this.controls.ChangedExternally -= h, (_, _) => this.QueueRefresh());
 
         if (this.presentation is { } presentation)
@@ -306,7 +313,10 @@ public sealed class NotchoPlate
         this.items.Where(i => i.PlateBadge).OrderBy(i => i.PlateBadgeOrder).ToList(),
         this.items.Where(i => i.PlateStandsInFor != null).ToList(),
         this.OpenTab,
-        () => this.OpenSettings?.Invoke());
+        () => this.OpenSettings?.Invoke(),
+        // A plate along the top sits beside the notch's plate and wears nothing of its own.
+        this.spec.Edge == PlateEdge.Top && this.spec.Position != PlatePosition.Floating ? null : this.dressings.Select(d => d.PlateCap).FirstOrDefault(d => d != null),
+        String.Join(',', this.dressings.Select(d => d.Key)));
 
     /// <summary>Builds the plate again once the current burst of changes is done, if what it shows changed shape.</summary>
     void QueueRefresh()

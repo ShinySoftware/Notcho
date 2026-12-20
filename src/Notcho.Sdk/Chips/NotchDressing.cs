@@ -19,6 +19,12 @@ public interface INotchDressing
     /// </summary>
     IDrawable? PlateDress => null;
 
+    /// <summary>
+    /// What a plate that isn't the notch's wears along its top edge (snow settled on it), or null to leave it bare. Under
+    /// the tiles, never over them, a few points deep. A plate down the side of the screen wears nothing.
+    /// </summary>
+    IDrawable? PlateCap => null;
+
     /// <summary>Changes whenever <see cref="Dress"/> does, so the notch is built again only then.</summary>
     string Key { get; }
 

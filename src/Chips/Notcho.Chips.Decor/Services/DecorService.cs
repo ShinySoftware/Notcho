@@ -369,6 +369,9 @@ public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
     /// <summary>And the plate either side of it.</summary>
     public IDrawable? PlateDress => this.dressedFor is { } theme ? NotchDresses.ForPlate(theme) : null;
 
+    /// <summary>And the other plates, along their top.</summary>
+    public IDrawable? PlateCap => this.dressedFor is { } theme ? NotchDresses.Settled(theme) : null;
+
     public string Key => this.dressedFor?.ToString() ?? "";
 
     event EventHandler? DressedChanged;
