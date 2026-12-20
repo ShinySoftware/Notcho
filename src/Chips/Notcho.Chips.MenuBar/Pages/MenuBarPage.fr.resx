@@ -206,9 +206,6 @@
     <value>Ses éléments sont sur l'assiette, dans le widget des éléments d'état, et elle prend l'apparence de l'assiette. Le masquage revient quand l'assiette est plus étroite.</value>
   </data>
   <data name="CoveredFooter" xml:space="preserve">
-    <value>Les largeurs, les widgets et l'apparence sont dans Réglages ▸ Assiette.</value>
-  </data>
-  <data name="CoveredOpen" xml:space="preserve">
-    <value>Réglages de l'assiette</value>
+    <value>La largeur de l'assiette, ses widgets et son apparence sont plus haut.</value>
   </data>
 </root>

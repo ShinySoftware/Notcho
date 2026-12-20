@@ -53,6 +53,13 @@ public abstract class ChipSettingsPage
     /// </summary>
     public virtual string? Symbol => null;
 
+    /// <summary>
+    /// The id of one of Settings' own pages this page's sections go on, after that page's own, instead of a page of its own
+    /// in the sidebar: a feature that's part of another (Menu Bar, part of the plate). Its words find that page, and opening
+    /// it opens that page. Null, as most pages, for a page of its own; where that page isn't offered, it keeps its own.
+    /// </summary>
+    public virtual string? FoldsInto => null;
+
     /// <summary>Whether the page is offered at all (Dictation only where the platform can dictate).</summary>
     public virtual bool IsShown => true;
 

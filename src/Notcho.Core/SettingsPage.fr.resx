@@ -512,7 +512,7 @@
     <value>Les onglets de la barre, leur ordre, et ceux posés sur le bureau.</value>
   </data>
   <data name="PlateDescription" xml:space="preserve">
-    <value>Des tuiles le long d'un bord du bureau, sa place et son apparence.</value>
+    <value>L'assiette de l'encoche en haut de l'écran, et des tuiles le long de ses bords.</value>
   </data>
   <data name="GroupPresenting" xml:space="preserve">
     <value>Présenter</value>
@@ -705,5 +705,8 @@
   </data>
   <data name="PlateToTop" xml:space="preserve">
     <value>Mettre ces tuiles en haut de l'écran</value>
+  </data>
+  <data name="PlateMenuBarDescription" xml:space="preserve">
+    <value>L'assiette de l'encoche en haut de l'écran, la barre des menus, et des tuiles le long de ses bords.</value>
   </data>
 </root>

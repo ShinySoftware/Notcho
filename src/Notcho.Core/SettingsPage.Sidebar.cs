@@ -296,7 +296,7 @@ public sealed partial class SettingsPage
         CorePages.General => this.l.GeneralDescription,
         CorePages.Notch => this.l.NotchDescription,
         CorePages.Tabs => this.l.TabsDescription,
-        CorePages.Plate => this.l.PlateDescription,
+        CorePages.Plate => this.foldedPages.Count > 0 ? this.l.PlateMenuBarDescription : this.l.PlateDescription,
         CorePages.Licenses => this.l.LicensesDescription,
         _ => this.chipPage?.Description
     };

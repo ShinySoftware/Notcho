@@ -65,6 +65,12 @@ public sealed partial class SettingsPage : ContentPage
     readonly IReadOnlyDictionary<string, string> pageSymbols;
     /// <summary>The chip page showing, if a chip's page is: told when Settings shows and hides.</summary>
     ChipSettingsPage? chipPage;
+    /// <summary>Chip pages drawn on one of Settings' own pages (see <see cref="ChipSettingsPage.FoldsInto"/>), not listed.</summary>
+    readonly IReadOnlyList<ChipSettingsPage> foldedPages;
+    /// <summary>Those drawn on the page showing, told when it appears and goes as a chip's own page is.</summary>
+    readonly List<ChipSettingsPage> shownFolded = [];
+    /// <summary>Where each folded page's id leads: the page it's drawn on.</summary>
+    static Dictionary<string, string> foldedInto = [];
     readonly SettingsPageHost host;
     /// <summary>The release the Update section was built for, so only a different one rebuilds the page.</summary>
     readonly string? shownUpdate;
@@ -104,7 +110,13 @@ public sealed partial class SettingsPage : ContentPage
         this.plateAvailable = plate.IsSupported || services.GetService<ITopPlateWindows>() != null;
         this.updates = updates;
         this.notches = notch;
-        this.chipPages = chips.SettingsPages().Where(p => p.IsShown).ToList();
+        var shown = chips.SettingsPages().Where(p => p.IsShown).ToList();
+        // A page that's part of the plate goes on its page, where there's one.
+        this.foldedPages = shown.Where(p => p.FoldsInto == CorePages.Plate && this.plateAvailable).ToList();
+        this.chipPages = shown.Except(this.foldedPages).ToList();
+        foldedInto = this.foldedPages.ToDictionary(p => p.Id, p => p.FoldsInto!);
+        // Asked to open on one before this was known (the first Settings): its page, now that it is.
+        category = Page(category);
         this.pageSymbols = this.chipPages.ToDictionary(p => p.Id, p => SymbolOf(chips, p));
         this.pageGroups = this.chipPages.ToDictionary(p => p.Id, p => p.Group);
         this.searchEntries = this.SearchEntries(chips, services);
@@ -116,7 +128,7 @@ public sealed partial class SettingsPage : ContentPage
 
         // The sidebar lists the pages shown when it was built: Settings opened as Notcho starts can be built before every
         // chip's page is (none of them, at times), which only a whole page built again puts right.
-        var listed = this.chipPages.Select(p => p.Id).ToList();
+        var listed = shown.Select(p => p.Id).ToList();
         this.pagesChanged = () => !chips.SettingsPages().Where(p => p.IsShown).Select(p => p.Id).SequenceEqual(listed);
         this.buildPane = () => this.Pane(settings, notch, shell, startup, updates, dialogs, widgets, tabs, time, plate, chips, backup, tours, services);
         this.pane = this.buildPane();
@@ -145,6 +157,7 @@ public sealed partial class SettingsPage : ContentPage
     View Pane(AppSettings settings, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, IFileDialogs dialogs, DesktopWidgets widgets, TabFactory tabs, TimeProvider time, NotchoPlate plate, ChipRegistry chips, SettingsBackup backup, TourService tours, IServiceProvider services)
     {
         this.chipPage = null;
+        this.shownFolded.Clear();
         var table = this.table = NewTable();
 
         // Only the chosen page's sections, laid out for the width the window has now (see SettingsKit.PageWidth): a
@@ -192,6 +205,15 @@ public sealed partial class SettingsPage : ContentPage
                 case CorePages.Plate when this.plateAvailable:
                     if (services.GetService<ITopPlateWindows>() != null)
                         this.AddTopPlateSections(sections, services, settings, notch, chips.Items());
+                    // What's part of the plate (Menu Bar) between the top plate's sections and the other plates'.
+                    foreach (var folded in this.foldedPages)
+                    {
+                        var part = this.paneBuilt ? (ChipSettingsPage)services.GetRequiredService(folded.GetType()) : folded;
+                        this.shownFolded.Add(part);
+                        if (chips.PermissionsOn(part.Id, this.ShownPageIds).Where(p => p.IsSupported).ToList() is { Count: > 0 } partAsks)
+                            sections.Add(PermissionsSection(partAsks, null, () => this.Rebuild()));
+                        part.Build(sections, this.host);
+                    }
                     if (plate.IsSupported)
                         this.AddPlateSections(sections, settings, services.GetRequiredService<NotchoPlates>(), notch, chips.Items());
                     break;
@@ -1134,7 +1156,7 @@ public sealed partial class SettingsPage : ContentPage
         this.DrawToast(fadeIn: false);
         this.updates.Changed += this.OnUpdatesChanged;
         this.notches.DisplaysChanged += this.OnDisplaysChanged;
-        this.chipPage?.Appearing(this.host);
+        this.ChipPagesAppearing();
         // Found while the page was away.
         this.OnUpdatesChanged(this, EventArgs.Empty);
     }
@@ -1146,7 +1168,22 @@ public sealed partial class SettingsPage : ContentPage
             onScreen = null;
         this.updates.Changed -= this.OnUpdatesChanged;
         this.notches.DisplaysChanged -= this.OnDisplaysChanged;
+        this.ChipPagesDisappearing();
+    }
+
+    /// <summary>The chip's page showing, and any drawn on Settings' own page showing, are told it's on screen.</summary>
+    void ChipPagesAppearing()
+    {
+        this.chipPage?.Appearing(this.host);
+        foreach (var part in this.shownFolded)
+            part.Appearing(this.host);
+    }
+
+    void ChipPagesDisappearing()
+    {
         this.chipPage?.Disappearing();
+        foreach (var part in this.shownFolded)
+            part.Disappearing();
     }
 
     /// <summary>A display plugged in or out: the Displays section lists what's connected now.</summary>
@@ -1370,7 +1407,8 @@ public sealed partial class SettingsPage : ContentPage
         CorePages.General => this.l.GeneralKeywords + ", " + this.l.AboutKeywords,
         CorePages.Notch => this.l.NotchKeywords,
         CorePages.Tabs => this.l.TabsKeywords,
-        CorePages.Plate => this.l.PlateKeywords,
+        // With the words, and names, of what's part of it.
+        CorePages.Plate => String.Join(", ", this.foldedPages.SelectMany(p => new[] { p.Title, p.Keywords }).Prepend(this.l.PlateKeywords).Where(w => w.Length > 0)),
         CorePages.Licenses => this.l.LicensesKeywords,
         _ => this.chipPages.FirstOrDefault(p => p.Id == page)?.Keywords ?? ""
     };
@@ -1379,7 +1417,9 @@ public sealed partial class SettingsPage : ContentPage
     string PageOf(ChipRegistry chips, string chipId)
     {
         var types = chips.Running.Where(c => c.Id == chipId).SelectMany(c => c.SettingsPages).ToList();
-        return this.chipPages.FirstOrDefault(p => types.Contains(p.GetType()))?.Id ?? CorePages.Tabs;
+        return this.chipPages.FirstOrDefault(p => types.Contains(p.GetType()))?.Id
+            ?? this.foldedPages.FirstOrDefault(p => types.Contains(p.GetType()))?.FoldsInto
+            ?? CorePages.Tabs;
     }
 
     /// <summary>Opens a result's page, keeping the search so the other results are still there to look through.</summary>
@@ -1428,7 +1468,7 @@ public sealed partial class SettingsPage : ContentPage
     internal static void StartOn(string next) => category = Page(next);
 
     /// <summary>The page to show for an id: General for About, which is part of General now; any other as it is.</summary>
-    internal static string Page(string id) => id == CorePages.About ? CorePages.General : id;
+    internal static string Page(string id) => id == CorePages.About ? CorePages.General : foldedInto.GetValueOrDefault(id, id);
 
     /// <summary>Shows another category: a fresh page, from the top.</summary>
     void ShowCategory(string next)
@@ -1453,6 +1493,8 @@ public sealed partial class SettingsPage : ContentPage
     {
         // The fresh page reads from settings, so an edit still in its debounce (a script) goes there first.
         this.chipPage?.Flush();
+        foreach (var part in this.shownFolded)
+            part.Flush();
         keptScroll = null;
         if (keepScroll && this.table.Content is ScrollView scroller)
             keptScroll = scroller.ScrollY;
@@ -1487,7 +1529,7 @@ public sealed partial class SettingsPage : ContentPage
     /// </summary>
     void SwapPane()
     {
-        this.chipPage?.Disappearing();
+        this.ChipPagesDisappearing();
         // The toast is the page's, not the pane's: it moves to the new one (a view with a parent can't be added again).
         (this.toast.Parent as Layout)?.Remove(this.toast);
         var old = this.pane;
@@ -1509,7 +1551,7 @@ public sealed partial class SettingsPage : ContentPage
         this.table.ModelChanged += (_, _) => this.Dispatcher.Dispatch(() => this.Dispatcher.Dispatch(() => this.Dispatcher.Dispatch(Uncover)));
         this.Dispatcher.DispatchDelayed(LongestCover, Uncover);
         this.root.Insert(0, this.pane.At(column: 2));
-        this.chipPage?.Appearing(this.host);
+        this.ChipPagesAppearing();
         this.sidebarMarked?.Invoke();
     }
 }

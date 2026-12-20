@@ -512,7 +512,7 @@
     <value>Qué pestañas van en la barra, en qué orden, y cuáles van en el escritorio.</value>
   </data>
   <data name="PlateDescription" xml:space="preserve">
-    <value>Mosaicos a lo largo de un borde del escritorio, dónde va y su aspecto.</value>
+    <value>El plato de la muesca en la parte superior de la pantalla, y mosaicos a lo largo de sus bordes.</value>
   </data>
   <data name="GroupPresenting" xml:space="preserve">
     <value>Presentar</value>
@@ -705,5 +705,8 @@
   </data>
   <data name="PlateToTop" xml:space="preserve">
     <value>Poner estos mosaicos en la parte superior de la pantalla</value>
+  </data>
+  <data name="PlateMenuBarDescription" xml:space="preserve">
+    <value>El plato de la muesca en la parte superior de la pantalla, la barra de menús, y mosaicos a lo largo de sus bordes.</value>
   </data>
 </root>

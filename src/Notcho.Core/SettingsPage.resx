@@ -534,7 +534,7 @@
     <value>Which tabs are on the strip, in what order, and which are on the desktop.</value>
   </data>
   <data name="PlateDescription" xml:space="preserve">
-    <value>Tiles along an edge of the desktop, where it sits and how it looks.</value>
+    <value>The notch's plate across the top of the screen, and tiles along its edges.</value>
   </data>
   <data name="GroupPresenting" xml:space="preserve">
     <value>Presenting</value>
@@ -745,5 +745,8 @@
   </data>
   <data name="PlateToTop" xml:space="preserve">
     <value>Put these tiles on the top plate</value>
+  </data>
+  <data name="PlateMenuBarDescription" xml:space="preserve">
+    <value>The notch's plate across the top of the screen, the menu bar, and tiles along its edges.</value>
   </data>
 </root>

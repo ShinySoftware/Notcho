@@ -37,6 +37,8 @@ sealed class MenuBarPage : ChipSettingsPage
     public override string? Description => this.l.Description;
     public override SettingsGroup Group => SettingsGroup.Screen;
     public override int Order => 95;
+    /// <summary>Part of the plate: its sections go on Settings ▸ Plate, after the top of the screen's (Core's page id, stored).</summary>
+    public override string? FoldsInto => "Plate";
     public override bool IsShown => this.menuBar.IsSupported || this.look.IsSupported;
 
     public override void Appearing(SettingsPageHost page)
@@ -79,12 +81,11 @@ sealed class MenuBarPage : ChipSettingsPage
             sections.Add(this.SpacingSection());
     }
 
-    /// <summary>Says the top plate covers the menu bar, and goes to its settings.</summary>
+    /// <summary>Says the top plate covers the menu bar, so what was this page's is the plate's above it.</summary>
     TableSection CoveredSection()
     {
         var section = Section(this.l.Title, this.l.CoveredFooter);
         section.Cells.Add(new LabelCell { Title = this.l.CoveredTitle, Description = this.l.Covered, IconSource = Ui.SymbolSource("menubar.rectangle", 16, Ui.Teal), IsSelectable = false });
-        section.Cells.Add(Button(this.l.CoveredOpen, () => this.menuBar.OpenPlateSettings()));
         return section;
     }
 

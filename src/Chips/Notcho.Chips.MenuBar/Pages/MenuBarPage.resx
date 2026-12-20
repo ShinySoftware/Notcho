@@ -240,9 +240,6 @@
     <value>Its items are on the plate, in the status items widget, and it has the plate's look. Hiding comes back when the plate is narrower.</value>
   </data>
   <data name="CoveredFooter" xml:space="preserve">
-    <value>Widths, widgets and the look are in Settings ▸ Plate.</value>
-  </data>
-  <data name="CoveredOpen" xml:space="preserve">
-    <value>Plate settings</value>
+    <value>The plate's width, widgets and look are above.</value>
   </data>
 </root>

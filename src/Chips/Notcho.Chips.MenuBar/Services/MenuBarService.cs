@@ -82,9 +82,6 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
         remove => this.look?.CoveredChanged -= value;
     }
 
-    /// <summary>Settings ▸ Plate, where the top plate is set up (Core's page id, which is stored: never renamed).</summary>
-    public void OpenPlateSettings() => this.notches.OpenSettings("Plate");
-
     /// <summary>The dividers are in the menu bar.</summary>
     public bool IsOn => this.bar?.IsEnabled == true;
 
