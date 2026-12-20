@@ -625,4 +625,61 @@
   <data name="SendFeedback" xml:space="preserve">
     <value>Enviar comentarios…</value>
   </data>
+  <data name="TopPlateTitle" xml:space="preserve">
+    <value>Parte superior de la pantalla</value>
+  </data>
+  <data name="TopPlateFooter" xml:space="preserve">
+    <value>El notch puede crecer hasta ser una barra en la parte superior de la pantalla, con widgets a cada lado. Cubre la barra de menús hasta donde llega: mantén pulsada Opción con el puntero encima para apartarla hasta que el puntero salga de la parte superior.</value>
+  </data>
+  <data name="TopPlateWidth" xml:space="preserve">
+    <value>Ancho</value>
+  </data>
+  <data name="TopPlateJustNotch" xml:space="preserve">
+    <value>Solo el notch</value>
+  </data>
+  <data name="TopPlateWide" xml:space="preserve">
+    <value>Ancho</value>
+  </data>
+  <data name="TopPlateFull" xml:space="preserve">
+    <value>Completo</value>
+  </data>
+  <data name="TopPlateHowFar" xml:space="preserve">
+    <value>Hasta dónde llega</value>
+  </data>
+  <data name="TopPlateStyleTitle" xml:space="preserve">
+    <value>Estilo</value>
+  </data>
+  <data name="TopPlateSolid" xml:space="preserve">
+    <value>Sólida</value>
+  </data>
+  <data name="TopPlateIslands" xml:space="preserve">
+    <value>Islas</value>
+  </data>
+  <data name="TopPlateWidgetsTitle" xml:space="preserve">
+    <value>Widgets junto al notch</value>
+  </data>
+  <data name="TopPlateWidgetsFooter" xml:space="preserve">
+    <value>En orden desde el notch hacia fuera, primero los de la izquierda. Cuando no hay sitio, los más alejados se encogen y luego esperan en Todos los Notchos.</value>
+  </data>
+  <data name="TopPlateLeft" xml:space="preserve">
+    <value>Izq.</value>
+  </data>
+  <data name="TopPlateRight" xml:space="preserve">
+    <value>Der.</value>
+  </data>
+  <data name="TopPlateSmall" xml:space="preserve">
+    <value>Pequeño</value>
+  </data>
+  <data name="TopPlateMedium" xml:space="preserve">
+    <value>Mediano</value>
+  </data>
+  <data name="TopPlateLarge" xml:space="preserve">
+    <value>Grande</value>
+  </data>
+  <data name="TopPlateSideFormat" xml:space="preserve">
+    <value>En qué lado está {0}</value>
+  </data>
+  <data name="TopPlateSizeFormat" xml:space="preserve">
+    <value>El tamaño de {0}</value>
+  </data>
 </root>

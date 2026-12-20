@@ -35,6 +35,8 @@ sealed class PeekView : Grid, ILiveView, IWinged
     readonly Border rightFlare = Flare.Make(FlareCorner.OnRight, 0);
     /// <summary>Where the black is, by itself: joined to a popout, there's room for the curves either side as well.</summary>
     readonly Wings alone;
+    /// <summary>The black's own bottom corners: <see cref="CornerRadius"/>, or less beside a solid plate, where only its dip shows.</summary>
+    readonly double corner;
     /// <summary>Both outer columns' width, by itself.</summary>
     readonly double wingWidth;
     readonly View? leftWing;
@@ -60,8 +62,9 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// <summary>The black's bottom corners.</summary>
     public const double CornerRadius = 12;
 
-    PeekView(double cutoutWidth, double leftWidth, double rightWidth, double minWidth, double height, View? left, View? right, PeekKit kit, IDrawable? dress, Color? attention)
+    PeekView(double cutoutWidth, double leftWidth, double rightWidth, double minWidth, double height, View? left, View? right, PeekKit kit, IDrawable? dress, Color? attention, double corner)
     {
+        this.corner = corner;
         this.ticks = kit.Ticks;
         this.follows = kit.Follows;
         // What the first-run tour points at as "the notch".
@@ -69,6 +72,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
 
         this.HeightRequest = height;
         this.alone = Lay(this, cutoutWidth, leftWidth, rightWidth, minWidth, out this.black);
+        this.black.StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(0, 0, corner, corner) };
         this.wingWidth = Math.Max(leftWidth, rightWidth);
         this.leftWing = left;
         this.rightWing = right;
@@ -79,7 +83,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
         {
             var washed = new GraphicsView
             {
-                Drawable = new Clipped(new AttentionWash(attention)),
+                Drawable = new Clipped(new AttentionWash(attention, corner), corner),
                 BackgroundColor = Colors.Transparent,
                 InputTransparent = true,
                 Margin = this.black.Margin
@@ -93,7 +97,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
         {
             var dressed = new GraphicsView
             {
-                Drawable = new Clipped(dress),
+                Drawable = new Clipped(dress, corner),
                 BackgroundColor = Colors.Transparent,
                 InputTransparent = true,
                 Margin = this.black.Margin
@@ -150,7 +154,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
         this.black.StrokeShape = new RoundRectangle
         {
             CornerRadius = join == null
-                ? new CornerRadius(0, 0, CornerRadius, CornerRadius)
+                ? new CornerRadius(0, 0, this.corner, this.corner)
                 : new CornerRadius(0, 0, PopoutJoin.NotchCorner(left), PopoutJoin.NotchCorner(right))
         };
         Ui.Paint(this.black, join == null ? Ui.ClosedFill : Ui.OpenFill.TopOnly());
@@ -161,6 +165,9 @@ sealed class PeekView : Grid, ILiveView, IWinged
         Flare.Size(this.leftFlare, FlareCorner.OnLeft, leftCurve);
         Flare.Size(this.rightFlare, FlareCorner.OnRight, rightCurve);
     }
+
+    /// <summary>In the open notch's fill while something's open under the solid plate it's part of, its shape as it was.</summary>
+    public void PaintOpen(bool open) => Ui.Paint(this.black, open ? Ui.OpenFill.TopOnly() : Ui.ClosedFill);
 
     /// <summary>Each part's view, by its item, for what drops down from it.</summary>
     IReadOnlyDictionary<string, View> parts = new Dictionary<string, View>();
@@ -238,8 +245,9 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// <param name="partPressed">A part was clicked (the share's badge drops down Share).</param>
     /// <param name="partRested">The pointer came onto a part (with its popout open, resting on the next one slides it along).</param>
     /// <param name="dress">What the notch wears over its black (see <see cref="INotchDressing"/>), or null.</param>
+    /// <param name="corner">The black's bottom corners (see <see cref="Services.TopPlateLayout.Dip"/> for a solid plate's).</param>
     /// <param name="attention">The colour something wrong washes the notch in (see <see cref="INotchAttention"/>), or null.</param>
-    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlyList<NotchItem> items, bool clickToOpen, Action pressed, Action<NotchItem> partPressed, Action<NotchItem> partRested, IDrawable? dress = null, Color? attention = null)
+    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlyList<NotchItem> items, bool clickToOpen, Action pressed, Action<NotchItem> partPressed, Action<NotchItem> partRested, IDrawable? dress = null, Color? attention = null, double corner = CornerRadius)
     {
         var kit = new PeekKit(pressed, clickToOpen);
         // Every part with its width, in order from the left wing's outer edge round to the right wing's.
@@ -275,7 +283,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
         var rightNeeds = rightWing != null ? Math.Ceiling(innerGap + rightContent + EdgeGap) : 0;
 
         var (leftWidth, rightWidth) = Widths(leftWish, rightWish, locked, leftNeeds, rightNeeds);
-        return new PeekView(cutoutWidth, leftWidth, rightWidth, minWidth, height, left, rightWing, kit, dress, attention) { parts = views };
+        return new PeekView(cutoutWidth, leftWidth, rightWidth, minWidth, height, left, rightWing, kit, dress, attention, corner) { parts = views };
     }
 
     /// <summary>
@@ -348,13 +356,13 @@ sealed class PeekView : Grid, ILiveView, IWinged
     }
 
     /// <summary>A dress kept to the black's shape: square at the top, its bottom corners rounded as the black's are.</summary>
-    sealed class Clipped(IDrawable dress) : IDrawable
+    sealed class Clipped(IDrawable dress, double corner) : IDrawable
     {
         public void Draw(ICanvas canvas, RectF dirtyRect)
         {
             canvas.SaveState();
             using var path = new PathF();
-            path.AppendRoundedRectangle(dirtyRect, 0, 0, (float)CornerRadius, (float)CornerRadius);
+            path.AppendRoundedRectangle(dirtyRect, 0, 0, (float)corner, (float)corner);
             canvas.ClipPath(path);
             dress.Draw(canvas, dirtyRect);
             canvas.RestoreState();
@@ -365,7 +373,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// Something wrong, at a glance: the colour deepening from the top edge (where the notch meets the menu bar, kept
     /// darker so the parts' white text still reads) to the bottom, and a line of it round the sides and bottom.
     /// </summary>
-    sealed class AttentionWash(Color colour) : IDrawable
+    sealed class AttentionWash(Color colour, double corner) : IDrawable
     {
         public void Draw(ICanvas canvas, RectF dirtyRect)
         {
@@ -374,7 +382,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
             canvas.StrokeColor = colour;
             canvas.StrokeSize = 3;
             using var edge = new PathF();
-            edge.AppendRoundedRectangle(dirtyRect, 0, 0, (float)CornerRadius, (float)CornerRadius);
+            edge.AppendRoundedRectangle(dirtyRect, 0, 0, (float)corner, (float)corner);
             canvas.DrawPath(edge);
         }
     }

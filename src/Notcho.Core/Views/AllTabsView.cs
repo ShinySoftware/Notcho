@@ -127,9 +127,20 @@ sealed class AllTabsView : VerticalStackLayout, IDisposable
         var extra = 0.0;
         double Natural() => Math.Ceiling(board.Measure(scroll.Width > 0 ? scroll.Width : Ui.ContentWidth, Double.PositiveInfinity).Height);
         // No taller than the tiles showing, so a search that finds a few doesn't leave the room the rest took.
-        void Fit() => scroll.HeightRequest = Math.Min(Natural(), BoardHeight + extra);
+        // There's always a row, so nothing at all is the board not being able to say yet: swapped into an open popout, it's
+        // loaded before its tiles are.
+        void Fit()
+        {
+            var natural = Natural();
+            if (natural > 0)
+                scroll.HeightRequest = Math.Min(natural, BoardHeight + extra);
+        }
         // Measured again once on screen, where the headings' labels can say how tall they are.
-        scroll.Loaded += (_, _) => Fit();
+        scroll.Loaded += (_, _) =>
+        {
+            Fit();
+            scroll.Dispatcher.Dispatch(Fit);
+        };
         GrowingList.Attach(this, () => Natural() - BoardHeight, more =>
         {
             extra = more;

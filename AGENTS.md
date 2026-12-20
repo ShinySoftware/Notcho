@@ -32,6 +32,15 @@ agents alike. The README's **How it works** has the detail of each feature; this
   or a popout, and both are `INotch.IsOpen`, on that tab. `PeekView.Join` and `PopoutView.Join` shape the two from one
   `PopoutJoin` (`TopPlateLayout`, tested); a popout stays on its part's side of the camera. Anything a part does in its
   popout works without knowing where it is. Usage name `popout/<item id>`; the DevFlow action `popout` opens one.
+- **The top plate** (`TopPlate`, one per `NotchController`) is the wide part either side of the notch: a window of its own
+  right behind the notch's, so the notch never moves or changes size for it. `TopPlateWidths` per display (0, just the
+  notch, until widened; not synced), `TopPlateStyle` (solid, one shape with the notch; islands, a pill each side) and
+  `TopPlateWidgets` (`Right|Weather|Medium`, each side's from the notch outwards). An item is drawn there by
+  `NotchItem.Widget(kit, size)`, null at a size it doesn't have; small is never null, so a widget is always there to click.
+  Every sum is `TopPlateLayout` (tested): the outermost shrink, then go, when there's no room. A click drops down the same
+  popout as a part of the notch does, unless `WidgetPressed` says it acted itself. Holding Option on it moves it aside until
+  the pointer leaves the top. A head with an `ITopPlateWindows` has one (the Mac's only so far); the DevFlow action
+  `top-plate` sets and describes it. Test clicks with a real mouse: a debug action goes round the window and its first click.
 - **Platform services** are an interface in `Notcho.Sdk/Platform` and a `[Singleton]` class per head that can do it. A
   chip takes `IEnumerable<IThing>` and uses the first, so a head without one (Linux, mostly) just hides the feature
   (`IsSupported`, the tab's `IsAvailable`, the Settings page's `IsShown`).
@@ -134,7 +143,7 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   in a share (the edge light), never for what should (Draw). `WM_DISPLAYCHANGE` lays them out again.
 - **Linux**: none under Wayland; say so in the README.
 - **Presentation mode clears the desktop**: decorations, the plate (`NotchoPlate`, closed, so a kept-clear band is
-  given back), every desktop widget (`DesktopWidgets`, plate ones too) and Pixel Pals' desktop window (`PixelsWindows`)
+  given back), the top plate beside the notch (`TopPlate`; the notch stays), every desktop widget (`DesktopWidgets`, plate ones too) and Pixel Pals' desktop window (`PixelsWindows`)
   each watch `IPresentationMode` and go while it's on, back as they were when it stops; never by changing a setting.
   Anything new Notcho puts on the desktop does the same.
 - The Windows head can't be built on a Mac (its XAML compiler won't run there). Type-check a Windows-only file in a

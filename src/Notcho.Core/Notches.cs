@@ -161,6 +161,16 @@ public sealed class Notches : INotches
         return notch?.DropDown(item) == true;
     }
 
+    /// <summary>What each notch's plate shows and where, for DevFlow.</summary>
+    public string DescribePlates() => String.Join("\n", this.notches.Select(n => $"{n.DisplayId ?? "primary"}: {n.DescribePlate()}"));
+
+    /// <summary>Moves every notch's plate aside, or back, for DevFlow.</summary>
+    public void SetPlatesAside(bool aside)
+    {
+        foreach (var notch in this.notches)
+            notch.SetPlateAside(aside);
+    }
+
     /// <summary>Opens Settings, on a chip's page when one is given (a tab's "Add ... in Settings").</summary>
     void INotches.OpenSettings(string? page)
     {

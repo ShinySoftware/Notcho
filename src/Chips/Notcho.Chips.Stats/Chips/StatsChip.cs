@@ -111,6 +111,23 @@ abstract class ReadingItem(SystemStatsService stats, ReadingHistory history, Sta
         return new PeekPart(row, width);
     }
 
+    /// <summary>With its last minute drawn after it, from medium.</summary>
+    public override PeekPart? Widget(PeekKit kit, WidgetSize size)
+    {
+        const double SparkWidth = 40;
+        if (size != WidgetSize.Medium || this.Peek(kit) is not { } reading)
+            return base.Widget(kit, size);
+        var spark = new SparklineDrawable { Line = this.Color, Ceiling = this.IsPercent ? 100 : null, Values = history.Of(this.Id) };
+        var graph = Drawing.View(spark, SparkWidth, 16);
+        kit.Tick(() =>
+        {
+            history.Tick(this.Siblings());
+            spark.Values = history.Of(this.Id);
+            graph.Invalidate();
+        });
+        return PeekKit.Beside(reading, new PeekPart(graph, SparkWidth));
+    }
+
     public override View? Plate(PlateKit kit)
     {
         stats.Begin();

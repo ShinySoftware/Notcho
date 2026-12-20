@@ -654,4 +654,71 @@
   <data name="SendFeedback" xml:space="preserve">
     <value>Send feedback…</value>
   </data>
+  <data name="TopPlateTitle" xml:space="preserve">
+    <value>Top of the screen</value>
+    <comment>Settings section: the wide plate either side of the notch</comment>
+  </data>
+  <data name="TopPlateFooter" xml:space="preserve">
+    <value>The notch can grow into a plate along the top of the screen, with widgets either side of it. It covers the menu bar as far as it reaches: hold Option with the pointer on it to move it aside until the pointer leaves the top.</value>
+  </data>
+  <data name="TopPlateWidth" xml:space="preserve">
+    <value>Width</value>
+  </data>
+  <data name="TopPlateJustNotch" xml:space="preserve">
+    <value>Just the notch</value>
+  </data>
+  <data name="TopPlateWide" xml:space="preserve">
+    <value>Wide</value>
+    <comment>Top plate width: part of the way across</comment>
+  </data>
+  <data name="TopPlateFull" xml:space="preserve">
+    <value>Full</value>
+    <comment>Top plate width: the whole top of the screen</comment>
+  </data>
+  <data name="TopPlateHowFar" xml:space="preserve">
+    <value>How far across</value>
+    <comment>Top plate width slider, in percent</comment>
+  </data>
+  <data name="TopPlateStyleTitle" xml:space="preserve">
+    <value>Style</value>
+  </data>
+  <data name="TopPlateSolid" xml:space="preserve">
+    <value>Solid</value>
+    <comment>Top plate style: one shape with the notch</comment>
+  </data>
+  <data name="TopPlateIslands" xml:space="preserve">
+    <value>Islands</value>
+    <comment>Top plate style: a pill either side of the notch</comment>
+  </data>
+  <data name="TopPlateWidgetsTitle" xml:space="preserve">
+    <value>Widgets beside the notch</value>
+  </data>
+  <data name="TopPlateWidgetsFooter" xml:space="preserve">
+    <value>In order from the notch outwards, those on its left first. When there isn't room, the outermost shrink, then wait in All Notchos.</value>
+  </data>
+  <data name="TopPlateLeft" xml:space="preserve">
+    <value>Left</value>
+    <comment>Which side of the notch a widget is on, on a small button</comment>
+  </data>
+  <data name="TopPlateRight" xml:space="preserve">
+    <value>Right</value>
+    <comment>Which side of the notch a widget is on, on a small button</comment>
+  </data>
+  <data name="TopPlateSmall" xml:space="preserve">
+    <value>Small</value>
+  </data>
+  <data name="TopPlateMedium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="TopPlateLarge" xml:space="preserve">
+    <value>Large</value>
+  </data>
+  <data name="TopPlateSideFormat" xml:space="preserve">
+    <value>Which side {0} is on</value>
+    <comment>Accessibility: the side button of a widget</comment>
+  </data>
+  <data name="TopPlateSizeFormat" xml:space="preserve">
+    <value>How big {0} is</value>
+    <comment>Accessibility: the size button of a widget</comment>
+  </data>
 </root>

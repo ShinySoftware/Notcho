@@ -667,6 +667,52 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.ToursVersion), value, notify: false);
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // The top plate
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// How wide the plate at the top is on each display, as <c>id|share</c>: 0 (just the notch, as it is unless changed) to
+    /// 1 (the whole top of the screen).
+    /// </summary>
+    public IReadOnlyList<string> TopPlateWidths
+    {
+        get => this.List(nameof(this.TopPlateWidths)) ?? [];
+        set => this.Set(nameof(this.TopPlateWidths), value.ToArray());
+    }
+
+    /// <summary>How wide the top plate is on this display (see <see cref="TopPlateWidths"/>).</summary>
+    public double TopPlateWidth(string? displayId)
+    {
+        var saved = this.TopPlateWidths
+            .Select(p => p.Split('|'))
+            .Where(p => p.Length == 2 && p[0] == (displayId ?? ""))
+            .Select(p => System.Double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 0)
+            .FirstOrDefault();
+        return Math.Clamp(saved, 0, 1);
+    }
+
+    public void SetTopPlateWidth(string? displayId, double share)
+    {
+        var id = displayId ?? "";
+        var others = this.TopPlateWidths.Where(p => !p.StartsWith(id + "|", StringComparison.Ordinal));
+        this.TopPlateWidths = others.Append($"{id}|{Math.Clamp(share, 0, 1).ToString("0.###", CultureInfo.InvariantCulture)}").ToList();
+    }
+
+    /// <summary>How the top plate is drawn: a <c>TopPlateStyle</c> name. Solid unless changed.</summary>
+    public TopPlateStyle TopPlateStyle
+    {
+        get => Enum.TryParse<TopPlateStyle>(this.Text(nameof(this.TopPlateStyle)), out var s) ? s : TopPlateStyle.Solid;
+        set => this.Set(nameof(this.TopPlateStyle), value.ToString());
+    }
+
+    /// <summary>The widgets on the top plate, either side of the notch (see <see cref="TopPlateWidgetSetting"/>).</summary>
+    public IReadOnlyList<TopPlateWidgetSetting> TopPlateWidgets
+    {
+        get => this.List(nameof(this.TopPlateWidgets)) is { } lines ? TopPlateWidgetSetting.Parse(lines) : TopPlateWidgetSetting.Defaults(this.PeekItems);
+        set => this.Set(nameof(this.TopPlateWidgets), value.Select(w => w.ToString()).ToArray());
+    }
+
     /// <summary>
     /// Left out of a backup: what you've made rather than chosen (tasks, the clipboard, the tape, the
     /// tray's files - which name files on this computer only), and the app's own bookkeeping.
@@ -689,7 +735,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         nameof(UseHardwareNotch), nameof(NotchLeftWidth), nameof(NotchRightWidth), nameof(NotchWidthsLocked), nameof(NotchExtraHeight),
         nameof(NotchDisplays), nameof(NotchPositionLocked), nameof(NotchPositions), nameof(PanelHeights), nameof(StandInCameraHeight),
         nameof(StandInMinWidth), nameof(DesktopWidgets), nameof(WidgetsOnTop), nameof(PlatePosition), nameof(PlateEdge), nameof(PlateWindowMode), nameof(PlateSize),
-        nameof(SettingsSyncOff)
+        nameof(TopPlateWidths), nameof(SettingsSyncOff)
     ];
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;

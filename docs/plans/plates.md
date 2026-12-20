@@ -243,8 +243,11 @@ renamed.
    itself. Two windows a display rather than one that moves, so the notch stays where it is and goes on ticking. They're
    drawn as one shape (`PopoutJoin`): square where they meet, curved where one reaches past the other, the popout unrolling
    out of the notch and back up into it. Windows and Linux compile against it and are untried.
-2. **A wide top plate**: filling from the centre, widgets at three sizes, All Notchos, widths up to Full, stepping aside. Mac first, as
-   it can be tried here.
+2. **A wide top plate** (built on the Mac): filling from the centre, widgets at three sizes, All Notchos, widths up to Full, Solid and
+   Islands, stepping aside with ⌥, all in Settings ▸ Plate. Medium and Large are drawn for Music, Weather, the readings, World
+   clock and (Medium) Clock, Battery, Keep Awake and the volume; the rest are Small. Still to do: dragging the ends, a global key for
+   stepping aside, the style per display (it's one for all), files dropped on the plate, widgets that didn't fit listed
+   first in All Notchos, and opening from an app's full-screen Space.
 3. **The Mac's two sides**: `AppMenu` on the left, `MenuBarExtras` on the right, and the Menu Bar page's settings moved in. Full on a Mac isn't released without it.
 4. **Windows Full**: the app bar, auto-hide, several monitors and scales. Needs a PC.
 5. **Several plates**: the list, Settings ▸ Plates, bringing today's plate across.

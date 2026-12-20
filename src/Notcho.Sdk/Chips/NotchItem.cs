@@ -73,6 +73,21 @@ public abstract class NotchItem
     public virtual PopoutPart? Popout(PopoutHost host) => null;
 
     // ---------------------------------------------------------------------------------------------
+    // The top plate, either side of the notch
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Its widget on the top plate at a size, or null when it has none of its own at that size and the next smaller is
+    /// drawn. Small starts as its part of the closed notch, and is its symbol when that has nothing to show, so a widget
+    /// put there is always there to click.
+    /// </summary>
+    public virtual PeekPart? Widget(PeekKit kit, Services.WidgetSize size)
+        => size == Services.WidgetSize.Small ? this.Peek(kit) ?? PeekKit.GlyphPart(this.Symbol, this.Color) : null;
+
+    /// <summary>Its widget was clicked: true when it acted itself (Keep Awake turns on), and no popout opens.</summary>
+    public virtual bool WidgetPressed() => this.PeekPressed();
+
+    // ---------------------------------------------------------------------------------------------
     // The plate
     // ---------------------------------------------------------------------------------------------
 

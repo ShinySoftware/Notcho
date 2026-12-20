@@ -37,4 +37,7 @@
   <data name="PlateLaunchersNote" xml:space="preserve">
     <value>Vos onglets favoris de la bande, en icônes</value>
   </data>
+  <data name="ItemAllNotchos" xml:space="preserve">
+    <value>Tous les Notchos</value>
+  </data>
 </root>

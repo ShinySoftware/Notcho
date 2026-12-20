@@ -148,6 +148,26 @@ public sealed class PeekKit
         return new HorizontalStackLayout { Spacing = IconSpacing, VerticalOptions = LayoutOptions.Center, Children = { lead, label } };
     }
 
+    /// <summary>The text after a part's main one, where there's room for more: a size smaller and quieter.</summary>
+    public const double MoreTextSize = 11;
+
+    /// <summary>A part with more after it: the high and low, a song's name. Cut short past <paramref name="most"/>.</summary>
+    public static PeekPart More(PeekPart part, string text, out Label label, double most = 150, string? widest = null)
+    {
+        var width = Math.Min(TextWidth(widest ?? text, MoreTextSize), most);
+        label = Ui.Label(text, MoreTextSize, bold: true, color: Ui.Secondary, width: width);
+        label.LineBreakMode = LineBreakMode.TailTruncation;
+        label.VerticalOptions = LayoutOptions.Center;
+        return Beside(part, new PeekPart(label, width));
+    }
+
+    /// <summary>Two parts as one, side by side.</summary>
+    public static PeekPart Beside(PeekPart first, PeekPart second)
+    {
+        var row = new HorizontalStackLayout { Spacing = RightSpacing, VerticalOptions = LayoutOptions.Center, Children = { first.View, second.View } };
+        return new PeekPart(row, first.Width + RightSpacing + second.Width);
+    }
+
     /// <summary>A badge as a part.</summary>
     public static PeekPart BadgePart(string symbol, Color color, string text, Color ink, string? widest = null)
     {

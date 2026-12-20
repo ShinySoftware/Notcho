@@ -9,17 +9,6 @@ public enum TopPlateStyle
     Islands
 }
 
-/// <summary>How much a widget says. Along the top of the screen a bigger one is only wider: the height is the menu bar's.</summary>
-public enum WidgetSize
-{
-    /// <summary>A symbol, or a number.</summary>
-    Small,
-    /// <summary>The same with its words.</summary>
-    Medium,
-    /// <summary>Room for buttons, or more of what's coming.</summary>
-    Large
-}
-
 /// <summary>A widget to be placed beside the notch, with how wide it is at each size.</summary>
 /// <param name="Id">The widget's id.</param>
 /// <param name="Wanted">The size picked for it: it's never drawn bigger.</param>
@@ -31,6 +20,9 @@ public sealed record TopPlateWidget(string Id, WidgetSize Wanted, double Small, 
 
 /// <summary>A widget as it fits: its size, or null when there's no room and it waits in All Notchos.</summary>
 public sealed record FittedWidget(string Id, WidgetSize? Size, double Width);
+
+/// <summary>A widget where it's drawn, in the display's points.</summary>
+public sealed record PlacedWidget(string Id, WidgetSize Size, Rect Frame, bool Right);
 
 /// <summary>
 /// How a popout joins the notch it drops down from, side by side: how far it reaches past the notch's end (the notch then
@@ -67,6 +59,12 @@ public static class TopPlateLayout
     public const double PopoutMargin = 8;
     /// <summary>Between an island and the popout floating below it.</summary>
     public const double IslandGap = 8;
+    /// <summary>How much shallower a solid plate is than the notch, so the notch always stands out from it.</summary>
+    public const double Dip = 4;
+    /// <summary>Between an island's end and the widgets in it.</summary>
+    public const double IslandPadding = 6;
+    /// <summary>Between the notch and the island beside it.</summary>
+    public const double IslandSide = 8;
     /// <summary>
     /// Left clear at the top right corner of a Mac's display, where macOS draws its recording indicator over everything:
     /// a 28 point window, 3 in from the edge, measured on macOS 27.3.
@@ -137,6 +135,37 @@ public static class TopPlateLayout
                 sizes[i] = null;
         }
         return widgets.Select((w, i) => new FittedWidget(w.Id, sizes[i], sizes[i] is { } size ? WidthOf(w, size) : 0)).ToList();
+    }
+
+    /// <summary>What a side loses before its first widget and after its last, in each style, beyond <see cref="EndInset"/>.</summary>
+    public static double Ends(TopPlateStyle style) => style == TopPlateStyle.Islands ? IslandSide + IslandPadding * 2 : 0;
+
+    /// <summary>
+    /// Where a side's widgets go, given from the notch outwards: side by side away from it, as deep as the notch. Those left
+    /// out aren't placed.
+    /// </summary>
+    public static IReadOnlyList<PlacedWidget> Arrange(Rect notch, IReadOnlyList<FittedWidget> side, bool right, TopPlateStyle style)
+    {
+        var at = style == TopPlateStyle.Islands ? IslandSide + IslandPadding : Spacing;
+        var placed = new List<PlacedWidget>();
+        foreach (var widget in side.Where(w => w.Size != null))
+        {
+            var x = right ? notch.Right + at : notch.X - at - widget.Width;
+            placed.Add(new PlacedWidget(widget.Id, widget.Size!.Value, new Rect(x, notch.Y, widget.Width, notch.Height), right));
+            at += widget.Width + Spacing;
+        }
+        return placed;
+    }
+
+    /// <summary>The island round a side's widgets, a little in from the top and bottom; null with none.</summary>
+    public static Rect? Island(IReadOnlyList<PlacedWidget> side)
+    {
+        if (side.Count == 0)
+            return null;
+        var left = side.Min(w => w.Frame.X) - IslandPadding;
+        var right = side.Max(w => w.Frame.Right) + IslandPadding;
+        var first = side[0].Frame;
+        return new Rect(left, first.Y + Dip, right - left, first.Height - Dip * 2);
     }
 
     /// <summary>The size drawn for one asked for: the next smaller that the widget has.</summary>

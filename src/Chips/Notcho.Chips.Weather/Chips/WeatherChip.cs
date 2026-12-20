@@ -82,6 +82,24 @@ sealed class WeatherItem : NotchItem
             ? PeekKit.RightEnd(WeatherService.Symbol(report.Code, report.IsDay), true, this.weather.Temperature(report.Temperature), Ui.Text, out _)
             : null;
 
+    /// <summary>With the high and low after it when medium, and the next three hours after those when large.</summary>
+    public override PeekPart? Widget(PeekKit kit, WidgetSize size)
+    {
+        if (size == WidgetSize.Small || this.weather.Selected is not { } report || this.Peek(kit) is not { } now)
+            return base.Widget(kit, size);
+        var part = PeekKit.More(now, this.l.HighLowFormat(WeatherService.Degrees(report.High), WeatherService.Degrees(report.Low)), out _);
+        if (size == WidgetSize.Medium)
+            return part;
+        foreach (var hour in report.Hours.Where(h => h.Time > this.time.GetLocalNow().DateTime).Take(3))
+        {
+            var at = PeekKit.Text(hour.Time.ToString("%H"), PeekKit.MoreTextSize, Ui.Tertiary, PeekKit.TextWidth(hour.Time.ToString("%H"), PeekKit.MoreTextSize));
+            at.VerticalOptions = LayoutOptions.Center;
+            var then = PeekKit.RightEnd(WeatherService.Symbol(hour.Code, hour.IsDay), true, WeatherService.Degrees(hour.Temperature), Ui.Text, out _);
+            part = PeekKit.Beside(part, PeekKit.Beside(new PeekPart(at, at.WidthRequest), then));
+        }
+        return part;
+    }
+
     public override View? Plate(PlateKit kit)
     {
         if (this.weather.Selected is not { } report)

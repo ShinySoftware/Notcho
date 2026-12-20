@@ -122,6 +122,25 @@ sealed class AwakeTile : NotchItem
     public override bool PlateOnByDefault => true;
     public override string Key => $"{this.awake.IsActive}|{this.awake.IsIndefinite}";
 
+    /// <summary>The cup, lit while it's on; with how long is left when medium. A click turns it on or off.</summary>
+    public override PeekPart? Widget(PeekKit kit, WidgetSize size)
+    {
+        var cup = PeekKit.GlyphPart(this.awake.IsActive ? "cup.and.heat.waves.fill" : this.Symbol, this.awake.IsActive ? Ui.Yellow : Ui.Secondary);
+        if (size != WidgetSize.Medium)
+            return size == WidgetSize.Small ? cup : null;
+        string State() => !this.awake.IsActive ? this.l.Off : this.awake.IsIndefinite ? this.l.On : Durations.Format(this.awake.Remaining);
+        var part = PeekKit.More(cup, State(), out var label, widest: this.awake.IsActive && !this.awake.IsIndefinite ? "8:88:88" : null);
+        if (this.awake.IsActive && !this.awake.IsIndefinite)
+            kit.Tick(label, State);
+        return part;
+    }
+
+    public override bool WidgetPressed()
+    {
+        this.awake.Toggle();
+        return true;
+    }
+
     public override View? Plate(PlateKit kit)
     {
         var awake = this.awake;

@@ -28,6 +28,26 @@ sealed class MuteItem : NotchItem
 
     public override PeekPart? Peek(PeekKit kit) => this.controls.IsMuted ? PeekKit.GlyphPart("speaker.slash.fill", Ui.Text) : null;
 
+    /// <summary>The speaker, and how loud it is when medium. A click mutes or unmutes.</summary>
+    public override PeekPart? Widget(PeekKit kit, WidgetSize size)
+    {
+        var muted = this.controls.IsMuted;
+        var ink = muted ? Ui.Red : Ui.Text;
+        if (size != WidgetSize.Medium)
+            return size == WidgetSize.Small ? PeekKit.GlyphPart(muted ? "speaker.slash.fill" : "speaker.wave.2.fill", ink) : null;
+        string Level() => this.controls.Volume is { } v ? $"{Math.Round(v * 100):0}%" : "—";
+        var view = PeekKit.Badge(muted ? "speaker.slash.fill" : "speaker.wave.2.fill", ink, muted ? this.l.Muted : Level(), ink, out var width, out var label, muted ? null : "888%");
+        if (!muted)
+            kit.Follow(() => label.Text = Level());
+        return new PeekPart(view, width);
+    }
+
+    public override bool WidgetPressed()
+    {
+        this.controls.ToggleMute();
+        return true;
+    }
+
     public override View? Plate(PlateKit kit)
     {
         var muted = this.controls.IsMuted;
@@ -107,6 +127,12 @@ sealed class BatteryItem : NotchItem
         var row = PeekKit.Row(lead, BatteryLook.Percent(battery), look.Ink, out var width, out _, widest: "888%");
         return new PeekPart(row, width);
     }
+
+    /// <summary>With what it's doing after the charge, from medium.</summary>
+    public override PeekPart? Widget(PeekKit kit, WidgetSize size)
+        => size == WidgetSize.Medium && this.Read() is { } battery && this.Peek(kit) is { } part
+            ? PeekKit.More(part, battery.Charging ? this.l.Charging : battery.OnPower ? this.l.OnPower : this.l.OnBattery, out _)
+            : base.Widget(kit, size);
 
     public override View? Plate(PlateKit kit)
     {
@@ -206,6 +232,24 @@ sealed class ClockItem(TimeProvider time, CoreItemsLocalized l) : NotchItem
     public override int? PlateSettingsOrder => 23;
     public override bool PlateOnByDefault => true;
 
+    /// <summary>The time; the date before it when medium, as the system's own clock has it.</summary>
+    public override PeekPart? Widget(PeekKit kit, WidgetSize size)
+    {
+        if (size == WidgetSize.Large)
+            return null;
+        string Text()
+        {
+            var now = time.GetLocalNow();
+            return size == WidgetSize.Medium ? $"{now:ddd d MMM}  {now:t}" : now.ToString("t");
+        }
+        var width = PeekKit.TextWidth(Text()) + 6;
+        var label = PeekKit.Text(Text(), PeekKit.RightTextSize, Ui.Text, width);
+        label.HorizontalTextAlignment = TextAlignment.Center;
+        label.VerticalOptions = LayoutOptions.Center;
+        kit.Follow(() => label.Text = Text());
+        return new PeekPart(label, width);
+    }
+
     public override View? Plate(PlateKit kit)
     {
         var now = time.GetLocalNow();
@@ -219,6 +263,19 @@ sealed class ClockItem(TimeProvider time, CoreItemsLocalized l) : NotchItem
         });
         return kit.Tile(this, kit.Lines(clock.Centered(), date.Centered()));
     }
+}
+
+/// <summary>Every feature there is, on a plate or not: the way to whatever hasn't a place on one.</summary>
+sealed class AllNotchosItem(INotches notches, CoreItemsLocalized l) : NotchItem
+{
+    public override string Id => "AllNotchos";
+    public override string Name => l.ItemAllNotchos;
+    public override string Symbol => "square.grid.3x3";
+    public override Color Color => Ui.Text;
+    public override string Tab => NotchTabInfo.AllTabsId;
+    public override int? PlateSettingsOrder => 26;
+
+    public override View? Plate(PlateKit kit) => kit.Tile(this, kit.Symbol(this.Symbol, this.Color), () => notches.OpenPinned(NotchTabInfo.AllTabsId));
 }
 
 /// <summary>Your favourite tabs from the strip, as icons on the plate, each opening its tab.</summary>

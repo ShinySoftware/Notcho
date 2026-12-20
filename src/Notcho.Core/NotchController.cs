@@ -59,7 +59,8 @@ public sealed class NotchController : INotch, IDisposable
     /// <param name="Item">The part's item.</param>
     /// <param name="Centre">The middle of the part, in points from the display's left edge.</param>
     /// <param name="TabBefore">The notch's own tab, which it has again once the popout is away.</param>
-    sealed record Dropped(NotchItem Item, double Centre, string TabBefore);
+    /// <param name="FromPlate">It's a widget on the top plate beside the notch, rather than a part of the notch.</param>
+    sealed record Dropped(NotchItem Item, double Centre, string TabBefore, bool FromPlate);
 
     /// <summary>Resting this long on another part slides an open popout along to it: passing over one doesn't.</summary>
     static readonly TimeSpan SlideDelay = TimeSpan.FromMilliseconds(120);
@@ -67,6 +68,12 @@ public sealed class NotchController : INotch, IDisposable
     readonly INotchWindowService notch;
     /// <summary>The window the parts' popouts are in.</summary>
     readonly NotchPopout popout;
+    /// <summary>The wide plate either side of the notch, on a platform with one; nothing until Settings widens it.</summary>
+    readonly TopPlate? plate;
+    /// <summary>Where the closed notch's black was last, from the middle of the notch: what the plate is laid out from.</summary>
+    (double Left, double Right)? blackEnds;
+    /// <summary>A popout is rolling back up, and the plate above it stays joined to it until it has.</summary>
+    bool rollingUp;
     readonly IFileDropService fileDrop;
     readonly AppSettings settings;
     readonly INowPlayingService media;
@@ -210,6 +217,8 @@ public sealed class NotchController : INotch, IDisposable
         this.tab = settings.LastTab;
         this.popout = new NotchPopout(windows, notch.DisplayId, services.GetService<IPointerPresence>());
         this.popout.PointerChanged += this.OnPopoutPointer;
+        if (services.GetService<ITopPlateWindows>() is { } plateWindows)
+            this.plate = new TopPlate(plateWindows, settings, dispatcher, services.GetService<IPresentationMode>(), notch.DisplayId, this.OnPlatePressed, this.OnPlateRested, this.OnPlatePointer);
     }
 
     /// <summary>Opens Settings. Set by <see cref="Notches"/>, from the app, which owns the window.</summary>
@@ -250,7 +259,9 @@ public sealed class NotchController : INotch, IDisposable
     }
 
     /// <summary>The pointer is over the notch, as far as anything can tell.</summary>
-    bool IsPointerOver => (this.notch.IsPointerOver && !this.pointerAway) || this.popout.IsPointerOver;
+    bool IsPointerOver => (this.notch.IsPointerOver && !this.pointerAway) || this.popout.IsPointerOver
+        // Along the plate to another widget: only a popout stays for that, not the notch's own panel.
+        || (this.dropped != null && this.plate?.IsPointerOver == true);
 
     /// <summary>The notch should stay open even when the pointer leaves.</summary>
     bool IsPinned => this.pinnedByUser || this.resizing || this.dragging || this.behaviours.Any(b => b.HoldsOpen(this));
@@ -320,6 +331,7 @@ public sealed class NotchController : INotch, IDisposable
         {
             if (this.DisplayId is { } id)
                 this.settings.SetNotchPosition(id, this.notch.HorizontalPosition);
+            this.UpdatePlate();
         };
 
         this.On<EventHandler<FileDragEventArgs>>(h => this.fileDrop.DragEnter += h, h => this.fileDrop.DragEnter -= h, (_, e) => this.OnDragEnter(e));
@@ -374,6 +386,9 @@ public sealed class NotchController : INotch, IDisposable
         this.UpdateDraggable();
         await this.notch.ShowAsync(this.BuildPeek(), this.ConfigurePeek);
         this.shownKey = this.Key();
+        if (this.services.GetService<IPresentationMode>() is { } presentation)
+            this.On<EventHandler>(h => presentation.Changed += h, h => presentation.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnPlateChanged));
+        this.OnPlateChanged();
         // Where the window system can lose a pointer that left: found out another way, and taken as the leave it was.
         if (this.notch.Window is { } window && this.services.GetService<IPointerPresence>() is { } presence)
         {
@@ -417,7 +432,12 @@ public sealed class NotchController : INotch, IDisposable
         else if (key is nameof(AppSettings.NotchPositionLocked))
             this.UpdateDraggable();
         else if (key is nameof(AppSettings.NotchPositions) && !this.notch.IsDragging)
+        {
             this.notch.HorizontalPosition = this.settings.NotchPosition(this.DisplayId);
+            this.UpdatePlate();
+        }
+        else if (key is nameof(AppSettings.TopPlateWidths) or nameof(AppSettings.TopPlateStyle) or nameof(AppSettings.TopPlateWidgets))
+            this.OnPlateChanged();
         else if (key is nameof(AppSettings.NotchLeftWidth) or nameof(AppSettings.NotchRightWidth) or nameof(AppSettings.NotchWidthsLocked) or nameof(AppSettings.NotchExtraHeight) or nameof(AppSettings.StandInCameraHeight) or nameof(AppSettings.StandInMinWidth))
             this.PreviewSize();
         // The panel picks the change up on closing.
@@ -468,6 +488,7 @@ public sealed class NotchController : INotch, IDisposable
         (this.live as IDisposable)?.Dispose();
         this.live = null;
         this.popout.Dispose();
+        this.plate?.Dispose();
         this.notch.Dispose();
     }
 
@@ -498,6 +519,7 @@ public sealed class NotchController : INotch, IDisposable
             await this.RenderAsync();
             if (!this.disposed)
                 await this.notch.ShowAsync();
+            this.UpdatePlate();
         });
     }
 
@@ -676,7 +698,7 @@ public sealed class NotchController : INotch, IDisposable
             }
             return;
         }
-        if (this.dropped?.Item == item)
+        if (this.dropped is { FromPlate: false } open && open.Item == item)
         {
             this.partPressedAt = this.time.GetUtcNow();
             this.Show(Mode.Peek);
@@ -692,7 +714,7 @@ public sealed class NotchController : INotch, IDisposable
     void OnPartRested(NotchItem item)
     {
         var token = ++this.slideToken;
-        if (this.dropped == null || this.dropped.Item == item)
+        if (this.dropped == null || (!this.dropped.FromPlate && this.dropped.Item == item))
             return;
         this.dispatcher.DispatchDelayed(SlideDelay, () =>
         {
@@ -707,21 +729,28 @@ public sealed class NotchController : INotch, IDisposable
     /// </summary>
     bool DropDown(NotchItem item)
     {
-        if (this.ClosedNotch?.CentreOf(item) is not { } centre)
-            return false;
+        return this.ClosedNotch?.CentreOf(item) is { } centre && this.DropDown(item, this.notch.Frame.Center.X + centre, fromPlate: false);
+    }
+
+    /// <summary>The same for a widget on the plate beside the notch.</summary>
+    bool DropDownFromPlate(NotchItem item)
+        => this.plate?.CentreOf(item) is { } centre && this.DropDown(item, centre, fromPlate: true);
+
+    bool DropDown(NotchItem item, double centre, bool fromPlate)
+    {
         string tab;
         if (item.Tab is { } own)
         {
             var usable = this.UsableTabs;
             string?[] wanted = [own, this.chips.Tab(own)?.Options.Cousin];
-            tab = wanted.OfType<string>().FirstOrDefault(t => usable.Any(u => u.Id == t)) ?? this.NotchTab;
+            tab = wanted.OfType<string>().FirstOrDefault(t => t == NotchTabInfo.AllTabsId || usable.Any(u => u.Id == t)) ?? this.NotchTab;
         }
         else if (this.OwnPopout(item) != null)
             tab = $"popout/{item.Id}";
         else
             return false;
 
-        this.dropped = new Dropped(item, this.notch.Frame.Center.X + centre, this.NotchTab);
+        this.dropped = new Dropped(item, centre, this.NotchTab, fromPlate);
         this.tab = tab;
         this.tabBeforePop = null;
         this.pinnedByUser = false;
@@ -734,7 +763,74 @@ public sealed class NotchController : INotch, IDisposable
     }
 
     /// <summary>Drops down the popout of the part with this item's id, as a click on it does; false when it isn't showing.</summary>
-    public bool DropDown(string item) => this.items.FirstOrDefault(i => i.Id == item) is { } found && this.DropDown(found);
+    public bool DropDown(string item) => this.items.FirstOrDefault(i => i.Id == item) is { } found && (this.DropDown(found) || this.DropDownFromPlate(found));
+
+    // ---------------------------------------------------------------------------------------------
+    // The plate beside the notch
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>Something that changes the notch's own shape as well: whether there's a solid plate either side of it.</summary>
+    void OnPlateChanged()
+    {
+        this.UpdatePlate();
+        this.OnPeekChanged();
+        this.RefreshPeekSources();
+    }
+
+    /// <summary>The plate follows the notch: laid out again from where its black is now, when that or anything on it changed.</summary>
+    void UpdatePlate()
+    {
+        if (this.plate == null || this.disposed)
+            return;
+        this.blackEnds = this.ClosedNotch?.BlackEnds ?? this.blackEnds;
+        var camera = this.Cutout.Width / 2;
+        var (left, right) = this.blackEnds ?? (-camera, camera);
+        var middle = this.notch.Frame.Center.X;
+        this.plate.Update(this.items, new Rect(middle + left, 0, right - left, this.PeekHeight), this.notch.DisplaySize, this.notch.Window);
+        if (this.dropped == null && !this.rollingUp)
+            this.plate.SetOpen(this.mode == Mode.Panel, null);
+        this.ScheduleTick();
+    }
+
+    /// <summary>A widget was clicked: it acts itself, or its popout drops down under it, or goes away if it was the one open.</summary>
+    void OnPlatePressed(NotchItem item)
+    {
+        if (item.WidgetPressed())
+            return;
+        if (this.dropped is { FromPlate: true } open && open.Item == item)
+            this.Show(Mode.Peek);
+        else if (this.DropDownFromPlate(item))
+            this.services.GetService<GuideMarks>()?.Mark(GuideService.OpenStep);
+    }
+
+    /// <summary>With a popout open, resting on a widget slides it along to that one, from the notch's parts too.</summary>
+    void OnPlateRested(NotchItem item)
+    {
+        var token = ++this.slideToken;
+        if (this.dropped == null || (this.dropped.FromPlate && this.dropped.Item == item))
+            return;
+        this.dispatcher.DispatchDelayed(SlideDelay, () =>
+        {
+            if (token == this.slideToken && !this.disposed && this.dropped != null && this.plate?.IsPointerOver == true)
+                this.DropDownFromPlate(item);
+        });
+    }
+
+    void OnPlatePointer(bool over)
+    {
+        if (this.dropped == null)
+            return;
+        if (over)
+            ++this.hoverToken;
+        else
+            this.ScheduleClose();
+    }
+
+    /// <summary>What the plate is showing and where, for DevFlow.</summary>
+    public string DescribePlate() => this.plate?.Describe() ?? "not on this platform";
+
+    /// <summary>Moves the plate aside, or back, for DevFlow.</summary>
+    public void SetPlateAside(bool aside) => this.plate?.SetAside(aside);
 
     /// <summary>The closed notch as it shows now: by itself, over a popout, or as the open panel's neck.</summary>
     PeekView? ClosedNotch => (this.dropped != null ? this.resting : this.live) switch
@@ -946,6 +1042,8 @@ public sealed class NotchController : INotch, IDisposable
         }
         this.mode = next;
         this.UpdateDraggable();
+        if (this.dropped == null)
+            this.plate?.SetOpen(next == Mode.Panel, null);
         _ = this.RenderAsync();
         this.ScheduleTick();
         foreach (var behaviour in this.behaviours)
@@ -977,6 +1075,7 @@ public sealed class NotchController : INotch, IDisposable
         else if (this.dropped is { } open && this.live is PopoutView { OwnKey: { } built } && built != open.Item.Key)
             _ = this.RenderAsync();
         this.RefreshNeck();
+        this.UpdatePlate();
         this.ScheduleTick();
     }
 
@@ -1013,7 +1112,10 @@ public sealed class NotchController : INotch, IDisposable
         => items.Where(i => i.AlwaysInPeek || (i.PeekSettingsOrder != null && turnedOn.Contains(i.Id))).OrderBy(i => i.PeekOrder).ToList();
 
     /// <summary>Everything the closed notch is built from.</summary>
-    string PeekKey => $"{this.SizeKey}|{String.Join(',', this.settings.PeekItems)}|{this.settings.ClickToOpen}|{String.Join('|', this.PeekItems().Select(i => i.Key))}|{String.Join('|', this.dressings.Select(d => d.Key))}|{String.Join('|', this.attentions.Select(a => a.Key))}";
+    string PeekKey => $"{this.SizeKey}|{String.Join(',', this.settings.PeekItems)}|{this.settings.ClickToOpen}|{String.Join('|', this.PeekItems().Select(i => i.Key))}|{String.Join('|', this.dressings.Select(d => d.Key))}|{String.Join('|', this.attentions.Select(a => a.Key))}|{this.BesidePlate}";
+
+    /// <summary>A solid plate carries on either side of the notch, which then only shows its dip below it.</summary>
+    bool BesidePlate => this.plate?.IsWanted == true && this.settings.TopPlateStyle == TopPlateStyle.Solid;
 
     /// <summary>What the closed notch wears now, from the first feature dressing it; null for nothing.</summary>
     IDrawable? Dress => this.dressings.Select(d => d.Dress).FirstOrDefault(d => d != null);
@@ -1090,6 +1192,8 @@ public sealed class NotchController : INotch, IDisposable
             await this.RenderPopoutAsync(from);
             return;
         }
+        // Once this is drawn, whatever it is: the plate goes by how wide the closed notch came out.
+        this.dispatcher.Dispatch(this.UpdatePlate);
 
         var key = this.Key();
         if (key == this.shownKey)
@@ -1191,7 +1295,7 @@ public sealed class NotchController : INotch, IDisposable
         {
             current.Show(body, width, ownKey);
             current.Join(join);
-            this.JoinNotch(this.resting as PeekView, join);
+            this.JoinAbove(open, join);
             this.popout.MoveTo(at);
         }
         else
@@ -1200,7 +1304,7 @@ public sealed class NotchController : INotch, IDisposable
             view.Show(body, width, ownKey);
             view.Join(join);
             this.live = view;
-            this.JoinNotch(this.resting as PeekView, join);
+            this.JoinAbove(open, join);
             await this.popout.ShowAsync(view, at);
         }
         this.droppedWidth = width;
@@ -1230,17 +1334,46 @@ public sealed class NotchController : INotch, IDisposable
             this.notch.AnimatesResize = true;
     }
 
+    /// <summary>
+    /// Shapes what a popout hangs from to it: the notch, or with a solid plate either side the whole of it, whose ends it's
+    /// joined to. Under an island it hangs from nothing, and the notch is left as it is.
+    /// </summary>
+    void JoinAbove(Dropped open, PopoutJoin? join)
+    {
+        var notch = this.resting as PeekView;
+        if (this.plate?.IsSolid == true)
+        {
+            notch?.PaintOpen(true);
+            this.plate.SetOpen(true, join);
+        }
+        else
+            this.JoinNotch(notch, open.FromPlate ? null : join);
+    }
+
+    void LetGoAbove(PeekView? notch)
+    {
+        this.JoinNotch(notch, null);
+        if (this.mode == Mode.Peek)
+            notch?.PaintOpen(false);
+        this.plate?.SetOpen(this.mode == Mode.Panel, null);
+    }
+
     /// <summary>The popout went: it rolls up into the notch, which is the closed notch again once it has.</summary>
     async Task RollUpAsync(PeekView? notch)
     {
+        this.rollingUp = true;
         try
         {
             if (await this.popout.HideAsync(roll: true) && this.dropped == null)
-                this.JoinNotch(notch, null);
+                this.LetGoAbove(notch);
         }
         catch (Exception ex)
         {
             this.logger.LogError(ex, "A popout couldn't roll up");
+        }
+        finally
+        {
+            this.rollingUp = false;
         }
     }
 
@@ -1248,12 +1381,22 @@ public sealed class NotchController : INotch, IDisposable
     /// Where the popout's window goes: hanging from the notch under its part, kept on the display and on the part's own side
     /// of the camera (see <see cref="TopPlateLayout.Popout"/>), or of the notch's middle without one. And how the two join.
     /// </summary>
-    (Point At, PopoutJoin Join) PopoutPlace(Dropped open, double width)
+    (Point At, PopoutJoin? Join) PopoutPlace(Dropped open, double width)
     {
         var size = this.notch.DisplaySize;
         var frame = this.notch.Frame;
         var camera = this.Cutout.Width;
         var notch = new Rect(frame.Center.X - camera / 2, frame.Y, camera, this.PeekHeight);
+        if (this.plate?.IsUp == true && (open.FromPlate || this.plate.IsSolid))
+        {
+            var solid = this.plate.IsSolid;
+            var bar = this.plate.Frame;
+            var below = TopPlateLayout.Popout(new Rect(0, 0, size.Width, size.Height), notch, bar, open.Centre, width, solid ? TopPlateStyle.Solid : TopPlateStyle.Islands);
+            if (!solid)
+                return (below, null);
+            var ends = TopPlateLayout.Join(bar.X, bar.Right, below.X, width);
+            return (new Point(below.X - PopoutView.Room(ends.Left), below.Y), ends);
+        }
         var at = TopPlateLayout.Popout(new Rect(0, 0, size.Width, size.Height), notch, notch, open.Centre, width, TopPlateStyle.Solid);
         var (left, right) = (this.resting as PeekView)?.BlackEnds ?? (-camera / 2, camera / 2);
         var join = TopPlateLayout.Join(frame.Center.X + left, frame.Center.X + right, at.X, width);
@@ -1284,7 +1427,11 @@ public sealed class NotchController : INotch, IDisposable
                 if (this.dropped is { } open && this.live is PopoutView hanging)
                 {
                     var (at, join) = this.PopoutPlace(open, this.droppedWidth);
-                    peek?.Join(join);
+                    if (this.plate?.IsSolid == true)
+                        peek?.PaintOpen(true);
+                    else if (!open.FromPlate)
+                        peek?.Join(join);
+                    this.plate?.SetOpen(true, join);
                     hanging.Join(join);
                     this.popout.MoveTo(at);
                 }
@@ -1313,7 +1460,7 @@ public sealed class NotchController : INotch, IDisposable
         // An empty peek vanishes into a real camera notch; the stand-in has to stay drawn, and so does one that's dressed
         // or asked to show something's wrong.
         var keepEmpty = this.previewingSize || !this.HasHardwareCutout || dress != null || attention != null;
-        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, this.PeekItems(), this.settings.ClickToOpen, this.OnButtonPressed, this.OnPartPressed, this.OnPartRested, dress, attention);
+        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, this.PeekItems(), this.settings.ClickToOpen, this.OnButtonPressed, this.OnPartPressed, this.OnPartRested, dress, attention, this.BesidePlate ? TopPlateLayout.Dip : PeekView.CornerRadius);
     }
 
     /// <summary>
@@ -1481,6 +1628,7 @@ public sealed class NotchController : INotch, IDisposable
         (this.mode == Mode.Peek && this.live is PeekView { TicksEverySecond: true }) ||
         (this.mode == Mode.Panel && this.live is PanelView { Neck: PeekView { TicksEverySecond: true } }) ||
         (this.dropped != null && (this.resting is PeekView { TicksEverySecond: true } || this.live is PopoutView { OwnKey: not null, Body: ILiveView })) ||
+        this.plate?.NeedsSeconds == true ||
         this.behaviours.Any(b => b.NeedsSeconds(this));
 
     /// <summary>
@@ -1536,6 +1684,8 @@ public sealed class NotchController : INotch, IDisposable
         this.live?.Tick();
         if (this.dropped != null)
             this.resting?.Tick();
+        this.plate?.Tick();
+        this.UpdatePlate();
 
         // The peek re-renders when what it would show has changed - a meeting coming within 15 minutes.
         if (this.mode == Mode.Peek && this.Key() != this.shownKey)
@@ -1549,7 +1699,8 @@ public sealed class NotchController : INotch, IDisposable
     /// </summary>
     void RefreshPeekSources()
     {
-        foreach (var item in this.PeekItems())
+        var onPlate = this.plate?.IsWanted == true ? TopPlate.Picked(this.settings.TopPlateWidgets, this.items).Select(p => p.Item) : [];
+        foreach (var item in this.PeekItems().Union(onPlate))
             item.Refresh(this);
     }
 

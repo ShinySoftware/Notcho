@@ -50,9 +50,22 @@ sealed class PopoutView : Grid, ILiveView, IDisposable
     /// </summary>
     public static double Room(double over) => over < 0 && !OperatingSystem.IsWindows() ? PopoutJoin.CurveOf(over) : 0;
 
-    /// <summary>Shapes it to the notch above: square where it's under it, rounded where it reaches past.</summary>
-    public void Join(PopoutJoin join)
+    /// <summary>
+    /// Shapes it to the notch (or the solid plate) above: square where it's under it, rounded where it reaches past. Null
+    /// under an island, which it floats below: every corner rounded.
+    /// </summary>
+    public void Join(PopoutJoin? above)
     {
+        if (above is not { } join)
+        {
+            this.WidthRequest = this.surface.WidthRequest;
+            this.surface.Margin = new Thickness(0);
+            this.surface.StrokeShape = new RoundRectangle { CornerRadius = CornerRadius };
+            Ui.Paint(this.surface, Ui.OpenFill);
+            Flare.Size(this.leftFlare, FlareCorner.UnderLeft, 0);
+            Flare.Size(this.rightFlare, FlareCorner.UnderRight, 0);
+            return;
+        }
         var (left, right) = (Room(join.Left), Room(join.Right));
         // Said outright, so its window opens at the right width before any of it is laid out.
         this.WidthRequest = left + this.surface.WidthRequest + right;

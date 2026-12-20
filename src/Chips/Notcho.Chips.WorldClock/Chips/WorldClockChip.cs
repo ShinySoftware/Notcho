@@ -62,6 +62,37 @@ sealed class WorldClockItem : NotchItem
 
     public override string Key => String.Join(',', this.clocks.Places.Take(2).Select(p => p.Zone + "|" + p.Name));
 
+    /// <summary>The first city's time; with its name when medium, and the second city's when large.</summary>
+    public override PeekPart? Widget(PeekKit kit, WidgetSize size)
+    {
+        var places = this.clocks.Places.Take(size == WidgetSize.Large ? 2 : 1).ToList();
+        if (places.Count == 0 || (size == WidgetSize.Large && places.Count < 2))
+            return base.Widget(kit, size);
+        PeekPart? all = null;
+        foreach (var place in places)
+        {
+            var lead = all == null ? PeekKit.Icon("globe", Ui.Indigo) : null;
+            PeekPart part;
+            Label clock;
+            if (lead != null)
+            {
+                var row = PeekKit.Row(lead, this.Clock(place), Ui.Text, out var width, out clock, Widest);
+                part = new PeekPart(row, width);
+            }
+            else
+            {
+                clock = PeekKit.Text(this.Clock(place), PeekKit.RightTextSize, Ui.Text, PeekKit.TextWidth(Widest));
+                clock.VerticalOptions = LayoutOptions.Center;
+                part = new PeekPart(clock, clock.WidthRequest);
+            }
+            kit.Follow(() => clock.Text = this.Clock(place));
+            if (size > WidgetSize.Small)
+                part = PeekKit.More(part, place.Name, out _, most: 90);
+            all = all == null ? part : PeekKit.Beside(all, part);
+        }
+        return all;
+    }
+
     public override View? Plate(PlateKit kit)
     {
         var places = this.clocks.Places.Take(kit.M.TwoLines ? 2 : 1).ToList();

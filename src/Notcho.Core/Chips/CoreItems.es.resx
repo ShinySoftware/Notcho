@@ -37,4 +37,7 @@
   <data name="PlateLaunchersNote" xml:space="preserve">
     <value>Tus pestañas favoritas de la tira, como iconos</value>
   </data>
+  <data name="ItemAllNotchos" xml:space="preserve">
+    <value>Todos los Notchos</value>
+  </data>
 </root>

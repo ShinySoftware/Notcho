@@ -1,0 +1,262 @@
+using Notcho.Chips;
+using Notcho.Platform;
+using Notcho.Views;
+
+namespace Notcho.Services;
+
+/// <summary>
+/// The wide part of the plate at the top of one display: a window right behind the notch's, as wide as Settings says, with
+/// the widgets either side of the notch. Laid out from where the notch is (<see cref="TopPlateLayout"/>), so the notch never
+/// moves for it. Put away while presenting or full screen, and moved aside, to reach what's under it, by resting on it with
+/// the Option key down. One for each <see cref="NotchController"/>, which opens what's clicked.
+/// </summary>
+sealed class TopPlate(
+    ITopPlateWindows windows,
+    AppSettings settings,
+    IDispatcher dispatcher,
+    IPresentationMode? presentation,
+    string? displayId,
+    Action<NotchItem> pressed,
+    Action<NotchItem> rested,
+    Action<bool> pointerChanged) : IDisposable
+{
+    /// <summary>How often the pointer and the Option key are looked at, only while the pointer's on the plate or it's aside.</summary>
+    static readonly TimeSpan AsideEvery = TimeSpan.FromMilliseconds(60);
+
+    Window? window;
+    ContentPage? page;
+    TopPlateView? view;
+    TopPlateContent? content;
+    string? shownKey;
+    Window? notchWindow;
+    IDispatcherTimer? watch;
+    bool visible;
+    bool aside;
+    bool disposed;
+
+    /// <summary>It's wider than the notch and on screen (aside or not).</summary>
+    public bool IsUp => this.window != null && this.visible;
+
+    /// <summary>It's one shape with the notch, which popouts then hang from.</summary>
+    public bool IsSolid => this.IsUp && this.content?.Style == TopPlateStyle.Solid;
+
+    /// <summary>Where it is, in the display's points.</summary>
+    public Rect Frame => this.content?.Plate ?? Rect.Zero;
+
+    public bool IsPointerOver { get; private set; }
+
+    /// <summary>
+    /// It wants a look every second while there is one, hidden or not: nothing says when an app fills the screen or stops
+    /// (the plate on an edge looks as often).
+    /// </summary>
+    public bool NeedsSeconds => this.window != null;
+
+    /// <summary>Wanted at all: wider than the notch in Settings, and not presenting.</summary>
+    public bool IsWanted => settings.TopPlateWidth(displayId) > 0 && presentation?.IsOn != true;
+
+    /// <summary>The widgets picked that this computer has, with each one's setting.</summary>
+    public static IReadOnlyList<(TopPlateWidgetSetting Setting, NotchItem Item)> Picked(IReadOnlyList<TopPlateWidgetSetting> picked, IReadOnlyList<NotchItem> items) => picked
+        .Select(w => (Setting: w, Item: items.FirstOrDefault(i => i.Id == w.Id && i.PlateSettingsOrder != null && i.IsAvailable)))
+        .Where(w => w.Item != null)
+        .Select(w => (w.Setting, w.Item!))
+        .ToList();
+
+    /// <summary>How far along the display the middle of an item's widget is; null for one that isn't showing.</summary>
+    public double? CentreOf(NotchItem item) => this.IsUp ? this.content?.Widgets.FirstOrDefault(w => w.Id == item.Id)?.Frame.Center.X : null;
+
+    /// <summary>Brings it up to date with Settings, its widgets and the notch, building it again only when something changed.</summary>
+    /// <param name="notch">The notch's black, in the display's points.</param>
+    public void Update(IReadOnlyList<NotchItem> items, Rect notch, Size display, Window? above)
+    {
+        if (this.disposed)
+            return;
+        this.notchWindow = above;
+        var share = settings.TopPlateWidth(displayId);
+        if (!this.IsWanted || notch.Width <= 0 && notch.Height <= 0 || display.Width <= 0)
+        {
+            this.Close();
+            return;
+        }
+
+        var style = settings.TopPlateStyle;
+        var picked = Picked(settings.TopPlateWidgets, items);
+        var key = String.Join('|', style, share, notch, display, Ui.ClosedFill.Serialize(), Ui.OpenFill.Serialize(),
+            String.Join(',', picked.Select(p => p.Setting)), String.Join('|', picked.Select(p => p.Item.Key)));
+        if (key != this.shownKey)
+        {
+            this.shownKey = key;
+            this.Build(style, share, picked, notch, display);
+        }
+        this.UpdateVisibility();
+    }
+
+    void Build(TopPlateStyle style, double share, IReadOnlyList<(TopPlateWidgetSetting Setting, NotchItem Item)> picked, Rect notch, Size display)
+    {
+        var screen = new Rect(0, 0, display.Width, display.Height);
+        var plate = TopPlateLayout.Frame(screen, notch, share);
+        var placed = new List<PlacedWidget>();
+        foreach (var right in new[] { false, true })
+        {
+            var room = TopPlateLayout.SideRoom(screen, plate, notch, right, windows.HasCornerIndicator) - TopPlateLayout.Ends(style);
+            var side = picked.Where(p => p.Setting.Right == right).Select(p => Measure(p.Setting, p.Item)).ToList();
+            placed.AddRange(TopPlateLayout.Arrange(notch, TopPlateLayout.Fit(side, room), right, style));
+        }
+
+        this.content = new TopPlateContent(style, plate, notch, placed, picked.ToDictionary(p => p.Item.Id, p => p.Item), plate.X <= 0, plate.Right >= display.Width, pressed, rested, this.OnPointer);
+        if (this.window == null)
+        {
+            this.Open();
+            return;
+        }
+        this.Show();
+    }
+
+    static TopPlateWidget Measure(TopPlateWidgetSetting setting, NotchItem item) => new(
+        item.Id,
+        setting.Size,
+        TopPlateView.WidthOf(item, WidgetSize.Small) ?? 0,
+        setting.Size >= WidgetSize.Medium ? TopPlateView.WidthOf(item, WidgetSize.Medium) : null,
+        setting.Size >= WidgetSize.Large ? TopPlateView.WidthOf(item, WidgetSize.Large) : null);
+
+    void Open()
+    {
+        this.page = new ContentPage { BackgroundColor = Colors.Transparent, Padding = 0, SafeAreaEdges = SafeAreaEdges.None };
+        var opened = new Window(this.page) { Title = "Notcho Top Plate", Width = this.Frame.Width, Height = this.Frame.Height };
+        this.window = opened;
+        this.visible = true;
+        opened.HandlerChanged += (_, _) =>
+        {
+            if (opened.Handler?.PlatformView == null || this.window != opened)
+                return;
+            windows.Configure(opened);
+            this.Show();
+            // The head gives a new window its own size and place once more after this.
+            dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), this.Place);
+        };
+        Application.Current?.OpenWindow(opened);
+    }
+
+    void Show()
+    {
+        if (this.page == null || this.content == null || this.window?.Handler?.PlatformView == null)
+            return;
+        var built = new TopPlateView(this.content);
+        built.SetOpen(this.open, this.join);
+        this.view = built;
+        var showing = this.page;
+        showing.Content = built;
+        this.Place();
+        // The AppKit head doesn't always lay out content swapped into a page already on screen (see NotchoPlate).
+        ((IView)showing).InvalidateMeasure();
+        dispatcher.Dispatch(() =>
+        {
+            if (showing.Content == built)
+            {
+                ((IView)built).InvalidateMeasure();
+                ((IView)showing).InvalidateMeasure();
+            }
+        });
+    }
+
+    void Place()
+    {
+        if (this.window?.Handler?.PlatformView != null)
+            windows.Place(this.window, displayId, this.Frame, this.notchWindow);
+    }
+
+    bool open;
+    PopoutJoin? join;
+
+    /// <summary>Something's open under it, or not (see <see cref="TopPlateView.SetOpen"/>).</summary>
+    public void SetOpen(bool isOpen, PopoutJoin? hanging)
+    {
+        this.open = isOpen;
+        this.join = hanging;
+        this.view?.SetOpen(isOpen, hanging);
+    }
+
+    /// <summary>Gone while an app is full screen, and while it's moved aside.</summary>
+    void UpdateVisibility()
+    {
+        if (this.window?.Handler?.PlatformView == null)
+            return;
+        var show = !this.aside && !windows.IsFullScreen(displayId);
+        if (show == this.visible)
+            return;
+        this.visible = show;
+        windows.SetVisible(this.window, show);
+        if (show)
+            this.Place();
+    }
+
+    void OnPointer(bool over)
+    {
+        this.IsPointerOver = over;
+        pointerChanged(over);
+        if (over)
+            this.Watch();
+    }
+
+    void Watch()
+    {
+        if (this.watch == null)
+        {
+            this.watch = dispatcher.CreateTimer();
+            this.watch.Interval = AsideEvery;
+            this.watch.Tick += (_, _) => this.LookAside();
+        }
+        if (!this.watch.IsRunning)
+            this.watch.Start();
+    }
+
+    /// <summary>Aside from when Option is down on the plate until the pointer leaves the top of the screen.</summary>
+    void LookAside()
+    {
+        var at = windows.PointerOn(displayId);
+        var frame = this.Frame;
+        var onTop = at.Y >= frame.Y && at.Y <= frame.Bottom;
+        if (this.aside)
+            this.aside = onTop;
+        else if (onTop && at.X >= frame.X && at.X <= frame.Right)
+            this.aside = windows.IsAsideKeyDown && !this.open;
+        else
+            this.watch?.Stop();
+        this.UpdateVisibility();
+    }
+
+    /// <summary>Moves it aside as Option does, until the pointer next leaves the top (for DevFlow, without a key).</summary>
+    internal void SetAside(bool away)
+    {
+        this.aside = away;
+        this.UpdateVisibility();
+    }
+
+    /// <summary>What's up and where, for DevFlow.</summary>
+    public string Describe() => this.content is { } c && this.window != null
+        ? $"{c.Style} plate {c.Plate} notch {c.Notch} visible={this.visible} aside={this.aside} open={this.open} | {String.Join(", ", c.Widgets.Select(w => $"{w.Id}:{w.Size}@{w.Frame.X:0}+{w.Frame.Width:0}"))}"
+        : "just the notch";
+
+    public void Tick() => this.view?.Tick();
+
+    void Close()
+    {
+        if (this.window is not { } closing)
+            return;
+        this.watch?.Stop();
+        this.window = null;
+        this.page = null;
+        this.view = null;
+        this.content = null;
+        this.shownKey = null;
+        this.visible = false;
+        this.aside = false;
+        this.IsPointerOver = false;
+        Application.Current?.CloseWindow(closing);
+    }
+
+    public void Dispose()
+    {
+        this.disposed = true;
+        this.Close();
+    }
+}

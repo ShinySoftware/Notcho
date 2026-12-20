@@ -41,4 +41,8 @@
   <data name="PlateLaunchersNote" xml:space="preserve">
     <value>Your favourite tabs from the strip, as icons</value>
   </data>
+  <data name="ItemAllNotchos" xml:space="preserve">
+    <value>All Notchos</value>
+    <comment>A plate widget: opens the list of every tab</comment>
+  </data>
 </root>

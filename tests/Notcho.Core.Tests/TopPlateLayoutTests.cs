@@ -178,4 +178,66 @@ public class TopPlateLayoutTests
 
         Assert.Equal(TopPlateLayout.PopoutMargin, TopPlateLayout.Popout(Display, Moved, plate, 200, 500, TopPlateStyle.Solid).X);
     }
+
+    [Fact]
+    public void Widgets_run_away_from_the_notch_on_both_sides_and_never_over_it()
+    {
+        var notch = new Rect(600, 0, 300, 38);
+        FittedWidget[] side = [new("near", WidgetSize.Small, 40), new("out", null, 0), new("far", WidgetSize.Medium, 90)];
+
+        var right = TopPlateLayout.Arrange(notch, side, right: true, TopPlateStyle.Solid);
+        var left = TopPlateLayout.Arrange(notch, side, right: false, TopPlateStyle.Solid);
+
+        Assert.Equal([new Rect(904, 0, 40, 38), new Rect(948, 0, 90, 38)], right.Select(w => w.Frame));
+        Assert.Equal([new Rect(556, 0, 40, 38), new Rect(462, 0, 90, 38)], left.Select(w => w.Frame));
+        Assert.Equal(["near", "far"], right.Select(w => w.Id));
+    }
+
+    [Fact]
+    public void An_island_holds_its_side_and_stays_off_the_notch()
+    {
+        var notch = new Rect(600, 0, 300, 38);
+        FittedWidget[] side = [new("near", WidgetSize.Small, 40), new("far", WidgetSize.Medium, 90)];
+
+        var right = TopPlateLayout.Island(TopPlateLayout.Arrange(notch, side, right: true, TopPlateStyle.Islands))!.Value;
+        var left = TopPlateLayout.Island(TopPlateLayout.Arrange(notch, side, right: false, TopPlateStyle.Islands))!.Value;
+
+        Assert.Equal(new Rect(908, 4, 146, 30), right);
+        Assert.Equal(notch.X - TopPlateLayout.IslandSide, left.Right);
+        Assert.Equal(right.Width, left.Width);
+        Assert.Null(TopPlateLayout.Island([]));
+    }
+
+    [Fact]
+    public void Islands_that_fill_their_room_stay_on_the_plate()
+    {
+        var display = new Rect(0, 0, 1800, 1169);
+        var notch = new Rect(600, 0, 300, 38);
+        var plate = TopPlateLayout.Frame(display, notch, 0.5);
+        var room = TopPlateLayout.SideRoom(display, plate, notch, right: true, hasIndicator: true) - TopPlateLayout.Ends(TopPlateStyle.Islands);
+
+        var fitted = TopPlateLayout.Fit([new TopPlateWidget("all", WidgetSize.Small, room - TopPlateLayout.Spacing)], room);
+        var island = TopPlateLayout.Island(TopPlateLayout.Arrange(notch, fitted, right: true, TopPlateStyle.Islands))!.Value;
+
+        Assert.True(island.Right <= plate.Right);
+    }
+
+    [Fact]
+    public void Picked_widgets_are_read_back_as_they_were_saved()
+    {
+        TopPlateWidgetSetting[] picked = [new(false, "Music", WidgetSize.Large), new(true, "Clock", WidgetSize.Medium)];
+
+        Assert.Equal(picked, TopPlateWidgetSetting.Parse(picked.Select(w => w.ToString())));
+        Assert.Equal([new TopPlateWidgetSetting(true, "Cpu", WidgetSize.Small)], TopPlateWidgetSetting.Parse(["", "Up|Cpu|Small", "Right|Cpu|Huge", "Left|Cpu|Large"]));
+    }
+
+    [Fact]
+    public void A_new_plate_leaves_out_what_the_notch_shows()
+    {
+        var start = TopPlateWidgetSetting.Defaults(["Music", "Weather"]);
+
+        Assert.DoesNotContain(start, w => w.Id is "Music" or "Weather");
+        Assert.Contains(start, w => w.Right);
+        Assert.Contains(start, w => !w.Right);
+    }
 }

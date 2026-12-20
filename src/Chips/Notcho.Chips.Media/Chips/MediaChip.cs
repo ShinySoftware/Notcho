@@ -139,6 +139,35 @@ sealed class MusicItem : NotchItem
         return new PeekPart(music, ArtworkSize + PeekKit.WingSpacing + BarsWidth);
     }
 
+    /// <summary>The artwork and the song's name when medium; when large, who it's by and the player's buttons too.</summary>
+    public override PeekPart? Widget(PeekKit kit, WidgetSize size)
+    {
+        if (size == WidgetSize.Small || this.media.Current is not { } now)
+            return base.Widget(kit, size);
+        var title = PeekKit.Text(now.Title, PeekKit.RightTextSize, Ui.Text, Math.Min(PeekKit.TextWidth(now.Title), 140));
+        title.LineBreakMode = LineBreakMode.TailTruncation;
+        title.VerticalOptions = LayoutOptions.Center;
+        var part = PeekKit.Beside(new PeekPart(Ui.Artwork(this.media.Artwork, ArtworkSize, 6), ArtworkSize), new PeekPart(title, title.WidthRequest));
+        if (size == WidgetSize.Medium)
+            return part;
+        if (now.Artist is { Length: > 0 } artist)
+            part = PeekKit.More(part, artist, out _, most: 110);
+        part = PeekKit.Beside(part, Button("backward.fill", this.plate.Previous, this.media.Previous));
+        part = PeekKit.Beside(part, Button(now.IsPlaying ? "pause.fill" : "play.fill", this.plate.PlayPause, this.media.PlayPause));
+        return PeekKit.Beside(part, Button("forward.fill", this.plate.Next, this.media.Next));
+
+        PeekPart Button(string symbol, string hint, Action act)
+        {
+            const double Glyph = 11;
+            var padding = new Thickness(4, 4);
+            return new PeekPart(Ui.SymbolButton(symbol, () =>
+            {
+                kit.Pressed();
+                act();
+            }, Glyph, Ui.Text, hint, padding: padding), Ui.SymbolBox(Glyph) + padding.HorizontalThickness);
+        }
+    }
+
     public override View? Plate(PlateKit kit)
     {
         if (this.media.Current is not { } now)
