@@ -691,4 +691,19 @@
   <data name="TopPlateNoKey" xml:space="preserve">
     <value>Aucun</value>
   </data>
+  <data name="PlatePick" xml:space="preserve">
+    <value>Assiette</value>
+  </data>
+  <data name="PlateNumberFormat" xml:space="preserve">
+    <value>Assiette {0}</value>
+  </data>
+  <data name="PlateAdd" xml:space="preserve">
+    <value>Ajouter une assiette</value>
+  </data>
+  <data name="PlateRemoveFormat" xml:space="preserve">
+    <value>Supprimer {0}</value>
+  </data>
+  <data name="PlateToTop" xml:space="preserve">
+    <value>Mettre ces tuiles en haut de l'écran</value>
+  </data>
 </root>

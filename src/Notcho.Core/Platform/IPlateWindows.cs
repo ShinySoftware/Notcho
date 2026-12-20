@@ -19,9 +19,10 @@ public interface IPlateWindows
 
     /// <summary>
     /// The display the plate goes on: the one with this id, or the primary display for null, empty, or one that
-    /// isn't connected. Its usable area leaves out the plate's own reserved band.
+    /// isn't connected. Its usable area leaves out the reserved band of <paramref name="window"/>, the plate asking, but
+    /// keeps every other plate's, so plates on two edges meet rather than overlap.
     /// </summary>
-    PlateScreen GetScreen(string? displayId);
+    PlateScreen GetScreen(string? displayId, Window? window = null);
 
     /// <summary>Where the window is now, or null before it's shown.</summary>
     Rect? GetFrame(Window window);

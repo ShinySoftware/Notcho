@@ -17,47 +17,108 @@ public sealed partial class SettingsPage
     /// <summary>Opens on Plate: from the plate's gear.</summary>
     internal static void StartOnPlate() => category = CorePages.Plate;
 
-    void AddPlateSections(IList<TableSection> sections, AppSettings settings, NotchoPlate plate, Notches notches, IReadOnlyList<NotchItem> items)
+    /// <summary>The plate the sections below are for, by id: today's until another is picked or added.</summary>
+    static string editingPlate = PlateSettings.FirstId;
+
+    /// <summary>Settings ▸ Plate opens on this plate next: from an added plate's gear.</summary>
+    internal static void EditPlate(string id) => editingPlate = id;
+
+    void AddPlateSections(IList<TableSection> sections, AppSettings settings, NotchoPlates plates, Notches notches, IReadOnlyList<NotchItem> items)
     {
-        sections.Add(this.PlateSection(settings));
-        sections.Add(this.PlatePositionSection(settings, plate));
-        sections.Add(this.PlateLookSection(settings, notches));
-        sections.Add(this.FillSection(this.l.PlateColourTitle, this.l.PlateColourFooter, () => settings.PlateFill, fill => settings.PlateFill = fill));
-        sections.Add(this.PlateTilesSection(settings, items));
+        var all = plates.All;
+        var spec = all.FirstOrDefault(p => p.Id == editingPlate) ?? plates.First.Settings;
+        sections.Add(this.PlateSection(settings, plates, spec, items));
+        sections.Add(this.PlatePositionSection(spec, plates.First, all));
+        sections.Add(this.PlateLookSection(spec, notches));
+        sections.Add(this.FillSection(this.l.PlateColourTitle, this.l.PlateColourFooter, () => spec.Fill, fill => spec.Fill = fill));
+        sections.Add(this.PlateTilesSection(spec, items));
     }
 
-    TableSection PlateSection(AppSettings settings)
+    /// <summary>Plate 1, Plate 2: today's plate is the first, an added one by the number in its id.</summary>
+    string PlateName(IPlateSettings plate)
+        => this.l.PlateNumberFormat(plate.Id == PlateSettings.FirstId ? "1" : plate.Id.Replace("plate-", "", StringComparison.Ordinal));
+
+    TableSection PlateSection(AppSettings settings, NotchoPlates plates, IPlateSettings spec, IReadOnlyList<NotchItem> items)
     {
         var section = Section(this.l.PlateTitle, this.l.PlateFooter);
-        section.Cells.Add(Switch(this.l.PlateOn, "dock.rectangle", Ui.Orange, settings.PlateOn, on => settings.PlateOn = on));
+        // Which plate the rest of the page is for, with only one there's nothing to pick.
+        var all = plates.All;
+        if (all.Count > 1)
+        {
+            section.Cells.Add(ChoiceCell(this.l.PlatePick, "square.stack", Ui.Orange,
+                all.Select(p => (p.Id, this.PlateName(p))).ToList(),
+                spec.Id,
+                id =>
+                {
+                    editingPlate = id;
+                    this.Dispatcher.Dispatch(() => this.Rebuild());
+                }));
+        }
+        section.Cells.Add(Switch(this.l.PlateOn, "dock.rectangle", Ui.Orange, spec.On, on => spec.On = on));
+        section.Cells.Add(Button(this.l.PlateAdd, () =>
+        {
+            editingPlate = plates.Add();
+            this.Dispatcher.Dispatch(() => this.Rebuild());
+        }));
+        if (spec.Id != PlateSettings.FirstId)
+        {
+            section.Cells.Add(Button(this.l.PlateRemoveFormat(this.PlateName(spec)), () =>
+            {
+                plates.Remove(spec.Id);
+                editingPlate = PlateSettings.FirstId;
+                this.Dispatcher.Dispatch(() => this.Rebuild());
+            }));
+        }
+        // A plate along the top from before there was one with the notch: its tiles can go on that one instead.
+        if (spec.Edge == PlateEdge.Top && spec.On)
+        {
+            section.Cells.Add(Button(this.l.PlateToTop, () =>
+            {
+                var widgets = settings.TopPlateWidgets.ToList();
+                var adding = spec.Items
+                    .Where(id => widgets.All(w => w.Id != id) && items.Any(i => i.Id == id && i.Widget(new PeekKit(() => { }, clickToOpen: true), WidgetSize.Small) != null))
+                    .Select(id => new TopPlateWidgetSetting(true, id, WidgetSize.Small));
+                settings.TopPlateWidgets = widgets.Concat(adding).ToList();
+                spec.On = false;
+                this.Dispatcher.Dispatch(() => this.Rebuild());
+            }));
+        }
         return section;
     }
 
-    TableSection PlatePositionSection(AppSettings settings, NotchoPlate plate)
+    TableSection PlatePositionSection(IPlateSettings settings, NotchoPlate plate, IReadOnlyList<IPlateSettings> all)
     {
         var section = Section(this.l.PlatePositionTitle, this.l.PlatePositionFooter);
         // Above the Dock and revealed at the bottom say where the plate is only along the bottom: on another edge it's
         // docked, or revealed, at that edge.
-        var bottom = settings.PlateEdge == PlateEdge.Bottom;
+        var bottom = settings.Edge == PlateEdge.Bottom;
         var aboveDock = !bottom ? this.l.PlateAtEdge : OperatingSystem.IsWindows() ? this.l.PlateAboveTaskbar : this.l.PlateAboveDock;
         var reveal = bottom ? this.l.PlateReveal : this.l.PlateRevealEdge;
 
-        // The edge first, as it changes what the positions are called: the page is built again with their new names.
+        // The edge first, as it changes what the positions are called: the page is built again with their new names. Only the
+        // edges free on its display, and the top only for a plate already there (the notch's plate has it).
+        var names = new Dictionary<PlateEdge, string>
+        {
+            [PlateEdge.Bottom] = this.l.PlateEdgeBottom,
+            [PlateEdge.Top] = this.l.PlateEdgeTop,
+            [PlateEdge.Left] = this.l.PlateEdgeLeft,
+            [PlateEdge.Right] = this.l.PlateEdgeRight
+        };
         section.Cells.Add(ChoiceCell(this.l.PlateEdge, "rectangle.lefthalf.inset.filled", Ui.Blue,
-            [(PlateEdge.Bottom, this.l.PlateEdgeBottom), (PlateEdge.Top, this.l.PlateEdgeTop), (PlateEdge.Left, this.l.PlateEdgeLeft), (PlateEdge.Right, this.l.PlateEdgeRight)],
-            settings.PlateEdge,
+            PlateSettings.FreeEdges(settings, all).Select(e => (e, names[e])).ToList(),
+            settings.Edge,
             edge =>
             {
-                if (edge == settings.PlateEdge)
+                if (edge == settings.Edge)
                     return;
-                settings.PlateEdge = edge;
+                settings.Edge = edge;
                 this.Dispatcher.Dispatch(() => this.Rebuild());
             }));
 
-        var show = StepperCell(this.l.PlateShowDelay, "timer", Ui.Orange, settings.PlateShowDelay, 0, AppSettings.MaxPlateDelay, 50, "ms", v => settings.PlateShowDelay = v);
-        var hide = StepperCell(this.l.PlateHideDelay, "timer", Ui.Orange, settings.PlateHideDelay, 0, AppSettings.MaxPlateDelay, 50, "ms", v => settings.PlateHideDelay = v);
-        var showShow = Optional(show, settings.PlatePosition == PlatePosition.Reveal);
-        var showHide = Optional(hide, settings.PlatePosition == PlatePosition.Reveal);
+        var show = StepperCell(this.l.PlateShowDelay, "timer", Ui.Orange, settings.ShowDelay, 0, AppSettings.MaxPlateDelay, 50, "ms", v => settings.ShowDelay = v);
+        var hide = StepperCell(this.l.PlateHideDelay, "timer", Ui.Orange, settings.HideDelay, 0, AppSettings.MaxPlateDelay, 50, "ms", v => settings.HideDelay = v);
+        var showShow = Optional(show, settings.Position == PlatePosition.Reveal);
+        var showHide = Optional(hide, settings.Position == PlatePosition.Reveal);
 
         // Keeping windows clear needs Accessibility on a Mac: said under the window modes, with a button that asks.
         var allow = Button(this.l.PlateAllowAccess, () =>
@@ -65,13 +126,13 @@ public sealed partial class SettingsPage
             plate.AskToReserve();
             this.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(2), () => this.Rebuild());
         });
-        bool NeedsAccess() => settings.PlateWindowMode == PlateWindowMode.KeepClear && settings.PlatePosition == PlatePosition.AboveDock && !plate.CanReserve;
+        bool NeedsAccess() => settings.WindowMode == PlateWindowMode.KeepClear && settings.Position == PlatePosition.AboveDock && !plate.CanReserve;
         var showAllow = Optional(allow, NeedsAccess());
         CustomCell? windows = null;
         void Follow()
         {
-            showShow(settings.PlatePosition == PlatePosition.Reveal);
-            showHide(settings.PlatePosition == PlatePosition.Reveal);
+            showShow(settings.Position == PlatePosition.Reveal);
+            showHide(settings.Position == PlatePosition.Reveal);
             showAllow(NeedsAccess());
             if (windows != null)
                 windows.Description = NeedsAccess() ? this.l.PlateNeedsAccess : "";
@@ -79,37 +140,37 @@ public sealed partial class SettingsPage
 
         section.Cells.Add(ChoiceCell(this.l.PlatePosition, "rectangle.bottomhalf.inset.filled", Ui.Blue,
             [(PlatePosition.AboveDock, aboveDock), (PlatePosition.Reveal, reveal), (PlatePosition.Floating, this.l.PlateFloating)],
-            settings.PlatePosition,
+            settings.Position,
             position =>
             {
-                settings.PlatePosition = position;
+                settings.Position = position;
                 Follow();
             }));
         section.Cells.Add(show);
         section.Cells.Add(hide);
         windows = ChoiceCell(this.l.PlateWindows, "macwindow.on.rectangle", Ui.Teal,
             [(PlateWindowMode.KeepClear, this.l.PlateKeepClear), (PlateWindowMode.OnTop, this.l.PlateOnTop), (PlateWindowMode.Behind, this.l.PlateBehind)],
-            settings.PlateWindowMode,
+            settings.WindowMode,
             mode =>
             {
-                settings.PlateWindowMode = mode;
+                settings.WindowMode = mode;
                 Follow();
             });
         windows.Description = NeedsAccess() ? this.l.PlateNeedsAccess : "";
         section.Cells.Add(windows);
         section.Cells.Add(allow);
-        section.Cells.Add(Switch(this.l.PlateHideFullScreen, "arrow.up.left.and.arrow.down.right", Ui.Purple, settings.PlateHideInFullScreen, on => settings.PlateHideInFullScreen = on));
+        section.Cells.Add(Switch(this.l.PlateHideFullScreen, "arrow.up.left.and.arrow.down.right", Ui.Purple, settings.HideInFullScreen, on => settings.HideInFullScreen = on));
         return section;
     }
 
-    TableSection PlateLookSection(AppSettings settings, Notches notches)
+    TableSection PlateLookSection(IPlateSettings settings, Notches notches)
     {
         var section = Section(this.l.PlateLookTitle, null);
         section.Cells.Add(ChoiceCell(this.l.PlateSize, "arrow.up.and.down.square", Ui.Indigo,
             [(PlateSize.Small, this.l.PlateSmall), (PlateSize.Medium, this.l.PlateMedium), (PlateSize.Large, this.l.PlateLarge)],
-            settings.PlateSize,
-            size => settings.PlateSize = size));
-        section.Cells.Add(Switch(this.l.PlateTileBackgrounds, "square.on.square", Ui.Teal, settings.PlateTileBackgrounds, on => settings.PlateTileBackgrounds = on));
+            settings.Size,
+            size => settings.Size = size));
+        section.Cells.Add(Switch(this.l.PlateTileBackgrounds, "square.on.square", Ui.Teal, settings.TileBackgrounds, on => settings.TileBackgrounds = on));
 
         // A display to pick only with more than one; the main display is the empty choice, so the plate follows
         // whichever display is main.
@@ -117,8 +178,8 @@ public sealed partial class SettingsPage
         if (displays.Count > 1)
         {
             var choices = displays.Select(d => (d.IsPrimary ? "" : d.Id, d.IsPrimary ? this.l.PlateMainDisplay : d.Name)).ToList();
-            var current = displays.Any(d => !d.IsPrimary && d.Id == settings.PlateDisplay) ? settings.PlateDisplay : "";
-            section.Cells.Add(ChoiceCell(this.l.PlateDisplay, "display", Ui.Blue, choices, current, id => settings.PlateDisplay = id));
+            var current = displays.Any(d => !d.IsPrimary && d.Id == settings.Display) ? settings.Display : "";
+            section.Cells.Add(ChoiceCell(this.l.PlateDisplay, "display", Ui.Blue, choices, current, id => settings.Display = id));
         }
         return section;
     }
@@ -127,7 +188,7 @@ public sealed partial class SettingsPage
     /// Every tile in one list, those on the plate first in their order, then the rest. Like the Tabs list, each row is
     /// a slot, shown with whichever tile is in it now, so turning a tile on or moving it never adds or takes away a row.
     /// </summary>
-    TableSection PlateTilesSection(AppSettings settings, IReadOnlyList<NotchItem> items)
+    TableSection PlateTilesSection(IPlateSettings settings, IReadOnlyList<NotchItem> items)
     {
         var section = Section(this.l.PlateTilesTitle, this.l.PlateTilesFooter);
         var tiles = items.Where(i => i.PlateSettingsOrder != null && i.IsAvailable).OrderBy(i => i.PlateSettingsOrder).ToList();
@@ -135,7 +196,7 @@ public sealed partial class SettingsPage
 
         void Show()
         {
-            var on = settings.PlateItems.Distinct().Select(id => tiles.FirstOrDefault(t => t.Id == id)).OfType<NotchItem>().ToList();
+            var on = settings.Items.Distinct().Select(id => tiles.FirstOrDefault(t => t.Id == id)).OfType<NotchItem>().ToList();
             var placed = on.Select((item, index) => (Info: item, On: true, Index: index))
                 .Concat(tiles.Where(t => !on.Contains(t)).Select(t => (Info: t, On: false, Index: 0)))
                 .ToList();
@@ -148,25 +209,25 @@ public sealed partial class SettingsPage
         void Turn(NotchItem info, bool on)
         {
             var name = info.Id;
-            if (settings.PlateItems.Contains(name) != on)
+            if (settings.Items.Contains(name) != on)
             {
-                var items = settings.PlateItems.Where(i => i != name).ToList();
+                var items = settings.Items.Where(i => i != name).ToList();
                 if (on)
                     items.Add(name);
-                settings.PlateItems = items;
+                settings.Items = items;
                 this.Dispatcher.Dispatch(Show);
             }
         }
 
         void Move(NotchItem info, int by)
         {
-            var order = settings.PlateItems.Distinct().Where(id => tiles.Any(t => t.Id == id)).ToList();
+            var order = settings.Items.Distinct().Where(id => tiles.Any(t => t.Id == id)).ToList();
             var at = order.IndexOf(info.Id);
             var to = at + by;
             if (at < 0 || to < 0 || to >= order.Count)
                 return;
             (order[at], order[to]) = (order[to], order[at]);
-            settings.PlateItems = order;
+            settings.Items = order;
             Show();
         }
 

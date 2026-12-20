@@ -33,6 +33,10 @@ public sealed class NotchoPlate
     readonly Notches notches;
     readonly IPlatformShell shell;
     readonly IPresentationMode? presentation;
+    /// <summary>This plate's settings: today's plate's, or an added one's line.</summary>
+    readonly IPlateSettings spec;
+    /// <summary>Takes this plate's handlers back off what it follows (see <see cref="Stop"/>).</summary>
+    readonly List<Action> unsubscribe = [];
     IReadOnlyList<NotchItem> items = [];
     /// <summary>Presentation mode is on: the plate is off the desktop until it stops.</summary>
     bool presenting;
@@ -78,7 +82,31 @@ public sealed class NotchoPlate
         this.widgets = widgets;
         this.notches = notches;
         this.shell = shell;
+        this.spec = new FirstPlateSettings(settings);
     }
+
+    /// <summary>Another plate, with everything this one has but its settings.</summary>
+    NotchoPlate(NotchoPlate from, IPlateSettings spec)
+    {
+        this.presentation = from.presentation;
+        this.settings = from.settings;
+        this.windows = from.windows;
+        this.dispatcher = from.dispatcher;
+        this.time = from.time;
+        this.chips = from.chips;
+        this.controls = from.controls;
+        this.widgets = from.widgets;
+        this.notches = from.notches;
+        this.shell = from.shell;
+        this.OpenSettings = from.OpenSettings;
+        this.spec = spec;
+    }
+
+    /// <summary>A plate for an added plate's settings, opened with <see cref="Start"/>.</summary>
+    public NotchoPlate For(IPlateSettings settings) => new(this, settings);
+
+    /// <summary>This plate's settings.</summary>
+    public IPlateSettings Settings => this.spec;
 
     /// <summary>The platform can show the plate.</summary>
     public bool IsSupported => this.windows != null;
@@ -90,7 +118,7 @@ public sealed class NotchoPlate
     public void AskToReserve() => this.windows?.AskToReserve();
 
     /// <summary>The window mode in effect, which can differ from the one asked for (see <see cref="PlateLayout.Effective"/>).</summary>
-    public PlateWindowMode EffectiveMode => PlateLayout.Effective(this.settings.PlateWindowMode, this.settings.PlatePosition, this.CanReserve);
+    public PlateWindowMode EffectiveMode => PlateLayout.Effective(this.spec.WindowMode, this.spec.Position, this.CanReserve);
 
     /// <summary>Opens Settings at Plate, from the plate's gear. Set by the app.</summary>
     public Action? OpenSettings { get; set; }
@@ -104,7 +132,7 @@ public sealed class NotchoPlate
         if (this.window == null)
             return "off";
         var tiles = this.view?.Tiles is Layout row ? row.Children.OfType<View>().Select(v => v.AutomationId).Where(id => id != null) : [];
-        return $"on | frame {this.frame} | screen {this.screen} | mode {this.mode} (asked {this.settings.PlateWindowMode}, can reserve {this.CanReserve}) | position {this.settings.PlatePosition} | edge {this.settings.PlateEdge} | visible {this.visible} | tiles {String.Join(',', tiles)}";
+        return $"on | frame {this.frame} | screen {this.screen} | mode {this.mode} (asked {this.spec.WindowMode}, can reserve {this.CanReserve}) | position {this.spec.Position} | edge {this.spec.Edge} | visible {this.visible} | tiles {String.Join(',', tiles)}";
     }
 
     /// <summary>Opens the plate when it's turned on, and follows Settings, the displays and the services from then on.</summary>
@@ -115,23 +143,27 @@ public sealed class NotchoPlate
         this.started = true;
         this.available = available;
 
-        this.settings.Changed += (_, key) =>
+        this.On<EventHandler<string>>(h => this.settings.Changed += h, h => this.settings.Changed -= h, (_, key) =>
         {
-            if (key == nameof(AppSettings.PlateOn))
+            var change = this.spec.ChangeOf(key);
+            if (change == PlateChange.OnOff)
                 this.Reconcile();
-            else if (key is nameof(AppSettings.PlatePosition) or nameof(AppSettings.PlateEdge))
+            else if (change == PlateChange.Moved)
             {
                 this.revealed = false;
                 this.Restyle();
             }
-            else if (key is nameof(AppSettings.PlateItems) or nameof(AppSettings.PlateSize) or nameof(AppSettings.PlateFill) or nameof(AppSettings.PlateTileBackgrounds)
-                or nameof(AppSettings.PlateDisplay) or nameof(AppSettings.PlateWindowMode) or nameof(AppSettings.PlateHideInFullScreen) or nameof(AppSettings.StripTabs))
+            else if (change == PlateChange.Restyled || key == nameof(AppSettings.StripTabs))
+            {
+                // An added plate's line holds its on and off too.
+                this.Reconcile();
                 this.Restyle();
+            }
             else if (key is nameof(AppSettings.StandInCameraHeight) or nameof(AppSettings.NotchExtraHeight) or nameof(AppSettings.NotchDisplays))
                 // A plate along the top sits below the notch. Once the notches have followed the change themselves.
                 this.dispatcher.DispatchDelayed(ScreensSettleDelay, this.Place);
-        };
-        this.shell.ScreensChanged += (_, _) =>
+        });
+        this.On<EventHandler>(h => this.shell.ScreensChanged += h, h => this.shell.ScreensChanged -= h, (_, _) =>
         {
             var token = ++this.screensToken;
             this.dispatcher.DispatchDelayed(ScreensSettleDelay, () =>
@@ -139,29 +171,49 @@ public sealed class NotchoPlate
                 if (token == this.screensToken)
                     this.Place();
             });
-        };
-        this.windows.CanReserveChanged += (_, _) => this.dispatcher.Dispatch(this.Place);
+        });
+        var windows = this.windows;
+        this.On<EventHandler>(h => windows.CanReserveChanged += h, h => windows.CanReserveChanged -= h, (_, _) => this.dispatcher.Dispatch(this.Place));
 
         // What changes the plate's shape at once, rather than at the next second's tick: any item's news.
         this.items = this.chips.Items();
         foreach (var item in this.items)
-            item.Changed += (_, _) => this.QueueRefresh();
-        this.controls.ChangedExternally += (_, _) => this.QueueRefresh();
+            this.On<EventHandler>(h => item.Changed += h, h => item.Changed -= h, (_, _) => this.QueueRefresh());
+        this.On<EventHandler<HudKind>>(h => this.controls.ChangedExternally += h, h => this.controls.ChangedExternally -= h, (_, _) => this.QueueRefresh());
 
-        if (this.presentation != null)
+        if (this.presentation is { } presentation)
         {
-            this.presenting = this.presentation.IsOn;
-            this.presentation.Changed += (_, _) => this.dispatcher.Dispatch(() =>
+            this.presenting = presentation.IsOn;
+            this.On<EventHandler>(h => presentation.Changed += h, h => presentation.Changed -= h, (_, _) => this.dispatcher.Dispatch(() =>
             {
-                var on = this.presentation.IsOn;
+                var on = presentation.IsOn;
                 if (on == this.presenting)
                     return;
                 this.presenting = on;
                 this.Reconcile();
-            });
+            }));
         }
 
         this.Reconcile();
+    }
+
+    /// <summary>Hooks a handler on and keeps how to take it off again, for <see cref="Stop"/>.</summary>
+    void On<T>(Action<T> add, Action<T> remove, T handler)
+    {
+        add(handler);
+        this.unsubscribe.Add(() => remove(handler));
+    }
+
+    /// <summary>An added plate taken away: closed, and no longer following anything.</summary>
+    public void Stop()
+    {
+        foreach (var off in this.unsubscribe)
+            off();
+        this.unsubscribe.Clear();
+        this.Close();
+        this.clock = null;
+        this.pointer = null;
+        this.started = false;
     }
 
     /// <summary>
@@ -170,7 +222,7 @@ public sealed class NotchoPlate
     /// </summary>
     void Reconcile()
     {
-        var wanted = this.settings.PlateOn && !this.presenting;
+        var wanted = this.spec.On && !this.presenting;
         if (wanted && this.window == null)
             this.Open();
         else if (!wanted && this.window != null)
@@ -189,7 +241,7 @@ public sealed class NotchoPlate
         {
             Title = "Notcho Plate",
             Width = 600,
-            Height = PlateLayout.Height(this.settings.PlateSize)
+            Height = PlateLayout.Height(this.spec.Size)
         };
         window.HandlerChanged += (_, _) =>
         {
@@ -235,7 +287,7 @@ public sealed class NotchoPlate
     }
 
     /// <summary>The tiles turned on, in Settings' order: only those this platform has.</summary>
-    IReadOnlyList<NotchItem> Items => Shown(this.items, this.settings.PlateItems);
+    IReadOnlyList<NotchItem> Items => Shown(this.items, this.spec.Items);
 
     /// <summary>The tiles named, in that order, once each: only those that are tiles and this platform has.</summary>
     public static IReadOnlyList<NotchItem> Shown(IReadOnlyList<NotchItem> items, IReadOnlyList<string> names) => names
@@ -245,11 +297,11 @@ public sealed class NotchoPlate
         .ToList();
 
     PlateContext Context() => new(
-        this.settings.PlateSize,
-        this.settings.PlatePosition == PlatePosition.Floating,
-        PlateLayout.IsVertical(this.settings.PlateEdge),
-        this.settings.PlateFill,
-        this.settings.PlateTileBackgrounds,
+        this.spec.Size,
+        this.spec.Position == PlatePosition.Floating,
+        PlateLayout.IsVertical(this.spec.Edge),
+        this.spec.Fill,
+        this.spec.TileBackgrounds,
         this.Items,
         this.items.Where(i => i.PlateBadge).OrderBy(i => i.PlateBadgeOrder).ToList(),
         this.items.Where(i => i.PlateStandsInFor != null).ToList(),
@@ -319,11 +371,11 @@ public sealed class NotchoPlate
     {
         if (this.window?.Handler?.PlatformView == null || this.view == null || this.windows == null)
             return;
-        var screen = this.windows.GetScreen(this.settings.PlateDisplay);
-        var position = this.settings.PlatePosition;
-        var edge = this.settings.PlateEdge;
-        var size = PlateLayout.SizeFor(screen, edge, this.settings.PlateSize, this.view.WantedSize);
-        var saved = this.settings.PlateFloatingPositions.TryGetValue(screen.Id ?? "", out var at) ? at : (Point?)null;
+        var screen = this.windows.GetScreen(this.spec.Display, this.window);
+        var position = this.spec.Position;
+        var edge = this.spec.Edge;
+        var size = PlateLayout.SizeFor(screen, edge, this.spec.Size, this.view.WantedSize);
+        var saved = this.spec.FloatingPositions.TryGetValue(screen.Id ?? "", out var at) ? at : (Point?)null;
         // Along the top, below the notch; the band kept clear of windows still starts at the top of the display.
         var room = edge == PlateEdge.Top ? PlateLayout.BelowNotch(screen, this.notches.ClosedHeight(screen.Id)) : screen;
         var frame = PlateLayout.Place(room, position, size.Width, size.Height, saved, edge);
@@ -368,15 +420,15 @@ public sealed class NotchoPlate
     /// <summary>A floating plate dragged by its grip: remembered where it was left, on that display.</summary>
     void FollowDrag()
     {
-        if (this.settings.PlatePosition != PlatePosition.Floating || this.window == null || this.frame is not { } was || this.windows?.GetFrame(this.window) is not { } now)
+        if (this.spec.Position != PlatePosition.Floating || this.window == null || this.frame is not { } was || this.windows?.GetFrame(this.window) is not { } now)
             return;
         if (Math.Abs(now.X - was.X) < 1 && Math.Abs(now.Y - was.Y) < 1)
             return;
         this.frame = now;
         var key = this.screen?.Id ?? "";
-        var positions = this.settings.PlateFloatingPositions.ToDictionary(kv => kv.Key, kv => kv.Value);
+        var positions = this.spec.FloatingPositions.ToDictionary(kv => kv.Key, kv => kv.Value);
         positions[key] = new Point(now.X, now.Y);
-        this.settings.PlateFloatingPositions = positions;
+        this.spec.FloatingPositions = positions;
     }
 
     /// <summary>Shown unless a full-screen app has the display, or it's revealed at the edge and not brought up.</summary>
@@ -384,13 +436,13 @@ public sealed class NotchoPlate
     {
         if (this.window == null || this.windows == null || this.screen is not { } screen)
             return;
-        var fullScreen = this.settings.PlateHideInFullScreen && this.windows.IsFullScreen(screen);
+        var fullScreen = this.spec.HideInFullScreen && this.windows.IsFullScreen(screen);
         // Nothing to bring up over a full-screen app: the pointer is let be until it's gone (the clock looks every second).
         if (fullScreen)
             this.pointer?.Stop();
         else
             this.UpdatePointerWatch();
-        var show = !fullScreen && (this.settings.PlatePosition != PlatePosition.Reveal || this.revealed);
+        var show = !fullScreen && (this.spec.Position != PlatePosition.Reveal || this.revealed);
         if (show == this.visible)
             return;
         this.visible = show;
@@ -406,7 +458,7 @@ public sealed class NotchoPlate
     /// <summary>Revealed at the edge: the pointer is watched while the plate's open, to bring it up and send it away.</summary>
     void UpdatePointerWatch()
     {
-        var watching = this.window != null && this.settings.PlatePosition == PlatePosition.Reveal;
+        var watching = this.window != null && this.spec.Position == PlatePosition.Reveal;
         if (!watching)
         {
             this.pointer?.Stop();
@@ -430,13 +482,13 @@ public sealed class NotchoPlate
         var now = this.time.GetUtcNow();
         if (!this.revealed)
         {
-            if (!PlateLayout.Reveals(screen, frame, at, this.settings.PlateEdge))
+            if (!PlateLayout.Reveals(screen, frame, at, this.spec.Edge))
             {
                 this.pointerSince = null;
                 return;
             }
             this.pointerSince ??= now;
-            if (now - this.pointerSince.Value < TimeSpan.FromMilliseconds(this.settings.PlateShowDelay))
+            if (now - this.pointerSince.Value < TimeSpan.FromMilliseconds(this.spec.ShowDelay))
                 return;
             this.pointerSince = null;
             this.revealed = true;
@@ -444,13 +496,13 @@ public sealed class NotchoPlate
             return;
         }
 
-        if (PlateLayout.KeepsRevealed(screen, frame, at, this.settings.PlateEdge) || this.widgets.ShowsPlateWidget)
+        if (PlateLayout.KeepsRevealed(screen, frame, at, this.spec.Edge) || this.widgets.ShowsPlateWidget)
         {
             this.pointerSince = null;
             return;
         }
         this.pointerSince ??= now;
-        if (now - this.pointerSince.Value < TimeSpan.FromMilliseconds(this.settings.PlateHideDelay))
+        if (now - this.pointerSince.Value < TimeSpan.FromMilliseconds(this.spec.HideDelay))
             return;
         this.pointerSince = null;
         this.revealed = false;
@@ -467,7 +519,7 @@ public sealed class NotchoPlate
             return;
         if (this.screen is not { } screen || this.frame is not { } frame)
             return;
-        var edge = this.settings.PlateEdge;
+        var edge = this.spec.Edge;
         var offset = Offset(tile);
         var centre = PlateLayout.IsVertical(edge) ? frame.Y + offset.Y + tile.Height / 2 : frame.X + offset.X + tile.Width / 2;
         if (!this.widgets.OpenFromPlate(info, size => PlateLayout.WidgetTopLeft(screen, centre, frame, size, edge)))

@@ -39,7 +39,8 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
     static extern uint CGDisplaySerialNumber(uint display);
 
     readonly IRemoteInput input;
-    readonly MacWindowKeeper keeper = new();
+    /// <summary>Each plate window's keeper, which moves windows off its band while it keeps one.</summary>
+    readonly Dictionary<Window, MacWindowKeeper> keepers = [];
     readonly NSObject accessibilityObserver;
     (bool Hides, PlateEdge Edge, DateTimeOffset At) dock = (false, PlateEdge.Bottom, DateTimeOffset.MinValue);
     bool trusted;
@@ -72,7 +73,10 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
             return;
         this.trusted = now;
         if (!now)
-            this.keeper.Stop();
+        {
+            foreach (var keeper in this.keepers.Values)
+                keeper.Stop();
+        }
         this.CanReserveChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -111,7 +115,7 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
             native.OrderFrontRegardless();
     }
 
-    public PlateScreen GetScreen(string? displayId)
+    public PlateScreen GetScreen(string? displayId, Window? window = null)
     {
         var screens = NSScreen.Screens;
         var primary = screens.FirstOrDefault();
@@ -228,11 +232,21 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
 
     public void Reserve(Window window, PlateScreen screen, Rect band, PlateEdge edge)
     {
-        if (this.input.IsTrusted)
-            this.keeper.Keep(screen, band, edge);
+        if (!this.input.IsTrusted)
+            return;
+        if (!this.keepers.TryGetValue(window, out var keeper))
+        {
+            keeper = new MacWindowKeeper();
+            this.keepers[window] = keeper;
+        }
+        keeper.Keep(screen, band, edge);
     }
 
-    public void Release(Window window) => this.keeper.Stop();
+    public void Release(Window window)
+    {
+        if (this.keepers.Remove(window, out var keeper))
+            keeper.Dispose();
+    }
 
     public Point PointerPosition
     {
@@ -294,7 +308,9 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
     public void Dispose()
     {
         NSDistributedNotificationCenter.DefaultCenter.RemoveObserver(this.accessibilityObserver);
-        this.keeper.Dispose();
+        foreach (var keeper in this.keepers.Values)
+            keeper.Dispose();
+        this.keepers.Clear();
     }
 
     /// <summary>Starts a window drag on a press, as a title bar would.</summary>

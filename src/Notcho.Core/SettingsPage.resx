@@ -731,4 +731,19 @@
   <data name="TopPlateNoKey" xml:space="preserve">
     <value>None</value>
   </data>
+  <data name="PlatePick" xml:space="preserve">
+    <value>Plate</value>
+  </data>
+  <data name="PlateNumberFormat" xml:space="preserve">
+    <value>Plate {0}</value>
+  </data>
+  <data name="PlateAdd" xml:space="preserve">
+    <value>Add a plate</value>
+  </data>
+  <data name="PlateRemoveFormat" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="PlateToTop" xml:space="preserve">
+    <value>Put these tiles on the top plate</value>
+  </data>
 </root>

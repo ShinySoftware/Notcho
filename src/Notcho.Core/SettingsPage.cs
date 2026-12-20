@@ -100,7 +100,8 @@ public sealed partial class SettingsPage : ContentPage
     public SettingsPage(AppSettings settings, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, IFileDialogs dialogs, DesktopWidgets widgets, TabFactory tabs, TimeProvider time, NotchoPlate plate, ChipRegistry chips, SettingsBackup backup, TourService tours, IServiceProvider services, Notcho.SettingsPageLocalized l)
     {
         this.l = l;
-        this.plateAvailable = plate.IsSupported;
+        // The page has the top plate where only that's there (Linux).
+        this.plateAvailable = plate.IsSupported || services.GetService<ITopPlateWindows>() != null;
         this.updates = updates;
         this.notches = notch;
         this.chipPages = chips.SettingsPages().Where(p => p.IsShown).ToList();
@@ -188,10 +189,11 @@ public sealed partial class SettingsPage : ContentPage
                 case CorePages.Tabs:
                     sections.Add(this.TabsSection(settings, notch.AvailableTabs, widgets.IsSupported, tabs));
                     break;
-                case CorePages.Plate when plate.IsSupported:
+                case CorePages.Plate when this.plateAvailable:
                     if (services.GetService<ITopPlateWindows>() != null)
                         this.AddTopPlateSections(sections, services, settings, notch, chips.Items());
-                    this.AddPlateSections(sections, settings, plate, notch, chips.Items());
+                    if (plate.IsSupported)
+                        this.AddPlateSections(sections, settings, services.GetRequiredService<NotchoPlates>(), notch, chips.Items());
                     break;
                 case CorePages.Licenses:
                     this.AddLicenseSections(sections);

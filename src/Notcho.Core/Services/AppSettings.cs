@@ -534,6 +534,23 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     }
 
     /// <summary>
+    /// The plates added beside today's, one line each (see <see cref="AddedPlateSettings"/>): what syncs, as
+    /// <c>id|on|tile cards|hide in full screen|show delay|hide delay|tiles|fill</c>.
+    /// </summary>
+    public IReadOnlyList<string> AddedPlates
+    {
+        get => this.List(nameof(this.AddedPlates)) ?? [];
+        set => this.Set(nameof(this.AddedPlates), value.ToArray());
+    }
+
+    /// <summary>Where each added plate is on this computer, as <c>id|display|edge|place|window mode|size</c>. Never synced.</summary>
+    public IReadOnlyList<string> AddedPlatePlaces
+    {
+        get => this.List(nameof(this.AddedPlatePlaces)) ?? [];
+        set => this.Set(nameof(this.AddedPlatePlaces), value.ToArray());
+    }
+
+    /// <summary>
     /// The language Notcho shows itself in, by <see cref="AppLanguage"/> code ("en", "fr", "es"); empty follows
     /// the system. Applied as the app starts, so a change shows the next time Notcho opens.
     /// </summary>
@@ -758,7 +775,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         nameof(UseHardwareNotch), nameof(NotchLeftWidth), nameof(NotchRightWidth), nameof(NotchWidthsLocked), nameof(NotchExtraHeight),
         nameof(NotchDisplays), nameof(NotchPositionLocked), nameof(NotchPositions), nameof(PanelHeights), nameof(StandInCameraHeight),
         nameof(StandInMinWidth), nameof(DesktopWidgets), nameof(WidgetsOnTop), nameof(PlatePosition), nameof(PlateEdge), nameof(PlateWindowMode), nameof(PlateSize),
-        nameof(TopPlateWidths), nameof(TopPlateStyles), nameof(SettingsSyncOff)
+        nameof(TopPlateWidths), nameof(TopPlateStyles), nameof(AddedPlatePlaces), nameof(SettingsSyncOff)
     ];
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;

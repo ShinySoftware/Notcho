@@ -226,9 +226,43 @@ public static class DevFlowActions
             return was;
         });
 
-    [DevFlowAction("plate-state", Description = "The plate: on or off, its frame, its display, the window mode in effect and the tiles it shows")]
+    [DevFlowAction("plate-state", Description = "Every plate: on or off, its frame, its display, the window mode in effect and the tiles it shows")]
     public static Task<string> PlateState()
-        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.NotchoPlate>().Describe());
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.NotchoPlates>().Describe());
+
+    [DevFlowAction("plates", Description = "Adds a plate (add), takes one away (remove plate-2), or moves one (edge plate-2 Left, or place plate-2 Floating); says where every plate is")]
+    public static async Task<string> Plates(string what = "", string id = "", string value = "")
+    {
+        var dispatcher = Services.GetRequiredService<IDispatcher>();
+        var plates = Services.GetRequiredService<Services.NotchoPlates>();
+        var done = await dispatcher.DispatchAsync(() =>
+        {
+            switch (what)
+            {
+                case "add":
+                {
+                    // Before it opens (the list is looked at once this is done): a mode given, such as OnTop, so trying it moves no windows.
+                    var added = plates.Add();
+                    if (Enum.TryParse<Services.PlateWindowMode>(value, out var mode))
+                        plates.Get(added).WindowMode = mode;
+                    return "added " + added;
+                }
+                case "remove":
+                    plates.Remove(id);
+                    return "removed " + id;
+                case "edge" when Enum.TryParse<Services.PlateEdge>(value, out var edge):
+                    plates.Get(id).Edge = edge;
+                    return $"{id} at {edge}";
+                case "place" when Enum.TryParse<Services.PlatePosition>(value, out var place):
+                    plates.Get(id).Position = place;
+                    return $"{id} {place}";
+                default:
+                    return "";
+            }
+        });
+        await Task.Delay(1500);
+        return done + "\n" + await dispatcher.DispatchAsync(plates.Describe);
+    }
 
     [DevFlowAction("plate-set", Description = "Sets the plate's position (AboveDock, Reveal, Floating), window mode (KeepClear, OnTop, Behind), size (Small, Medium, Large) and edge (Bottom, Top, Left, Right); empty leaves one as it is")]
     public static async Task<string> PlateSet(string position = "", string mode = "", string size = "", string edge = "")

@@ -165,16 +165,16 @@ sealed partial class WindowsPlateWindows : IPlateWindows
     static readonly Dictionary<IntPtr, PlateWindowMode> modes = new();
     /// <summary>The grip each window's caption follows, and the handler it follows it with, to take off when it's attached again.</summary>
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MauiWindow, Drag> drags = new();
-    /// <summary>The app bar the plate holds: its window, display, edge and depth from that edge in pixels, while it holds one.</summary>
-    static (IntPtr Hwnd, IntPtr Monitor, PlateEdge Edge, int Depth)? appBar;
+    /// <summary>The app bar each plate's window holds: its display, edge and depth from that edge in pixels.</summary>
+    static readonly Dictionary<IntPtr, (IntPtr Monitor, PlateEdge Edge, int Depth)> appBars = [];
     /// <summary>Windows says a full-screen app is on (an app bar is told so).</summary>
     static bool fullScreenApp;
 
     public WindowsPlateWindows()
     {
         // Never leave the band reserved behind: Explorer would keep it until it restarts.
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => RemoveAppBar();
-        AppDomain.CurrentDomain.UnhandledException += (_, _) => RemoveAppBar();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => RemoveAppBars();
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => RemoveAppBars();
     }
 
     public event EventHandler? CanReserveChanged
@@ -245,8 +245,8 @@ sealed partial class WindowsPlateWindows : IPlateWindows
             if (note == ABN_FULLSCREENAPP)
                 fullScreenApp = lParam != IntPtr.Zero;
             // The taskbar moved or changed size: the band is asked for again, as deep as before.
-            else if (note == ABN_POSCHANGED && appBar is { } bar && bar.Hwnd == hwnd)
-                SetAppBarPosition(bar.Hwnd, bar.Monitor, bar.Edge, bar.Depth);
+            else if (note == ABN_POSCHANGED && appBars.TryGetValue(hwnd, out var bar))
+                SetAppBarPosition(hwnd, bar.Monitor, bar.Edge, bar.Depth);
         }
         return DefSubclassProc(hwnd, message, wParam, lParam);
     }
@@ -270,7 +270,7 @@ sealed partial class WindowsPlateWindows : IPlateWindows
         return found;
     }
 
-    public PlateScreen GetScreen(string? displayId)
+    public PlateScreen GetScreen(string? displayId, MauiWindow? window = null)
     {
         var monitors = Monitors();
         var monitor = (String.IsNullOrEmpty(displayId) ? null : monitors.FirstOrDefault(m => String.Equals(m.Device, displayId, StringComparison.OrdinalIgnoreCase)))
@@ -281,8 +281,9 @@ sealed partial class WindowsPlateWindows : IPlateWindows
 
         var scale = monitor.Scale;
         var work = monitor.Work;
-        // The plate's own app bar is out of the work area: the plate goes where it would be without it.
-        if (appBar is { } bar && bar.Monitor == monitor.Handle)
+        // The asking plate's own app bar is out of the work area: it goes where it would be without it.
+        var own = window?.Handler?.PlatformView is WinUIWindow asking ? Hwnd(asking) : IntPtr.Zero;
+        if (appBars.TryGetValue(own, out var bar) && bar.Monitor == monitor.Handle)
             work = WithoutBand(work, monitor.Bounds, bar.Edge, bar.Depth);
 
         Rect Points(Rect32 r) => new(r.Left / scale, r.Top / scale, (r.Right - r.Left) / scale, (r.Bottom - r.Top) / scale);
@@ -417,17 +418,17 @@ sealed partial class WindowsPlateWindows : IPlateWindows
         if (monitor == null)
             return;
         var depth = (int)Math.Ceiling((PlateLayout.IsVertical(edge) ? band.Width : band.Height) * monitor.Scale);
-        if (appBar is { } bar && bar.Hwnd == hwnd && bar.Monitor == monitor.Handle && bar.Edge == edge && bar.Depth == depth)
+        if (appBars.TryGetValue(hwnd, out var bar) && bar.Monitor == monitor.Handle && bar.Edge == edge && bar.Depth == depth)
             return;
 
-        if (appBar is not { } held || held.Hwnd != hwnd)
+        if (!appBars.ContainsKey(hwnd))
         {
             var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Hwnd = hwnd, CallbackMessage = AppBarCallback };
             // A new app bar hears of full-screen apps only as they come and go: it starts from what the shell says now.
             fullScreenApp = SHQueryUserNotificationState(out var state) == 0 && state is 2 or 3 or 4;
             SHAppBarMessage(ABM_NEW, ref data);
         }
-        appBar = (hwnd, monitor.Handle, edge, depth);
+        appBars[hwnd] = (monitor.Handle, edge, depth);
         SetAppBarPosition(hwnd, monitor.Handle, edge, depth);
     }
 
@@ -474,16 +475,27 @@ sealed partial class WindowsPlateWindows : IPlateWindows
         return rect;
     }
 
-    public void Release(MauiWindow window) => RemoveAppBar();
-
-    static void RemoveAppBar()
+    public void Release(MauiWindow window)
     {
-        if (appBar is not { } bar)
+        if (window.Handler?.PlatformView is WinUIWindow native)
+            RemoveAppBar(Hwnd(native));
+    }
+
+    static void RemoveAppBar(IntPtr hwnd)
+    {
+        if (!appBars.Remove(hwnd))
             return;
-        appBar = null;
-        fullScreenApp = false;
-        var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Hwnd = bar.Hwnd };
+        if (appBars.Count == 0)
+            fullScreenApp = false;
+        var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Hwnd = hwnd };
         SHAppBarMessage(ABM_REMOVE, ref data);
+    }
+
+    /// <summary>Every app bar given back: as Notcho quits, or Explorer would keep the bands until it restarts.</summary>
+    static void RemoveAppBars()
+    {
+        foreach (var hwnd in appBars.Keys.ToList())
+            RemoveAppBar(hwnd);
     }
 
     public Point PointerPosition
@@ -501,7 +513,7 @@ sealed partial class WindowsPlateWindows : IPlateWindows
     /// <summary>A full-screen app or game, or a presentation: as an app bar is told, or as the shell says otherwise.</summary>
     public bool IsFullScreen(PlateScreen screen)
     {
-        if (appBar != null)
+        if (appBars.Count > 0)
             return fullScreenApp;
         // QUNS_BUSY, QUNS_RUNNING_D3D_FULL_SCREEN, QUNS_PRESENTATION_MODE
         return SHQueryUserNotificationState(out var state) == 0 && state is 2 or 3 or 4;

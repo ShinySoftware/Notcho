@@ -691,4 +691,19 @@
   <data name="TopPlateNoKey" xml:space="preserve">
     <value>Ninguno</value>
   </data>
+  <data name="PlatePick" xml:space="preserve">
+    <value>Plato</value>
+  </data>
+  <data name="PlateNumberFormat" xml:space="preserve">
+    <value>Plato {0}</value>
+  </data>
+  <data name="PlateAdd" xml:space="preserve">
+    <value>Añadir un plato</value>
+  </data>
+  <data name="PlateRemoveFormat" xml:space="preserve">
+    <value>Quitar {0}</value>
+  </data>
+  <data name="PlateToTop" xml:space="preserve">
+    <value>Poner estos mosaicos en la parte superior de la pantalla</value>
+  </data>
 </root>

@@ -16,6 +16,7 @@ public sealed class App : Application
     readonly Services.UpdateService updates;
     readonly Services.DesktopWidgets widgets;
     readonly Services.NotchoPlate plate;
+    readonly Services.NotchoPlates plates;
     /// <summary>The window titles, in the language Notcho shows.</summary>
     readonly AppLocalized l;
     readonly ILogger<App> logger;
@@ -30,13 +31,18 @@ public sealed class App : Application
     /// </summary>
     bool pageBeforeChips;
 
-    public App(IServiceProvider services, Notches notch, IPlatformShell shell, IPlatformUi ui, Services.UpdateService updates, Services.DesktopWidgets widgets, Services.NotchoPlate plate, Notcho.AppLocalized l, ILogger<App> logger)
+    public App(IServiceProvider services, Notches notch, IPlatformShell shell, IPlatformUi ui, Services.UpdateService updates, Services.DesktopWidgets widgets, Services.NotchoPlates plates, Notcho.AppLocalized l, ILogger<App> logger)
     {
         this.l = l;
         this.logger = logger;
         this.widgets = widgets;
-        this.plate = plate;
-        this.plate.OpenSettings = this.ShowPlateSettings;
+        this.plates = plates;
+        this.plate = plates.First;
+        this.plate.OpenSettings = () =>
+        {
+            SettingsPage.EditPlate(Services.PlateSettings.FirstId);
+            this.ShowPlateSettings();
+        };
         this.services = services;
         this.notch = notch;
         this.shell = shell;
@@ -82,7 +88,7 @@ public sealed class App : Application
                 this.logger.LogError(ex, "The notch couldn't start");
             }
             this.Start("desktop widgets", () => this.widgets.Start(this.notch.AvailableTabs));
-            this.Start("the plate", () => this.plate.Start(this.notch.AvailableTabs));
+            this.Start("the plate", () => this.plates.Start(this.notch.AvailableTabs));
             _ = this.SetUpLoginItemOnceAsync();
 #if DEBUG
             // No update check on startup: a debug build is always out of date, so it would offer to replace
