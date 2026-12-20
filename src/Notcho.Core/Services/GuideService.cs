@@ -36,6 +36,8 @@ public sealed class GuideService : IGuideContext, IRefreshable
     /// <summary>Core's own steps, marked by the notch itself.</summary>
     public const string OpenStep = "core.open";
     public const string StripStep = "core.strip";
+    /// <summary>Widening the notch into a plate across the top. Stored: never renamed.</summary>
+    public const string TopPlateStep = "core.top-plate";
 
     /// <summary>The first-run setup's states (<see cref="AppSettings.GuideFirstSetup"/>): stored, never renamed.</summary>
     public const string FirstSetupPending = "pending";

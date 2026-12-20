@@ -106,4 +106,13 @@
   <data name="GoalComputersDetail" xml:space="preserve">
     <value>Passez le pointeur d'un ordinateur à l'autre</value>
   </data>
+  <data name="TopPlateTitle" xml:space="preserve">
+    <value>Élargissez l'encoche</value>
+  </data>
+  <data name="TopPlateDetail" xml:space="preserve">
+    <value>Donnez à l'encoche des widgets de chaque côté, jusqu'à tout le haut de l'écran, dans Réglages ▸ Assiette.</value>
+  </data>
+  <data name="TopPlateDoIt" xml:space="preserve">
+    <value>Configurer</value>
+  </data>
 </root>

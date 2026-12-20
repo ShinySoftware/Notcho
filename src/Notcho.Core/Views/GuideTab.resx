@@ -106,4 +106,13 @@
   <data name="GoalComputersDetail" xml:space="preserve">
     <value>Move the pointer from one computer onto the next</value>
   </data>
+  <data name="TopPlateTitle" xml:space="preserve">
+    <value>Widen the notch</value>
+  </data>
+  <data name="TopPlateDetail" xml:space="preserve">
+    <value>Give the notch widgets either side, up to the whole top of the screen, in Settings ▸ Plate.</value>
+  </data>
+  <data name="TopPlateDoIt" xml:space="preserve">
+    <value>Set it up</value>
+  </data>
 </root>

@@ -106,4 +106,13 @@
   <data name="GoalComputersDetail" xml:space="preserve">
     <value>Pasa el puntero de un ordenador al siguiente</value>
   </data>
+  <data name="TopPlateTitle" xml:space="preserve">
+    <value>Ensancha la muesca</value>
+  </data>
+  <data name="TopPlateDetail" xml:space="preserve">
+    <value>Dale a la muesca widgets a cada lado, hasta toda la parte superior de la pantalla, en Ajustes ▸ Plato.</value>
+  </data>
+  <data name="TopPlateDoIt" xml:space="preserve">
+    <value>Configurar</value>
+  </data>
 </root>

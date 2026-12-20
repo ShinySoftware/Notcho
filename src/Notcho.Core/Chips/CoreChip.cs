@@ -61,6 +61,17 @@ public sealed class CoreChip : NotchoChip
             .Order(1)
             .Title<GuideTabLocalized>(l => l.StripTitle)
             .Detail<GuideTabLocalized>(l => l.StripDetail));
+        // The plate beside the notch: done once it's wider than the notch on any display.
+        chip.GuideStep(GuideService.TopPlateStep, GuideGoals.Basics, s => s
+            .Order(2)
+            .Symbol("menubar.rectangle")
+            .Title<GuideTabLocalized>(l => l.TopPlateTitle)
+            .Detail<GuideTabLocalized>(l => l.TopPlateDetail)
+            .AvailableWhen(sp => sp.GetService<Notcho.Platform.ITopPlateWindows>() != null)
+            .DoneWhen(sp => sp.GetRequiredService<AppSettings>().TopPlateWidths
+                .Select(line => line.Split('|')[^1])
+                .Any(share => double.TryParse(share, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) && v > 0))
+            .DoItSettings<GuideTabLocalized>(l => l.TopPlateDoIt, "Plate"));
 
         // Tours: the walkthrough, the panel held open while one runs, and Notcho's own tour of the notch.
         chip.Notch<TourNotch>();
