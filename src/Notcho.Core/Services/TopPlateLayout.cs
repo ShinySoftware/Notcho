@@ -1,0 +1,137 @@
+namespace Notcho.Services;
+
+/// <summary>How the plate at the top of the screen is drawn, at any width.</summary>
+public enum TopPlateStyle
+{
+    /// <summary>One black shape with the notch, which popouts grow out of.</summary>
+    Solid,
+    /// <summary>The black notch, with a see-through pill round each group of widgets and popouts floating below them.</summary>
+    Islands
+}
+
+/// <summary>How much a widget says. Along the top of the screen a bigger one is only wider: the height is the menu bar's.</summary>
+public enum WidgetSize
+{
+    /// <summary>A symbol, or a number.</summary>
+    Small,
+    /// <summary>The same with its words.</summary>
+    Medium,
+    /// <summary>Room for buttons, or more of what's coming.</summary>
+    Large
+}
+
+/// <summary>A widget to be placed beside the notch, with how wide it is at each size.</summary>
+/// <param name="Id">The widget's id.</param>
+/// <param name="Wanted">The size picked for it: it's never drawn bigger.</param>
+/// <param name="Small">Its width when small, which every widget has.</param>
+/// <param name="Medium">Its width at medium, or null when it has none of its own and the small one is drawn.</param>
+/// <param name="Large">Its width when large, or null when it has none of its own and the next smaller is drawn.</param>
+/// <param name="Always">It has to be seen (a recording under way): it can shrink to small, but is never left out.</param>
+public sealed record TopPlateWidget(string Id, WidgetSize Wanted, double Small, double? Medium = null, double? Large = null, bool Always = false);
+
+/// <summary>A widget as it fits: its size, or null when there's no room and it waits in All Notchos.</summary>
+public sealed record FittedWidget(string Id, WidgetSize? Size, double Width);
+
+/// <summary>
+/// The sums for the plate at the top of the screen, the one that holds the notch: how wide it is, which widgets fit
+/// either side of the notch and at what size, and where a popout hangs. Apart from the platform so it's tested.
+/// </summary>
+/// <remarks>Points from the top left of the primary display, y down, as <see cref="PlateLayout"/>.</remarks>
+public static class TopPlateLayout
+{
+    /// <summary>Between two widgets, and between the notch and the first.</summary>
+    public const double Spacing = 4;
+    /// <summary>How far in from the plate's own ends its widgets stay.</summary>
+    public const double EndInset = 8;
+    /// <summary>The closest a popout comes to the side of the display.</summary>
+    public const double PopoutMargin = 8;
+    /// <summary>Between an island and the popout floating below it.</summary>
+    public const double IslandGap = 8;
+    /// <summary>
+    /// Left clear at the top right corner of a Mac's display, where macOS draws its recording indicator over everything:
+    /// a 28 point window, 3 in from the edge, measured on macOS 27.3.
+    /// </summary>
+    public const double IndicatorRoom = 34;
+
+    /// <summary>
+    /// The plate's frame on a display: centred on it and against its top edge, from just the notch (<paramref name="share"/>
+    /// 0) to the whole width (1). The notch is in the middle whatever the width, so it never moves as the plate grows.
+    /// </summary>
+    public static Rect Frame(Rect display, double notchWidth, double depth, double share)
+    {
+        var narrowest = Math.Min(notchWidth, display.Width);
+        var width = Math.Round(narrowest + (display.Width - narrowest) * Math.Clamp(share, 0, 1));
+        return new Rect(display.X + (display.Width - width) / 2, display.Y, width, depth);
+    }
+
+    /// <summary>The <c>share</c> that makes the plate this wide, for its ends being dragged. The other way round from <see cref="Frame"/>.</summary>
+    public static double ShareOf(Rect display, double notchWidth, double width)
+    {
+        var spare = display.Width - notchWidth;
+        return spare <= 0 ? 0 : Math.Clamp((width - notchWidth) / spare, 0, 1);
+    }
+
+    /// <summary>
+    /// The room for widgets on one side of the notch. With an indicator drawn in the display's corner, the right side gives
+    /// up only what of that corner the plate reaches into.
+    /// </summary>
+    public static double SideRoom(Rect display, Rect plate, double notchWidth, bool right, bool hasIndicator)
+    {
+        var side = (plate.Width - notchWidth) / 2 - EndInset;
+        var clearFrom = display.Right - IndicatorRoom;
+        var corner = right && hasIndicator ? Math.Max(0, plate.Right - EndInset - clearFrom) : 0;
+        return Math.Max(0, side - corner);
+    }
+
+    /// <summary>
+    /// Fits a side's widgets into its room, given from the notch outwards. When there isn't enough, the outermost shrinks a
+    /// size at a time down to small, then the next one in; with every one small, the outermost is left out, and so on.
+    /// What has to be seen is never left out, even past the room. The order is kept.
+    /// </summary>
+    public static IReadOnlyList<FittedWidget> Fit(IReadOnlyList<TopPlateWidget> widgets, double room)
+    {
+        var sizes = widgets.Select(w => (WidgetSize?)Drawn(w, w.Wanted)).ToArray();
+
+        for (var i = widgets.Count - 1; i >= 0; i--)
+        {
+            while (sizes[i] > WidgetSize.Small && Total(widgets, sizes) > room)
+                sizes[i] = Drawn(widgets[i], sizes[i]!.Value - 1);
+        }
+        for (var i = widgets.Count - 1; i >= 0; i--)
+        {
+            if (!widgets[i].Always && Total(widgets, sizes) > room)
+                sizes[i] = null;
+        }
+        return widgets.Select((w, i) => new FittedWidget(w.Id, sizes[i], sizes[i] is { } size ? WidthOf(w, size) : 0)).ToList();
+    }
+
+    /// <summary>The size drawn for one asked for: the next smaller that the widget has.</summary>
+    static WidgetSize Drawn(TopPlateWidget widget, WidgetSize asked) => asked switch
+    {
+        WidgetSize.Large when widget.Large != null => WidgetSize.Large,
+        WidgetSize.Large or WidgetSize.Medium when widget.Medium != null => WidgetSize.Medium,
+        _ => WidgetSize.Small
+    };
+
+    static double WidthOf(TopPlateWidget widget, WidgetSize size) => size switch
+    {
+        WidgetSize.Large => widget.Large ?? widget.Medium ?? widget.Small,
+        WidgetSize.Medium => widget.Medium ?? widget.Small,
+        _ => widget.Small
+    };
+
+    static double Total(IReadOnlyList<TopPlateWidget> widgets, WidgetSize?[] sizes)
+        => widgets.Select((w, i) => sizes[i] is { } size ? WidthOf(w, size) + Spacing : 0).Sum();
+
+    /// <summary>
+    /// Where a popout's top left goes: centred under the widget that opened it, kept on the display. It touches a solid
+    /// plate, to grow out of it, and floats a little below an island.
+    /// </summary>
+    public static Point Popout(Rect display, Rect plate, double widgetCentre, double width, TopPlateStyle style)
+    {
+        var left = display.X + PopoutMargin;
+        var furthest = Math.Max(left, display.Right - PopoutMargin - width);
+        var x = Math.Clamp(widgetCentre - width / 2, left, furthest);
+        return new Point(Math.Round(x), plate.Bottom + (style == TopPlateStyle.Islands ? IslandGap : 0));
+    }
+}
