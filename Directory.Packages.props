@@ -40,11 +40,11 @@
         <PackageVersion Include="Microsoft.Win32.SystemEvents" Version="11.0.1" />
         <PackageVersion Include="Shiny.Audio" Version="$(ShinySpeechVersion)" />
         <PackageVersion Include="Shiny.Audio.Linux" Version="$(ShinySpeechVersion)" />
-        <PackageVersion Include="Shiny.Blazor.Controls" Version="3.1.9" />
+        <PackageVersion Include="Shiny.Blazor.Controls" Version="3.1.11" />
         <!-- The phone app's Gamepad page: Shiny's on-screen controller. -->
-        <PackageVersion Include="Shiny.Blazor.Controls.Gamepad" Version="3.1.9" />
+        <PackageVersion Include="Shiny.Blazor.Controls.Gamepad" Version="3.1.11" />
         <!-- Notcho Share's media viewer: Shiny's video and sound player. -->
-        <PackageVersion Include="Shiny.Blazor.Controls.MediaElement" Version="3.1.9" />
+        <PackageVersion Include="Shiny.Blazor.Controls.MediaElement" Version="3.1.11" />
         <PackageVersion Include="Shiny.Calendar" Version="7.3.2" />
         <PackageVersion Include="Shiny.Contacts" Version="7.3.2" />
         <PackageVersion Include="Shiny.Core" Version="7.3.2" />
@@ -55,19 +55,17 @@
         <PackageVersion Include="Shiny.Gps" Version="7.3.2" />
         <PackageVersion Include="Shiny.Gps.Linux" Version="7.3.2" />
         <PackageVersion Include="Shiny.Hosting.Maui" Version="7.3.2" />
-        <!-- The plates branch only: the notch window's Anchor, packed from the shinyorg/controls checkout into its
-             artifacts/plates (see nuget.config) until it's released. Then both go to that release, with the rest. -->
-        <PackageVersion Include="Shiny.Maui.Controls" Version="3.1.10-plates.4" />
-        <PackageVersion Include="Shiny.Maui.Controls.Analysis.Barcode" Version="3.1.9" />
-        <PackageVersion Include="Shiny.Maui.Controls.Barcodes" Version="3.1.9" />
-        <PackageVersion Include="Shiny.Maui.Controls.Camera" Version="3.1.9" />
-        <PackageVersion Include="Shiny.Maui.Controls.Desktop" Version="3.1.10-plates.4" />
-        <PackageVersion Include="Shiny.Maui.Controls.Markdown" Version="3.1.9" />
+        <PackageVersion Include="Shiny.Maui.Controls" Version="3.1.11" />
+        <PackageVersion Include="Shiny.Maui.Controls.Analysis.Barcode" Version="3.1.11" />
+        <PackageVersion Include="Shiny.Maui.Controls.Barcodes" Version="3.1.11" />
+        <PackageVersion Include="Shiny.Maui.Controls.Camera" Version="3.1.11" />
+        <PackageVersion Include="Shiny.Maui.Controls.Desktop" Version="3.1.11" />
+        <PackageVersion Include="Shiny.Maui.Controls.Markdown" Version="3.1.11" />
         <!-- Presenting a .pptx (the Presentation chip's slide show): the deck model, its Skia painters, and the AppKit
              SKCanvasView handler (UseShinyOffice). The views follow the SkiaSharp above rather than the 4.151.1 they ask for. -->
-        <PackageVersion Include="Shiny.Maui.Controls.Office" Version="3.1.9" />
-        <PackageVersion Include="Shiny.Controls.Office.Shared" Version="3.1.9" />
-        <PackageVersion Include="Shiny.Controls.Office.Skia" Version="3.1.9" />
+        <PackageVersion Include="Shiny.Maui.Controls.Office" Version="3.1.11" />
+        <PackageVersion Include="Shiny.Controls.Office.Shared" Version="3.1.11" />
+        <PackageVersion Include="Shiny.Controls.Office.Skia" Version="3.1.11" />
         <PackageVersion Include="SkiaSharp.Views.Maui.Controls" Version="4.159.0" />
         <!-- Whisper model downloads: resumable, persisted across restarts. -->
         <PackageVersion Include="Shiny.Net.Http" Version="7.3.2" />
@@ -104,7 +102,7 @@
         <PackageVersion Include="Shiny.AiConversation.AgUi" Version="$(ShinySpeechVersion)" />
         <PackageVersion Include="Shiny.AiConversation.Stores.SqliteDocDb" Version="$(ShinySpeechVersion)" />
         <PackageVersion Include="Shiny.AiConversation.Voice" Version="$(ShinySpeechVersion)" />
-        <PackageVersion Include="Shiny.Maui.Controls.Agents" Version="3.1.9" />
+        <PackageVersion Include="Shiny.Maui.Controls.Agents" Version="3.1.11" />
         <PackageVersion Include="Shiny.Calendar.Extensions.AI" Version="7.3.2" />
         <PackageVersion Include="Shiny.Contacts.Extensions.AI" Version="7.3.2" />
         <PackageVersion Include="xunit.v3" Version="4.0.4" />
