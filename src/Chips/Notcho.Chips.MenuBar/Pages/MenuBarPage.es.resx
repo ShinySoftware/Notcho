@@ -199,4 +199,16 @@
   <data name="ClearNote" xml:space="preserve">
     <value>El fondo de la barra de menús se cubre con tu fondo de pantalla, así que parece transparente. Con la grabación de pantalla permitida (Ajustes ▸ General ▸ Permisos) es el fondo tal como se ve en pantalla, aunque se mueva o cambie; sin ella, la imagen del fondo de pantalla.</value>
   </data>
+  <data name="CoveredTitle" xml:space="preserve">
+    <value>El plato cubre la barra de menús</value>
+  </data>
+  <data name="Covered" xml:space="preserve">
+    <value>Sus elementos están en el plato, en el widget de elementos de estado, y toma el aspecto del plato. La ocultación vuelve cuando el plato es más estrecho.</value>
+  </data>
+  <data name="CoveredFooter" xml:space="preserve">
+    <value>Los anchos, los widgets y el aspecto están en Ajustes ▸ Plato.</value>
+  </data>
+  <data name="CoveredOpen" xml:space="preserve">
+    <value>Ajustes del plato</value>
+  </data>
 </root>

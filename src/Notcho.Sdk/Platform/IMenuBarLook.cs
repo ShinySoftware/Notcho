@@ -48,4 +48,17 @@ public interface IMenuBarLook
 
     /// <summary><see cref="TextIsLight"/> changed (a new wallpaper, or light and dark mode).</summary>
     event EventHandler? TextChanged;
+
+    /// <summary>
+    /// A top plate covers the main display's menu bar whole: there's no look to draw there, and nothing to hide in it, as
+    /// its status items are the plate's (the Menu Bar chip's widget) for as long as it stays covered.
+    /// </summary>
+    bool IsCovered => false;
+
+    /// <summary><see cref="IsCovered"/> changed. On the main thread.</summary>
+    event EventHandler? CoveredChanged
+    {
+        add { }
+        remove { }
+    }
 }

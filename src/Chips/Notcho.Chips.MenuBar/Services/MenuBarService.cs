@@ -22,6 +22,8 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
     static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(1);
 
     readonly IMenuBarExtras? bar;
+    /// <summary>Says whether a top plate covers the menu bar, while the dividers come out.</summary>
+    readonly IMenuBarLook? look;
     readonly IGlobalKey? key;
     readonly MenuBarSettings settings;
     readonly INotches notches;
@@ -31,8 +33,9 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
     bool started;
     bool tapping;
 
-    public MenuBarService(IEnumerable<IMenuBarExtras> bars, IEnumerable<IGlobalKey> keys, MenuBarSettings settings, INotches notches, IDispatcher dispatcher, ILogger<MenuBarService> logger)
+    public MenuBarService(IEnumerable<IMenuBarExtras> bars, IEnumerable<IGlobalKey> keys, MenuBarSettings settings, INotches notches, IDispatcher dispatcher, ILogger<MenuBarService> logger, IEnumerable<IMenuBarLook>? looks = null)
     {
+        this.look = looks?.FirstOrDefault();
         // Ticks on the main thread while shown items wait to hide again.
         this.rehide = dispatcher.CreateTimer();
         this.rehide.Interval = CheckEvery;
@@ -66,6 +69,22 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
             this.plates.Remove(displayId ?? "");
     }
 
+    /// <summary>
+    /// A top plate covers the menu bar: the dividers come out, as an item macOS has dropped for want of room can't be read
+    /// or pressed, and the items are the plate's widget's to show. Hiding comes back as the plate stops covering it.
+    /// </summary>
+    public bool IsCovered => this.look?.IsCovered == true;
+
+    /// <summary><see cref="IsCovered"/> changed. On the main thread.</summary>
+    public event EventHandler? CoveredChanged
+    {
+        add => this.look?.CoveredChanged += value;
+        remove => this.look?.CoveredChanged -= value;
+    }
+
+    /// <summary>Settings ▸ Plate, where the top plate is set up (Core's page id, which is stored: never renamed).</summary>
+    public void OpenPlateSettings() => this.notches.OpenSettings("Plate");
+
     /// <summary>The dividers are in the menu bar.</summary>
     public bool IsOn => this.bar?.IsEnabled == true;
 
@@ -97,6 +116,7 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
         };
         this.key?.Changed += (_, e) => this.OnKey(e);
         this.settings.Changed += (_, name) => this.SettingChanged(name);
+        this.look?.CoveredChanged += (_, _) => this.Follow();
         this.ApplySpacing();
         this.Follow();
         return Task.CompletedTask;
@@ -138,7 +158,7 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
         if (this.bar == null || !this.started)
             return;
         this.FollowKey();
-        var wanted = this.settings.MenuBarEnabled && this.bar.IsTrusted;
+        var wanted = this.settings.MenuBarEnabled && this.bar.IsTrusted && !this.IsCovered;
         if (!wanted)
         {
             if (this.bar.IsEnabled)
@@ -289,7 +309,13 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
                 this.tapping = false;
                 // Another chip has this key too: it's left to that one.
                 if (this.Binding is { } binding && !this.Taken.Contains(binding.Name))
-                    this.Toggle();
+                {
+                    // Nothing's hidden in a covered bar: the key shows the items in the notch instead.
+                    if (this.IsCovered)
+                        this.notches.OpenPinned(TabId);
+                    else
+                        this.Toggle();
+                }
                 break;
             default:
                 this.tapping = false;

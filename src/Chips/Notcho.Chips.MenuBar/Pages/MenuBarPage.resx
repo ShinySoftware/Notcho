@@ -233,4 +233,16 @@
   <data name="ClearNote" xml:space="preserve">
     <value>The menu bar's backdrop is covered with your wallpaper, so it looks see-through. With Screen Recording allowed (Settings ▸ General ▸ Permissions) it's the wallpaper as it is on screen, a moving or changing one too; without it, the wallpaper's picture file.</value>
   </data>
+  <data name="CoveredTitle" xml:space="preserve">
+    <value>The plate covers the menu bar</value>
+  </data>
+  <data name="Covered" xml:space="preserve">
+    <value>Its items are on the plate, in the status items widget, and it has the plate's look. Hiding comes back when the plate is narrower.</value>
+  </data>
+  <data name="CoveredFooter" xml:space="preserve">
+    <value>Widths, widgets and the look are in Settings ▸ Plate.</value>
+  </data>
+  <data name="CoveredOpen" xml:space="preserve">
+    <value>Plate settings</value>
+  </data>
 </root>

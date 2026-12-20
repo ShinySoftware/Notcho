@@ -44,6 +44,7 @@ sealed class MenuBarPage : ChipSettingsPage
         // Accessibility may have been allowed since: the system says nothing when it is.
         this.menuBar.Follow();
         this.menuBar.Changed += this.OnChanged;
+        this.menuBar.CoveredChanged += this.OnChanged;
         // A new wallpaper can turn the menu bar's text dark or light, and the look's readability with it.
         this.look.TextChanged += this.OnChanged;
     }
@@ -51,6 +52,7 @@ sealed class MenuBarPage : ChipSettingsPage
     public override void Disappearing()
     {
         this.menuBar.Changed -= this.OnChanged;
+        this.menuBar.CoveredChanged -= this.OnChanged;
         this.look.TextChanged -= this.OnChanged;
     }
 
@@ -59,6 +61,14 @@ sealed class MenuBarPage : ChipSettingsPage
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
         this.page = page;
+        // A top plate over the menu bar is where its items and look are now: only the key is still the page's.
+        if (this.menuBar.IsCovered)
+        {
+            sections.Add(this.CoveredSection());
+            if (this.menuBar.HasKey)
+                sections.Add(this.KeySection());
+            return;
+        }
         if (this.menuBar.IsSupported)
             sections.Add(this.HideSection());
         if (this.menuBar.IsSupported && this.menuBar.HasKey)
@@ -67,6 +77,15 @@ sealed class MenuBarPage : ChipSettingsPage
             sections.Add(this.LookSection());
         if (this.menuBar.IsSupported)
             sections.Add(this.SpacingSection());
+    }
+
+    /// <summary>Says the top plate covers the menu bar, and goes to its settings.</summary>
+    TableSection CoveredSection()
+    {
+        var section = Section(this.l.Title, this.l.CoveredFooter);
+        section.Cells.Add(new LabelCell { Title = this.l.CoveredTitle, Description = this.l.Covered, IconSource = Ui.SymbolSource("menubar.rectangle", 16, Ui.Teal), IsSelectable = false });
+        section.Cells.Add(Button(this.l.CoveredOpen, () => this.menuBar.OpenPlateSettings()));
+        return section;
     }
 
     TableSection HideSection()

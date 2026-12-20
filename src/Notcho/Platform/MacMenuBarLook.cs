@@ -346,10 +346,19 @@ sealed class MacMenuBarLook : IMenuBarLook, IDisposable
     /// <summary>A top plate covers the whole menu bar on this display (null for the main one), or no longer does: its look goes meanwhile.</summary>
     public void Cover(string? displayId, bool covers)
     {
-        var id = displayId ?? MacPlateWindows.DisplayIds(NSScreen.Screens).FirstOrDefault() ?? "";
+        var main = MacPlateWindows.DisplayIds(NSScreen.Screens).FirstOrDefault() ?? "";
+        var id = displayId ?? main;
+        var was = this.IsCovered;
         if (covers ? this.covered.Add(id) : this.covered.Remove(id))
             this.ShowUncovered();
+        if (this.IsCovered != was)
+            this.CoveredChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>The display with the menu bar (the first, as <see cref="MacPlateWindows.DisplayIds"/> lists them) is covered.</summary>
+    public bool IsCovered => MacPlateWindows.DisplayIds(NSScreen.Screens).FirstOrDefault() is { } main && this.covered.Contains(main);
+
+    public event EventHandler? CoveredChanged;
 
     void ShowUncovered()
     {
