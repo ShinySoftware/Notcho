@@ -55,4 +55,10 @@
   <data name="DeepLCouldntTranslate" xml:space="preserve">
     <value>DeepL n'a pas pu traduire cela ({0}).</value>
   </data>
+  <data name="AiCouldntTranslate" xml:space="preserve">
+    <value>{0} n'a pas pu traduire cela : {1}</value>
+  </data>
+  <data name="AiNoTranslation" xml:space="preserve">
+    <value>{0} n'a renvoyé aucune traduction.</value>
+  </data>
 </root>

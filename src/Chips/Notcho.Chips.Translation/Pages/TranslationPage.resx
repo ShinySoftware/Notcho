@@ -32,10 +32,25 @@
     <comment>{0} is what to paste, e.g. Bearer token</comment>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>deepl, api key, token, translate, language, service, privacy</value>
+    <value>ai, deepl, api key, token, translate, language, service, privacy</value>
     <comment>Search keywords for the Translation page in Settings, comma separated</comment>
   </data>
   <data name="Description" xml:space="preserve">
     <value>The service that translates, and its key.</value>
+  </data>
+  <data name="AiTitle" xml:space="preserve">
+    <value>AI</value>
+  </data>
+  <data name="UseAi" xml:space="preserve">
+    <value>Translate with AI</value>
+  </data>
+  <data name="AiFooter" xml:space="preserve">
+    <value>Uses the AI service that answers in the Assistant, for every language, instead of DeepL or MyMemory. What you translate is sent to that service each time you pause, and counts towards your use of it.</value>
+  </data>
+  <data name="SetUpAi" xml:space="preserve">
+    <value>Set up an AI service</value>
+  </data>
+  <data name="SetUpAiNote" xml:space="preserve">
+    <value>Add one in the Assistant's settings to translate with it</value>
   </data>
 </root>

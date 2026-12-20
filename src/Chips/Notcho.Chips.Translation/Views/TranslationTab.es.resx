@@ -100,4 +100,16 @@
   <data name="Done" xml:space="preserve">
     <value>Listo</value>
   </data>
+  <data name="Ai" xml:space="preserve">
+    <value>IA</value>
+  </data>
+  <data name="AiNotSetUp" xml:space="preserve">
+    <value>Traducir con IA: primero configura un servicio en Ajustes ▸ Asistente</value>
+  </data>
+  <data name="AiOnHint" xml:space="preserve">
+    <value>Traduce la IA. Haz clic para volver a DeepL o MyMemory</value>
+  </data>
+  <data name="AiOffHint" xml:space="preserve">
+    <value>Traducir con el servicio de IA del Asistente</value>
+  </data>
 </root>

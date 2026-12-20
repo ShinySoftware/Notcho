@@ -25,16 +25,19 @@ sealed class TranslationTab : Grid, IDisposable
     readonly TranslationService translation;
     readonly TranslationTabLocalized l;
     readonly Action type;
+    readonly Action setUpAi;
     readonly Label translationBody = Ui.Label("", 13);
     /// <summary>The text box, where the panel takes the keyboard: Clear empties it directly, since the tab isn't built again while it's typed in.</summary>
     Editor? editor;
     readonly HorizontalStackLayout translationTools = new() { Spacing = 6, VerticalOptions = LayoutOptions.Center };
 
-    public TranslationTab(TranslationService translation, Action type, TranslationTabLocalized l)
+    /// <param name="setUpAi">Opens where an AI service is set up, for the AI button while there's none.</param>
+    public TranslationTab(TranslationService translation, Action type, Action setUpAi, TranslationTabLocalized l)
     {
         this.translation = translation;
         this.l = l;
         this.type = type;
+        this.setUpAi = setUpAi;
         this.HeightRequest = TabHeight;
         this.RowSpacing = 8;
         this.RowDefinitions = [new RowDefinition(HeaderHeight), new RowDefinition(GridLength.Star)];
@@ -95,12 +98,37 @@ sealed class TranslationTab : Grid, IDisposable
         engine.HorizontalTextAlignment = TextAlignment.End;
         SemanticProperties.SetDescription(engine, this.l.SentToHintFormat(this.translation.EngineName));
 
-        return new Grid
+        var header = new Grid
         {
             ColumnSpacing = 8,
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children = { languages.At(column: 0), engine.CenteredVertically().At(column: 1) }
         };
+        if (this.translation.HasAi)
+            header.Children.Add(this.AiButton().At(column: 2));
+        return header;
+    }
+
+    /// <summary>AI on or off, lit while it translates; dimmed until the Assistant has a service, when it goes to set one up.</summary>
+    View AiButton()
+    {
+        var ready = this.translation.IsAiReady;
+        var chip = Ui.Chip(this.l.Ai, () =>
+        {
+            if (!ready)
+            {
+                this.setUpAi();
+                return;
+            }
+            // Let go of the text box first: while it's typed in, the tab isn't built again to show the change.
+            this.editor?.Unfocus();
+            this.translation.ToggleAi();
+        }, selected: this.translation.UsesAi, tint: ready ? Ui.Teal : Ui.Tertiary, symbol: "sparkles", id: "translation-ai");
+        var hint = !ready ? this.l.AiNotSetUp : this.translation.UsesAi ? this.l.AiOnHint : this.l.AiOffHint;
+        ToolTipProperties.SetText(chip, hint);
+        SemanticProperties.SetDescription(chip, hint);
+        // Dimmed from around it: a click on the chip sets the chip's own opacity back to full.
+        return new Grid { Opacity = ready ? 1 : 0.4, Children = { chip } };
     }
 
     View OriginalCard()

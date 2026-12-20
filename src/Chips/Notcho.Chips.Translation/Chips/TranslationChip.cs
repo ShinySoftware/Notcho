@@ -4,9 +4,12 @@ using Notcho.Views;
 
 namespace Notcho.Chips;
 
-/// <summary>Translation: text typed (in the panel or a popup) or spoken, translated by DeepL or the computer, and read aloud.</summary>
+/// <summary>Translation: text typed (in the panel or a popup) or spoken, translated by MyMemory, DeepL or the Assistant's AI service, and read aloud.</summary>
 public sealed class TranslationChip : NotchoChip
 {
+    /// <summary>The Assistant's Settings page, where an AI service is set up: by its id, as no chip references another.</summary>
+    internal const string AssistantPage = "Assistant";
+
     public override string Id => "translation";
 
     public override void Configure(ChipBuilder chip)
@@ -18,7 +21,8 @@ public sealed class TranslationChip : NotchoChip
         chip.Services.AddSingleton<ITextTranslation>(sp => new TranslationHandoff(sp.GetRequiredService<TranslationService>()));
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<TranslationSettings>();
-        chip.Tab((sp, host) => new TranslationTab(sp.GetRequiredService<TranslationService>(), sp.GetRequiredService<TranslationEntry>().Show, sp.GetRequiredService<TranslationTabLocalized>()), t =>
+        chip.Tab((sp, host) => new TranslationTab(sp.GetRequiredService<TranslationService>(), sp.GetRequiredService<TranslationEntry>().Show,
+            () => sp.GetRequiredService<INotches>().OpenSettings(AssistantPage), sp.GetRequiredService<TranslationTabLocalized>()), t =>
         {
             t.Id = "Translation";
             t.Symbol = "translate";

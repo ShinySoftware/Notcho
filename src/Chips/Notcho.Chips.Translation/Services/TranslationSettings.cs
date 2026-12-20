@@ -27,4 +27,14 @@ public sealed class TranslationSettings : ChipSettings
         get => this.Text(nameof(this.TranslationTo)) ?? (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? "en" : "es");
         set => this.Set(nameof(this.TranslationTo), value, notify: false);
     }
+
+    /// <summary>
+    /// The Assistant's AI service translates, rather than DeepL or MyMemory. Kept while no service is ready, when the
+    /// others translate as if it were off.
+    /// </summary>
+    public bool TranslationUsesAi
+    {
+        get => this.Bool(nameof(this.TranslationUsesAi), false);
+        set => this.Set(nameof(this.TranslationUsesAi), value);
+    }
 }

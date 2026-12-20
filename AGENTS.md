@@ -149,7 +149,7 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   a canned-HTTP test in `ClaudeChatClientTests`. Keys are `Secrets` (`AssistantKey|<id>`), so they sync;
   Copilot's GitHub token too (`CopilotSignIn`, the device flow, exchanged for Copilot's short-lived token per call).
   `IChatClientProvider` has no session, so the answering service is global, from the next message on.
-- **Other chips that want a model to write** (Episode's titles and chapters, Meeting minutes' summary) take `IEnumerable<IAiChat>` (SDK; the
+- **Other chips that want a model to write** (Episode's titles and chapters, Meeting minutes' summary, Translation with AI picked) take `IEnumerable<IAiChat>` (SDK; the
   Assistant registers `AssistantAiChat`, its answering service's client) and go without when there's none or it isn't
   `IsReady`. Never a reference to the Assistant chip, and never a client of their own.
 - **Tools** come from chips: an `IAiToolSource` (`chip.AiTools<T>()`) gives its read tools always and its writing ones

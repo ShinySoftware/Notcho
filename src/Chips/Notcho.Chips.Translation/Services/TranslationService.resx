@@ -57,4 +57,10 @@
     <value>DeepL couldn't translate that ({0}).</value>
     <comment>{0} is an HTTP status code number</comment>
   </data>
+  <data name="AiCouldntTranslate" xml:space="preserve">
+    <value>{0} couldn't translate that: {1}</value>
+  </data>
+  <data name="AiNoTranslation" xml:space="preserve">
+    <value>{0} sent back no translation.</value>
+  </data>
 </root>

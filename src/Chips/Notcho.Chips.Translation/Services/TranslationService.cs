@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.Extensions.Logging;
 using Shiny;
 using Shiny.Speech;
+using Notcho.Chips;
 using Notcho.Platform;
 
 namespace Notcho.Services;
@@ -34,6 +35,8 @@ public enum TranslationPicking
 /// per network. It takes at most 500 bytes a request, so longer text goes in pieces split at sentences
 /// (see <see cref="TranslationText.Chunk"/>). With a DeepL key, DeepL translates instead - better, and
 /// in one request - except into or from the few languages it lacks, which still go to MyMemory.
+/// With AI picked and a service set up in the Assistant, that service translates every language instead
+/// (see <see cref="TranslationAi"/>).
 /// </para>
 /// <para>
 /// Typing doesn't translate on every key: a translation starts once typing pauses (or at once, for a
@@ -55,10 +58,13 @@ public sealed class TranslationService
 
     /// <summary>How long typing has to stop for before what's typed is translated.</summary>
     static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(900);
+    /// <summary>How long an AI service has to answer: a model running on this computer takes far longer than a translator.</summary>
+    static readonly TimeSpan AiTimeout = TimeSpan.FromSeconds(60);
     const string MyMemoryUrl = "https://api.mymemory.translated.net/get";
 
     readonly TranslationSettings settings;
     readonly Secrets secrets;
+    readonly IEnumerable<IAiChat> chats;
     readonly IClipboardWatcher clipboard;
     readonly ClipboardService history;
     readonly TimeProvider time;
@@ -85,6 +91,7 @@ public sealed class TranslationService
     public TranslationService(
         TranslationSettings settings,
         Secrets secrets,
+        IEnumerable<IAiChat> chats,
         IClipboardWatcher clipboard,
         ClipboardService history,
         TimeProvider time,
@@ -102,6 +109,7 @@ public sealed class TranslationService
         this.listener.Changed += (_, _) => dispatcher.Dispatch(this.Raise);
         this.settings = settings;
         this.secrets = secrets;
+        this.chats = chats;
         this.clipboard = clipboard;
         this.history = history;
         this.time = time;
@@ -114,6 +122,17 @@ public sealed class TranslationService
         secrets.Changed += (_, key) =>
         {
             if (key != nameof(TranslationSecrets.DeepLKey))
+                return;
+            this.dispatcher.Dispatch(() =>
+            {
+                this.Raise();
+                this.TranslateNow();
+            });
+        };
+        // So does AI turned on or off, on the tab, in Settings or on another computer.
+        settings.Changed += (_, key) =>
+        {
+            if (key != nameof(TranslationSettings.TranslationUsesAi))
                 return;
             this.dispatcher.Dispatch(() =>
             {
@@ -316,8 +335,31 @@ public sealed class TranslationService
     /// <summary>A DeepL key is saved, so DeepL translates (where it has both languages).</summary>
     public bool HasDeepLKey => this.secrets.DeepLKey != null;
 
+    /// <summary>AI could translate here at all: the Assistant is running, with a service set up or not.</summary>
+    public bool HasAi => this.chats.Any();
+
+    /// <summary>The Assistant has a service ready to ask, so AI can be picked.</summary>
+    public bool IsAiReady => this.ReadyAi != null;
+
+    /// <summary>AI translates: it's picked, and there's a service to ask.</summary>
+    public bool UsesAi => this.PickedAi != null;
+
+    IAiChat? ReadyAi => this.chats.FirstOrDefault(c => c.IsReady);
+
+    IAiChat? PickedAi => this.settings.TranslationUsesAi ? this.ReadyAi : null;
+
+    /// <summary>Picks AI, or goes back to DeepL or MyMemory; what's there is translated again. Nothing without a service ready.</summary>
+    public void ToggleAi()
+    {
+        if (this.IsAiReady)
+            this.settings.TranslationUsesAi = !this.settings.TranslationUsesAi;
+    }
+
     /// <summary>Who translates the current pair, for the tab to say where the text goes.</summary>
-    public string EngineName => this.UsesDeepL(this.From, this.To) ? "DeepL" : "MyMemory";
+    public string EngineName => this.EngineFor(this.PickedAi, this.From, this.To);
+
+    string EngineFor(IAiChat? ai, TranslationLanguage from, TranslationLanguage to)
+        => ai != null ? ai.ServiceName ?? "AI" : this.UsesDeepL(from, to) ? "DeepL" : "MyMemory";
 
     /// <summary>This head can read text aloud. Never on Linux, which has no speech engine.</summary>
     public bool CanSpeak => this.speech != null && !OperatingSystem.IsLinux();
@@ -504,8 +546,9 @@ public sealed class TranslationService
         var text = this.Text;
         var from = this.From;
         var to = this.To;
-        var engine = this.UsesDeepL(from, to) ? "DeepL" : "MyMemory";
-        var key = $"{engine}|{from.Code}|{to.Code}|{text}";
+        var ai = this.PickedAi;
+        var engine = this.EngineFor(ai, from, to);
+        var key = $"{(ai != null ? "AI " : "")}{engine}|{from.Code}|{to.Code}|{text}";
 
         if (String.IsNullOrWhiteSpace(text))
         {
@@ -532,8 +575,8 @@ public sealed class TranslationService
         string? problem = null;
         try
         {
-            result = engine == "DeepL"
-                ? await this.DeepLAsync(text, from, to, cancel).ConfigureAwait(true)
+            result = ai != null ? await this.AiAsync(ai, engine, text, from, to, cancel).ConfigureAwait(true)
+                : this.UsesDeepL(from, to) ? await this.DeepLAsync(text, from, to, cancel).ConfigureAwait(true)
                 : await this.MyMemoryAsync(text, from, to, cancel).ConfigureAwait(true);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
@@ -565,6 +608,35 @@ public sealed class TranslationService
         this.Detected = detected;
         this.Problem = problem;
         this.Raise();
+    }
+
+    /// <summary>
+    /// The Assistant's service. Each kind of client fails in its own way, so whatever it throws is said with the
+    /// service's name rather than left to look like a lost connection.
+    /// </summary>
+    async Task<TranslationResult> AiAsync(IAiChat ai, string engine, string text, TranslationLanguage from, TranslationLanguage to, CancellationToken cancel)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        limit.CancelAfter(AiTimeout);
+        TranslationResult result;
+        try
+        {
+            result = await TranslationAi.TranslateAsync(ai, text, from, to, limit.Token).ConfigureAwait(true);
+        }
+        catch (Exception) when (cancel.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(cancel);
+        }
+        catch (OperationCanceledException)
+        {
+            throw new TranslationException(this.l.CouldntReachFormat(engine));
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Translating with the AI service failed");
+            throw new TranslationException(this.l.AiCouldntTranslateFormat(engine, ex.Message));
+        }
+        return result.Text.Length > 0 ? result : throw new TranslationException(this.l.AiNoTranslationFormat(engine));
     }
 
     /// <summary>

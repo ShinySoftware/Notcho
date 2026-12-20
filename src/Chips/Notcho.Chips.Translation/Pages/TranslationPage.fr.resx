@@ -29,9 +29,24 @@
     <value>{0}, puis Retour</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>deepl, clé api, jeton, traduire, langue, service, confidentialité</value>
+    <value>ia, deepl, clé api, jeton, traduire, langue, service, confidentialité</value>
   </data>
   <data name="Description" xml:space="preserve">
     <value>Le service qui traduit, et sa clé.</value>
+  </data>
+  <data name="AiTitle" xml:space="preserve">
+    <value>IA</value>
+  </data>
+  <data name="UseAi" xml:space="preserve">
+    <value>Traduire avec l'IA</value>
+  </data>
+  <data name="AiFooter" xml:space="preserve">
+    <value>Utilise le service d'IA qui répond dans l'Assistant, pour toutes les langues, à la place de DeepL ou de MyMemory. Ce que vous traduisez est envoyé à ce service à chaque pause, et compte dans l'utilisation que vous en faites.</value>
+  </data>
+  <data name="SetUpAi" xml:space="preserve">
+    <value>Configurer un service d'IA</value>
+  </data>
+  <data name="SetUpAiNote" xml:space="preserve">
+    <value>Ajoutez-en un dans les réglages de l'Assistant pour traduire avec lui</value>
   </data>
 </root>

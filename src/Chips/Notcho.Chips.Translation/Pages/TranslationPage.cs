@@ -19,12 +19,18 @@ namespace Notcho.Pages;
 sealed class TranslationPage : ChipSettingsPage
 {
     readonly Secrets secrets;
+    readonly TranslationSettings settings;
+    readonly TranslationService translation;
+    readonly INotches notches;
     readonly TranslationPageLocalized l;
     SettingsPageHost page = null!;
 
-    public TranslationPage(Secrets secrets, Notcho.Pages.TranslationPageLocalized l)
+    public TranslationPage(Secrets secrets, TranslationSettings settings, TranslationService translation, INotches notches, Notcho.Pages.TranslationPageLocalized l)
     {
         this.secrets = secrets;
+        this.settings = settings;
+        this.translation = translation;
+        this.notches = notches;
         this.l = l;
     }
 
@@ -38,7 +44,31 @@ sealed class TranslationPage : ChipSettingsPage
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
         this.page = page;
+        if (this.translation.HasAi)
+            sections.Add(this.AiSection());
         sections.Add(this.TranslationSection(this.secrets));
+    }
+
+    /// <summary>AI on or off; dimmed until the Assistant has a service, with a row that goes to set one up.</summary>
+    TableSection AiSection()
+    {
+        var ready = this.translation.IsAiReady;
+        var section = Section(this.l.AiTitle, this.l.AiFooter);
+        var use = Switch(this.l.UseAi, "sparkles", ready ? Ui.Teal : Ui.Tertiary, ready && this.settings.TranslationUsesAi, on => this.settings.TranslationUsesAi = on);
+        section.Cells.Add(use);
+        if (!ready)
+        {
+            use.Opacity = 0.4;
+            use.InputTransparent = true;
+            section.Cells.Add(new CommandCell
+            {
+                Title = this.l.SetUpAi,
+                Description = this.l.SetUpAiNote,
+                IconSource = Ui.SymbolSource("gearshape.fill", 16, Ui.Blue),
+                Command = new Command(() => this.notches.OpenSettings(TranslationChip.AssistantPage))
+            });
+        }
+        return section;
     }
 
     TableSection TranslationSection(Secrets secrets)

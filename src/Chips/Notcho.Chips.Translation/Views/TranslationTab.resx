@@ -105,4 +105,16 @@
   <data name="Done" xml:space="preserve">
     <value>Done</value>
   </data>
+  <data name="Ai" xml:space="preserve">
+    <value>AI</value>
+  </data>
+  <data name="AiNotSetUp" xml:space="preserve">
+    <value>Translate with AI: set up a service in Settings ▸ Assistant first</value>
+  </data>
+  <data name="AiOnHint" xml:space="preserve">
+    <value>AI translates. Click to go back to DeepL or MyMemory</value>
+  </data>
+  <data name="AiOffHint" xml:space="preserve">
+    <value>Translate with the Assistant's AI service</value>
+  </data>
 </root>
