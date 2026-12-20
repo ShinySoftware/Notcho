@@ -89,6 +89,52 @@ public sealed class TidyJobTests
     }
 
     [Fact]
+    public void ARunSurvivesBeingStored()
+    {
+        var run = new TidyRun(Now, true, true, 3, [new("projects-dotnet", 5_000_000_000), new("trash", 0)]);
+
+        var back = TidyRun.Parse(run.ToLine());
+
+        Assert.NotNull(back);
+        Assert.Equal(run.At, back.At);
+        Assert.True(back.ByItself);
+        Assert.True(back.Stopped);
+        Assert.Equal(3, back.Failed);
+        Assert.Equal(run.Rows, back.Rows);
+        Assert.Equal(5_000_000_000, back.Bytes);
+        Assert.True(back.EmptiedTrash);
+    }
+
+    [Fact]
+    public void ARunThatFreedNothingIsStillKept()
+    {
+        var back = TidyRun.Parse(new TidyRun(Now, true, false, 0, []).ToLine());
+
+        Assert.NotNull(back);
+        Assert.Empty(back.Rows);
+        Assert.Equal(0, back.Bytes);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("soon|1|0|0|temp:5")]
+    [InlineData("1765800000|1|0")]
+    [InlineData("99999999999999999|1|0|0|temp:5")]
+    public void ALineThatIsntARunIsDropped(string line) => Assert.Null(TidyRun.Parse(line));
+
+    [Fact]
+    public void TheHistoryIsNewestFirstAndDropsTheOldest()
+    {
+        IReadOnlyList<TidyRun> history = [];
+        for (var i = 0; i < TidyRun.MostKept + 5; i++)
+            history = TidyRun.Add(history, new TidyRun(Now.AddDays(i), false, false, 0, [new("temp", i)]));
+
+        Assert.Equal(TidyRun.MostKept, history.Count);
+        Assert.Equal(Now.AddDays(TidyRun.MostKept + 4), history[0].At);
+        Assert.Equal(Now.AddDays(5), history[^1].At);
+    }
+
+    [Fact]
     public void ACleanIsShownWithoutMeasuringAgain()
     {
         var old = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);

@@ -39,6 +39,7 @@ public sealed class TidyChip : NotchoChip
             t.Keywords = sp => sp.GetRequiredService<TidyChipLocalized>().TidyKeywords;
             t.Group = TabGroup.System;
             t.GroupOrder = 7;
+            t.OnOpen = sp => sp.GetRequiredService<TidyService>().ShowHistory(false);
             t.RebuildOn<TidyService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
             t.RebuildOnSettings<TidySettings>(nameof(TidySettings.TidyFolders), nameof(TidySettings.TidyIgnored), nameof(TidySettings.TidyKeepDays), nameof(TidySettings.TidyChosen));
         });

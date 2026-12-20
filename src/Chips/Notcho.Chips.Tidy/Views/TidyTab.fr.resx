@@ -160,4 +160,31 @@
   <data name="CleanStopped" xml:space="preserve">
     <value>Arrêté. {0}</value>
   </data>
+  <data name="History" xml:space="preserve">
+    <value>Historique</value>
+  </data>
+  <data name="HistoryTotal" xml:space="preserve">
+    <value>{0} libérés · nettoyages : {1}</value>
+  </data>
+  <data name="NoHistory" xml:space="preserve">
+    <value>Aucun nettoyage pour l'instant. Chacun apparaît ici une fois terminé, avec ce qu'il a libéré.</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatique</value>
+  </data>
+  <data name="FromTheTab" xml:space="preserve">
+    <value>Depuis l'onglet</value>
+  </data>
+  <data name="RunStopped" xml:space="preserve">
+    <value>Arrêté</value>
+  </data>
+  <data name="NothingFreed" xml:space="preserve">
+    <value>Rien libéré</value>
+  </data>
+  <data name="FilesLeft" xml:space="preserve">
+    <value>fichiers laissés : {0}</value>
+  </data>
 </root>

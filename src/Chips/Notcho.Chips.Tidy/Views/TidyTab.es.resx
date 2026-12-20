@@ -160,4 +160,31 @@
   <data name="CleanStopped" xml:space="preserve">
     <value>Detenido. {0}</value>
   </data>
+  <data name="History" xml:space="preserve">
+    <value>Historial</value>
+  </data>
+  <data name="HistoryTotal" xml:space="preserve">
+    <value>{0} liberados · limpiezas: {1}</value>
+  </data>
+  <data name="NoHistory" xml:space="preserve">
+    <value>Aún no hay limpiezas. Cada una aparece aquí cuando termina, con lo que liberó.</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Listo</value>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automática</value>
+  </data>
+  <data name="FromTheTab" xml:space="preserve">
+    <value>Desde la pestaña</value>
+  </data>
+  <data name="RunStopped" xml:space="preserve">
+    <value>Detenida</value>
+  </data>
+  <data name="NothingFreed" xml:space="preserve">
+    <value>Nada liberado</value>
+  </data>
+  <data name="FilesLeft" xml:space="preserve">
+    <value>archivos sin borrar: {0}</value>
+  </data>
 </root>

@@ -9,7 +9,12 @@ public sealed class TidySettings : ChipSettings
     /// </summary>
     static readonly HashSet<string> ThisComputer = [nameof(TidyFolders), nameof(TidyIgnored), nameof(TidyJobs)];
 
+    /// <summary>Neither backed up nor synced: what was cleaned off this computer means nothing on another.</summary>
+    static readonly HashSet<string> NeverLeaves = [nameof(TidyHistory)];
+
     public override IReadOnlySet<string> MachineKeys => ThisComputer;
+
+    public override IReadOnlySet<string> LocalKeys => NeverLeaves;
 
     /// <summary>
     /// The folders projects are looked for in, as chosen in Settings; null until a folder is added or removed, when the
@@ -49,5 +54,12 @@ public sealed class TidySettings : ChipSettings
     {
         get => (this.List(nameof(this.TidyJobs)) ?? []).Select(TidyJob.Parse).OfType<TidyJob>().ToList();
         set => this.Set(nameof(this.TidyJobs), value.Select(j => j.ToLine()).ToArray());
+    }
+
+    /// <summary>The cleans that ran here, newest first, with what each freed (<see cref="TidyRun.ToLine"/>).</summary>
+    public IReadOnlyList<TidyRun> TidyHistory
+    {
+        get => (this.List(nameof(this.TidyHistory)) ?? []).Select(TidyRun.Parse).OfType<TidyRun>().ToList();
+        set => this.Set(nameof(this.TidyHistory), value.Select(r => r.ToLine()).ToArray(), notify: false);
     }
 }

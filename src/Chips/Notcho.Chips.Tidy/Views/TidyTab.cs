@@ -38,6 +38,12 @@ sealed class TidyTab : VerticalStackLayout
             return;
         }
 
+        if (tidy.ShowingHistory)
+        {
+            this.BuildHistory(tidy.History);
+            return;
+        }
+
         this.Children.Add(this.Header());
         if (tidy.Last is { } scan)
             this.Children.Add(this.List(tidy.Rows(scan)));
@@ -214,7 +220,7 @@ sealed class TidyTab : VerticalStackLayout
         var grid = new Grid
         {
             ColumnSpacing = 8,
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)],
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)],
             Children = { hint.At(column: 0) }
         };
         if (!busy && toClean.Count > 0)
@@ -224,8 +230,74 @@ sealed class TidyTab : VerticalStackLayout
             grid.Children.Add(clean.At(column: 1));
         }
         var gear = Ui.SymbolButton("gearshape.fill", () => this.host.OpenSettings(), 13, Ui.Secondary, this.l.Settings, Ui.Raised, new Thickness(7, 5));
-        grid.Children.Add(gear.At(column: 2));
+        grid.Children.Add(gear.At(column: 3));
+        var history = Ui.SymbolButton("clock.arrow.circlepath", () => this.tidy.ShowHistory(true), 13, Ui.Secondary, this.l.History, Ui.Raised, new Thickness(7, 5));
+        grid.Children.Add(history.At(column: 2));
         return grid;
+    }
+
+    /// <summary>The cleans that ran, newest first, what they freed between them, and the way back to the rows.</summary>
+    void BuildHistory(IReadOnlyList<TidyRun> runs)
+    {
+        var done = Ui.Chip(this.l.Done, () => this.tidy.ShowHistory(false), id: "Tidy history done");
+        var title = runs.Count == 0 ? this.l.History : this.l.HistoryTotalFormat(ByteText.Bytes(runs.Sum(r => r.Bytes)), runs.Count);
+        this.Children.Add(new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { Ui.Caption(title).CenteredVertically().At(column: 0), done.At(column: 1) }
+        });
+        if (runs.Count == 0)
+        {
+            this.Children.Add(this.Note(this.l.NoHistory));
+            return;
+        }
+        // Clear of the scroll bar, as the rows are.
+        var list = new VerticalStackLayout { Spacing = 0, Padding = new Thickness(0, 0, 16, 0) };
+        foreach (var run in runs)
+            list.Children.Add(this.RunRow(run));
+        var scroller = new ScrollView { Content = list, HeightRequest = Math.Min(runs.Count, RowsShown) * RowHeight };
+        this.Children.Add(Ui.Card(scroller, new Thickness(12, 4, 4, 4)));
+    }
+
+    /// <summary>A clean: when, and whether by itself or stopped; what each row freed under it; and its size.</summary>
+    Grid RunRow(TidyRun run)
+    {
+        List<string> about = [run.At.ToLocalTime().ToString("g"), run.ByItself ? this.l.Automatic : this.l.FromTheTab];
+        if (run.Stopped)
+            about.Add(this.l.RunStopped);
+        var title = Ui.Label(String.Join(" · ", about), 12, color: Ui.Text);
+
+        var parts = run.Rows
+            .OrderByDescending(r => r.Bytes)
+            .Select(r => r.Bytes > 0 ? $"{this.Name(r.Id)} {ByteText.Bytes(r.Bytes)}" : this.Name(r.Id))
+            .ToList();
+        if (parts.Count == 0)
+            parts.Add(this.l.NothingFreed);
+        if (run.Failed > 0)
+            parts.Add(this.l.FilesLeftFormat(run.Failed));
+        var detail = String.Join(", ", parts);
+        var note = Ui.Label(detail, 10, color: Ui.Tertiary);
+
+        // Only the Trash, emptied by Finder: something went, but how much can't be known.
+        var size = Ui.Label(run.Bytes == 0 && run.EmptiedTrash ? "—" : ByteText.Bytes(run.Bytes), 11, color: Ui.Text);
+        size.HorizontalTextAlignment = TextAlignment.End;
+        size.VerticalOptions = LayoutOptions.Center;
+
+        var row = new Grid
+        {
+            HeightRequest = RowHeight,
+            ColumnSpacing = 8,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(80)],
+            Children =
+            {
+                new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { title, note } }.At(column: 0),
+                size.At(column: 1)
+            }
+        };
+        // The line is cut where it's long; all of it is here.
+        ToolTipProperties.SetText(row, detail);
+        SemanticProperties.SetDescription(row, $"{title.Text}, {size.Text}, {detail}");
+        return row;
     }
 
     string Freed(Freed freed)

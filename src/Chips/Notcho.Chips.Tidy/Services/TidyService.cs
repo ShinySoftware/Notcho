@@ -112,6 +112,21 @@ public sealed class TidyService
     /// <summary>When the last clean ran by itself, or null when it was asked for on the tab (or none has run).</summary>
     public DateTimeOffset? LastByItself { get; private set; }
 
+    /// <summary>The cleans that ran on this computer, newest first, with what each freed.</summary>
+    public IReadOnlyList<TidyRun> History => this.settings.TidyHistory;
+
+    /// <summary>The tab shows the history instead of what can be cleaned. Not kept: it opens on the rows.</summary>
+    public bool ShowingHistory { get; private set; }
+
+    /// <summary>Shows the history on the tab, or goes back to the rows.</summary>
+    public void ShowHistory(bool show)
+    {
+        if (this.ShowingHistory == show)
+            return;
+        this.ShowingHistory = show;
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>The rows ticked.</summary>
     public IReadOnlySet<string> Chosen => this.settings.TidyChosen.ToHashSet();
 
@@ -334,12 +349,14 @@ public sealed class TidyService
         var ct = this.Begin("Tidy clean");
         try
         {
-            var (freed, emptiedTrash, done) = await this.CleanRowsAsync(rows, scan, ct).ConfigureAwait(false);
+            var started = this.time.GetUtcNow();
+            var (freed, emptiedTrash, done, parts) = await this.CleanRowsAsync(rows, scan, ct).ConfigureAwait(false);
             this.Set(() =>
             {
                 this.LastFreed = freed;
                 this.LastEmptiedTrash = emptiedTrash;
                 this.LastByItself = null;
+                this.Keep(new TidyRun(started, false, ct.IsCancellationRequested, freed.Failed, parts));
                 this.Last = this.Last is { } last ? Forget(last, done) : null;
             });
         }
@@ -370,12 +387,13 @@ public sealed class TidyService
             var now = this.time.GetUtcNow();
             var scan = await Task.Run(() => Scan(folders, spare, simulators, now, only, ct), ct).ConfigureAwait(false);
             var rows = this.Rows(scan).Where(r => only.Contains(r.Id) && r.Bytes > 0 && !r.Blocked).ToList();
-            var (freed, _, done) = await this.CleanRowsAsync(rows, scan, ct).ConfigureAwait(false);
+            var (freed, _, done, parts) = await this.CleanRowsAsync(rows, scan, ct).ConfigureAwait(false);
             this.Set(() =>
             {
                 this.LastFreed = freed;
                 this.LastEmptiedTrash = false;
                 this.LastByItself = now;
+                this.Keep(new TidyRun(now, true, ct.IsCancellationRequested, freed.Failed, parts));
                 this.Last = this.Last is { } last ? Forget(last, done) : null;
             });
             return freed;
@@ -399,15 +417,20 @@ public sealed class TidyService
         }
     }
 
+    /// <summary>Puts a clean that ended, stopped or not, in the history.</summary>
+    void Keep(TidyRun run) => this.settings.TidyHistory = TidyRun.Add(this.settings.TidyHistory, run);
+
     /// <summary>
     /// Cleans each row in turn, saying which it's on, until the end or <paramref name="ct"/> stops it: what was freed,
-    /// whether Finder emptied the Trash, and the rows cleaned to the end (a row stopped part way isn't one).
+    /// whether Finder emptied the Trash, the rows cleaned to the end (a row stopped part way isn't one), and what each row
+    /// freed, one stopped part way too, for the history.
     /// </summary>
-    async Task<(Freed Freed, bool EmptiedTrash, IReadOnlyList<TidyRow> Done)> CleanRowsAsync(IReadOnlyList<TidyRow> rows, TidyScan scan, CancellationToken ct)
+    async Task<(Freed Freed, bool EmptiedTrash, IReadOnlyList<TidyRow> Done, IReadOnlyList<TidyRunRow> Parts)> CleanRowsAsync(IReadOnlyList<TidyRow> rows, TidyScan scan, CancellationToken ct)
     {
         var freed = default(Freed);
         var emptiedTrash = false;
         var done = new List<TidyRow>();
+        var parts = new List<TidyRunRow>();
         try
         {
             for (var i = 0; i < rows.Count && !ct.IsCancellationRequested; i++)
@@ -416,9 +439,19 @@ public sealed class TidyService
                 var step = (i + 1, rows.Count);
                 this.Set(() => (this.Cleaning, this.Step) = (row.Id, step));
                 if (row.Blocked && row.Id == TrashId)
-                    emptiedTrash |= this.files != null && await this.files.EmptyTrashAsync().ConfigureAwait(false);
+                {
+                    var emptied = this.files != null && await this.files.EmptyTrashAsync().ConfigureAwait(false);
+                    emptiedTrash |= emptied;
+                    if (emptied)
+                        parts.Add(new TidyRunRow(row.Id, 0));
+                }
                 else
-                    freed += await Task.Run(() => this.CleanRowAsync(row, scan, ct)).ConfigureAwait(false);
+                {
+                    var one = await Task.Run(() => this.CleanRowAsync(row, scan, ct)).ConfigureAwait(false);
+                    freed += one;
+                    if (one.Bytes > 0)
+                        parts.Add(new TidyRunRow(row.Id, one.Bytes));
+                }
                 if (!ct.IsCancellationRequested)
                     done.Add(row);
             }
@@ -428,7 +461,7 @@ public sealed class TidyService
         {
             this.logger.LogWarning(e, "Tidy: a clean failed");
         }
-        return (freed, emptiedTrash, done);
+        return (freed, emptiedTrash, done, parts);
     }
 
     /// <summary>
