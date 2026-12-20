@@ -600,6 +600,10 @@ public static class DevFlowActions
     public static Task OpenSettings([Description("The page's id, e.g. About")] string category = "General")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notcho.Chips.INotches>().OpenSettings(category));
 
+    [DevFlowAction("settings-pick", Description = "Picks a page in the open Settings window as a click in its sidebar does; false when Settings isn't open")]
+    public static Task<bool> SettingsPick([Description("The page's id, e.g. Translation")] string category)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => SettingsPage.Pick(category));
+
     [DevFlowAction("settings-toast", Description = "Shows a toast at the foot of Settings (Info, Success or Error), as a page's result does; false when Settings isn't open")]
     public static Task<bool> SettingsToast(string text = "Paired with Example", string kind = "Success")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

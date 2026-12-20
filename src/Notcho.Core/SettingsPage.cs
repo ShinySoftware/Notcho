@@ -1070,6 +1070,15 @@ public sealed partial class SettingsPage : ContentPage
         return true;
     }
 
+    /// <summary>Picks a page in the Settings window, if it's open, just as a click in its sidebar does: for DevFlow.</summary>
+    internal static bool Pick(string id)
+    {
+        if (onScreen is not { } page)
+            return false;
+        page.ShowCategory(id);
+        return true;
+    }
+
     void ShowToast(string text, SettingsToastKind kind)
     {
         var id = ++toastIds;
@@ -1454,16 +1463,23 @@ public sealed partial class SettingsPage : ContentPage
     }
 
     /// <summary>
-    /// The pane is built again in place, rather than the whole window, on Windows: there a fresh page meant the sidebar's
-    /// rows (every page and every search result, each a rounded border, a tile and its symbol) made, decoded and laid out
-    /// again on every click, which made moving between pages slow. The AppKit head never realises rows added to a page
-    /// already on screen, so it keeps building a fresh page; GTK is untried.
+    /// The pane is built again in place, rather than the whole window, on Windows and macOS: a fresh page meant the
+    /// sidebar's rows (every page and every search result, each a rounded border, a tile and its symbol) made, decoded and
+    /// laid out again on every click, which was slow on Windows and blinked the whole window on a Mac. The AppKit head
+    /// never realises rows added to a table already on screen, but a pane is a whole new table, which it does; GTK is untried.
     /// </summary>
-    static readonly bool SwapsPaneInPlace = OperatingSystem.IsWindows();
+    static readonly bool SwapsPaneInPlace = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+
+    /// <summary>The longest an old pane covers the new one, should the new one's rows never say they're in.</summary>
+    static readonly TimeSpan LongestCover = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>Takes away the old pane still covering the new one, while there is one (see <see cref="SwapPane"/>).</summary>
+    Action? uncover;
 
     /// <summary>
     /// Puts a freshly built pane where the old one was, tells the chip pages it's going from and to, and marks the page
-    /// showing in the sidebar.
+    /// showing in the sidebar. The table only draws its rows a moment after it's on screen, so the old pane stays over the
+    /// new one until they're in: the rows change at once, rather than by way of an empty pane.
     /// </summary>
     void SwapPane()
     {
@@ -1472,8 +1488,23 @@ public sealed partial class SettingsPage : ContentPage
         (this.toast.Parent as Layout)?.Remove(this.toast);
         var old = this.pane;
         this.pane = this.buildPane();
-        this.root.Remove(old);
-        this.root.Add(this.pane.At(column: 2));
+        // Picked again before the last swap was done: only the pane on top is needed to cover this one.
+        this.uncover?.Invoke();
+        old.InputTransparent = true;
+        var uncovered = false;
+        void Uncover()
+        {
+            if (uncovered)
+                return;
+            uncovered = true;
+            this.uncover = null;
+            this.root.Remove(old);
+        }
+        this.uncover = Uncover;
+        // After the dispatches the pane makes itself once its rows are in: rounding, measuring and scrolling them.
+        this.table.ModelChanged += (_, _) => this.Dispatcher.Dispatch(() => this.Dispatcher.Dispatch(() => this.Dispatcher.Dispatch(Uncover)));
+        this.Dispatcher.DispatchDelayed(LongestCover, Uncover);
+        this.root.Insert(0, this.pane.At(column: 2));
         this.chipPage?.Appearing(this.host);
         this.sidebarMarked?.Invoke();
     }
