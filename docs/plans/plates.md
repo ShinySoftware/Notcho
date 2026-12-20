@@ -248,13 +248,25 @@ renamed.
    clock and (Medium) Clock, Battery, Keep Awake and the volume; the rest are Small. The ends
    drag, a shortcut moves it aside too, files dropped on it go to the tray, and widgets that didn't fit are first in All
    Notchos. The drag, the shortcut's real key, ⌥ and file drops still need trying by hand.
-3. **The Mac's two sides**: `AppMenu` on the left, `MenuBarExtras` on the right, and the Menu Bar page's settings moved in. Full on a Mac isn't released without it.
-4. **Windows Full**: the app bar, auto-hide, several monitors and scales. Needs a PC.
-5. **Several plates**: the list, Settings ▸ Plates, bringing today's plate across.
-6. **Linux**: at the top on GNOME, struts on KDE and XFCE, and other plates there for the first time.
-7. **Decorations**: strips that hang from the plate, then trims, Holiday and Notcho first. Until then a wide plate leaves
-   them as they are, with the notch dressed as now.
-8. **Words**: three languages, Get started, the README, the guide, the website, release notes.
+3. **The Mac's two sides** (built): `AppMenu` on the left, `MenuBarExtras` on the right. While a plate covers the menu bar
+   whole, Menu Bar takes its dividers out, its look draws nothing, its key opens the items in the notch, and its page shows
+   only the key with a way to Settings ▸ Plate; all of it comes back as the plate narrows. The look's presets haven't moved
+   into the plate's fill: the plate has the notch's fills already.
+4. **Windows Full** (built, tried in a VM at 200%): the app bar at full width, given back when narrowed or closed, and by
+   Explorer when Notcho is killed; the region at the window's scale; the notch in front, at the very top. Untried: clicks and
+   popouts (the VM had no input), auto-hide taskbars, several monitors and mixed scales, a real PC.
+5. **Several plates** (built): today's plate is the first, its settings unchanged; added plates are a synced line each and a
+   line of this computer's, with one docked plate an edge and none new at the top. Settings ▸ Plate stays one page with a
+   plate picker rather than the picture of the screen, which can come later.
+6. **Linux** (built for GNOME, tried headless on GNOME Shell 50 under XWayland): the plate under the top bar, a strut at full
+   width with the plate and notch as dock windows, Islands, narrowing. Untried: typing in the notch while it's a dock window,
+   KDE and XFCE, clicks and popouts, a real Wayland session (there's no plate there, as for the other overlays).
+7. **Decorations** (built): the trim along the top plate and each island, the strips hanging from the work area (so from the
+   plate's band), Windows laying them out again as the work area changes, snow along the top of other plates for Holiday
+   and Winter. The strips don't follow the islands' outline.
+8. **Words** (built): three languages for every string, Get started's **Widen the notch** (`core.top-plate`, with no `New`
+   yet: it's for the release to say), the README's Notcho Plate, the guide's plate page. The website's pages and release
+   notes wait for the version it ships in.
 
 ## Risks
 

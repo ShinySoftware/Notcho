@@ -41,8 +41,33 @@ agents alike. The README's **How it works** has the detail of each feature; this
   popout as a part of the notch does, unless `WidgetPressed` says it acted itself. Holding Option on it moves it aside until
   the pointer leaves the top; the shortcut `TopPlateAsideKey` (`IGlobalKey` owner `TopPlate.Aside`, none to start with) until
   it's pressed again. Its ends are dragged by reading the pointer and the button (`TopPlate.FollowDrag`), as the end is built
-  again at every width. What there was no room for is first in All tabs (`TabHost.LeftOut`). A head with an `ITopPlateWindows` has one (the Mac's only so far); the DevFlow action
+  again at every width. What there was no room for is first in All tabs (`TabHost.LeftOut`). A head with an `ITopPlateWindows` has one (all three); the DevFlow action
   `top-plate` sets and describes it. Test clicks with a real mouse: a debug action goes round the window and its first click.
+  - **The notch goes up with it.** Each `NotchController` has its own `NotchWindowOptions` (`NotchTop`), and `KeepAtTop`
+    takes the plate's `TopInset` off its margin, so a band the plate holds never pushes the notch down under it. The plate's
+    own top is `ITopPlateWindows.ClearTop` (0 on a Mac and Windows, under GNOME's top bar on Linux), never the notch's frame,
+    which the band moves: that would loop.
+  - **Mac**: at `Status` level, over the menu bar as far as it reaches. `AppMenu` (the front app's menus, `ISystemMenus`, read
+    through Accessibility) and `MenuBarExtras` (the Menu Bar chip's status items) are widgets. While the plate covers the
+    main display's bar whole, `IMenuBarLook.IsCovered` is true: the look draws nothing there and `MenuBarService` takes the
+    dividers out (a dropped item can't be read or pressed), and Settings ▸ Menu Bar shows only its key. Never `Dispose` a short
+    `NSString` handed to AppKit or AX (`"AXPress"`): it may be a shared tagged string.
+  - **Windows**: a WinUI window has no per-pixel alpha, so the plate is cut with a window region (`SetWindowRgn`, at
+    `GetDpiForWindow`'s scale). At full width it's an app bar at the top (`ABE_TOP`, asked again on `ABN_POSCHANGED`), given
+    back on narrowing, hiding, closing and quitting. `WM_WINDOWPOSCHANGING` keeps it behind the notch, and it never takes
+    focus (`GettingFocus` cancelled), or a widget would wear the focus box.
+  - **Linux (X11 and XWayland)**: mutter keeps ordinary windows in the work area, so while the plate holds a band (a strut,
+    `_NET_WM_STRUT_PARTIAL`) both it and the notch are `DOCK` windows, ordered with `_NET_RESTACK_WINDOW`; clicks reach only
+    the pieces (an input region). KDE and XFCE are untried.
+  - **Dress**: `INotchDressing.PlateDress` along the top plate's bottom edge (each island's), the notch keeping its showy
+    piece; `PlateCap` (snow) along the top of the other plates. The decorations' top strip hangs from the work area, so from
+    the plate's band where it holds one.
+- **Several plates** (`NotchoPlates`): today's plate is the first, its `Plate*` settings as they always were
+  (`FirstPlateSettings`); each added one is a `NotchoPlate` over an `AddedPlateSettings`, one line in `AddedPlates` (what
+  syncs: on, tiles, look) and one in `AddedPlatePlaces` (display, edge, place, window mode, size: a `MachineKey`), ids
+  `plate-<n>` from 2, never renamed. One docked plate an edge on a display, and none new along the top
+  (`PlateSettings.FreeEdges`, tested). Each holds its own band: a window keeper per plate on a Mac, an app bar per plate on
+  Windows. The DevFlow action `plates` adds, moves and removes them.
 - **Platform services** are an interface in `Notcho.Sdk/Platform` and a `[Singleton]` class per head that can do it. A
   chip takes `IEnumerable<IThing>` and uses the first, so a head without one (Linux, mostly) just hides the feature
   (`IsSupported`, the tab's `IsAvailable`, the Settings page's `IsShown`).
