@@ -87,6 +87,24 @@ public abstract class NotchItem
     /// <summary>Its widget was clicked: true when it acted itself (Keep Awake turns on), and no popout opens.</summary>
     public virtual bool WidgetPressed() => this.PeekPressed();
 
+    /// <summary>Where Settings lists it for the top plate; null when it isn't a widget there. Most are tiles too.</summary>
+    public virtual int? TopPlateOrder => this.PlateSettingsOrder;
+
+    /// <summary>
+    /// The size Settings offers to add it at once the plate covers what it stands in for (the app's menus, the status
+    /// items); null for anything else.
+    /// </summary>
+    public virtual Services.WidgetSize? StandsInAt => null;
+
+    /// <summary>When large, it's drawn only where <see cref="PinOn"/> says, over what's really there, and at medium where it can't be.</summary>
+    public virtual bool IsPinnedWhenLarge => false;
+
+    /// <summary>Exactly where it has to be along a display; null when it can't be there now.</summary>
+    public virtual WidgetPin? PinOn(string? displayId) => null;
+
+    /// <summary>Where its widget is on a display, each time that changes, or null once it isn't showing.</summary>
+    public virtual void WidgetPlaced(string? displayId, WidgetPlace? place) { }
+
     // ---------------------------------------------------------------------------------------------
     // The plate
     // ---------------------------------------------------------------------------------------------
@@ -143,6 +161,16 @@ public abstract class NotchItem
 
     protected void RaiseChanged() => this.Changed?.Invoke(this, EventArgs.Empty);
 }
+
+/// <summary>The stretch of a display's top edge, in its points, that a widget has to be drawn over.</summary>
+public readonly record struct WidgetPin(double X, double Width)
+{
+    public double Right => this.X + this.Width;
+}
+
+/// <summary>A widget where it's drawn on the top plate, in the display's points.</summary>
+/// <param name="PointerChanged">To say the pointer came over it or left, for one whose clicks are caught in front of the plate.</param>
+public sealed record WidgetPlace(Rect Frame, Services.WidgetSize Size, Action<bool> PointerChanged);
 
 /// <summary>
 /// Where files dragged over the notch can go: the tray, the converter, trusting an app. While files are dragged in,

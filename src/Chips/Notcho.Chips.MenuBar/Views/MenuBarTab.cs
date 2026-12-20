@@ -36,7 +36,7 @@ sealed class MenuBarTab : VerticalStackLayout
             }));
             return;
         }
-        if (!menuBar.IsOn)
+        if (!menuBar.IsOn && !menuBar.IsOnPlate)
         {
             this.Children.Add(TabParts.Empty("menubar.rectangle", Ui.Teal, l.Title, l.TurnOnText, l.TurnOn, () =>
             {
@@ -46,12 +46,14 @@ sealed class MenuBarTab : VerticalStackLayout
             return;
         }
 
-        this.Children.Add(this.Header());
+        // Nothing to show or hide without the dividers.
+        if (menuBar.IsOn)
+            this.Children.Add(this.Header());
         var items = menuBar.Items;
         this.AddSection(l.Hidden, items.Where(i => i.Section == MenuBarSection.Hidden).ToList());
         this.AddSection(l.AlwaysHidden, items.Where(i => i.Section == MenuBarSection.AlwaysHidden).ToList());
         this.AddSection(l.Shown, items.Where(i => i.Section == MenuBarSection.Shown).ToList());
-        if (items.All(i => i.Section == MenuBarSection.Shown))
+        if (menuBar.IsOn && items.All(i => i.Section == MenuBarSection.Shown))
             this.Children.Add(TabParts.Message(l.HowToHide));
     }
 

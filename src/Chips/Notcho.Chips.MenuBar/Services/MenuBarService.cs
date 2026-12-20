@@ -50,6 +50,22 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
     /// <summary>Accessibility allows Notcho to read and press other apps' items.</summary>
     public bool IsTrusted => this.bar?.IsTrusted == true;
 
+    readonly HashSet<string> plates = [];
+
+    /// <summary>
+    /// The status items' widget is on a top plate, which covers the menu bar: the tab then lists them whether or not any are
+    /// hidden behind dividers.
+    /// </summary>
+    public bool IsOnPlate => this.plates.Count > 0;
+
+    public void SetOnPlate(string? displayId, bool on)
+    {
+        if (on)
+            this.plates.Add(displayId ?? "");
+        else
+            this.plates.Remove(displayId ?? "");
+    }
+
     /// <summary>The dividers are in the menu bar.</summary>
     public bool IsOn => this.bar?.IsEnabled == true;
 

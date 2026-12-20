@@ -20,4 +20,10 @@
     <value>Show all menu bar items</value>
     <comment>Deck key name</comment>
   </data>
+  <data name="AppMenu" xml:space="preserve">
+    <value>App menus</value>
+  </data>
+  <data name="StatusItems" xml:space="preserve">
+    <value>Status items</value>
+  </data>
 </root>

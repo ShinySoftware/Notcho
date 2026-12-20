@@ -22,7 +22,8 @@ public sealed record TopPlateWidget(string Id, WidgetSize Wanted, double Small, 
 public sealed record FittedWidget(string Id, WidgetSize? Size, double Width);
 
 /// <summary>A widget where it's drawn, in the display's points.</summary>
-public sealed record PlacedWidget(string Id, WidgetSize Size, Rect Frame, bool Right);
+/// <param name="Pinned">It's where what it stands in for is, rather than beside the notch, and has an island of its own.</param>
+public sealed record PlacedWidget(string Id, WidgetSize Size, Rect Frame, bool Right, bool Pinned = false);
 
 /// <summary>
 /// How a popout joins the notch it drops down from, side by side: how far it reaches past the notch's end (the notch then
@@ -177,6 +178,32 @@ public static class TopPlateLayout
         }
         return placed;
     }
+
+    /// <summary>
+    /// A widget drawn exactly over what it stands in for, at <paramref name="x"/>: null when the plate doesn't cover all of that, or
+    /// it runs into the notch.
+    /// </summary>
+    public static PlacedWidget? Pin(Rect plate, Rect notch, string id, double x, double width)
+    {
+        var frame = new Rect(x, notch.Y, width, notch.Height);
+        var right = x >= notch.Center.X;
+        var clear = right ? x >= notch.Right + Spacing : frame.Right <= notch.X - Spacing;
+        return width > 0 && clear && x >= plate.X && frame.Right <= plate.Right ? new PlacedWidget(id, WidgetSize.Large, frame, right, Pinned: true) : null;
+    }
+
+    /// <summary>What's left of a side's room between the notch and what's pinned on that side.</summary>
+    public static double RoomBeside(double room, Rect notch, IReadOnlyList<PlacedWidget> pinned, bool right) => pinned
+        .Where(p => p.Right == right)
+        .Select(p => (right ? p.Frame.X - notch.Right : notch.X - p.Frame.Right) - Spacing)
+        .Append(room)
+        .Select(r => Math.Max(0, r))
+        .Min();
+
+    /// <summary>The islands: one round each side's widgets, and one round each that's pinned.</summary>
+    public static IReadOnlyList<(Rect Frame, bool Right)> Islands(IReadOnlyList<PlacedWidget> widgets) => widgets
+        .GroupBy(w => (w.Right, Pin: w.Pinned ? w.Id : null))
+        .Select(g => (Island(g.ToList())!.Value, g.Key.Right))
+        .ToList();
 
     /// <summary>The island round a side's widgets, a little in from the top and bottom; null with none.</summary>
     public static Rect? Island(IReadOnlyList<PlacedWidget> side)

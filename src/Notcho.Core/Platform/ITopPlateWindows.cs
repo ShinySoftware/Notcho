@@ -12,7 +12,8 @@ public interface ITopPlateWindows
     void Configure(Window window);
 
     /// <summary>Places the window on a display, right behind the notch's.</summary>
-    void Place(Window window, string? displayId, Rect frame, Window? notch);
+    /// <param name="covers">It hides the whole of what the system draws there: one solid shape, the whole width.</param>
+    void Place(Window window, string? displayId, Rect frame, Window? notch, bool covers);
 
     /// <summary>Shows or hides the window without closing it. Hidden, what's under it gets the clicks.</summary>
     void SetVisible(Window window, bool visible);

@@ -70,9 +70,6 @@ sealed class MacMenuBar : IMenuBarExtras, IDisposable
     // Deprecated since macOS 14, and still there in 27: ScreenCaptureKit's screenshot is asynchronous and slower for a strip
     // this small.
     [DllImport(CoreGraphicsLib)]
-    static extern IntPtr CGWindowListCreateImage(CGRect bounds, uint listOption, uint windowId, uint imageOption);
-
-    [DllImport(CoreGraphicsLib)]
     static extern IntPtr CGWindowListCreateImageFromArray(CGRect bounds, IntPtr windowArray, uint imageOption);
 
     [DllImport(CoreFoundationLib)]
@@ -938,11 +935,8 @@ sealed class MacMenuBar : IMenuBarExtras, IDisposable
         var top = raws.Min(r => r.Frame.Y);
         var bottom = raws.Max(r => r.Frame.Bottom);
         var strip = new CGRect(left, top, right - left, bottom - top);
-        // kCGWindowListOptionOnScreenOnly, everything on screen: the menu bar as it's seen.
-        var handle = CGWindowListCreateImage(strip, 1, 0, 0);
-        if (handle == IntPtr.Zero)
-            return pictures;
-        using var image = Runtime.GetINativeObject<CGImage>(handle, true);
+        // As it's seen but for Notcho's own windows over it: the top plate covers it whole.
+        using var image = PictureOf(new CGRect(strip.X, (NSScreen.Screens.FirstOrDefault()?.Frame.GetMaxY() ?? 0) - strip.Bottom, strip.Width, strip.Height));
         if (image == null)
             return pictures;
         var scale = image.Width / strip.Width;
@@ -1039,9 +1033,18 @@ sealed class MacMenuBar : IMenuBarExtras, IDisposable
         var at = new CGPoint(frame.X + frame.Width / 2, frame.Y + frame.Height / 2);
         using var down = new CGEvent(this.source, CGEventType.LeftMouseDown, at, CGMouseButton.Left);
         using var up = new CGEvent(this.source, CGEventType.LeftMouseUp, at, CGMouseButton.Left);
+        // The top plate may be over it, and would take the click itself.
+        var over = NSApplication.SharedApplication.DangerousWindows.OfType<NSWindow>().Where(w => w.IsVisible && !w.IgnoresMouseEvents && w.Level >= NSWindowLevel.Status).ToList();
+        foreach (var window in over)
+            window.IgnoresMouseEvents = true;
         CGEvent.Post(down, CGEventTapLocation.HID);
         CGEvent.Post(up, CGEventTapLocation.HID);
         CGWarpMouseCursorPosition(back);
+        NSTimer.CreateScheduledTimer(TimeSpan.FromMilliseconds(250), _ =>
+        {
+            foreach (var window in over)
+                window.IgnoresMouseEvents = false;
+        });
     }
 
     public bool IsInUse => PointerInMenuBar() || MenuOpen();
@@ -1059,7 +1062,7 @@ sealed class MacMenuBar : IMenuBarExtras, IDisposable
     }
 
     /// <summary>A menu is open somewhere: a window at the pop up menu level is on screen.</summary>
-    static bool MenuOpen()
+    internal static bool MenuOpen()
     {
         var handle = CGWindowListCopyWindowInfo(1, 0);
         if (handle == IntPtr.Zero)

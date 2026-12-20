@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using CoreFoundation;
 using CoreGraphics;
 using Foundation;
 using ObjCRuntime;
@@ -163,8 +164,9 @@ static class MacAx
             CFRelease(value);
             return null;
         }
-        using var text = Runtime.GetNSObject<NSString>(value, true);
-        var s = text?.ToString();
+        // Copied out rather than wrapped and disposed, as it may be one of the names above (see CanPress).
+        var s = CFString.FromHandle(value);
+        CFRelease(value);
         return String.IsNullOrWhiteSpace(s) ? null : s;
     }
 
@@ -177,7 +179,8 @@ static class MacAx
             return false;
         for (nuint i = 0; i < array.Count; i++)
         {
-            using var name = array.GetItem<NSString>(i);
+            // Never disposed: macOS keeps one object for a short string, so this is Press itself, which would be empty from then on.
+            var name = array.GetItem<NSString>(i);
             if (name?.ToString() == Press.ToString())
                 return true;
         }

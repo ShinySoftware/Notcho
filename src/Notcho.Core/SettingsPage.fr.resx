@@ -685,6 +685,9 @@
   <data name="TopPlateAside" xml:space="preserve">
     <value>L'écarter</value>
   </data>
+  <data name="TopPlatePutBackFormat" xml:space="preserve">
+    <value>Ajouter ce qu’elle recouvre : {0}</value>
+  </data>
   <data name="TopPlateNoKey" xml:space="preserve">
     <value>Aucun</value>
   </data>

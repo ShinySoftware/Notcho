@@ -20,8 +20,13 @@ static class NotchDresses
         _ => new Drawn(Fur)
     };
 
+    /// <summary>The same for the plate beside the notch: a hat's fur goes on along it, but there's one bobble.</summary>
+    public static IDrawable ForPlate(DecorTheme theme) => For(theme) is Drawn drawn && drawn.Draws != Fur ? drawn : new Drawn(Trim);
+
     sealed class Drawn(Action<ICanvas, RectF> draw) : IDrawable
     {
+        public Action<ICanvas, RectF> Draws => draw;
+
         public void Draw(ICanvas canvas, RectF dirtyRect) => draw(canvas, dirtyRect);
     }
 
@@ -40,6 +45,17 @@ static class NotchDresses
     /// <summary>A Santa hat's white fur, fluffed along the bottom, and its bobble at the right.</summary>
     static void Fur(ICanvas canvas, RectF r)
     {
+        Trim(canvas, r);
+        var bobble = new PointF(r.Right - 14, r.Bottom - 6);
+        canvas.FillColor = Color.FromArgb("#E9EDF2");
+        canvas.FillCircle(bobble, 4.6f);
+        canvas.FillColor = Colors.White;
+        canvas.FillCircle(bobble.X - 1, bobble.Y - 1, 3.2f);
+    }
+
+    /// <summary>The fur alone.</summary>
+    static void Trim(ICanvas canvas, RectF r)
+    {
         var y = r.Bottom - 3.5f;
         canvas.FillColor = Color.FromArgb("#E9EDF2");
         canvas.FillRectangle(r.Left, y - 1, r.Width, r.Bottom - y + 1);
@@ -48,11 +64,6 @@ static class NotchDresses
         canvas.FillColor = Colors.White;
         foreach (var x in Along(r, 5, 4.5f))
             canvas.FillCircle(x, y - 0.6f, 1.6f);
-        var bobble = new PointF(r.Right - 14, r.Bottom - 6);
-        canvas.FillColor = Color.FromArgb("#E9EDF2");
-        canvas.FillCircle(bobble, 4.6f);
-        canvas.FillColor = Colors.White;
-        canvas.FillCircle(bobble.X - 1, bobble.Y - 1, 3.2f);
     }
 
     /// <summary>Melted cheese along the bottom, running down in drips to the edge.</summary>

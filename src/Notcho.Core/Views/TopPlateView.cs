@@ -7,6 +7,7 @@ namespace Notcho.Views;
 
 /// <summary>What the top plate is built from. Frames are in the display's points; <paramref name="Plate"/> is the window's.</summary>
 /// <param name="Notch">The notch's black, which nothing here is drawn over: its window is in front.</param>
+/// <param name="Dress">What it wears along its bottom edge, or each island's (see <see cref="INotchDressing.PlateDress"/>).</param>
 /// <param name="ToLeftEdge">The plate reaches the display's left edge, where its corner is square.</param>
 sealed record TopPlateContent(
     TopPlateStyle Style,
@@ -16,6 +17,7 @@ sealed record TopPlateContent(
     IReadOnlyDictionary<string, NotchItem> Items,
     bool ToLeftEdge,
     bool ToRightEdge,
+    IDrawable? Dress,
     Action<NotchItem> Pressed,
     Action<NotchItem> Rested,
     Action<bool> PointerChanged);
@@ -31,6 +33,7 @@ sealed class TopPlateView : AbsoluteLayout, ILiveView
     readonly TopPlateContent c;
     readonly PeekKit kit;
     readonly List<(Border Piece, bool Right)> pieces = [];
+    readonly List<View> trims = [];
     PopoutJoin? join;
     bool open;
 
@@ -48,14 +51,12 @@ sealed class TopPlateView : AbsoluteLayout, ILiveView
         }
         else
         {
-            foreach (var right in new[] { false, true })
+            foreach (var (island, right) in TopPlateLayout.Islands(content.Widgets))
             {
-                if (TopPlateLayout.Island(content.Widgets.Where(w => w.Right == right).ToList()) is { } island)
-                {
-                    var pill = new Border { StrokeThickness = 0, InputTransparent = true, StrokeShape = new RoundRectangle { CornerRadius = island.Height / 2 } };
-                    this.Put(pill, island);
-                    this.pieces.Add((pill, right));
-                }
+                var pill = new Border { StrokeThickness = 0, InputTransparent = true, StrokeShape = new RoundRectangle { CornerRadius = island.Height / 2 } };
+                this.Put(pill, island);
+                this.pieces.Add((pill, right));
+                this.AddTrim(island, new CornerRadius(island.Height / 2));
             }
         }
 
@@ -75,10 +76,10 @@ sealed class TopPlateView : AbsoluteLayout, ILiveView
 
     /// <summary>Where what's drawn ends on the left, in the display's points: the plate, or its island; null with nothing there.</summary>
     public double? LeftEnd => this.c.Plate.X >= this.c.Notch.X ? null
-        : this.c.Style == TopPlateStyle.Solid ? this.c.Plate.X : TopPlateLayout.Island(this.c.Widgets.Where(w => !w.Right).ToList())?.X;
+        : this.c.Style == TopPlateStyle.Solid ? this.c.Plate.X : TopPlateLayout.Islands(this.c.Widgets).Where(i => !i.Right).Select(i => (double?)i.Frame.X).Min();
 
     public double? RightEnd => this.c.Plate.Right <= this.c.Notch.Right ? null
-        : this.c.Style == TopPlateStyle.Solid ? this.c.Plate.Right : TopPlateLayout.Island(this.c.Widgets.Where(w => w.Right).ToList())?.Right;
+        : this.c.Style == TopPlateStyle.Solid ? this.c.Plate.Right : TopPlateLayout.Islands(this.c.Widgets).Where(i => i.Right).Select(i => (double?)i.Frame.Right).Max();
 
     /// <summary>Shows the grip at the end the pointer is on (true the right), or neither.</summary>
     public void ShowGrip(bool? right)
@@ -95,8 +96,21 @@ sealed class TopPlateView : AbsoluteLayout, ILiveView
         if (to - from <= TopPlateLayout.Dip)
             return;
         var piece = new Border { StrokeThickness = 0, InputTransparent = true };
-        this.Put(piece, new Rect(from, this.c.Plate.Y, to - from, this.c.Plate.Height - TopPlateLayout.Dip));
+        var frame = new Rect(from, this.c.Plate.Y, to - from, this.c.Plate.Height - TopPlateLayout.Dip);
+        this.Put(piece, frame);
         this.pieces.Add((piece, right));
+        var corner = (right ? this.c.ToRightEdge : this.c.ToLeftEdge) ? 0 : CornerRadius;
+        this.AddTrim(frame, new CornerRadius(0, 0, right ? 0 : corner, right ? corner : 0));
+    }
+
+    /// <summary>What a piece wears, kept to its shape and drawn once, under the widgets. Never a click.</summary>
+    void AddTrim(Rect frame, CornerRadius corners)
+    {
+        if (this.c.Dress is not { } dress)
+            return;
+        var trim = new GraphicsView { Drawable = new PeekView.Clipped(dress, corners), BackgroundColor = Colors.Transparent, InputTransparent = true };
+        this.Put(trim, frame);
+        this.trims.Add(trim);
     }
 
     void Put(View view, Rect frame)
@@ -162,6 +176,9 @@ sealed class TopPlateView : AbsoluteLayout, ILiveView
 
     void Paint()
     {
+        // Off a solid plate while something hangs from it: the trim would cut across the two, as the notch's own would.
+        foreach (var trim in this.trims)
+            trim.IsVisible = !this.open || this.c.Style != TopPlateStyle.Solid;
         foreach (var (piece, right) in this.pieces)
         {
             if (this.c.Style == TopPlateStyle.Solid)

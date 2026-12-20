@@ -69,6 +69,18 @@ public static class DevFlowActions
         return was + "\n" + await dispatcher.DispatchAsync(notches.DescribePlates);
     }
 
+    [DevFlowAction("app-menu", Description = "The front app's menus as the top plate has them: where each title is, and what's in the one at an index (0 is Apple's). With open, opens that one for real, without the mouse")]
+    public static Task<string> AppMenu(int index = -1, bool open = false)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var menus = (MacOS.MacSystemMenus)Services.GetServices<Notcho.Platform.ISystemMenus>().First();
+            if (open)
+                menus.Open(index);
+            var app = menus.App;
+            var titles = app == null ? "nothing watched" : $"{app.Name} on {app.DisplayId} primary={app.OnPrimary}: {String.Join(", ", app.Menus.Select(m => $"{m.Index} {m.Title}@{m.X:0}+{m.Width:0}"))}";
+            return index >= 0 && !open ? $"{titles}\n{menus.Describe(index)}" : titles;
+        });
+
     [DevFlowAction("open-setup", Description = "Opens the setup window: Welcome, Goals or WhatsNew")]
     public static Task OpenSetup(string mode = "Welcome")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

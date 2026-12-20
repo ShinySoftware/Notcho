@@ -16,4 +16,10 @@
   <data name="ShowAllKey" xml:space="preserve">
     <value>Mostrar todos los elementos de la barra de menús</value>
   </data>
+  <data name="AppMenu" xml:space="preserve">
+    <value>Menús de la app</value>
+  </data>
+  <data name="StatusItems" xml:space="preserve">
+    <value>Elementos de estado</value>
+  </data>
 </root>

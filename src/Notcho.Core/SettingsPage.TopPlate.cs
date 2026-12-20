@@ -29,6 +29,17 @@ public sealed partial class SettingsPage
                 settings.TopPlateStyle(display.Id),
                 style => settings.SetTopPlateStyle(display.Id, style)));
         }
+        // What a plate this wide covers can be put back on it: offered, never added by itself.
+        var missing = items.Where(i => i.StandsInAt != null && i.IsAvailable && settings.TopPlateWidgets.All(w => w.Id != i.Id)).ToList();
+        if (missing.Count > 0 && displays.Any(d => settings.TopPlateWidth(d.Id) >= 1))
+        {
+            section.Cells.Add(Button(this.l.TopPlatePutBackFormat(String.Join(", ", missing.Select(i => i.Name))), () =>
+            {
+                var added = missing.Select(i => new TopPlateWidgetSetting(!i.IsPinnedWhenLarge, i.Id, i.StandsInAt!.Value));
+                settings.TopPlateWidgets = [.. settings.TopPlateWidgets, .. added];
+                this.Dispatcher.Dispatch(() => this.Rebuild());
+            }));
+        }
         if (services.GetServices<IGlobalKey>().Any(k => k.CanWatchShortcuts))
         {
             List<(string Value, string Text)> keys = [("", this.l.TopPlateNoKey)];
@@ -83,7 +94,7 @@ public sealed partial class SettingsPage
     TableSection TopPlateWidgetsSection(AppSettings settings, IReadOnlyList<NotchItem> items)
     {
         var section = Section(this.l.TopPlateWidgetsTitle, this.l.TopPlateWidgetsFooter);
-        var offered = items.Where(i => i.PlateSettingsOrder != null && i.IsAvailable).OrderBy(i => i.PlateSettingsOrder).ToList();
+        var offered = items.Where(i => i.TopPlateOrder != null && i.IsAvailable).OrderBy(i => i.TopPlateOrder).ToList();
         var rows = new List<TopPlateRow>();
 
         // Left first, each side in its own order: what moving up and down goes by.

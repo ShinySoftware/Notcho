@@ -257,4 +257,38 @@ public class TopPlateLayoutTests
     [InlineData(0.4321, 0.432)]
     [InlineData(0.98, 1)]
     public void A_dragged_end_settles(double share, double settled) => Assert.Equal(settled, TopPlateLayout.Settle(share));
+
+    [Fact]
+    public void What_is_pinned_is_drawn_over_what_it_stands_in_for()
+    {
+        var plate = TopPlateLayout.Frame(Display, Notch, 1);
+
+        var pinned = TopPlateLayout.Pin(plate, Notch, "AppMenu", 10, 523)!;
+
+        Assert.Equal(new Rect(10, 0, 523, Depth), pinned.Frame);
+        Assert.False(pinned.Right);
+        Assert.Equal(Notch.X - 533 - TopPlateLayout.Spacing, TopPlateLayout.RoomBeside(700, Notch, [pinned], right: false));
+        Assert.Equal(700, TopPlateLayout.RoomBeside(700, Notch, [pinned], right: true));
+    }
+
+    [Fact]
+    public void Nothing_is_pinned_where_the_plate_does_not_reach_or_the_notch_is()
+    {
+        Assert.Null(TopPlateLayout.Pin(TopPlateLayout.Frame(Display, Notch, 0.6), Notch, "AppMenu", 10, 523));
+        Assert.Null(TopPlateLayout.Pin(TopPlateLayout.Frame(Display, Notch, 1), Notch, "AppMenu", 10, Notch.X));
+        Assert.Null(TopPlateLayout.Pin(TopPlateLayout.Frame(Display, Notch, 1), Notch, "AppMenu", 10, 0));
+    }
+
+    [Fact]
+    public void What_is_pinned_has_an_island_of_its_own()
+    {
+        var plate = TopPlateLayout.Frame(Display, Notch, 1);
+        var pinned = TopPlateLayout.Pin(plate, Notch, "AppMenu", 10, 300)!;
+        var beside = TopPlateLayout.Arrange(Notch, TopPlateLayout.Fit([Cpu], 200), right: false, TopPlateStyle.Islands);
+
+        var islands = TopPlateLayout.Islands([pinned, .. beside]);
+
+        Assert.Equal(2, islands.Count);
+        Assert.True(islands[0].Frame.Right < islands[1].Frame.X);
+    }
 }

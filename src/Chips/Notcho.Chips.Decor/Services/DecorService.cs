@@ -366,6 +366,9 @@ public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
     /// <summary>What the closed notch wears: the theme's, while it's up and Settings lets it dress.</summary>
     public IDrawable? Dress => this.dressedFor is { } theme ? NotchDresses.For(theme) : null;
 
+    /// <summary>And the plate either side of it.</summary>
+    public IDrawable? PlateDress => this.dressedFor is { } theme ? NotchDresses.ForPlate(theme) : null;
+
     public string Key => this.dressedFor?.ToString() ?? "";
 
     event EventHandler? DressedChanged;

@@ -11,8 +11,19 @@ namespace Notcho.MacOS;
 /// menu bar's, so it covers that) and ordered right behind the notch. Never over a full-screen app's Space.
 /// </summary>
 [Singleton]
-sealed class MacTopPlateWindows(IPlateWindows plates) : ITopPlateWindows
+sealed class MacTopPlateWindows(IPlateWindows plates, IEnumerable<IMenuBarLook> looks) : ITopPlateWindows
 {
+    /// <summary>Each window's display, while it covers the menu bar there whole: Menu Bar's look would only show round its edges.</summary>
+    readonly Dictionary<NSWindow, string?> covering = [];
+
+    void Cover(NSWindow window, string? displayId, bool covers)
+    {
+        if (covers ? !this.covering.TryAdd(window, displayId) : !this.covering.Remove(window))
+            return;
+        foreach (var look in looks.OfType<MacMenuBarLook>())
+            look.Cover(displayId, covers);
+    }
+
     public bool HasCornerIndicator => true;
 
     public bool IsAsideKeyDown => NSEvent.CurrentModifierFlags.HasFlag(NSEventModifierMask.AlternateKeyMask);
@@ -27,7 +38,7 @@ sealed class MacTopPlateWindows(IPlateWindows plates) : ITopPlateWindows
         native.HasShadow = false;
         native.AnimationBehavior = NSWindowAnimationBehavior.None;
         native.Level = NSWindowLevel.Status;
-        KeepFirstClick(native);
+        this.KeepFirstClick(native);
     }
 
     /// <summary>
@@ -35,7 +46,7 @@ sealed class MacTopPlateWindows(IPlateWindows plates) : ITopPlateWindows
     /// hears it: remembered, it's given to the window again right before its own mouse up, as the notch's window does, so a
     /// widget never takes two clicks. Until the window closes.
     /// </summary>
-    static void KeepFirstClick(NSWindow window)
+    void KeepFirstClick(NSWindow window)
     {
         NSEvent? spent = null;
         var monitor = NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.LeftMouseDown | NSEventMask.LeftMouseUp, e =>
@@ -55,17 +66,20 @@ sealed class MacTopPlateWindows(IPlateWindows plates) : ITopPlateWindows
         closing = NSNotificationCenter.DefaultCenter.AddObserver(NSWindow.WillCloseNotification, _ =>
         {
             NSEvent.RemoveMonitor(monitor);
+            if (this.covering.TryGetValue(window, out var displayId))
+                this.Cover(window, displayId, false);
             if (closing != null)
                 NSNotificationCenter.DefaultCenter.RemoveObserver(closing);
         }, window);
     }
 
-    public void Place(Window window, string? displayId, Rect frame, Window? notch)
+    public void Place(Window window, string? displayId, Rect frame, Window? notch, bool covers)
     {
         if (window.Handler?.PlatformView is not NSWindow native)
             return;
         var display = plates.GetScreen(displayId).Frame;
         plates.SetFrame(window, frame.Offset(display.X, display.Y));
+        this.Cover(native, displayId, covers);
         if (notch?.Handler?.PlatformView is NSWindow above && above.IsVisible)
             native.OrderWindow(NSWindowOrderingMode.Below, above.WindowNumber);
     }
@@ -76,6 +90,9 @@ sealed class MacTopPlateWindows(IPlateWindows plates) : ITopPlateWindows
             return;
         // Not ordered to the front as it's shown, as the edge plate is: it would cover the notch.
         native.IgnoresMouseEvents = !visible;
+        // Placed again as it comes back, which covers it again.
+        if (!visible && this.covering.TryGetValue(native, out var displayId))
+            this.Cover(native, displayId, false);
         NSAnimationContext.RunAnimation(context =>
         {
             context.Duration = 0.15;

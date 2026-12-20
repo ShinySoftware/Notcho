@@ -218,7 +218,7 @@ public sealed class NotchController : INotch, IDisposable
         this.popout = new NotchPopout(windows, notch.DisplayId, services.GetService<IPointerPresence>());
         this.popout.PointerChanged += this.OnPopoutPointer;
         if (services.GetService<ITopPlateWindows>() is { } plateWindows)
-            this.plate = new TopPlate(plateWindows, settings, dispatcher, services.GetService<IPresentationMode>(), notch.DisplayId, this.OnPlatePressed, this.OnPlateRested, this.OnPlatePointer);
+            this.plate = new TopPlate(plateWindows, settings, dispatcher, services.GetService<IPresentationMode>(), notch.DisplayId, this.dressings, this.OnPlatePressed, this.OnPlateRested, this.OnPlatePointer);
     }
 
     /// <summary>Opens Settings. Set by <see cref="Notches"/>, from the app, which owns the window.</summary>
@@ -372,7 +372,7 @@ public sealed class NotchController : INotch, IDisposable
         foreach (var item in this.items)
             this.On<EventHandler>(h => item.Changed += h, h => item.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnPeekChanged));
         foreach (var dressing in this.dressings)
-            this.On<EventHandler>(h => dressing.Changed += h, h => dressing.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnPeekChanged));
+            this.On<EventHandler>(h => dressing.Changed += h, h => dressing.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnPlateChanged));
         foreach (var attention in this.attentions)
             this.On<EventHandler>(h => attention.Changed += h, h => attention.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnPeekChanged));
         this.behaviours = this.chips.NotchBehaviours();

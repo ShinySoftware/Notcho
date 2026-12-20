@@ -338,6 +338,28 @@ sealed class MacMenuBarLook : IMenuBarLook, IDisposable
         }
         foreach (var (window, screen, bar) in this.windows)
             Draw(window, screen, bar, look, this.fitted);
+        this.ShowUncovered();
+    }
+
+    readonly HashSet<string> covered = [];
+
+    /// <summary>A top plate covers the whole menu bar on this display (null for the main one), or no longer does: its look goes meanwhile.</summary>
+    public void Cover(string? displayId, bool covers)
+    {
+        var id = displayId ?? MacPlateWindows.DisplayIds(NSScreen.Screens).FirstOrDefault() ?? "";
+        if (covers ? this.covered.Add(id) : this.covered.Remove(id))
+            this.ShowUncovered();
+    }
+
+    void ShowUncovered()
+    {
+        var screens = NSScreen.Screens;
+        var ids = MacPlateWindows.DisplayIds(screens);
+        foreach (var (window, screen, _) in this.windows)
+        {
+            var index = Array.FindIndex(screens, s => s.Frame == screen.Frame);
+            window.AlphaValue = index >= 0 && this.covered.Contains(ids[index]) ? 0 : 1;
+        }
     }
 
     static NSWindow Window(NSScreen screen, double bar)

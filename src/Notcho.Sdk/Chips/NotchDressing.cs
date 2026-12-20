@@ -13,6 +13,12 @@ public interface INotchDressing
     /// <summary>What the notch wears now, or null for nothing.</summary>
     IDrawable? Dress { get; }
 
+    /// <summary>
+    /// What the plate beside the notch wears along its bottom edge, or along each island's, so the two match; null leaves it bare.
+    /// The notch keeps the showy piece (a hat's bobble). It has the few points below the widgets and no more.
+    /// </summary>
+    IDrawable? PlateDress => null;
+
     /// <summary>Changes whenever <see cref="Dress"/> does, so the notch is built again only then.</summary>
     string Key { get; }
 

@@ -83,7 +83,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
         {
             var washed = new GraphicsView
             {
-                Drawable = new Clipped(new AttentionWash(attention, corner), corner),
+                Drawable = new Clipped(new AttentionWash(attention, corner), new CornerRadius(0, 0, corner, corner)),
                 BackgroundColor = Colors.Transparent,
                 InputTransparent = true,
                 Margin = this.black.Margin
@@ -97,7 +97,7 @@ sealed class PeekView : Grid, ILiveView, IWinged
         {
             var dressed = new GraphicsView
             {
-                Drawable = new Clipped(dress, corner),
+                Drawable = new Clipped(dress, new CornerRadius(0, 0, corner, corner)),
                 BackgroundColor = Colors.Transparent,
                 InputTransparent = true,
                 Margin = this.black.Margin
@@ -356,13 +356,13 @@ sealed class PeekView : Grid, ILiveView, IWinged
     }
 
     /// <summary>A dress kept to the black's shape: square at the top, its bottom corners rounded as the black's are.</summary>
-    sealed class Clipped(IDrawable dress, double corner) : IDrawable
+    internal sealed class Clipped(IDrawable dress, CornerRadius corners) : IDrawable
     {
         public void Draw(ICanvas canvas, RectF dirtyRect)
         {
             canvas.SaveState();
             using var path = new PathF();
-            path.AppendRoundedRectangle(dirtyRect, 0, 0, (float)corner, (float)corner);
+            path.AppendRoundedRectangle(dirtyRect, (float)corners.TopLeft, (float)corners.TopRight, (float)corners.BottomLeft, (float)corners.BottomRight);
             canvas.ClipPath(path);
             dress.Draw(canvas, dirtyRect);
             canvas.RestoreState();

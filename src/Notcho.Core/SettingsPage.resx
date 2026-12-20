@@ -725,6 +725,9 @@
     <value>Move it aside</value>
     <comment>Shortcut that hides the wide plate until pressed again</comment>
   </data>
+  <data name="TopPlatePutBackFormat" xml:space="preserve">
+    <value>Add what it covers: {0}</value>
+  </data>
   <data name="TopPlateNoKey" xml:space="preserve">
     <value>None</value>
   </data>

@@ -16,6 +16,7 @@ sealed class TopPlate(
     IDispatcher dispatcher,
     IPresentationMode? presentation,
     string? displayId,
+    IReadOnlyList<INotchDressing> dressings,
     Action<NotchItem> pressed,
     Action<NotchItem> rested,
     Action<bool> pointerChanged) : IDisposable
@@ -74,7 +75,7 @@ sealed class TopPlate(
 
     /// <summary>The widgets picked that this computer has, with each one's setting.</summary>
     public static IReadOnlyList<(TopPlateWidgetSetting Setting, NotchItem Item)> Picked(IReadOnlyList<TopPlateWidgetSetting> picked, IReadOnlyList<NotchItem> items) => picked
-        .Select(w => (Setting: w, Item: items.FirstOrDefault(i => i.Id == w.Id && i.PlateSettingsOrder != null && i.IsAvailable)))
+        .Select(w => (Setting: w, Item: items.FirstOrDefault(i => i.Id == w.Id && i.TopPlateOrder != null && i.IsAvailable)))
         .Where(w => w.Item != null)
         .Select(w => (w.Setting, w.Item!))
         .ToList();
@@ -99,7 +100,7 @@ sealed class TopPlate(
 
         var style = settings.TopPlateStyle(displayId);
         var picked = Picked(settings.TopPlateWidgets, items);
-        var key = String.Join('|', style, share, notch, display, Ui.ClosedFill.Serialize(), Ui.OpenFill.Serialize(),
+        var key = String.Join('|', style, String.Join(',', dressings.Select(d => d.Key)), share, notch, display, Ui.ClosedFill.Serialize(), Ui.OpenFill.Serialize(),
             String.Join(',', picked.Select(p => p.Setting)), String.Join('|', picked.Select(p => p.Item.Key)));
         if (key != this.shownKey)
         {
@@ -113,15 +114,20 @@ sealed class TopPlate(
     {
         var screen = new Rect(0, 0, display.Width, display.Height);
         var plate = TopPlateLayout.Frame(screen, notch, share);
-        var placed = new List<PlacedWidget>();
+        var pinned = picked
+            .Where(p => p.Setting.Size == WidgetSize.Large && p.Item.IsPinnedWhenLarge)
+            .Select(p => p.Item.PinOn(displayId) is { } pin ? TopPlateLayout.Pin(plate, notch, p.Item.Id, pin.X, pin.Width) : null)
+            .OfType<PlacedWidget>()
+            .ToList();
+        var placed = pinned.ToList();
         foreach (var right in new[] { false, true })
         {
-            var room = TopPlateLayout.SideRoom(screen, plate, notch, right, windows.HasCornerIndicator) - TopPlateLayout.Ends(style);
-            var side = picked.Where(p => p.Setting.Right == right).Select(p => Measure(p.Setting, p.Item)).ToList();
+            var room = TopPlateLayout.RoomBeside(TopPlateLayout.SideRoom(screen, plate, notch, right, windows.HasCornerIndicator), notch, pinned, right) - TopPlateLayout.Ends(style);
+            var side = picked.Where(p => p.Setting.Right == right && pinned.All(w => w.Id != p.Item.Id)).Select(p => Measure(p.Setting, p.Item)).ToList();
             placed.AddRange(TopPlateLayout.Arrange(notch, TopPlateLayout.Fit(side, room), right, style));
         }
 
-        this.content = new TopPlateContent(style, plate, notch, placed, picked.ToDictionary(p => p.Item.Id, p => p.Item), plate.X <= 0, plate.Right >= display.Width, pressed, rested, this.OnPointer);
+        this.content = new TopPlateContent(style, plate, notch, placed, picked.ToDictionary(p => p.Item.Id, p => p.Item), plate.X <= 0, plate.Right >= display.Width, dressings.Select(d => d.PlateDress).FirstOrDefault(d => d != null), pressed, rested, this.OnPointer);
         if (this.window == null)
         {
             this.Open();
@@ -135,7 +141,7 @@ sealed class TopPlate(
         setting.Size,
         TopPlateView.WidthOf(item, WidgetSize.Small) ?? 0,
         setting.Size >= WidgetSize.Medium ? TopPlateView.WidthOf(item, WidgetSize.Medium) : null,
-        setting.Size >= WidgetSize.Large ? TopPlateView.WidthOf(item, WidgetSize.Large) : null);
+        setting.Size >= WidgetSize.Large && !item.IsPinnedWhenLarge ? TopPlateView.WidthOf(item, WidgetSize.Large) : null);
 
     void Open()
     {
@@ -180,7 +186,29 @@ sealed class TopPlate(
     void Place()
     {
         if (this.window?.Handler?.PlatformView != null)
-            windows.Place(this.window, displayId, this.Frame, this.notchWindow);
+        {
+            windows.Place(this.window, displayId, this.Frame, this.notchWindow, this.content is { Style: TopPlateStyle.Solid, ToLeftEdge: true, ToRightEdge: true });
+            this.TellPlaces();
+        }
+    }
+
+    /// <summary>The items told where their widgets are, to tell them again once they aren't.</summary>
+    readonly HashSet<NotchItem> placed = [];
+
+    /// <summary>Tells each widget where it is, and those that aren't showing any more that they aren't.</summary>
+    void TellPlaces()
+    {
+        var showing = this.visible && this.content is { } c ? c.Widgets.ToDictionary(w => c.Items[w.Id]) : [];
+        foreach (var gone in this.placed.Where(i => !showing.ContainsKey(i)).ToList())
+        {
+            this.placed.Remove(gone);
+            gone.WidgetPlaced(displayId, null);
+        }
+        foreach (var (item, widget) in showing)
+        {
+            this.placed.Add(item);
+            item.WidgetPlaced(displayId, new WidgetPlace(widget.Frame, widget.Size, this.OnPointer));
+        }
     }
 
     bool open;
@@ -206,6 +234,8 @@ sealed class TopPlate(
         windows.SetVisible(this.window, show);
         if (show)
             this.Place();
+        else
+            this.TellPlaces();
     }
 
     void OnPointer(bool over)
@@ -320,6 +350,7 @@ sealed class TopPlate(
         this.content = null;
         this.shownKey = null;
         this.visible = false;
+        this.TellPlaces();
         this.aside = false;
         this.keyedAside = false;
         this.grip = null;
