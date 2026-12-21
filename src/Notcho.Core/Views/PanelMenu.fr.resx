@@ -55,4 +55,10 @@
   <data name="ShowList" xml:space="preserve">
     <value>Afficher ou masquer la liste</value>
   </data>
+  <data name="BackTo" xml:space="preserve">
+    <value>Retour à {0}</value>
+  </data>
+  <data name="KeepList" xml:space="preserve">
+    <value>Garder la liste ici</value>
+  </data>
 </root>

@@ -165,6 +165,20 @@ public sealed class Notches : INotches
             notch.PreviewFavourites(count);
     }
 
+    /// <summary>Opens each panel on a tab's settings, where they can be in its place (DevFlow).</summary>
+    internal void ShowPanelSettings(string tab)
+    {
+        foreach (var notch in this.notches)
+            notch.ShowSettings(tab);
+    }
+
+    /// <summary>Presses each open panel's list button, or Keep the list here (DevFlow).</summary>
+    internal void PressPanelList(bool keep)
+    {
+        foreach (var notch in this.notches)
+            notch.PressList(keep);
+    }
+
     /// <summary>Opens Settings, on a chip's page when one is given (a tab's "Add ... in Settings").</summary>
     void INotches.OpenSettings(string? page)
     {

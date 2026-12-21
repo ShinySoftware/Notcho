@@ -230,7 +230,7 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   Snap and pasted snippets act on. Typing holds the panel open.
 - **The layout** is `PanelArea` (its sums tested): a tab keeps its width (`Ui.PanelWidth`, or its `Width`) beside the list, and the panel is
   never shorter than the list asks (300 to 560, within the display); a tab with a `GrowingList` fills that. A tab with a size of its own
-  (`ResizeBy`: the Teleprompter) has the panel to itself close under the camera: the header goes underneath, with a button for the list.
+  (`ResizeBy`: the Teleprompter) has the panel to itself close under the camera: the header goes underneath, with the list folded away.
 - **Every tab says what it's for**: `TabOptions.About`, one short line in each language (an `...About` key beside its
   `...Keywords`), what it does for the person, never its settings: a row's hint, and under its name in the search.
   `ChipTabIdsTests` fails on a tab without one.
@@ -245,6 +245,15 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   in the action's parameter; one that needs an address, a file or a script isn't offered. Return does the first: a typed
   number's action, then a tab by its own name, then other actions, so a feature's name alone never does something. A new
   Deck action is found by its name with nothing more to do. It folds the panel away before it acts.
+- **The list folds away** (`PanelListFolded`, its button at the start of the header): the panel is as narrow as the tab, and
+  the same button slides the list out over it (`PanelArea.Place`), until something's picked or the tab is pressed; Keep
+  the list here puts it back beside the tab. It starts beside it, so what Notcho can do is seen. The Teleprompter always
+  has it folded.
+- **The gear turns the panel over** to the open tab's Settings page (`PanelSettings`), the same `ChipSettingsPage` the
+  window shows, when the page says `ShowsInPanel`; other pages open in the Settings window. A page with text boxes says
+  `Ui.Platform.CanTypeInPanel`. While settings show the panel stays open, and the tab's changes don't build it again. What
+  asks for a page from the panel (the gear, the search, a tab's "in Settings") goes through `NotchController`, never
+  straight to the window.
 - Nothing is added once it's on screen (AppKit never realises it): there's a row per tab and a slot per result, shown,
   hidden and restyled in place. The menu is made once each time the panel opens, and stays as tabs change.
 

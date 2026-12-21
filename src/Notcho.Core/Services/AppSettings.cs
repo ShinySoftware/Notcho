@@ -288,6 +288,13 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.NotchMenuButton), value);
     }
 
+    /// <summary>The open panel's list of tabs is folded away: its button slides it out over the tab, rather than it being beside it.</summary>
+    public bool PanelListFolded
+    {
+        get => this.Bool(nameof(this.PanelListFolded), false);
+        set => this.Set(nameof(this.PanelListFolded), value);
+    }
+
     /// <summary>The shortcuts Settings offers for <see cref="NotchMenuKey"/>.</summary>
     public static readonly IReadOnlyList<string> NotchMenuKeyChoices = ["Control+Option+Space", "Control+Option+Command+Space"];
 

@@ -36,6 +36,7 @@ sealed class WeatherPage : ChipSettingsPage
     public override string? Description => this.l.Description;
     public override SettingsGroup Group => SettingsGroup.Glance;
     public override int Order => 50;
+    public override bool ShowsInPanel => Ui.Platform.CanTypeInPanel;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {

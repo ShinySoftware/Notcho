@@ -18,10 +18,11 @@ sealed record MenuContent(IReadOnlyList<MenuTab> Tabs, Lazy<IReadOnlyList<DeckAc
 
 /// <summary>What the menu does.</summary>
 /// <param name="Toggle">Makes a tab a favourite, or no longer one.</param>
-/// <param name="OpenSettings">Opens Settings on a page, or as last left for an empty one.</param>
+/// <param name="OpenSettings">Opens a page of Settings, by its id.</param>
+/// <param name="ToggleSettings">The open tab's settings, or back to the tab.</param>
 /// <param name="Do">Does an action the search found.</param>
 /// <param name="TogglePin">Keeps the panel open, or stops.</param>
-sealed record MenuActions(Action<string> Open, Action<string> Toggle, Action<string> OpenSettings, Action<MenuResult> Do, Action TogglePin);
+sealed record MenuActions(Action<string> Open, Action<string> Toggle, Action<string> OpenSettings, Action ToggleSettings, Action<MenuResult> Do, Action TogglePin);
 
 /// <summary>
 /// The open panel's one way to everything: a box to say what's wanted along the top (<see cref="AskMenu"/>), with the open
@@ -63,6 +64,11 @@ sealed class PanelMenu
     readonly Border listButton;
     readonly Border star;
     readonly Border pin;
+    readonly Border gear;
+    readonly Border side;
+    readonly Border keepList;
+    /// <summary>The open tab's settings show in its place.</summary>
+    bool settings;
     readonly List<TabRow> rows = [];
     readonly List<(TabGroup Group, SectionRow Section)> groups = [];
     readonly List<ResultRow> resultRows = [];
@@ -129,12 +135,11 @@ sealed class PanelMenu
             box.HorizontalOptions = LayoutOptions.Fill;
         }
         this.listButton = HeaderButton("list.bullet", () => this.ListAsked?.Invoke(), l.ShowList, "menu-list");
-        this.listButton.IsVisible = false;
         this.star = HeaderButton("star", () => this.actions.Toggle(this.selected), "", "menu-star");
         this.pin = HeaderButton("pin", this.actions.TogglePin, l.KeepOpen, "menu-pin");
         this.pin.Tour("panel.pin");
-        var gear = HeaderButton("gearshape.fill", this.OpenSettings, l.Settings, "menu-settings");
-        gear.Tour("panel.settings");
+        this.gear = HeaderButton("gearshape.fill", this.ToggleSettings, l.Settings, "menu-settings");
+        this.gear.Tour("panel.settings");
         this.Header = new Grid
         {
             ColumnDefinitions =
@@ -143,7 +148,7 @@ sealed class PanelMenu
                 new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)
             ],
             ColumnSpacing = 4,
-            Children = { this.listButton.At(column: 0), box.At(column: 1), this.star.At(column: 2), this.pin.At(column: 3), gear.At(column: 4) }
+            Children = { this.listButton.At(column: 0), box.At(column: 1), this.star.At(column: 2), this.pin.At(column: 3), this.gear.At(column: 4) }
         };
 
         this.favouritesSection = this.Section("favourites", l.Favourites, Ui.Yellow, () => favouritesFolded = !favouritesFolded);
@@ -164,6 +169,24 @@ sealed class PanelMenu
         // No bar: where they're always shown it's as wide as the symbols, and a row cut off at the end says there's more.
         this.sideScroll = new ScrollView { Content = this.list, VerticalOptions = LayoutOptions.Fill, VerticalScrollBarVisibility = ScrollBarVisibility.Never };
         this.sideScroll.Tour("panel.tabs");
+        var keep = Ui.Label(l.KeepList, 11, color: Ui.Secondary);
+        keep.VerticalOptions = LayoutOptions.Center;
+        this.keepList = Row("menu-keep-list", keep);
+        this.keepList.HeightRequest = RowHeight;
+        this.keepList.IsVisible = false;
+        this.keepList.Pressable(() => this.ListKept?.Invoke());
+        this.side = new Border
+        {
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            BackgroundColor = Colors.Transparent,
+            ZIndex = 2,
+            Content = new Grid
+            {
+                RowDefinitions = [new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)],
+                Children = { this.sideScroll.At(row: 0), this.keepList.At(row: 1) }
+            }
+        };
 
         this.resultList = new Grid { RowSpacing = 2, VerticalOptions = LayoutOptions.Start };
         for (var i = 0; i < MaxResults; i++)
@@ -182,7 +205,7 @@ sealed class PanelMenu
     public Grid Header { get; }
 
     /// <summary>Every tab, down the side.</summary>
-    public View Side => this.sideScroll;
+    public View Side => this.side;
 
     /// <summary>What the search found, in the open tab's place while there's something typed.</summary>
     public ScrollView Found { get; }
@@ -194,7 +217,7 @@ sealed class PanelMenu
         {
             var shown = this.Favourites().Count;
             var lines = (shown > 0 ? shown + 1 : 0) + this.groups.Count(g => this.In(g.Group).Any());
-            return Math.Clamp(lines * RowHeight + (shown > 0 ? DividerHeight : 0), MinSideHeight, this.TallestSide);
+            return Math.Clamp(lines * RowHeight + (shown > 0 ? DividerHeight : 0) + (this.keepList.IsVisible ? RowHeight : 0), MinSideHeight, this.TallestSide);
         }
     }
 
@@ -212,28 +235,53 @@ sealed class PanelMenu
     /// <summary>The search started, ended, or found something else.</summary>
     public Action? Searched { get; set; }
 
-    /// <summary>The list was asked for, or put away, on a tab that has the panel to itself.</summary>
+    /// <summary>The list's button was pressed.</summary>
     public Action? ListAsked { get; set; }
+
+    /// <summary>Something was picked from the list: slid out over the tab, it can go.</summary>
+    public Action? ListDone { get; set; }
+
+    /// <summary>The list, slid out over the tab, is to stay beside it from now on.</summary>
+    public Action? ListKept { get; set; }
+
+    /// <summary>The list is slid out over the tab, on a ground of its own, or isn't.</summary>
+    /// <param name="canKeep">Offers to keep it beside the tab: not on one with the panel to itself.</param>
+    public void ShowOver(bool over, bool canKeep)
+    {
+        this.side.BackgroundColor = over ? Ui.Surface : Colors.Transparent;
+        this.keepList.IsVisible = over && canKeep;
+    }
 
     // ---------------------------------------------------------------------------------------------
     // What's open
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>A tab opened, or the pin changed: its row lit, in an open group, its star, and the pin.</summary>
-    /// <param name="hasPanelToItself">The tab has the panel to itself, so the list is behind a button.</param>
-    public void Show(string tab, bool pinned, bool hasPanelToItself)
+    /// <param name="settings">Its settings show in its place: the gear is lit, and goes back.</param>
+    public void Show(string tab, bool pinned, bool settings)
     {
         var changed = tab != this.selected;
         this.selected = tab;
-        this.listButton.IsVisible = hasPanelToItself;
-        this.pin.SetSymbol(pinned ? "pin.fill" : "pin", 16, pinned ? Ui.Orange : Ui.Secondary);
-        SemanticProperties.SetDescription(this.pin, pinned ? this.l.Unpin : this.l.KeepOpen);
-        ToolTipProperties.SetText(this.pin, pinned ? this.l.Unpin : this.l.KeepOpen);
+        this.settings = settings;
+        this.ShowPin(pinned);
+        var name = this.rows.FirstOrDefault(r => r.Tab.Info.Id == tab)?.Tab.Info.Name ?? "";
+        var hint = settings ? this.l.BackToFormat(name) : this.l.Settings;
+        this.gear.SetSymbol("gearshape.fill", 16, settings ? Ui.Blue : Ui.Secondary);
+        SemanticProperties.SetDescription(this.gear, hint);
+        ToolTipProperties.SetText(this.gear, hint);
         if (changed)
             this.OpenGroupOf(tab);
         this.Arrange();
         if (changed)
             this.BringIntoView();
+    }
+
+    /// <summary>The pin, on or off.</summary>
+    public void ShowPin(bool pinned)
+    {
+        this.pin.SetSymbol(pinned ? "pin.fill" : "pin", 16, pinned ? Ui.Orange : Ui.Secondary);
+        SemanticProperties.SetDescription(this.pin, pinned ? this.l.Unpin : this.l.KeepOpen);
+        ToolTipProperties.SetText(this.pin, pinned ? this.l.Unpin : this.l.KeepOpen);
     }
 
     /// <summary>The favourites as they are now, in their order. The open tab's group opens if it's just gone back to it, and folds if it's just left it.</summary>
@@ -505,18 +553,19 @@ sealed class PanelMenu
     void Open(string tab)
     {
         this.Leave();
+        this.ListDone?.Invoke();
         this.Header.Dispatcher.DispatchDelayed(PressShows, () =>
         {
-            if (this.Header.Handler != null && tab != this.selected)
+            if (this.Header.Handler != null && (tab != this.selected || this.settings))
                 this.actions.Open(tab);
         });
     }
 
-    /// <summary>Settings, on the open tab's page when it has one.</summary>
-    void OpenSettings()
+    /// <summary>The gear: the open tab's settings, or back to the tab.</summary>
+    void ToggleSettings()
     {
         this.Leave();
-        this.actions.OpenSettings(this.rows.FirstOrDefault(r => r.Tab.Info.Id == this.selected)?.Tab.SettingsPage ?? "");
+        this.actions.ToggleSettings();
     }
 
     /// <summary>Something was chosen, or the panel has gone, which ends the search and gives the keyboard back.</summary>

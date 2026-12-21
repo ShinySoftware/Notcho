@@ -147,7 +147,7 @@ public sealed partial class SettingsPage : ContentPage
     View Pane(AppSettings settings, Notches notch, IPlatformShell shell, IAppStartupInstaller startup, UpdateService updates, IFileDialogs dialogs, DesktopWidgets widgets, TabFactory tabs, TimeProvider time, NotchoPlate plate, ChipRegistry chips, SettingsBackup backup, TourService tours, IServiceProvider services)
     {
         this.chipPage = null;
-        var table = this.table = NewTable();
+        var table = this.table = SettingsLook.NewTable(Ui.Surface);
 
         // Only the chosen page's sections, laid out for the width the window has now (see SettingsKit.PageWidth): a
         // resize that changes it builds the page again (see OnSizeChanged).
@@ -257,43 +257,6 @@ public sealed partial class SettingsPage : ContentPage
         });
         return pane;
     }
-
-    /// <summary>
-    /// The page's table, in Settings' look: rounded cards of rows on the pane's grey, small spaced capitals over each,
-    /// and footers in a grey that can be read rather than squinted at.
-    /// </summary>
-    static TableView NewTable() => new()
-    {
-        BackgroundColor = Ui.Surface,
-        CellBackgroundColor = Ui.Raised,
-        CellSelectedColor = Ui.Separator,
-        CellTitleColor = Ui.Text,
-        CellTitleFontSize = 13,
-        CellDescriptionColor = Ui.Secondary,
-        CellDescriptionFontSize = 11,
-        CellValueTextColor = Ui.Secondary,
-        CellHintTextColor = Ui.Secondary,
-        CellAccentColor = Ui.Blue,
-        CellIconSize = 18,
-        CellPadding = new Thickness(14, 10),
-        HeaderBackgroundColor = Ui.Surface,
-        FooterBackgroundColor = Ui.Surface,
-        HeaderTextColor = SettingsLook.SectionHeading,
-        HeaderFontSize = 11,
-        HeaderFontAttributes = FontAttributes.Bold,
-        HeaderCharacterSpacing = 0.8,
-        HeaderPadding = new Thickness(14, 0, 14, 8),
-        FooterTextColor = SettingsLook.Footer,
-        FooterFontSize = 11.5,
-        FooterPadding = new Thickness(14, 8, 14, 0),
-        SeparatorColor = SettingsLook.RowSeparator,
-        // A whole point: half of one fell between pixels and every other line went missing.
-        SeparatorHeight = 1,
-        // Edge to edge: an indented line showed the pane's grey in its indent, a notch in the card.
-        SeparatorPadding = 0,
-        SectionSeparatorHeight = 30,
-        SectionSeparatorColor = Ui.Surface
-    };
 
     /// <summary>
     /// The window was resized: once it settles, a page whose rows would now be a different width is built again for it,

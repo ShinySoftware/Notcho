@@ -56,6 +56,13 @@ public abstract class ChipSettingsPage
     /// <summary>Whether the page is offered at all (Dictation only where the platform can dictate).</summary>
     public virtual bool IsShown => true;
 
+    /// <summary>
+    /// The gear in the open notch shows the page there, in its tab's place, rather than opening Settings on it. For a page
+    /// that fits a tab's width and stands by itself. One with text boxes says <c>Ui.Platform.CanTypeInPanel</c>: where the
+    /// panel can't take the keyboard, the gear opens the Settings window as before.
+    /// </summary>
+    public virtual bool ShowsInPanel => false;
+
     /// <summary>Adds the page's sections.</summary>
     public abstract void Build(IList<TableSection> sections, SettingsPageHost page);
 

@@ -50,6 +50,18 @@ public sealed class PanelAreaTests
         Assert.Equal(270, at.Controls.Y);
     }
 
+    /// <summary>Slid out over the tab, the list takes none of its width, and is as tall as it asks to be.</summary>
+    [Fact]
+    public void TheListOverTheTabLeavesItTheWholeWidth()
+    {
+        var at = PanelArea.Arrangement.Of(616, side: 400, main: 150, controls: 30, given: null, fills: false, over: true);
+
+        Assert.Equal(new Size(616, 400), at.Size);
+        Assert.Equal(new Rect(0, 0, PanelArea.SideWidth, 400), at.Side);
+        Assert.Equal(new Rect(0, 0, 616, 150), at.Main);
+        Assert.Equal(new Rect(0, 370, 616, 30), at.Controls);
+    }
+
     /// <summary>There's no limit on favourites: the list scrolls.</summary>
     [Fact]
     public void FavouritesAreAllKept()

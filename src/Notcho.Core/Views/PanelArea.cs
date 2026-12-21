@@ -13,6 +13,17 @@ namespace Notcho.Views;
 /// </remarks>
 sealed class PanelArea : Layout
 {
+    /// <summary>Where the list of tabs is.</summary>
+    public enum SidePlace
+    {
+        /// <summary>Beside the tab, taking room of its own.</summary>
+        Beside,
+        /// <summary>Folded away.</summary>
+        Hidden,
+        /// <summary>Slid out over the tab, until something's picked.</summary>
+        Over
+    }
+
     public const double SideWidth = 168;
     public const double Gap = 14;
     public const double Spacing = 10;
@@ -22,9 +33,24 @@ sealed class PanelArea : Layout
     View? tab;
     View? controls;
     double sideHeight;
-    bool showsSide = true;
+    SidePlace place = SidePlace.Beside;
+    /// <summary>How much of the tab shows through under the list slid out over it.</summary>
+    const double Dimmed = 0.35;
+    /// <summary>Over the tab while the list is slid out over it: a press there puts the list away, and never reaches the tab.</summary>
+    readonly BoxView shade = new() { Color = Colors.Transparent, IsVisible = false, ZIndex = 1 };
     bool searching;
     bool fillsTab;
+
+    public PanelArea()
+    {
+        var press = new TapGestureRecognizer();
+        press.Tapped += (_, _) => this.ShadePressed?.Invoke();
+        this.shade.GestureRecognizers.Add(press);
+        this.Children.Add(this.shade);
+    }
+
+    /// <summary>The tab was pressed beside the list slid out over it.</summary>
+    public Action? ShadePressed { get; set; }
 
     public View? Side { get => this.side; set => this.Swap(ref this.side, value); }
 
@@ -46,13 +72,13 @@ sealed class PanelArea : Layout
         }
     }
 
-    /// <summary>The list is beside the tab. Not for one with the panel to itself (the Teleprompter), until it's asked for.</summary>
-    public bool ShowsSide
+    /// <summary>Where the list is. Never beside a tab with the panel to itself (the Teleprompter).</summary>
+    public SidePlace Place
     {
-        get => this.showsSide;
+        get => this.place;
         set
         {
-            this.showsSide = value;
+            this.place = value;
             this.ShowParts();
         }
     }
@@ -93,10 +119,13 @@ sealed class PanelArea : Layout
 
     void ShowParts()
     {
-        Show(this.side, this.showsSide);
+        Show(this.side, this.place != SidePlace.Hidden);
+        Show(this.shade, this.place == SidePlace.Over);
         Show(this.found, this.searching);
         Show(this.tab, !this.searching);
         Show(this.controls, !this.searching);
+        foreach (var under in new[] { this.tab, this.controls, this.found }.OfType<View>())
+            under.Opacity = this.place == SidePlace.Over ? Dimmed : 1;
         this.InvalidateMeasure();
 
         static void Show(View? part, bool shows)
@@ -114,15 +143,16 @@ sealed class PanelArea : Layout
     {
         /// <param name="width">The room across.</param>
         /// <param name="side">The height the list asks for, or null when it isn't showing.</param>
+        /// <param name="over">The list is over the tab, which has the whole width.</param>
         /// <param name="main">The height of the tab, or of what the search found.</param>
         /// <param name="controls">The controls' height, or 0 when they aren't showing.</param>
         /// <param name="given">The height it has to be, or null for its own.</param>
         /// <param name="fills">The tab takes the height left, rather than its own.</param>
-        public static Arrangement Of(double width, double? side, double main, double controls, double? given, bool fills)
+        public static Arrangement Of(double width, double? side, double main, double controls, double? given, bool fills, bool over = false)
         {
             var under = controls > 0 ? controls + Spacing : 0;
             var height = given ?? Math.Max(main + under, side ?? 0);
-            var left = side == null ? 0 : SideWidth + Gap;
+            var left = side == null || over ? 0 : SideWidth + Gap;
             var room = Math.Max(0, height - under);
             return new Arrangement(
                 new Size(width, height),
@@ -138,9 +168,11 @@ sealed class PanelArea : Layout
 
         View? Controls => area.searching ? null : area.controls;
 
-        double? SideHeight => area.showsSide && area.side != null ? area.sideHeight : null;
+        bool Over => area.place == SidePlace.Over;
 
-        double MainWidth(double width) => Math.Max(0, width - (this.SideHeight == null ? 0 : SideWidth + Gap));
+        double? SideHeight => area.place != SidePlace.Hidden && area.side != null ? area.sideHeight : null;
+
+        double MainWidth(double width) => Math.Max(0, width - (this.SideHeight == null || this.Over ? 0 : SideWidth + Gap));
 
         public Size Measure(double widthConstraint, double heightConstraint)
         {
@@ -150,9 +182,11 @@ sealed class PanelArea : Layout
             var fills = area.fillsTab && !Double.IsInfinity(heightConstraint);
             var room = fills ? Math.Max(0, heightConstraint - (controls > 0 ? controls + Spacing : 0)) : Double.PositiveInfinity;
             var main = ((IView?)this.Main)?.Measure(across, room).Height ?? 0;
-            var size = Arrangement.Of(widthConstraint, this.SideHeight, main, controls, null, fills).Size;
+            var size = Arrangement.Of(widthConstraint, this.SideHeight, main, controls, null, fills, this.Over).Size;
             if (this.SideHeight != null)
                 ((IView?)area.side)?.Measure(SideWidth, size.Height);
+            if (this.Over)
+                ((IView)area.shade).Measure(size.Width, size.Height);
             return new Size(size.Width, Math.Min(size.Height, heightConstraint));
         }
 
@@ -160,9 +194,11 @@ sealed class PanelArea : Layout
         {
             var main = (IView?)this.Main;
             var controls = (IView?)this.Controls;
-            var places = Arrangement.Of(bounds.Width, this.SideHeight, main?.DesiredSize.Height ?? 0, controls?.DesiredSize.Height ?? 0, bounds.Height, area.fillsTab);
+            var places = Arrangement.Of(bounds.Width, this.SideHeight, main?.DesiredSize.Height ?? 0, controls?.DesiredSize.Height ?? 0, bounds.Height, area.fillsTab, this.Over);
             if (this.SideHeight != null)
                 ((IView?)area.side)?.Arrange(places.Side.Offset(bounds.Location));
+            if (this.Over)
+                ((IView)area.shade).Arrange(bounds);
             main?.Arrange(places.Main.Offset(bounds.Location));
             controls?.Arrange(places.Controls.Offset(bounds.Location));
             return bounds.Size;

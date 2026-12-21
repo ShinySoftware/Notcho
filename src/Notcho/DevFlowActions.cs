@@ -33,6 +33,14 @@ public static class DevFlowActions
     public static Task NotchMenuFavourites(int count = 30)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().PreviewFavourites(count));
 
+    [DevFlowAction("panel-settings", Description = "Opens the panel on a tab's settings, in its place, where they can be (Weather, Timer, Calculator)")]
+    public static Task PanelSettings([Description("The tab's id")] string tab = "Weather")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().ShowPanelSettings(tab));
+
+    [DevFlowAction("panel-list", Description = "Presses the open panel's list button: folds the list away, or slides it out over the tab; keep presses Keep the list here")]
+    public static Task PanelList(bool keep = false)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().PressPanelList(keep));
+
     [DevFlowAction("open-setup", Description = "Opens the setup window: Welcome, Goals or WhatsNew")]
     public static Task OpenSetup(string mode = "Welcome")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

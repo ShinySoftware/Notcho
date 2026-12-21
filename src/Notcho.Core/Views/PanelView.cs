@@ -141,6 +141,10 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     static readonly PanelViewLocalized L = new(Strings.For<PanelView>());
 
     readonly PanelResizing resizing;
+    /// <summary>The list is folded away, so its button slides it out over the tab.</summary>
+    bool listFolded;
+    readonly Action<bool> foldList;
+    static readonly TimeSpan SlideTime = TimeSpan.FromMilliseconds(170);
     // Concave: black in the corner between the neck's side and the panel's top, cut away by a quarter circle.
     readonly Border leftFlare = Flare($"M {FlareRadius},0 L {FlareRadius},{FlareRadius} L 0,{FlareRadius} A {FlareRadius},{FlareRadius} 0 0 0 {FlareRadius},0 Z", LayoutOptions.Start);
     readonly Border rightFlare = Flare($"M 0,0 A {FlareRadius},{FlareRadius} 0 0 0 {FlareRadius},{FlareRadius} L 0,{FlareRadius} Z", LayoutOptions.End);
@@ -199,8 +203,12 @@ sealed class PanelView : Grid, ILiveView, IDisposable
 
     /// <param name="neck">What the panel hangs from: the collapsed notch, or just the camera.</param>
     /// <param name="resizing">What the handle along the bottom edge reports.</param>
-    public PanelView(View neck, PanelMenu menu, PanelResizing resizing)
+    /// <param name="listFolded">The list starts folded away.</param>
+    /// <param name="foldList">The list was folded away, or kept beside the tab again: to be remembered.</param>
+    public PanelView(View neck, PanelMenu menu, PanelResizing resizing, bool listFolded, Action<bool> foldList)
     {
+        this.listFolded = listFolded;
+        this.foldList = foldList;
         this.neck = neck;
         this.Menu = menu;
         this.resizing = resizing;
@@ -244,14 +252,68 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         menu.Searched = () =>
         {
             this.area.Searching = menu.IsSearching;
+            if (menu.IsSearching)
+                this.SlideListAway();
             this.ShowHandle();
         };
-        menu.ListAsked = () =>
-        {
-            this.area.ShowsSide = !this.area.ShowsSide;
-            this.FitWidth();
-        };
+        menu.ListAsked = this.OnListAsked;
+        menu.ListDone = this.SlideListAway;
+        menu.ListKept = () => this.FoldList(false);
+        this.area.ShadePressed = this.SlideListAway;
         this.Unloaded += (_, _) => menu.Leave();
+    }
+
+    /// <summary>The list's button: folds it away beside the tab; folded away, slides it out over the tab, or back.</summary>
+    void OnListAsked()
+    {
+        switch (this.area.Place)
+        {
+            case PanelArea.SidePlace.Beside:
+                this.FoldList(true);
+                break;
+            case PanelArea.SidePlace.Over:
+                this.SlideListAway();
+                break;
+            default:
+                this.Menu.ShowOver(true, canKeep: !this.exact);
+                this.area.SideHeight = this.Menu.SideHeight;
+                this.Menu.Side.TranslationX = -PanelArea.SideWidth;
+                this.area.Place = PanelArea.SidePlace.Over;
+                _ = this.Menu.Side.TranslateToAsync(0, 0, (uint)SlideTime.TotalMilliseconds, Easing.CubicOut);
+                break;
+        }
+    }
+
+    /// <summary>The list slid out over the tab goes back: something was picked, or the tab was pressed.</summary>
+    async void SlideListAway()
+    {
+        if (this.area.Place != PanelArea.SidePlace.Over)
+            return;
+        await this.Menu.Side.TranslateToAsync(-PanelArea.SideWidth, 0, (uint)SlideTime.TotalMilliseconds, Easing.CubicIn);
+        // Kept beside the tab while it was on its way.
+        if (this.area.Place == PanelArea.SidePlace.Over)
+            this.PlaceList();
+    }
+
+    /// <summary>Folds the list away, or keeps it beside the tab, from now on.</summary>
+    void FoldList(bool folded)
+    {
+        this.listFolded = folded;
+        this.foldList(folded);
+        this.PlaceList();
+        this.FitWidth();
+        this.SetHeight(this.requested);
+        this.ShowHandle();
+    }
+
+    /// <summary>The list where it belongs on the open tab: beside it, unless it's folded away or the tab has the panel to itself.</summary>
+    void PlaceList()
+    {
+        this.Menu.Side.CancelAnimations();
+        this.Menu.Side.TranslationX = 0;
+        this.Menu.ShowOver(false, canKeep: false);
+        this.area.SideHeight = this.Menu.SideHeight;
+        this.area.Place = this.exact || this.listFolded ? PanelArea.SidePlace.Hidden : PanelArea.SidePlace.Beside;
     }
 
     /// <summary>
@@ -263,21 +325,23 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     /// <param name="height">The panel's height below the neck, or null to fit the tab. Left alone while the handle is dragged.</param>
     /// <param name="exact">The tab has a size of its own (the Teleprompter), and the panel to itself, close under the camera: the list
     /// waits behind a button and the header goes underneath.</param>
+    /// <param name="settings">The body is the tab's settings, rather than the tab.</param>
     /// <param name="controls">New controls, or null to keep the ones showing.</param>
-    public void Show(string selected, View body, ControlsBar? controls, double width, double? height, bool exact, bool pinned)
+    public void Show(string selected, View body, ControlsBar? controls, double width, double? height, bool exact, bool pinned, bool settings)
     {
-        // The list asked for on a tab with the panel to itself stays while that tab does.
-        if (selected != this.selected || !exact)
-            this.area.ShowsSide = !exact;
+        // Slid out over the tab, the list stays while that tab does: it's only being built again.
+        var stays = selected == this.selected && this.area.Place == PanelArea.SidePlace.Over;
         this.selected = selected;
         this.exact = exact;
+        if (!stays)
+            this.PlaceList();
         this.bodyWidth = width;
         this.FitWidth();
 
         this.card.Padding = new Thickness(Ui.PanelPadding / 2, 12, Ui.PanelPadding / 2, 0);
         Grid.SetRow(this.Menu.Header, exact ? AreaRow + 1 : 0);
         this.Menu.TallestPanel = this.resizing.Tallest();
-        this.Menu.Show(selected, pinned, exact);
+        this.Menu.Show(selected, pinned, settings);
         this.area.SideHeight = this.Menu.SideHeight;
         this.area.Searching = this.Menu.IsSearching;
         if (controls != null)
@@ -311,7 +375,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     /// <summary>As wide as the tab, and the list beside it while it shows.</summary>
     void FitWidth()
     {
-        this.width = this.bodyWidth + (this.area.ShowsSide ? PanelArea.SideWidth + PanelArea.Gap : 0);
+        this.width = this.bodyWidth + (this.area.Place == PanelArea.SidePlace.Beside ? PanelArea.SideWidth + PanelArea.Gap : 0);
         this.surface.WidthRequest = this.width;
         this.Fit();
     }

@@ -17,6 +17,7 @@ sealed class CalculatorPage(CalculatorSettings settings, CalculatorService calcu
     public override string? Description => this.l.Description;
     public override SettingsGroup Group => SettingsGroup.Tools;
     public override int Order => 30;
+    public override bool ShowsInPanel => true;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page) => sections.Add(this.CalculatorSection(settings, calculator));
 

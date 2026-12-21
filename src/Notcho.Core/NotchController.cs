@@ -117,6 +117,10 @@ public sealed class NotchController : INotch, IDisposable
     /// <summary>Files are being dragged onto a tab that takes every drop itself (the Converter's), which was showing.</summary>
     IFileDropTarget? droppingStraightTo;
     bool pinnedByUser;
+    /// <summary>The open tab's settings show in its place (the gear). The panel stays open while they do, as a window would.</summary>
+    bool showsSettings;
+    /// <summary>Where the settings were scrolled to, for the page built again.</summary>
+    double settingsScrolled;
     /// <summary>The pointer was found to be elsewhere, though the window still says it's over the notch (see <see cref="IPointerPresence"/>).</summary>
     bool pointerAway;
     /// <summary>The panel's handle is being dragged: it stays open, even with the pointer outside for a moment.</summary>
@@ -222,7 +226,7 @@ public sealed class NotchController : INotch, IDisposable
     bool IsPointerOver => this.notch.IsPointerOver && !this.pointerAway;
 
     /// <summary>The notch should stay open even when the pointer leaves.</summary>
-    bool IsPinned => this.pinnedByUser || this.resizing || this.dragging || this.live is PanelView { Menu.IsTyping: true } || this.behaviours.Any(b => b.HoldsOpen(this));
+    bool IsPinned => this.pinnedByUser || this.showsSettings || this.resizing || this.dragging || this.live is PanelView { Menu.IsTyping: true } || this.behaviours.Any(b => b.HoldsOpen(this));
 
     // ---------------------------------------------------------------------------------------------
     // INotch: what chips ask of this notch
@@ -623,6 +627,13 @@ public sealed class NotchController : INotch, IDisposable
             panel.ShowFavourites(this.StripTabs.Concat(this.UsableTabs).DistinctBy(t => t.Id).Take(count).Select(t => t.Id).ToList());
     }
 
+    /// <summary>The open panel's list button pressed, or Keep the list here (DevFlow).</summary>
+    internal void PressList(bool keep)
+    {
+        if (this.live is PanelView panel)
+            (keep ? panel.Menu.ListKept : panel.Menu.ListAsked)?.Invoke();
+    }
+
     /// <summary>The panel from the shortcut, ready to type; the shortcut again folds it away. Not pinned: it's in and out.</summary>
     public void ToggleMenu()
     {
@@ -728,9 +739,53 @@ public sealed class NotchController : INotch, IDisposable
     void TogglePin()
     {
         this.pinnedByUser = !this.pinnedByUser;
-        _ = this.RenderAsync();
+        // Settings are left as they are: built again, what's being typed in them would be lost.
+        if (this.showsSettings && this.live is PanelView panel)
+            panel.Menu.ShowPin(this.pinnedByUser);
+        else
+            _ = this.RenderAsync();
         if (!this.pinnedByUser)
             this.ScheduleClose();
+    }
+
+    /// <summary>The gear: the open tab's settings in its place, or back to the tab. A page that can't be there opens in the Settings window.</summary>
+    void ToggleSettings()
+    {
+        if (this.showsSettings)
+            this.HideSettings();
+        else if (this.tabs.HasPanelSettings(this.tab))
+            this.ShowSettings(this.tab);
+        else if (this.tabs.SettingsPageOf(this.tab) is { } page)
+            this.services.GetRequiredService<INotches>().OpenSettings(page);
+        else
+            this.OpenSettings?.Invoke();
+    }
+
+    /// <summary>Opens the panel on a tab's settings.</summary>
+    internal void ShowSettings(string tab)
+    {
+        Usage.Screen($"settings/{this.tabs.SettingsPageOf(tab)}");
+        this.settingsScrolled = 0;
+        this.Open(tab, settings: true);
+    }
+
+    /// <summary>Back to the tab, which no longer holds the panel open.</summary>
+    void HideSettings()
+    {
+        this.showsSettings = false;
+        _ = this.RenderAsync();
+        if (!this.IsPointerOver)
+            this.ScheduleClose();
+    }
+
+    /// <summary>A page of Settings by its id: in the panel where it can be, else in the Settings window.</summary>
+    void OpenSettingsPage(string page)
+    {
+        var tab = this.UsableTabs.FirstOrDefault(t => this.tabs.SettingsPageOf(t.Id) == page);
+        if (tab != null && this.tabs.HasPanelSettings(tab.Id))
+            this.ShowSettings(tab.Id);
+        else
+            this.services.GetRequiredService<INotches>().OpenSettings(page);
     }
 
     /// <summary>
@@ -754,7 +809,10 @@ public sealed class NotchController : INotch, IDisposable
         this.Open(tab);
     }
 
-    void Open(string tab)
+    void Open(string tab) => this.Open(tab, settings: false);
+
+    /// <param name="settings">On the tab's settings, rather than the tab.</param>
+    void Open(string tab, bool settings)
     {
         // The tabs in general, rather than one of them: the one that was open last.
         if (tab == NotchTabInfo.AllTabsId)
@@ -764,6 +822,7 @@ public sealed class NotchController : INotch, IDisposable
         if (usable.All(t => t.Id != tab))
             tab = (this.StripTabs.FirstOrDefault() ?? usable[0]).Id;
         this.tab = tab;
+        this.showsSettings = settings && this.tabs.HasPanelSettings(tab);
         this.tabBeforePop = null;
         this.menuAsked = false;
         if (tab != NotchTabInfo.AllTabsId)
@@ -827,7 +886,7 @@ public sealed class NotchController : INotch, IDisposable
             this.tabBeforePop = null;
         }
         if (next != Mode.Panel)
-            this.menuAsked = this.typeInMenu = false;
+            this.menuAsked = this.typeInMenu = this.showsSettings = false;
         this.mode = next;
         this.UpdateDraggable();
         _ = this.RenderAsync();
@@ -843,7 +902,9 @@ public sealed class NotchController : INotch, IDisposable
     /// </summary>
     void Rebuild(string tab)
     {
-        if (this.mode == Mode.Peek || (this.mode == Mode.Panel && this.tab == tab))
+        // Not while its settings show: the change is most likely one being made there, and building them again would take
+        // the row from under the pointer. The tab is built fresh once they're put away.
+        if (this.mode == Mode.Peek || (this.mode == Mode.Panel && this.tab == tab && !this.showsSettings))
             _ = this.RenderAsync();
         else
             this.RefreshNeck();
@@ -985,8 +1046,9 @@ public sealed class NotchController : INotch, IDisposable
                 else
                 {
                     var started = this.time.GetTimestamp();
-                    var panel = new PanelView(this.BuildNeck(), this.tabs.Menu(this.UsableTabs, this.Open, this.ToggleStrip, this.TogglePin, this.MenuDone),
-                        new PanelResizing(this.TallestPanel, this.OnResizeStarted, this.OnResized, this.OnResizeReset));
+                    var panel = new PanelView(this.BuildNeck(), this.tabs.Menu(this.UsableTabs, this.Open, this.ToggleStrip, this.OpenSettingsPage, this.ToggleSettings, this.TogglePin, this.MenuDone),
+                        new PanelResizing(this.TallestPanel, this.OnResizeStarted, this.OnResized, this.OnResizeReset),
+                        this.settings.PanelListFolded, folded => this.settings.PanelListFolded = folded);
                     // A handle being dragged went with the old panel, which won't say when the drag ends.
                     this.resizing = false;
                     this.controlsShowPlay = null;
@@ -1035,7 +1097,8 @@ public sealed class NotchController : INotch, IDisposable
             this.shell.TrimMorphToWings(this.notch.Window, wings, this.PeekHeight, PeekView.CornerRadius);
     }
 
-    TabOptions? Options => this.chips.Tab(this.tab)?.Options;
+    /// <summary>What the open tab asks of the panel: nothing while its settings are in its place.</summary>
+    TabOptions? Options => this.showsSettings ? null : this.chips.Tab(this.tab)?.Options;
 
     /// <summary>
     /// Puts the current tab into a panel. The controls are only built again when the play button comes or
@@ -1048,7 +1111,7 @@ public sealed class NotchController : INotch, IDisposable
         var showPlay = options?.HasOwnPlayButton != true;
         var controls = showPlay != this.controlsShowPlay ? new ControlsBar(this.media, this.controls, showPlay, this.settings.ShowVolumeSlider, this.settings.ShowBrightnessSlider) : null;
         this.controlsShowPlay = showPlay;
-        panel.Show(this.tab, body, controls, options?.Width?.Invoke(this.services) ?? Ui.PanelWidth, this.PanelHeight, options?.ResizeBy != null, this.pinnedByUser);
+        panel.Show(this.tab, body, controls, options?.Width?.Invoke(this.services) ?? Ui.PanelWidth, this.PanelHeight, options?.ResizeBy != null, this.pinnedByUser, this.showsSettings);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -1122,9 +1185,25 @@ public sealed class NotchController : INotch, IDisposable
         view.Loaded += OnLoaded;
     }
 
-    View BuildBody() => this.tabs.Build(this.tab, new TabHost(() => this.OpenSettings?.Invoke(), () => _ = this.RenderAsync(), this.FoldAway, this.dropTargets)
+    View BuildBody() => this.showsSettings ? this.BuildSettings() : this.BuildTab();
+
+    PanelSettings BuildSettings()
+        => this.tabs.BuildSettings(
+            this.tab,
+            this.notch.Window?.Page ?? Application.Current!.Windows[0].Page!,
+            this.settingsScrolled,
+            scrolled =>
+            {
+                this.settingsScrolled = scrolled;
+                _ = this.RenderAsync();
+            },
+            this.OpenSettingsPage,
+            this.HideSettings);
+
+    View BuildTab() => this.tabs.Build(this.tab, new TabHost(() => this.OpenSettings?.Invoke(), () => _ = this.RenderAsync(), this.FoldAway, this.dropTargets)
     {
-        OpenTab = this.Open
+        OpenTab = this.Open,
+        ShowSettings = () => this.ShowSettings(this.tab)
     });
 
     /// <summary>

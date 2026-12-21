@@ -444,6 +444,44 @@ static class SettingsLook
         _ => Graphite
     };
 
+    /// <summary>
+    /// The page's table, in Settings' look: rounded cards of rows on the pane's grey, small spaced capitals over each,
+    /// and footers in a grey that can be read rather than squinted at.
+    /// </summary>
+    /// <param name="behind">What's behind the rows: the pane's grey, or clear in the notch's panel.</param>
+    public static TableView NewTable(Color behind) => new()
+    {
+        BackgroundColor = behind,
+        CellBackgroundColor = Ui.Raised,
+        CellSelectedColor = Ui.Separator,
+        CellTitleColor = Ui.Text,
+        CellTitleFontSize = 13,
+        CellDescriptionColor = Ui.Secondary,
+        CellDescriptionFontSize = 11,
+        CellValueTextColor = Ui.Secondary,
+        CellHintTextColor = Ui.Secondary,
+        CellAccentColor = Ui.Blue,
+        CellIconSize = 18,
+        CellPadding = new Thickness(14, 10),
+        HeaderBackgroundColor = behind,
+        FooterBackgroundColor = behind,
+        HeaderTextColor = SectionHeading,
+        HeaderFontSize = 11,
+        HeaderFontAttributes = FontAttributes.Bold,
+        HeaderCharacterSpacing = 0.8,
+        HeaderPadding = new Thickness(14, 0, 14, 8),
+        FooterTextColor = Footer,
+        FooterFontSize = 11.5,
+        FooterPadding = new Thickness(14, 8, 14, 0),
+        SeparatorColor = RowSeparator,
+        // A whole point: half of one fell between pixels and every other line went missing.
+        SeparatorHeight = 1,
+        // Edge to edge: an indented line showed the pane's grey in its indent, a notch in the card.
+        SeparatorPadding = 0,
+        SectionSeparatorHeight = 30,
+        SectionSeparatorColor = behind
+    };
+
     /// <summary>The corners of a section's card.</summary>
     const double CardRadius = 12;
 
