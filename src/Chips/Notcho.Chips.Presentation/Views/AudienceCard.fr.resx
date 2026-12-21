@@ -134,6 +134,12 @@
     <value>Écrire des sondages…</value>
   </data>
   <data name="NoSavedPolls" xml:space="preserve">
-    <value>Les sondages écrits à l'avance dans Réglages ▸ Présentation sont listés ici, pour en poser un d'un clic.</value>
+    <value>Les sondages écrits à l'avance sont listés ici, pour en poser un d'un clic.</value>
+  </data>
+  <data name="Polls" xml:space="preserve">
+    <value>Sondages</value>
+  </data>
+  <data name="PollsAbout" xml:space="preserve">
+    <value>Écrivez-les avant une présentation. Quand la vue du public est active, posez-en un ici d'un clic et chacun vote sur son téléphone.</value>
   </data>
 </root>

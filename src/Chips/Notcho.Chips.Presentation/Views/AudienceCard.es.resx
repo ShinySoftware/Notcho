@@ -134,6 +134,12 @@
     <value>Escribir encuestas…</value>
   </data>
   <data name="NoSavedPolls" xml:space="preserve">
-    <value>Las encuestas escritas de antemano en Ajustes ▸ Presentación aparecen aquí, para plantear una con un clic.</value>
+    <value>Las encuestas escritas de antemano aparecen aquí, para plantear una con un clic.</value>
+  </data>
+  <data name="Polls" xml:space="preserve">
+    <value>Encuestas</value>
+  </data>
+  <data name="PollsAbout" xml:space="preserve">
+    <value>Escríbelas antes de una charla. Con la vista del público activa, plantea una aquí con un clic y la gente vota en su teléfono.</value>
   </data>
 </root>

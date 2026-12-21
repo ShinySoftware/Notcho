@@ -28,22 +28,40 @@ sealed class AudienceCard
     {
     }
 
-    /// <param name="library">The polls saved before the talk, to load one.</param>
-    /// <param name="editPolls">Opens Settings ▸ Polls, where they're written.</param>
     /// <param name="invite">The invite screen, its switch and displays under the rest; null where there's none.</param>
-    public static View Build(AudienceService audience, PollEntry polls, PollLibrary library, Action editPolls, AudienceCardLocalized l, InviteScreens? invite = null)
+    public static View Build(AudienceService audience, AudienceCardLocalized l, InviteScreens? invite = null)
     {
         var body = new VerticalStackLayout { Spacing = 10 };
         body.Children.Add(Header(audience, l));
         if (audience.IsRunning)
         {
             body.Children.Add(Joining(audience, l));
-            body.Children.Add(Poll(audience.Room, polls, library, editPolls, l));
             body.Children.Add(Questions(audience.Room, l));
         }
         // The invite screen: the code and address big on displays of their own, show or no show.
         if (invite is { IsAvailable: true })
             body.Children.Add(InviteRow.Build(invite, Ui.ContentWidth - 32));
+        return Ui.Card(body, background: Ui.Raised);
+    }
+
+    /// <summary>
+    /// The polls' own card, there whether or not the audience view is on, so there's somewhere to write them before a talk.
+    /// While it's on, the poll in the room is here too, and a saved one is asked with a click; until then a click edits them.
+    /// </summary>
+    /// <param name="library">The polls saved before the talk.</param>
+    /// <param name="editPolls">Opens the polls in Settings ▸ Presentation, where they're written.</param>
+    public static View Polls(AudienceService audience, PollEntry polls, PollLibrary library, Action editPolls, AudienceCardLocalized l)
+    {
+        var body = new VerticalStackLayout { Spacing = 10, Children = { Ui.Label(l.Polls, 15, bold: true) } };
+        if (audience.IsRunning)
+        {
+            body.Children.Add(Poll(audience.Room, polls, library, editPolls, l));
+            return Ui.Card(body, background: Ui.Raised);
+        }
+        body.Children.Add(Wrapped(l.PollsAbout, Ui.Secondary));
+        var chips = library.Ready.Select((p, i) => Ui.Chip($"{i + 1}. {Short(p.Title)}", editPolls)).ToList();
+        chips.Add(Ui.Chip(library.Polls.Count > 0 ? l.EditPolls : l.MakePolls, editPolls, tint: Ui.Blue, symbol: "list.number", id: "PresentationPolls"));
+        body.Children.Add(ChipRows(chips));
         return Ui.Card(body, background: Ui.Raised);
     }
 

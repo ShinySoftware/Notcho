@@ -48,6 +48,9 @@ sealed class PresentationPage(PresentationService presentation, PresentationTabL
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
         this.page = page;
+        // First, as they're only here: the modes and their steps are on the tab too.
+        if (polls.IsShown)
+            polls.Build(sections, page);
         var on = presentation.IsOn;
         sections.Add(PresentModesSection.Build(presentation, tab, page.RebuildPage));
         var whenItStarts = Section(tab.PresentWhenItStarts, on ? tab.PresentNextTime : l.Footer);
@@ -58,8 +61,6 @@ sealed class PresentationPage(PresentationService presentation, PresentationTabL
         // The audience view's invite screen, for a lobby screen or the projector before the talk.
         if (invite.IsAvailable)
             sections.Add(InviteRow.Section(invite, () => page.Dispatcher.Dispatch(page.RebuildPage)));
-        if (polls.IsShown)
-            polls.Build(sections, page);
         // Live captions, for anyone in the room who can't hear: on with a slide show or by themselves.
         if (captions.IsShown)
             captions.Build(sections, page);

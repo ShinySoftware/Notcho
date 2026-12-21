@@ -12,7 +12,7 @@ namespace Notcho.Pages;
 /// The polls' part of Settings ▸ Presentation: the audience view's, made before the talk and kept (see <see cref="PollLibrary"/>). New poll,
 /// then a section for each in the order they'll be asked: its question, its options two to a row, whether it's ready, and
 /// Up, Down, Duplicate and Delete (a second tap to confirm, as a mode's Delete). What's typed in a poll is saved by its own
-/// Save (or Return in a box), never as it's typed; a poll for later is written here, one for now on the audience card.
+/// Save (or Return in a box), never as it's typed; a poll for later is written here, one for now on the Polls card.
 /// </summary>
 sealed class PollsSections
 {
@@ -42,7 +42,7 @@ sealed class PollsSections
     /// <summary>The audience view follows Notcho's own slide show, so its polls are only offered where that runs.</summary>
     public bool IsShown => this.shows.CanPresent;
 
-    /// <summary>The next page built starts at the polls: it's opened from the audience card's Edit polls.</summary>
+    /// <summary>The next page built starts at the polls: it's opened from the Polls card on the tab.</summary>
     public static void StartHere() => startHere = true;
 
     public void Build(IList<TableSection> sections, SettingsPageHost page)

@@ -70,7 +70,8 @@ sealed class PresentationTab : Grid
         if (shows.CanPresent)
         {
             cards.Children.Add(SlideShowCard.Build(shows, cardStrings));
-            cards.Children.Add(AudienceCard.Build(audience, polls, library, editPolls, audienceStrings, invite));
+            cards.Children.Add(AudienceCard.Build(audience, audienceStrings, invite));
+            cards.Children.Add(AudienceCard.Polls(audience, polls, library, editPolls, audienceStrings));
         }
         if (captions.IsSupported)
             cards.Children.Add(CaptionsCard.Build(captions, settings, rebuild, openSettings, captionStrings));

@@ -177,7 +177,13 @@
     <comment>Button: opens Settings ▸ Presentation when there are none saved yet.</comment>
   </data>
   <data name="NoSavedPolls" xml:space="preserve">
-    <value>Polls written ahead in Settings ▸ Presentation are listed here, to ask one with a click.</value>
+    <value>Polls you write ahead are listed here, to ask one with a click.</value>
     <comment>Under the saved polls when there are none.</comment>
+  </data>
+  <data name="Polls" xml:space="preserve">
+    <value>Polls</value>
+  </data>
+  <data name="PollsAbout" xml:space="preserve">
+    <value>Write them before a talk. While the audience view is on, ask one here with a click and people vote on their phones.</value>
   </data>
 </root>

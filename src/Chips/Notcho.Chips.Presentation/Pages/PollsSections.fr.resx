@@ -38,7 +38,7 @@
     <value>Nouveau sondage</value>
   </data>
   <data name="NoPolls" xml:space="preserve">
-    <value>Écrivez vos sondages ici avant une présentation, puis posez-les à la salle depuis la carte du public de l'onglet Présentation, ou depuis une touche du deck. Un sondage fait pendant la présentation peut aussi être gardé, avec Garder pour plus tard.</value>
+    <value>Écrivez vos sondages ici avant une présentation, puis posez-les à la salle depuis la carte Sondages de l'onglet Présentation, ou depuis une touche du deck. Un sondage fait pendant la présentation peut aussi être gardé, avec Garder pour plus tard.</value>
   </data>
   <data name="NumberedFormat" xml:space="preserve">
     <value>{0}. {1}</value>
@@ -50,7 +50,7 @@
     <value>Options</value>
   </data>
   <data name="PollsFooter" xml:space="preserve">
-    <value>Dans l'ordre où ils sont posés. Pendant la présentation, la carte du public de l'onglet Présentation les liste, et Sondage suivant pose celui d'après ; chacun repart sans vote, à chaque fois.</value>
+    <value>Dans l'ordre où ils sont posés. Pendant la présentation, la carte Sondages de l'onglet Présentation les liste, et Sondage suivant pose celui d'après ; chacun repart sans vote, à chaque fois.</value>
   </data>
   <data name="PollsTitle" xml:space="preserve">
     <value>Vos sondages</value>

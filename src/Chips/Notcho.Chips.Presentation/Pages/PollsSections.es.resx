@@ -38,7 +38,7 @@
     <value>Nueva encuesta</value>
   </data>
   <data name="NoPolls" xml:space="preserve">
-    <value>Escribe aquí tus encuestas antes de una charla y luego plantéalas a la sala desde la tarjeta del público de la pestaña Presentación, o desde una tecla del deck. Una encuesta hecha durante la charla también se puede guardar, con Guardar para después.</value>
+    <value>Escribe aquí tus encuestas antes de una charla y luego plantéalas a la sala desde la tarjeta Encuestas de la pestaña Presentación, o desde una tecla del deck. Una encuesta hecha durante la charla también se puede guardar, con Guardar para después.</value>
   </data>
   <data name="NumberedFormat" xml:space="preserve">
     <value>{0}. {1}</value>
@@ -50,7 +50,7 @@
     <value>Opciones</value>
   </data>
   <data name="PollsFooter" xml:space="preserve">
-    <value>En el orden en que se preguntan. Durante la charla, la tarjeta del público de la pestaña Presentación las muestra, y Siguiente encuesta pregunta la que va después; cada una empieza sin votos, siempre.</value>
+    <value>En el orden en que se preguntan. Durante la charla, la tarjeta Encuestas de la pestaña Presentación las muestra, y Siguiente encuesta pregunta la que va después; cada una empieza sin votos, siempre.</value>
   </data>
   <data name="PollsTitle" xml:space="preserve">
     <value>Tus encuestas</value>

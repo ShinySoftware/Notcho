@@ -49,7 +49,7 @@
     <comment>Button: adds an empty saved poll.</comment>
   </data>
   <data name="NoPolls" xml:space="preserve">
-    <value>Write polls here before a talk, then put them to the room from the audience card on the Presentation tab, or from a deck key. A poll made during the talk can be kept too, with Save for later.</value>
+    <value>Write polls here before a talk, then put them to the room from the Polls card on the Presentation tab, or from a deck key. A poll made during the talk can be kept too, with Save for later.</value>
     <comment>Footer when there are no saved polls yet.</comment>
   </data>
   <data name="NumberedFormat" xml:space="preserve">
@@ -65,7 +65,7 @@
     <comment>Heading over the six option boxes.</comment>
   </data>
   <data name="PollsFooter" xml:space="preserve">
-    <value>In the order they're asked. During the talk, the audience card on the Presentation tab lists them, and Next poll asks the one after the last; each starts with no votes, every time.</value>
+    <value>In the order they're asked. During the talk, the Polls card on the Presentation tab lists them, and Next poll asks the one after the last; each starts with no votes, every time.</value>
     <comment>Footer of the section listing saved polls.</comment>
   </data>
   <data name="PollsTitle" xml:space="preserve">
