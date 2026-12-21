@@ -33,6 +33,7 @@ public static class MauiProgram
         NotchSurfaceHandler.Register(builder);
         // Scroll views that hide their bars keep them hidden: the platform's orientation mapping puts them back.
         MacScrollBars.Register(builder);
+        MacScrollWheel.Register();
         // Quitting ends the process without disposing the services: chip settings still waiting to be written go now.
         builder.ConfigureLifecycleEvents(events => events.AddMacOS(mac => mac.WillTerminate(_ =>
             IPlatformApplication.Current?.Services.GetService<ChipStorage>()?.Flush()

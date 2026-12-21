@@ -61,6 +61,12 @@
   <data name="KeepList" xml:space="preserve">
     <value>Dejar la lista aquí</value>
   </data>
+  <data name="NotchoSettings" xml:space="preserve">
+    <value>Ajustes de Notcho</value>
+  </data>
+  <data name="NotchoSettingsHint" xml:space="preserve">
+    <value>El aspecto y los temas de la muesca, las pestañas, el plato y todo lo que no es de una sola función</value>
+  </data>
   <data name="AllSettings" xml:space="preserve">
     <value>Todos los ajustes</value>
   </data>

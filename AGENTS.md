@@ -233,6 +233,10 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   display). Never size it to a tab. `PanelView.FitBody` fits the tab to it: its `GrowingList` grows into the room or, a
   scrolling one, gets shorter; whatever's still too tall scrolls whole, from the top. So a new tab lays out at the width it's
   given, gives its list or its boxes a `GrowingList`, and needs no scroller of its own round everything.
+- **Never a scroller within a scroller.** Either the tab's list scrolls and the panel is still, or the panel scrolls and
+  the list shows everything (`GrowingList.Grow`; one attached by hand round a scroller says `scrolls: true`). A scroller
+  with nothing to scroll (a table as tall as its rows, a strip that goes sideways) passes the wheel on: AppKit's keeps it,
+  so `MacScrollWheel` does it there.
 - **The layout** is `PanelArea` (its sums tested). A tab with a size of its own
   (`ResizeBy`: the Teleprompter) has the panel to itself close under the camera: the header goes underneath, with the list folded away.
 - **Every tab says what it's for**: `TabOptions.About`, one short line in each language (an `...About` key beside its
@@ -263,6 +267,9 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 - **A tab with room to spare has its everyday settings on it** (`TabSettings` in the SDK: a card of switches and steppers
   under what the tab does, as on Timer and Keep Awake), in the Settings page's own words, so the gear is only for the rest.
   Only in the panel (`ChipTabHost.InPanel`), never on its desktop widget.
+- **Notcho settings** is always at the list's end, for what has only the Settings window; the gear is the open tab's.
+- **What's over something else is added after it** (`PanelArea.Swap`): `ZIndex` says what's drawn on top, but AppKit gives
+  the click to the view added last.
 - Nothing is added once it's on screen (AppKit never realises it): there's a row per tab and a slot per result, shown,
   hidden and restyled in place. The menu is made once each time the panel opens, and stays as tabs change.
 

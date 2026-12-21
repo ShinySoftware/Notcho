@@ -64,6 +64,12 @@
   <data name="KeepList" xml:space="preserve">
     <value>Keep the list here</value>
   </data>
+  <data name="NotchoSettings" xml:space="preserve">
+    <value>Notcho settings</value>
+  </data>
+  <data name="NotchoSettingsHint" xml:space="preserve">
+    <value>The notch's look and themes, tabs, the plate and everything that isn't one feature's</value>
+  </data>
   <data name="AllSettings" xml:space="preserve">
     <value>All settings</value>
   </data>

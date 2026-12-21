@@ -198,8 +198,8 @@ sealed class PanelMenu
             ZIndex = 2,
             Content = new Grid
             {
-                RowDefinitions = [new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)],
-                Children = { this.sideScroll.At(row: 0), this.keepList.At(row: 1) }
+                RowDefinitions = [new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)],
+                Children = { this.sideScroll.At(row: 0), this.NotchoSettings().At(row: 1), this.keepList.At(row: 2) }
             }
         };
 
@@ -232,7 +232,7 @@ sealed class PanelMenu
         {
             var shown = this.Favourites().Count;
             var lines = (shown > 0 ? shown + 1 : 0) + this.groups.Count(g => this.In(g.Group).Any());
-            return Math.Clamp(lines * RowHeight + (shown > 0 ? DividerHeight : 0) + (this.keepList.IsVisible ? RowHeight + 8 : 0), MinSideHeight, this.TallestSide);
+            return Math.Clamp(lines * RowHeight + (shown > 0 ? DividerHeight : 0) + (this.keepList.IsVisible ? RowHeight + 8 : 0) + RowHeight + 4, MinSideHeight, this.TallestSide);
         }
     }
 
@@ -479,6 +479,34 @@ sealed class PanelMenu
         });
         SemanticProperties.SetDescription(row, title);
         return new SectionRow(row, chevron);
+    }
+
+    /// <summary>
+    /// Always at the list's end: what isn't any one feature's (the notch's look, the tabs, the plate, starting up), which has
+    /// only the Settings window. The gear is the open tab's.
+    /// </summary>
+    Border NotchoSettings()
+    {
+        var name = Ui.Label(this.l.NotchoSettings, 12, color: Ui.Secondary);
+        name.LineBreakMode = LineBreakMode.TailTruncation;
+        name.VerticalOptions = LayoutOptions.Center;
+        var row = Row("menu-notcho-settings", new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(18), new ColumnDefinition(GridLength.Star)],
+            ColumnSpacing = 8,
+            Children = { Ui.Symbol("gearshape.fill", 13, Ui.Secondary).At(column: 0), name.At(column: 1) }
+        });
+        row.HeightRequest = RowHeight;
+        row.Margin = new Thickness(0, 4, 0, 0);
+        row.Pressable(() =>
+        {
+            this.Leave();
+            this.ListDone?.Invoke();
+            this.actions.OpenSettings(CorePages.General);
+        });
+        SemanticProperties.SetDescription(row, this.l.NotchoSettings);
+        ToolTipProperties.SetText(row, this.l.NotchoSettingsHint);
+        return row;
     }
 
     static Border Row(string id, View content) => new()

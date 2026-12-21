@@ -6,7 +6,8 @@ namespace Notcho.Views;
 /// What a tab fits to the panel's height, which is the same on every tab: a list that scrolls (News, Tasks, Stocks), or more
 /// rows or items than it shows at its own size (Processes, Calendar, Clipboard). It grows into the room there is, up to
 /// everything there is to show, and a list that scrolls gets shorter where there's less. A tab without one keeps its
-/// natural height, and one still too tall scrolls whole.
+/// natural height, and one still too tall scrolls whole: a list in it then opens to its full length, so there's never a
+/// scroller within a scroller.
 /// </summary>
 /// <remarks>
 /// A tab has one, registered against its root view: the one the panel shows. A tab built again starts at its
@@ -22,10 +23,13 @@ public sealed class GrowingList
     readonly Func<double> maxExtra;
     /// <summary>The most it can be shorter than its own size: 0 or less.</summary>
     readonly double leastExtra;
+    /// <summary>It scrolls by itself, so where the tab has to scroll it shows everything instead.</summary>
+    readonly bool scrolls;
     readonly Func<double, double> grow;
 
-    GrowingList(Func<double> maxExtra, Func<double, double> grow, double leastExtra)
+    GrowingList(Func<double> maxExtra, Func<double, double> grow, double leastExtra, bool scrolls)
     {
+        this.scrolls = scrolls;
         this.leastExtra = leastExtra;
         this.maxExtra = maxExtra;
         this.grow = grow;
@@ -48,7 +52,7 @@ public sealed class GrowingList
         {
             scroll.HeightRequest = height + extra;
             return extra;
-        }, Math.Min(0, ShortestList - height)));
+        }, Math.Min(0, ShortestList - height), scrolls: true));
         return scroll;
     }
 
@@ -57,8 +61,9 @@ public sealed class GrowingList
     /// taller it can usefully get, and <paramref name="grow"/> makes it up to that much taller than its own size
     /// and says how much taller it got, which can be less when it grows a whole row at a time.
     /// </summary>
-    public static void Attach(View tab, Func<double> maxExtra, Func<double, double> grow)
-        => lists.AddOrUpdate(tab, new GrowingList(maxExtra, grow, 0));
+    /// <param name="scrolls">What it doesn't show is scrolled to, down: in a panel too short for the tab it shows everything, and the panel scrolls.</param>
+    public static void Attach(View tab, Func<double> maxExtra, Func<double, double> grow, bool scrolls = false)
+        => lists.AddOrUpdate(tab, new GrowingList(maxExtra, grow, 0, scrolls));
 
     /// <summary>The growing list of a tab, if it has one.</summary>
     public static GrowingList? Of(View? tab) => tab != null && lists.TryGetValue(tab, out var list) ? list : null;
@@ -69,6 +74,10 @@ public sealed class GrowingList
     /// <summary>The most it can usefully grow: the height of what doesn't show at its own size.</summary>
     public double MaxExtra => Math.Max(0, this.maxExtra());
 
-    /// <summary>Makes it this much taller than its own size, never more than what it has to show needs; or shorter, a list that scrolls.</summary>
-    public void Grow(double extra) => this.Extra = this.grow(Math.Clamp(extra, this.leastExtra, this.MaxExtra));
+    /// <summary>
+    /// Makes it this much taller than its own size, never more than what it has to show needs; or shorter, a list that
+    /// scrolls. Where even its shortest is too tall for the panel, which then scrolls the tab, such a list shows everything.
+    /// </summary>
+    public void Grow(double extra)
+        => this.Extra = this.grow(this.scrolls && extra < this.leastExtra ? this.MaxExtra : Math.Clamp(extra, this.leastExtra, this.MaxExtra));
 }

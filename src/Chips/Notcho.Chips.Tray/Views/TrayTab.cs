@@ -198,7 +198,7 @@ sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
             var grown = Math.Round(extra / row) * row;
             scroll.HeightRequest = natural + grown;
             return grown;
-        });
+        }, scrolls: true);
         return scroll;
     }
 

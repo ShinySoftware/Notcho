@@ -61,6 +61,12 @@
   <data name="KeepList" xml:space="preserve">
     <value>Garder la liste ici</value>
   </data>
+  <data name="NotchoSettings" xml:space="preserve">
+    <value>Réglages de Notcho</value>
+  </data>
+  <data name="NotchoSettingsHint" xml:space="preserve">
+    <value>L'apparence et les thèmes de l'encoche, les onglets, l'assiette et tout ce qui n'appartient pas à une seule fonction</value>
+  </data>
   <data name="AllSettings" xml:space="preserve">
     <value>Tous les réglages</value>
   </data>

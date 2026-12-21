@@ -100,7 +100,7 @@ sealed class UnitsTab : Grid
             for (var i = 0; i < lists.Length; i++)
                 lists[i].Scroll.HeightRequest = heights[i] + extra;
             return extra;
-        });
+        }, scrolls: true);
     }
 
     View QuantityRow(UnitQuantity quantity, bool selected)

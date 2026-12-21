@@ -112,8 +112,12 @@ sealed class PanelArea : Layout
         if (part != null)
             this.Children.Remove(part);
         part = now;
-        if (now != null)
+        // Under the shade, and the list over it: ZIndex says what's drawn over what, but the AppKit head gives a click to
+        // whichever was added last, so one on the list slid out over a tab went to the tab.
+        if (now != null && ReferenceEquals(now, this.side))
             this.Children.Add(now);
+        else if (now != null)
+            this.Children.Insert(0, now);
         this.ShowParts();
     }
 
