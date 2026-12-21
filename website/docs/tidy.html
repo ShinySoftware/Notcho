@@ -40,7 +40,7 @@
 
       <h2>Getting started</h2>
       <ol class="steps">
-        <li>Open the notch and go to the <b>Tidy</b> tab (it may be under <b>All tabs</b> until you star it onto the strip), and press <b>Scan</b>. Nothing is measured until you do.</li>
+        <li>Open the notch and go to the <b>Tidy</b> tab (from the list down the side, or by typing its name in the search), and press <b>Scan</b>. Nothing is measured until you do.</li>
         <li>Tick the rows you want cleaned. Your ticks are remembered; to start with, .NET's build output, Xcode's DerivedData and temporary files are ticked.</li>
         <li>Press <b>Clean</b>, which says how much the ticked rows hold.</li>
         <li>A confirmation lists every ticked row with its size and the total. Press <b>Delete</b> to go ahead, or <b>Cancel</b>.</li>
@@ -102,7 +102,12 @@
       <div class="callout warn"><span class="callout-title">No confirmation</span><p>An automatic clean deletes for good without asking: choose its rows with care. A Mac's Trash that Notcho can't measure (without Full Disk Access) is left, as emptying it through Finder can ask for permission while nobody is there. On a Linux desktop other than GNOME, the time since input can't be read, so the processor alone decides. Automatic cleans are kept on this computer: backed up, but never synced.</p></div>
 
       <h2 id="history">History</h2>
-      <p>The clock button at the bottom of the tab lists the cleans that ran on this computer, newest first: when, whether from the tab or automatic, how much each freed, and what each row came to. The total is at the top. The last 100 are kept, on this computer only: they're neither backed up nor synced. Cleans from before the history was added aren't in it, and a Mac's Trash emptied by Finder is listed without a size, as Notcho can't see inside it.</p>
+      <p><b>History</b>, beside the settings gear under the rows, lists the cleans that ran on this computer, newest first: the date and time each ran, whether from the tab or automatic, how much it freed and how many files it deleted, and under it a line for each thing it cleaned with its size and file count. The total is at the top, and <b>Done</b> goes back to the rows. The last 100 are kept, on this computer only: they're neither backed up nor synced. Cleans from before the history was added aren't in it, cleans from before file counts were kept show sizes only, and a Mac's Trash emptied by Finder is listed without a size, as Notcho can't see inside it.</p>
+
+      <figure class="shot">
+        <img src="../assets/docs/tidy-history.png" alt="Tidy's history in the open notch: 40.7 GB FREED · CLEANS: 1 at the top with a Done button, and one clean, 2026-12-21 1:14 PM · From the tab, 40.7 GB, with a line for each thing it cleaned: .NET bin and obj 20.3 GB, NuGet packages 15.9 GB, NuGet downloads 4.0 GB, Homebrew 408.3 MB, Node node_modules 117.7 MB, npm 19.8 MB, Old logs 5.5 MB, pip 3.0 MB, Crash reports 1.9 MB and Simulator caches and logs 349.6 KB" loading="lazy">
+        <figcaption>The history, with a clean from before file counts were kept, so it shows sizes only.</figcaption>
+      </figure>
 
       <h2>Settings</h2>
       <figure class="shot">
