@@ -164,7 +164,7 @@
     <value>Pestañas · {0} favoritas</value>
   </data>
   <data name="TabsFooter" xml:space="preserve">
-    <value>Favoritas: tantas como quieras, al principio de la lista de la muesca abierta, en este orden. Las demás pestañas están ahí en su grupo. La estrella de arriba de la muesca también añade a favoritas la pestaña abierta.</value>
+    <value>Favoritas: tantas como quieras, al principio de la lista de la muesca abierta, en este orden. Las demás pestañas están ahí en su grupo. La estrella junto a la búsqueda también añade a favoritas la pestaña abierta.</value>
   </data>
   <data name="TabsWidgetFooter" xml:space="preserve">
     <value>El interruptor del final pone una pestaña en el escritorio como widget de escritorio, detrás de tus ventanas y en todos los escritorios, además de en la muesca; arrástralo por su encabezado para moverlo y se queda donde lo dejes.</value>
@@ -488,7 +488,7 @@
     <value>iniciar al arrancar, inicio, idioma, accesibilidad, copia de seguridad, restaurar, exportar, importar, contraseña, recorridos, guía, actualización</value>
   </data>
   <data name="NotchKeywords" xml:space="preserve">
-    <value>tema, temas, apariencia, aspecto, pantalla, monitor, posición, tamaño, relleno, color, fondo, transparente, sustituto, vistazo, pasar el ratón, muesca cerrada</value>
+    <value>barra de búsqueda, chincheta, arriba, abajo, tema, temas, apariencia, aspecto, pantalla, monitor, posición, tamaño, relleno, color, fondo, transparente, sustituto, vistazo, pasar el ratón, muesca cerrada</value>
   </data>
   <data name="TabsKeywords" xml:space="preserve">
     <value>favoritas, lista, lado, orden, reordenar, ocultar, mostrar, todas las pestañas, widget de escritorio, widgets, funciones, activar, desactivar</value>
@@ -624,6 +624,15 @@
   </data>
   <data name="MenuButton" xml:space="preserve">
     <value>Botón del menú en la muesca cerrada</value>
+  </data>
+  <data name="PanelBar" xml:space="preserve">
+    <value>Barra de búsqueda de la muesca abierta</value>
+  </data>
+  <data name="PanelBarTop" xml:space="preserve">
+    <value>Arriba</value>
+  </data>
+  <data name="PanelBarBottom" xml:space="preserve">
+    <value>Abajo</value>
   </data>
   <data name="MenuButtonNote" xml:space="preserve">
     <value>El nacho de la derecha: abre la muesca lista para escribir lo que quieres.</value>

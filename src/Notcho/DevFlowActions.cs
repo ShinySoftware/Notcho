@@ -79,6 +79,16 @@ public static class DevFlowActions
     public static Task PanelList(bool keep = false)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().PressPanelList(keep));
 
+    [DevFlowAction("panel-bar", Description = "Puts the open panel's bar (the search, the pin and Settings) along its bottom or its top, as Settings does, and says whether it was at the bottom")]
+    public static Task<bool> PanelBar(bool bottom = true)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var settings = Services.GetRequiredService<Services.AppSettings>();
+            var was = settings.PanelBarAtBottom;
+            settings.PanelBarAtBottom = bottom;
+            return was;
+        });
+
     [DevFlowAction("open-setup", Description = "Opens the setup window: Welcome, Goals or WhatsNew")]
     public static Task OpenSetup(string mode = "Welcome")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

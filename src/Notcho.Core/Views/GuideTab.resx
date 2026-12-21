@@ -89,7 +89,7 @@
     <value>Make a tab you'll use a favourite</value>
   </data>
   <data name="StripDetail" xml:space="preserve">
-    <value>Open it from the list at the side of the notch, and click the star at the top.</value>
+    <value>Open it from the list at the side of the notch, and click the star beside the search.</value>
   </data>
   <data name="RunSetup" xml:space="preserve">
     <value>Set up Notcho</value>

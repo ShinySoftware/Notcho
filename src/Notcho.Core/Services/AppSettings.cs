@@ -297,6 +297,13 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.PanelListFolded), value);
     }
 
+    /// <summary>The open panel's bar (the search, the star, the pin and Settings) goes along its bottom, rather than its top.</summary>
+    public bool PanelBarAtBottom
+    {
+        get => this.Bool(nameof(this.PanelBarAtBottom), false);
+        set => this.Set(nameof(this.PanelBarAtBottom), value);
+    }
+
     /// <summary>The shortcuts Settings offers for <see cref="NotchMenuKey"/>.</summary>
     public static readonly IReadOnlyList<string> NotchMenuKeyChoices = ["Control+Option+Space", "Control+Option+Command+Space"];
 

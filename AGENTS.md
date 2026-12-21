@@ -220,7 +220,8 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 
 - **One way to everything** (`PanelMenu`): the list down the panel's side, favourites first by name, then each other tab
   in its group, one group open at a time, every tab in it once; and along the top the search, the open tab's star, the
-  pin and Settings (on the open tab's page). There's no strip, no page of tabs and no recents: a new way to reach a tab
+  pin and Settings (on the open tab's page); that bar goes along the bottom instead with `PanelBarAtBottom` (Settings ▸
+  Notch), moved in place. There's no strip, no page of tabs and no recents: a new way to reach a tab
   goes in the list or the search, never beside them.
 - **It closes** by itself once the pointer has left and nothing holds it (the pin, typing, a feature's `HoldsOpen`), asked
   again until whatever held it lets go. Settings put the pin on once, as they open; the pin taken off stays off from page to

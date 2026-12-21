@@ -29,7 +29,7 @@
     <value>Settings</value>
   </data>
   <data name="TabsText" xml:space="preserve">
-    <value>Your favourites first, then everything else by group. Click one to open it; the star at the top makes it a favourite.</value>
+    <value>Your favourites first, then everything else by group. Click one to open it; the star beside the search makes it a favourite.</value>
   </data>
   <data name="TabsTitle" xml:space="preserve">
     <value>Your tabs</value>

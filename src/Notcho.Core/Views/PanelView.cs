@@ -160,6 +160,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     /// <summary>The list of tabs, and beside it the tab and the controls.</summary>
     readonly PanelArea area = new();
     const int AreaRow = 1;
+    const double TopPadding = 12;
     readonly Border surface;
     /// <summary>Clear room under the panel while the handle is dragged (see <see cref="RoomBelowWhileDragging"/>).</summary>
     readonly BoxView roomBelow = new() { Color = Colors.Transparent, HeightRequest = 0, InputTransparent = true };
@@ -351,8 +352,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         this.bodyWidth = width;
         this.FitWidth();
 
-        this.card.Padding = new Thickness(Ui.PanelPadding / 2, 12, Ui.PanelPadding / 2, 0);
-        Grid.SetRow(this.Menu.Header, exact ? AreaRow + 1 : 0);
+        this.PlaceBar();
         this.Menu.TallestPanel = this.resizing.Tallest();
         this.Menu.Show(selected, pinned, settings, notchoSettings);
         this.area.SideHeight = this.Menu.SideHeight;
@@ -372,6 +372,29 @@ sealed class PanelView : Grid, ILiveView, IDisposable
                 return;
             this.FitBody();
         });
+    }
+
+    /// <summary>The bar with the search, the pin and Settings goes along the bottom, over the handle. Moved in place, with the body left as it is.</summary>
+    public bool BarAtBottom
+    {
+        get;
+        set
+        {
+            if (field == value)
+                return;
+            field = value;
+            this.PlaceBar();
+            this.FitBody();
+        }
+    }
+
+    /// <summary>The bar's row: under the area at the bottom, and always there on a tab that's close under the camera (the Teleprompter).</summary>
+    void PlaceBar()
+    {
+        Grid.SetRow(this.Menu.Header, this.exact || this.BarAtBottom ? AreaRow + 1 : 0);
+        // The empty row over the area still has the gap after it, which stands for most of the padding.
+        var top = this.BarAtBottom && !this.exact ? TopPadding - this.card.RowSpacing : TopPadding;
+        this.card.Padding = new Thickness(Ui.PanelPadding / 2, top, Ui.PanelPadding / 2, 0);
     }
 
     /// <summary>Other controls, with the body left as it is: a slider turned on or off in the settings it's showing.</summary>

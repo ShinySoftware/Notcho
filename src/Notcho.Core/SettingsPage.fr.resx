@@ -164,7 +164,7 @@
     <value>Onglets · {0} favoris</value>
   </data>
   <data name="TabsFooter" xml:space="preserve">
-    <value>Favoris : autant que vous voulez, en haut de la liste de l'encoche ouverte, dans cet ordre. Les autres onglets y sont dans leur groupe. L'étoile en haut de l'encoche ajoute aussi l'onglet ouvert aux favoris.</value>
+    <value>Favoris : autant que vous voulez, en haut de la liste de l'encoche ouverte, dans cet ordre. Les autres onglets y sont dans leur groupe. L'étoile à côté de la recherche ajoute aussi l'onglet ouvert aux favoris.</value>
   </data>
   <data name="TabsWidgetFooter" xml:space="preserve">
     <value>L'interrupteur au bout met aussi un onglet sur le bureau comme widget de bureau, derrière vos fenêtres et sur chaque bureau, en plus de l'encoche ; faites-le glisser par son en-tête pour le déplacer, il reste où vous le laissez.</value>
@@ -488,7 +488,7 @@
     <value>ouvrir à la connexion, démarrage, langue, accessibilité, sauvegarde, restaurer, exporter, importer, mot de passe, visites, guide, mise à jour</value>
   </data>
   <data name="NotchKeywords" xml:space="preserve">
-    <value>thème, thèmes, apparence, aspect, écran, moniteur, position, taille, remplissage, couleur, fond, transparent, remplaçant, aperçu, survol, encoche fermée</value>
+    <value>barre de recherche, épingle, haut, bas, thème, thèmes, apparence, aspect, écran, moniteur, position, taille, remplissage, couleur, fond, transparent, remplaçant, aperçu, survol, encoche fermée</value>
   </data>
   <data name="TabsKeywords" xml:space="preserve">
     <value>favoris, liste, côté, ordre, réordonner, masquer, afficher, tous les onglets, widget de bureau, widgets, fonctions, activer, désactiver</value>
@@ -624,6 +624,15 @@
   </data>
   <data name="MenuButton" xml:space="preserve">
     <value>Bouton du menu sur l’encoche fermée</value>
+  </data>
+  <data name="PanelBar" xml:space="preserve">
+    <value>Barre de recherche de l'encoche ouverte</value>
+  </data>
+  <data name="PanelBarTop" xml:space="preserve">
+    <value>En haut</value>
+  </data>
+  <data name="PanelBarBottom" xml:space="preserve">
+    <value>En bas</value>
   </data>
   <data name="MenuButtonNote" xml:space="preserve">
     <value>Le nacho à droite : ouvre l'encoche, prête à écrire ce que vous voulez.</value>

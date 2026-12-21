@@ -89,7 +89,7 @@
     <value>Añade a favoritas una pestaña que vayas a usar</value>
   </data>
   <data name="StripDetail" xml:space="preserve">
-    <value>Ábrela desde la lista del lado de la muesca y pulsa la estrella de arriba.</value>
+    <value>Ábrela desde la lista del lado de la muesca y pulsa la estrella junto a la búsqueda.</value>
   </data>
   <data name="RunSetup" xml:space="preserve">
     <value>Configurar Notcho</value>

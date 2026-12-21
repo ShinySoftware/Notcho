@@ -388,6 +388,11 @@ public sealed class NotchController : INotch, IDisposable
             if (this.mode == Mode.Panel && this.live is PanelView panel)
                 panel.ShowFavourites(this.StripTabs.Select(t => t.Id).ToList());
         }
+        else if (key is nameof(AppSettings.PanelBarAtBottom))
+        {
+            if (this.mode == Mode.Panel && this.live is PanelView panel)
+                panel.BarAtBottom = this.settings.PanelBarAtBottom;
+        }
         else if (key is nameof(AppSettings.NotchPositionLocked))
             this.UpdateDraggable();
         else if (key is nameof(AppSettings.NotchPositions) && !this.notch.IsDragging)
@@ -1178,6 +1183,7 @@ public sealed class NotchController : INotch, IDisposable
         var showPlay = options?.HasOwnPlayButton != true;
         var controls = showPlay != this.controlsShowPlay ? this.BuildControls(showPlay) : null;
         this.controlsShowPlay = showPlay;
+        panel.BarAtBottom = this.settings.PanelBarAtBottom;
         panel.Show(this.tab, body, controls, options?.Width?.Invoke(this.services) ?? Ui.PanelWidth, this.PanelHeight, options?.ResizeBy != null, this.pinnedByUser, this.settingsPage != null && !this.notchoSettings, this.notchoSettings);
     }
 

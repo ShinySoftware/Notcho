@@ -304,6 +304,7 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
                 }));
             }
         }
+        section.Cells.Add(ChoiceCell(this.l.PanelBar, "magnifyingglass", Ui.Blue, [(false, this.l.PanelBarTop), (true, this.l.PanelBarBottom)], settings.PanelBarAtBottom, v => settings.PanelBarAtBottom = v));
         var menu = Switch(this.l.MenuButton, "square.grid.3x3", Ui.Yellow, settings.NotchMenuButton, v => settings.NotchMenuButton = v);
         menu.Description = this.l.MenuButtonNote;
         section.Cells.Add(menu);

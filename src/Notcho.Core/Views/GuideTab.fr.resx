@@ -89,7 +89,7 @@
     <value>Ajoutez un onglet utile à vos favoris</value>
   </data>
   <data name="StripDetail" xml:space="preserve">
-    <value>Ouvrez-le depuis la liste à gauche de l'encoche, et cliquez sur l'étoile en haut.</value>
+    <value>Ouvrez-le depuis la liste à gauche de l'encoche, et cliquez sur l'étoile à côté de la recherche.</value>
   </data>
   <data name="RunSetup" xml:space="preserve">
     <value>Configurer Notcho</value>

@@ -29,7 +29,7 @@
     <value>Ajustes</value>
   </data>
   <data name="TabsText" xml:space="preserve">
-    <value>Primero tus favoritas y luego todo lo demás por grupos. Haz clic en una para abrirla; la estrella de arriba la añade a favoritas.</value>
+    <value>Primero tus favoritas y luego todo lo demás por grupos. Haz clic en una para abrirla; la estrella junto a la búsqueda la añade a favoritas.</value>
   </data>
   <data name="TabsTitle" xml:space="preserve">
     <value>Tus pestañas</value>

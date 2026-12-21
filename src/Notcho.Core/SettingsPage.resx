@@ -173,7 +173,7 @@
     <value>Tabs · {0} favourites</value>
   </data>
   <data name="TabsFooter" xml:space="preserve">
-    <value>Favourites: as many as you like, at the top of the list in the open notch, in this order. Every other tab is under its group there. The star at the top of the notch makes the open tab a favourite too.</value>
+    <value>Favourites: as many as you like, at the top of the list in the open notch, in this order. Every other tab is under its group there. The star beside the search makes the open tab a favourite too.</value>
   </data>
   <data name="TabsWidgetFooter" xml:space="preserve">
     <value>The switch at the end puts a tab on the desktop as a widget, behind your windows and on every desktop, as well as in the notch; drag one by its header to move it, and it stays where you leave it.</value>
@@ -509,7 +509,7 @@
     <comment>Search keywords for the General page, comma separated</comment>
   </data>
   <data name="NotchKeywords" xml:space="preserve">
-    <value>theme, themes, look, appearance, display, monitor, screen, position, size, fill, color, colour, background, transparent, stand in, peek, hover, closed notch</value>
+    <value>search bar, pin, top, bottom, theme, themes, look, appearance, display, monitor, screen, position, size, fill, color, colour, background, transparent, stand in, peek, hover, closed notch</value>
     <comment>Search keywords for the Notch page, comma separated</comment>
   </data>
   <data name="TabsKeywords" xml:space="preserve">
@@ -653,6 +653,15 @@
   </data>
   <data name="MenuButton" xml:space="preserve">
     <value>Menu button on the closed notch</value>
+  </data>
+  <data name="PanelBar" xml:space="preserve">
+    <value>Search bar in the open notch</value>
+  </data>
+  <data name="PanelBarTop" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="PanelBarBottom" xml:space="preserve">
+    <value>Bottom</value>
   </data>
   <data name="MenuButtonNote" xml:space="preserve">
     <value>The nacho at its right end: opens the notch ready to type what you want.</value>
