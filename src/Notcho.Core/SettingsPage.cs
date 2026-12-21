@@ -651,8 +651,6 @@ public sealed partial class SettingsPage : ContentPage
     {
         var section = Section(this.l.Tabs, this.TabsFooter(widgetsSupported));
         var rows = new List<TabRow>();
-        // Ahead of the slots, so it's never one of them.
-        section.Cells.Add(Switch(this.l.StripAlongBottom, "dock.rectangle", Ui.Blue, settings.TabStripAtBottom, bottom => settings.TabStripAtBottom = bottom));
         // The widget switches' column says what it is: a switch at the end of a row says nothing on its own.
         if (widgetsSupported)
         {
@@ -755,7 +753,7 @@ public sealed partial class SettingsPage : ContentPage
             // quiet. The fill is a Border inside the pressable one: hovering colours the outer, which would
             // otherwise put back the colour the segment had when it was made.
             var track = new HorizontalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
-            foreach (var (choice, text) in new[] { (TabPlace.Strip, l.OnTheStrip), (TabPlace.All, HostTabs.AllTabs.Name) })
+            foreach (var (choice, text) in new[] { (TabPlace.Strip, l.OnTheStrip), (TabPlace.All, l.InItsGroup) })
             {
                 var label = Ui.Label(text, 12, bold: true, color: Ui.Secondary).Centered();
                 label.VerticalOptions = LayoutOptions.Center;

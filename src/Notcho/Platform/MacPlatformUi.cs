@@ -128,6 +128,16 @@ sealed class MacPlatformUi : IPlatformUi
         EndTyping(entry.Window);
     }
 
+    /// <summary>Focus alone only picks the box within its window: the window has to be made the key one, and Notcho brought forward to be sent keys.</summary>
+    public void TakeKeyboard(View textBox)
+    {
+        if (textBox.Window?.Handler?.PlatformView is not NSWindow window)
+            return;
+        NSApplication.SharedApplication.ActivateIgnoringOtherApps(true);
+        window.MakeKeyAndOrderFront(null);
+        textBox.Focus();
+    }
+
     /// <summary>The window goes back to never being key, once no view in it is still allowed typing.</summary>
     static void EndTyping(NSWindow window)
     {
@@ -197,6 +207,9 @@ sealed class MacPlatformUi : IPlatformUi
 
     NSEvent OnKey(NSEvent e)
     {
+        // Typed into a text box (the menu's search, over the Teleprompter): the box's, whoever else is listening.
+        if (e.Window?.FirstResponder is NSTextView { Editable: true })
+            return e;
         this.keyViews.RemoveAll(r => !r.View.TryGetTarget(out _));
         var to = this.keyViews.FirstOrDefault(r => IsIn(r.View, e.Window));
         if (to.Key == null)

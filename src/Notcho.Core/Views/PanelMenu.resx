@@ -4,58 +4,58 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="OnTheStrip" xml:space="preserve">
-    <value>Las {0} primeras están en la barra</value>
-  </data>
   <data name="Open" xml:space="preserve">
-    <value>Abrir {0}</value>
+    <value>Open {0}</value>
+    <comment>{0} = tab name</comment>
   </data>
   <data name="TakeOff" xml:space="preserve">
-    <value>Quitar {0} de favoritas</value>
+    <value>Take {0} out of your favourites</value>
+    <comment>{0} = tab name</comment>
   </data>
   <data name="PutOn" xml:space="preserve">
-    <value>Añadir {0} a favoritas</value>
-  </data>
-  <data name="RecentlyUsed" xml:space="preserve">
-    <value>Recientes</value>
+    <value>Make {0} a favourite</value>
+    <comment>{0} = tab name</comment>
   </data>
   <data name="SearchPlaceholder" xml:space="preserve">
-    <value>¿Qué quieres hacer?</value>
+    <value>What do you want to do?</value>
   </data>
   <data name="NothingFound" xml:space="preserve">
-    <value>Nada se llama así.</value>
-  </data>
-  <data name="Now" xml:space="preserve">
-    <value>En curso</value>
+    <value>Nothing goes by that.</value>
   </data>
   <data name="Favourites" xml:space="preserve">
-    <value>Favoritos</value>
-  </data>
-  <data name="Everything" xml:space="preserve">
-    <value>Todo</value>
+    <value>Favourites</value>
   </data>
   <data name="DoesItNow" xml:space="preserve">
-    <value>Lo hace ya</value>
+    <value>Does it now</value>
   </data>
   <data name="OpensSettings" xml:space="preserve">
-    <value>Abre Ajustes</value>
+    <value>Opens Settings</value>
   </data>
   <data name="Settings" xml:space="preserve">
-    <value>Ajustes</value>
+    <value>Settings</value>
   </data>
   <data name="SettingsOf" xml:space="preserve">
-    <value>Ajustes de {0}</value>
+    <value>{0} settings</value>
   </data>
   <data name="SettingsWords" xml:space="preserve">
-    <value>ajustes, ajuste, configuración, preferencias, opciones</value>
+    <value>settings, setting, preferences, options</value>
   </data>
   <data name="FillerWords" xml:space="preserve">
-    <value>un, una, el, la, los, las, de, del, a, al, mi, mis, para, por, en, es, min, minuto, minutos</value>
+    <value>a, an, the, to, my, for, on, in, of, is, it, me, please, min, mins, minute, minutes, percent</value>
   </data>
   <data name="HourWords" xml:space="preserve">
-    <value>h, hora, horas</value>
+    <value>h, hr, hrs, hour, hours</value>
   </data>
   <data name="Failed" xml:space="preserve">
-    <value>No ha funcionado</value>
+    <value>That didn't work</value>
+  </data>
+  <data name="KeepOpen" xml:space="preserve">
+    <value>Keep open</value>
+  </data>
+  <data name="Unpin" xml:space="preserve">
+    <value>Unpin</value>
+  </data>
+  <data name="ShowList" xml:space="preserve">
+    <value>Show or hide the list</value>
   </data>
 </root>

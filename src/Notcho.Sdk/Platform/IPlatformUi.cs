@@ -94,6 +94,12 @@ public interface IPlatformUi
     }
 
     /// <summary>
+    /// Puts the keyboard in a text box the person didn't click: the panel opened to type in. Its window has to be allowed it
+    /// (<see cref="AllowTyping"/>) first. A head where focus is enough does that.
+    /// </summary>
+    void TakeKeyboard(View textBox) => textBox.Focus();
+
+    /// <summary>
     /// Reports keys pressed while the window holding <paramref name="view"/> has the keyboard (which the notch's has only
     /// after <see cref="AllowTyping"/>), for the teleprompter's keys while reading. Named as
     /// <see cref="IShowWindows.BeginShow"/> names them, with "Shift+" and "Primary+" (⌘ on a Mac, Ctrl on Windows) before

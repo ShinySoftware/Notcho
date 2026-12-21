@@ -32,10 +32,10 @@
     <value>You're set</value>
   </data>
   <data name="AllDoneDetail" xml:space="preserve">
-    <value>Everything you picked works. Pick more whenever you like; this tab stays in All tabs.</value>
+    <value>Everything you picked works. Pick more whenever you like; this tab stays in the list.</value>
   </data>
   <data name="LeaveStrip" xml:space="preserve">
-    <value>Take it off the strip</value>
+    <value>Take it out of your favourites</value>
   </data>
   <data name="PickMore" xml:space="preserve">
     <value>Pick more</value>
@@ -86,10 +86,10 @@
     <value>Move the pointer to the top middle of the screen, or click there if it's set to open on a click. Move off and it folds away.</value>
   </data>
   <data name="StripTitle" xml:space="preserve">
-    <value>Put a tab you'll use on the strip</value>
+    <value>Make a tab you'll use a favourite</value>
   </data>
   <data name="StripDetail" xml:space="preserve">
-    <value>Open All tabs at the end of the strip, and click the star beside a tab.</value>
+    <value>Open it from the list at the side of the notch, and click the star at the top.</value>
   </data>
   <data name="RunSetup" xml:space="preserve">
     <value>Set up Notcho</value>

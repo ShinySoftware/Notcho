@@ -7,16 +7,4 @@
   <data name="HandleHint" xml:space="preserve">
     <value>Faites glisser pour en voir plus. Double-cliquez pour revenir à la taille de l'onglet.</value>
   </data>
-  <data name="KeepOnStrip" xml:space="preserve">
-    <value>Ajouter {0} aux favoris</value>
-  </data>
-  <data name="Unpin" xml:space="preserve">
-    <value>Détacher</value>
-  </data>
-  <data name="KeepOpen" xml:space="preserve">
-    <value>Garder ouvert</value>
-  </data>
-  <data name="Settings" xml:space="preserve">
-    <value>Paramètres</value>
-  </data>
 </root>

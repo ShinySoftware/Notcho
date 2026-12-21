@@ -62,7 +62,7 @@ agents alike. The README's **How it works** has the detail of each feature; this
 1. `src/Chips/Notcho.Chips.<Name>/` with a one-line csproj (`<Project Sdk="Microsoft.NET.Sdk" />`; `src/Chips/Directory.Build.props` does the rest).
 2. `Chips/<Name>Chip.cs`: a `NotchoChip` whose `Configure` adds its services, strings, `Settings<T>()`, `Tab(...)`,
    `SettingsPage<T>()`, `Lifecycle<T>()` and `DeckActions<T>()` as it needs. A tab has `Keywords` and `About`, the line
-   under its name in All tabs.
+   saying what it's for in the notch's menu.
 3. A Settings page says where it's listed in Settings' sidebar (`ChipSettingsPage.Group`: the user guide's groups,
    `SettingsGroup`; a page without one goes under Other, last) and a one-line `Description` (a `Description` key in
    its `.resx`) for the header over it. Content made to a width uses `SettingsKit.CellContentWidth`/`PageWidth`, never
@@ -87,7 +87,7 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 |---|---|---|
 | Chip id (`NotchoChip.Id`) | Each chip's stored document (`<id>/settings`), `Requires` | Lower case, unique. Never renamed. |
 | Tab id (`TabOptions.Id`) | The strip, the last tab, hidden tabs, widgets, plate tiles, backups | Unique. Never renamed (saved in people's settings). |
-| Tab name | All tabs, the strip, search | Unique in every language. Don't reuse another tab's word ("Draw" isn't "Drawing", "Presentation" isn't "Present"). |
+| Tab name | The open notch's list, search | Unique in every language. Don't reuse another tab's word ("Draw" isn't "Drawing", "Presentation" isn't "Present"). |
 | Setting names (`ChipSettings` property names) | Each chip's document, **and** first read from the one store Notcho had before chips, by name | Prefix with the chip: `DrawTools`, `MenuBarKey`, never `Key` or `Colour`. Never renamed (use a migration). |
 | Settings page id | Opening Settings on a page (`OpenSettings(id)`) | The chip's tab id when it has one. |
 | `IGlobalKey` owner | Which feature a watched key belongs to; Esc goes to every owner | Unique per feature (`"Dictation"`, `"Capture"`, `"MenuBar"`); a chip with several keys, or a key for one part of a chip, prefixes them (`"Draw.<tool>"`, `"Draw.Clear"`, `"Snap.<layout>"`, `"Presentation.Captions"`). A key is a key held on its own (`KeyBinding`) or a shortcut (`KeyShortcuts`, `Control+Option+Left`). Settings offers only keys no other owner has (`Watched`). |
@@ -112,7 +112,7 @@ table is on you: search first.
 **A missing tab is usually something else.** Before suspecting a collision, check that the running build has the chip
 (`/Applications/Notcho.app` is the last release; a debug build is `dotnet build src/Notcho/Notcho.csproj -t:Run`).
 Also check its `IsAvailable` (the head has the platform service, a permission is granted), and that it may simply not
-be starred onto the strip: new tabs go in **All tabs** until starred.
+be a favourite: new tabs are under their group in the open notch's list until starred.
 
 ## Platform overlays
 
@@ -216,27 +216,37 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   `IsListening` (captions: once the phone stops talking to them), or the socket ends, or two seconds pass without audio:
   Dictation types what it has.
 
-## All tabs (the notch's menu)
+## The open panel's menu
 
-- **The one place to find things**: opened from the nacho at the closed notch's right end (`PeekView.WithMenu`,
-  `NotchMenuButton`), a shortcut (`NotchMenuKey`, `IGlobalKey` owner `Notch.Menu`, none to start with) or the end of the
-  strip. The rest of the closed notch still opens the last tab. Its search takes the keyboard only from the nacho or the
-  shortcut (`TabHost.ReadyToType`), never when it's opened any other way.
+- **One way to everything** (`PanelMenu`): the list down the panel's side, favourites first by name, then each other tab
+  in its group, one group open at a time, every tab in it once; and along the top the search, the open tab's star, the
+  pin and Settings (on the open tab's page). There's no strip, no page of tabs and no recents: a new way to reach a tab
+  goes in the list or the search, never beside them.
+- **It opens** as the notch does, on the last tab. The nacho at the closed notch's right end (`PeekView.WithMenu`,
+  `NotchMenuButton`) and a shortcut (`NotchMenuKey`, `IGlobalKey` owner `Notch.Menu`, none to start with) open the same
+  panel with the search ready to type, and fold it away again (`NotchController.OpenMenu`).
+- **The keyboard**: the search is there on every tab, so the panel's window may take the keyboard only while the pointer is
+  on it or it's being typed in (`PanelMenu.LetType`), or any click in the panel would take it from the app in front, which
+  Snap and pasted snippets act on. Typing holds the panel open.
+- **The layout** is `PanelArea` (its sums tested): a tab keeps its width (`Ui.PanelWidth`, or its `Width`) beside the list, and the panel is
+  never shorter than the list asks (300 to 560, within the display); a tab with a `GrowingList` fills that. A tab with a size of its own
+  (`ResizeBy`: the Teleprompter) has the panel to itself close under the camera: the header goes underneath, with a button for the list.
 - **Every tab says what it's for**: `TabOptions.About`, one short line in each language (an `...About` key beside its
-  `...Keywords`), what it does for the person, never its settings. `ChipTabIdsTests` fails on a tab without one.
-- **Favourites are the strip** (`StripTabs`): one list, never a second one, and no limit on it. The strip shows as many as
-  fit at full size, from the first (`StripFit`, tested; the same ones whichever tab is open), and the menu lists every one,
-  scrolling past three rows. The order is the person's, never changed by what they use. A star changes both in place.
-- **A group's colour** (`HostTabs.GroupColor`) is on its tabs' symbols and beside its name in the menu, never the only sign
-  of the group, and never on the strip, where light blue is the open tab and orange the pin.
+  `...Keywords`), what it does for the person, never its settings: a row's hint, and under its name in the search.
+  `ChipTabIdsTests` fails on a tab without one.
+- **Favourites** (`StripTabs`, named for the strip they were on) have no limit, and their order is the person's, never
+  changed by what they use.
+- **The list is quiet**: one thing stands out, the open tab (its row lit, its symbol in its group's colour). Everything
+  else is grey and light in weight, with a group's colour (`HostTabs.GroupColor`) only a dot by its name, and on what the
+  search finds. Favourites fold as the groups do (open to start with); opening a favourite folds the group left open.
+  Don't add badges, buttons or colours to the rows.
 - **The search is `AskMenu`** (no views, tested): tabs by name and keywords, the Deck's actions (`IActionCatalog`, the Deck
   chip's catalogue; the chips' own `IDeckActionSource`s without it) and pages of Settings. A number or a named choice fills
   in the action's parameter; one that needs an address, a file or a script isn't offered. Return does the first: a typed
   number's action, then a tab by its own name, then other actions, so a feature's name alone never does something. A new
   Deck action is found by its name with nothing more to do. It folds the panel away before it acts.
-- What's happening now is the chips' `NotchItem`s that always show or take turns at the right end, whatever's turned on.
-- Nothing is added once it's on screen (AppKit never realises it): there's a row per tab and a slot per favourite and
-  result, shown, hidden and restyled in place.
+- Nothing is added once it's on screen (AppKit never realises it): there's a row per tab and a slot per result, shown,
+  hidden and restyled in place. The menu is made once each time the panel opens, and stays as tabs change.
 
 ## Scan from your phone
 

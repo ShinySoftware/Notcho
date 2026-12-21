@@ -26,6 +26,8 @@ sealed class AssistantTab : VerticalStackLayout
     const int RowsShown = 7;
     /// <summary>The conversation's height: room for a few exchanges and a surface the model draws.</summary>
     const double ConversationHeight = 440;
+    /// <summary>How much taller a conversation gets when the panel has the room: there's always more of one to show.</summary>
+    const double ConversationGrows = 400;
 
     readonly AssistantService assistant;
     readonly AssistantSettings settings;
@@ -238,14 +240,21 @@ sealed class AssistantTab : VerticalStackLayout
             AutomationId = "Assistant conversation"
         };
         var strip = new AssistantWaitingStrip(this.attachments, this.l);
+        var grown = 0d;
         void Fit()
         {
             var waiting = this.attachments.Waiting.Count > 0;
             view.PlaceholderText = waiting ? this.l.PlaceholderWithFiles : this.l.Placeholder;
             var taken = (strip.IsVisible ? 56 : 0) + (this.attachPanel?.IsVisible == true ? 190 : 0);
-            view.HeightRequest = ConversationHeight - taken;
+            view.HeightRequest = ConversationHeight + grown - taken;
         }
         Fit();
+        GrowingList.Attach(this, () => ConversationGrows, extra =>
+        {
+            grown = extra;
+            Fit();
+            return extra;
+        });
         EventHandler changed = (_, _) => Fit();
         PropertyChangedEventHandler panelShown = (_, e) =>
         {
@@ -307,12 +316,7 @@ sealed class AssistantTab : VerticalStackLayout
         var list = new VerticalStackLayout { Spacing = 0 };
         foreach (var session in sessions)
             list.Children.Add(this.Row(session));
-        var scroller = new ScrollView
-        {
-            Content = list,
-            HeightRequest = Math.Min(sessions.Count, RowsShown) * RowHeight,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Default
-        };
+        var scroller = GrowingList.Attach(this, list, Math.Min(sessions.Count, RowsShown) * RowHeight);
         return Ui.Card(scroller, new Thickness(12, 4, 8, 4));
     }
 

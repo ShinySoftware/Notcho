@@ -118,12 +118,7 @@ sealed class TidyTab : VerticalStackLayout
                 list.Children.Add(this.Row(row, chosen.Contains(row.Id)));
             lines += group.Count() + 1;
         }
-        var scroller = new ScrollView
-        {
-            Content = list,
-            HeightRequest = Math.Min(lines, RowsShown) * RowHeight,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Default
-        };
+        var scroller = GrowingList.Attach(this, list, Math.Min(lines, RowsShown) * RowHeight);
         // Put back where it was once it's laid out (AppKit's scroll views otherwise start wherever they like).
         var restored = false;
         scroller.SizeChanged += (_, _) =>
@@ -255,7 +250,7 @@ sealed class TidyTab : VerticalStackLayout
         var list = new VerticalStackLayout { Spacing = 0, Padding = new Thickness(0, 0, 16, 0) };
         foreach (var run in runs)
             list.Children.Add(this.RunRow(run));
-        var scroller = new ScrollView { Content = list, HeightRequest = Math.Min(runs.Count, RowsShown) * RowHeight };
+        var scroller = GrowingList.Attach(this, list, Math.Min(runs.Count, RowsShown) * RowHeight);
         this.Children.Add(Ui.Card(scroller, new Thickness(12, 4, 4, 4)));
     }
 
@@ -325,7 +320,7 @@ sealed class TidyTab : VerticalStackLayout
                 Children = { name.At(column: 0), size.At(column: 1) }
             });
         }
-        var scroller = new ScrollView { Content = list, HeightRequest = Math.Min(rows.Count, RowsShown) * 20 };
+        var scroller = GrowingList.Attach(this, list, Math.Min(rows.Count, RowsShown) * 20);
 
         var warning = Ui.Label(this.l.ConfirmNote, 11, color: Ui.Secondary);
         warning.LineBreakMode = LineBreakMode.WordWrap;

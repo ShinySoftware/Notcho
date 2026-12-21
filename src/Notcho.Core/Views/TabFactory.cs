@@ -17,26 +17,14 @@ namespace Notcho.Views;
 /// <param name="DropTargets">Files are being dragged over the notch: the targets offered besides the drop tab's own.</param>
 public sealed record TabHost(Action OpenSettings, Action Rebuild, Action FoldAway, IReadOnlyList<IFileDropTarget>? DropTargets = null)
 {
-    /// <summary>Every tab that can be opened, for All tabs.</summary>
-    public IReadOnlyList<NotchTabInfo> Usable { get; init; } = [];
-
-    /// <summary>Opens a tab (All tabs' tiles, the Capture tab's new capture).</summary>
+    /// <summary>Opens a tab (the Capture tab's new capture).</summary>
     public Action<string> OpenTab { get; init; } = _ => { };
-
-    /// <summary>Puts a tab on the strip or takes it off (All tabs' stars).</summary>
-    public Action<string> ToggleStrip { get; init; } = _ => { };
-
-    /// <summary>Something was done from All tabs: the panel folds away unless it's pinned.</summary>
-    public Action Done { get; init; } = () => { };
-
-    /// <summary>All tabs' search takes the keyboard at once: opened from the closed notch's button or the shortcut.</summary>
-    public bool ReadyToType { get; init; }
 }
 
 /// <summary>
 /// Builds a tab's body, says when it should be built again, and refreshes what it shows from the network:
-/// shared by the notch's panel and the desktop widgets (see <see cref="DesktopWidgets"/>). Every tab is a chip's;
-/// All tabs, the launcher, is Notcho's own.
+/// shared by the notch's panel and the desktop widgets (see <see cref="DesktopWidgets"/>). Every tab is a chip's. It makes
+/// the open panel's menu too (see <see cref="PanelMenu"/>).
 /// </summary>
 [Singleton]
 public sealed class TabFactory
@@ -60,24 +48,29 @@ public sealed class TabFactory
     {
         if (tab == NotchTabInfo.AllTabsId)
         {
-            var strip = this.settings.StripTabs.Where(n => host.Usable.Any(t => t.Id == n)).ToList();
-            var recent = RecentTabList.Showing(this.settings.RecentTabs, host.Usable);
-            var actions = this.Actions();
-            var notches = this.services.GetRequiredService<INotches>();
-            var kit = new PeekKit(() => { }, clickToOpen: false);
-            var tabs = host.Usable.Select(t => new MenuTab(t, this.About(t.Id), this.Keywords(t.Id), this.SettingsPageOf(t.Id))).ToList();
-            var pages = this.chips.SettingsPages().Where(p => p.IsShown).Select(p => new AskPage(p.Id, p.Title, p.Keywords)).ToList();
-            return new AllTabsView(
-                new MenuContent(tabs, strip, recent.Select(t => t.Id).ToList(), this.Now(kit), kit, actions, pages),
-                new MenuActions(host.OpenTab, host.ToggleStrip, page => notches.OpenSettings(page == "" ? null : page), result => this.Do(result, actions, host.Done)),
-                this.services.GetService<Shiny.Maui.Controls.QuickEntry.IQuickEntryService>(),
-                this.services.GetRequiredService<AllTabsViewLocalized>(),
-                host.ReadyToType);
+            // Nothing to open at all: the list beside it is empty too.
+            return new ContentView();
         }
 
         var registration = this.chips.Tab(tab) ?? throw new InvalidOperationException($"No running chip has a {tab} tab.");
         var chipHost = new ChipTabHost(() => this.OpenSettings(registration.ChipId, host.OpenSettings), host.Rebuild, host.FoldAway) { OpenTab = host.OpenTab, DropTargets = host.DropTargets };
         return registration.Build(this.services, chipHost);
+    }
+
+    /// <summary>The open panel's menu: the list of tabs, and the search.</summary>
+    /// <param name="usable">Every tab that can be opened.</param>
+    /// <param name="done">Something was done from it: the panel folds away unless it's pinned.</param>
+    internal PanelMenu Menu(IReadOnlyList<NotchTabInfo> usable, Action<string> open, Action<string> toggleFavourite, Action togglePin, Action done)
+    {
+        var tabs = usable.Where(t => t.Id != NotchTabInfo.AllTabsId).Select(t => new MenuTab(t, this.About(t.Id), this.Keywords(t.Id), this.SettingsPageOf(t.Id))).ToList();
+        var actions = new Lazy<IReadOnlyList<DeckAction>>(this.Actions);
+        var pages = new Lazy<IReadOnlyList<AskPage>>(() => this.chips.SettingsPages().Where(p => p.IsShown).Select(p => new AskPage(p.Id, p.Title, p.Keywords)).ToList());
+        var notches = this.services.GetRequiredService<INotches>();
+        return new PanelMenu(
+            new MenuContent(tabs, actions, pages),
+            new MenuActions(open, toggleFavourite, page => notches.OpenSettings(page == "" ? null : page), result => this.Do(result, actions.Value, done), togglePin),
+            this.services.GetService<Shiny.Maui.Controls.QuickEntry.IQuickEntryService>(),
+            this.services.GetRequiredService<PanelMenuLocalized>());
     }
 
     string About(string tab) => this.chips.Tab(tab)?.Options.About(this.services) ?? "";
@@ -91,19 +84,6 @@ public sealed class TabFactory
         => this.services.GetServices<IActionCatalog>().FirstOrDefault() is { } catalog
             ? catalog.Actions.ToList()
             : this.chips.DeckSources.OrderBy(s => s.Order).SelectMany(s => s.Actions).ToList();
-
-    /// <summary>
-    /// What's going on now, as the closed notch would show it whatever's turned on there: what always shows itself (a
-    /// recording, a share, a download) and what takes turns at the right end (the countdown, a meeting, the weather).
-    /// </summary>
-    IReadOnlyList<(NotchItem Item, PeekPart Part)> Now(PeekKit kit)
-        => this.chips.Items()
-            .Where(i => i.IsAvailable && (i.AlwaysInPeek || i.RightEndPriority != null))
-            .OrderByDescending(i => i.RightEndPriority ?? int.MaxValue)
-            .Select(i => (Item: i, Part: i.Peek(kit)))
-            .Where(n => n.Part != null)
-            .Select(n => (n.Item, n.Part!))
-            .ToList();
 
     /// <summary>
     /// Does what was asked for in the menu, as a key on the Deck would. The panel folds away first: what's done may be to
@@ -125,7 +105,7 @@ public sealed class TabFactory
             catch (Exception ex)
             {
                 this.services.GetRequiredService<ILogger<TabFactory>>().LogWarning(ex, "The menu couldn't do {Action}", action.Id);
-                this.services.GetRequiredService<IPlatformShell>().ShowAlert(this.services.GetRequiredService<AllTabsViewLocalized>().Failed, ex.Message);
+                this.services.GetRequiredService<IPlatformShell>().ShowAlert(this.services.GetRequiredService<PanelMenuLocalized>().Failed, ex.Message);
             }
         });
     }

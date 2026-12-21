@@ -25,11 +25,11 @@ public static class DevFlowActions
                 notches.OpenPinned(which.Id);
         });
 
-    [DevFlowAction("notch-menu", Description = "Opens All tabs, the notch's menu, pinned open; its search doesn't take the keyboard")]
+    [DevFlowAction("notch-menu", Description = "Opens the panel on the last tab, pinned open; its search doesn't take the keyboard")]
     public static Task NotchMenu()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned(Notcho.Chips.NotchTabInfo.AllTabsId));
 
-    [DevFlowAction("notch-menu-favourites", Description = "Shows the open menu and its strip with this many favourites, made up and never saved, to see a long list")]
+    [DevFlowAction("notch-menu-favourites", Description = "Shows the open panel's list with this many favourites, made up and never saved, to see a long list")]
     public static Task NotchMenuFavourites(int count = 30)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().PreviewFavourites(count));
 

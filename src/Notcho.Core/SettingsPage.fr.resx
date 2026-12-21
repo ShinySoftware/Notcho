@@ -164,22 +164,19 @@
     <value>Onglets · {0} favoris</value>
   </data>
   <data name="TabsFooter" xml:space="preserve">
-    <value>Favoris : autant que vous voulez, dans l'ordre de la liste. La barre, le long du bas de l'encoche ouverte (ou en haut, interrupteur désactivé), montre ceux qui tiennent, en partant du premier ; Tous les onglets, au bout de la barre, les liste tous par leur nom, ainsi que les autres onglets, où une étoile en fait aussi un favori. Les onglets des versions futures de Notcho y arrivent.</value>
+    <value>Favoris : autant que vous voulez, en haut de la liste de l'encoche ouverte, dans cet ordre. Les autres onglets y sont dans leur groupe. L'étoile en haut de l'encoche ajoute aussi l'onglet ouvert aux favoris.</value>
   </data>
   <data name="TabsWidgetFooter" xml:space="preserve">
     <value>L'interrupteur au bout met aussi un onglet sur le bureau comme widget de bureau, derrière vos fenêtres et sur chaque bureau, en plus de l'encoche ; faites-le glisser par son en-tête pour le déplacer, il reste où vous le laissez.</value>
-  </data>
-  <data name="StripAlongBottom" xml:space="preserve">
-    <value>Barre en bas</value>
   </data>
   <data name="OnTheStrip" xml:space="preserve">
     <value>Favori</value>
   </data>
   <data name="MoveTabLeft" xml:space="preserve">
-    <value>Déplacer {0} à gauche</value>
+    <value>Monter {0}</value>
   </data>
   <data name="MoveTabRight" xml:space="preserve">
-    <value>Déplacer {0} à droite</value>
+    <value>Descendre {0}</value>
   </data>
   <data name="TabPlaceChoice" xml:space="preserve">
     <value>{0} : {1}</value>
@@ -437,7 +434,7 @@
     <value>Les tuiles de l'assiette, dans l'ordre. Une tuile s'affiche quand elle a quelque chose à dire (une chanson, un enregistrement, un match) ; l'horloge, le volume et Rester éveillé sont toujours là. Cette liste est propre à l'assiette : celle de l'encoche est dans Réglages ▸ Encoche.</value>
   </data>
   <data name="PlateLaunchersNote" xml:space="preserve">
-    <value>Vos onglets favoris de la bande, en icônes</value>
+    <value>Vos onglets favoris, en icônes</value>
   </data>
   <data name="PlateMoveUpFormat" xml:space="preserve">
     <value>Avancer {0}</value>
@@ -494,7 +491,7 @@
     <value>écran, moniteur, position, taille, remplissage, couleur, fond, transparent, remplaçant, aperçu, survol, encoche fermée</value>
   </data>
   <data name="TabsKeywords" xml:space="preserve">
-    <value>barre, ordre, réordonner, masquer, afficher, tous les onglets, widget de bureau, widgets, fonctions, activer, désactiver</value>
+    <value>favoris, liste, côté, ordre, réordonner, masquer, afficher, tous les onglets, widget de bureau, widgets, fonctions, activer, désactiver</value>
   </data>
   <data name="PlateKeywords" xml:space="preserve">
     <value>dock, bureau, tuiles, barre, batterie, horloge, plein écran, derrière les fenêtres, bord, haut, gauche, droite, côté</value>
@@ -509,7 +506,7 @@
     <value>Sa taille et ses couleurs, comment elle s'ouvre, et ce qu'elle montre fermée.</value>
   </data>
   <data name="TabsDescription" xml:space="preserve">
-    <value>Les onglets de la barre, leur ordre, et ceux posés sur le bureau.</value>
+    <value>Vos onglets favoris, leur ordre, et ceux posés sur le bureau.</value>
   </data>
   <data name="PlateDescription" xml:space="preserve">
     <value>Des tuiles le long d'un bord du bureau, sa place et son apparence.</value>
@@ -629,12 +626,15 @@
     <value>Bouton du menu sur l’encoche fermée</value>
   </data>
   <data name="MenuButtonNote" xml:space="preserve">
-    <value>Le nacho à droite : ouvre tout ce que Notcho sait faire.</value>
+    <value>Le nacho à droite : ouvre l'encoche, prête à écrire ce que vous voulez.</value>
   </data>
   <data name="MenuKey" xml:space="preserve">
     <value>Raccourci du menu</value>
   </data>
   <data name="MenuKeyNone" xml:space="preserve">
     <value>Aucun</value>
+  </data>
+  <data name="InItsGroup" xml:space="preserve">
+    <value>Dans son groupe</value>
   </data>
 </root>

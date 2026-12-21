@@ -63,12 +63,7 @@ sealed class HostsTab : VerticalStackLayout
         var list = new VerticalStackLayout { Spacing = 0 };
         foreach (var line in entries)
             list.Children.Add(this.Row(line));
-        var scroller = new ScrollView
-        {
-            Content = list,
-            HeightRequest = Math.Min(entries.Count, RowsShown) * RowHeight,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Default
-        };
+        var scroller = GrowingList.Attach(this, list, Math.Min(entries.Count, RowsShown) * RowHeight);
         return Ui.Card(scroller, new Thickness(12, 4, 8, 4));
     }
 

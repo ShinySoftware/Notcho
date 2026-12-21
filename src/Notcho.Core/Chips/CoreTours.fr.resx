@@ -29,7 +29,7 @@
     <value>Réglages</value>
   </data>
   <data name="TabsText" xml:space="preserve">
-    <value>Cliquez sur un onglet pour changer. Tous les onglets contient les autres, et Réglages choisit ceux qui vont ici.</value>
+    <value>Vos favoris d'abord, puis tout le reste par groupe. Cliquez pour ouvrir ; l'étoile en haut en fait un favori.</value>
   </data>
   <data name="TabsTitle" xml:space="preserve">
     <value>Vos onglets</value>

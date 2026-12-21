@@ -173,22 +173,19 @@
     <value>Tabs · {0} favourites</value>
   </data>
   <data name="TabsFooter" xml:space="preserve">
-    <value>Favourites: as many as you like, in the order listed. The strip, along the bottom of the open notch (or across its top, with the switch off), shows as many as fit, from the first; All tabs, at the end of the strip, lists every one by name, and every other tab, where a star makes one a favourite too. Tabs added in later versions of Notcho arrive there.</value>
+    <value>Favourites: as many as you like, at the top of the list in the open notch, in this order. Every other tab is under its group there. The star at the top of the notch makes the open tab a favourite too.</value>
   </data>
   <data name="TabsWidgetFooter" xml:space="preserve">
     <value>The switch at the end puts a tab on the desktop as a widget, behind your windows and on every desktop, as well as in the notch; drag one by its header to move it, and it stays where you leave it.</value>
-  </data>
-  <data name="StripAlongBottom" xml:space="preserve">
-    <value>Strip Along the Bottom</value>
   </data>
   <data name="OnTheStrip" xml:space="preserve">
     <value>Favourite</value>
   </data>
   <data name="MoveTabLeft" xml:space="preserve">
-    <value>Move {0} left</value>
+    <value>Move {0} up</value>
   </data>
   <data name="MoveTabRight" xml:space="preserve">
-    <value>Move {0} right</value>
+    <value>Move {0} down</value>
   </data>
   <data name="TabPlaceChoice" xml:space="preserve">
     <value>{0}: {1}</value>
@@ -455,7 +452,7 @@
     <value>The tiles on the plate, in order. A tile shows while it has something to say (a song playing, a recording, a game on); the clock, the volume and Keep Awake are always there. This list is the plate's own: the notch's is in Settings ▸ Notch.</value>
   </data>
   <data name="PlateLaunchersNote" xml:space="preserve">
-    <value>Your favourite tabs from the strip, as icons</value>
+    <value>Your favourite tabs, as icons</value>
   </data>
   <data name="PlateMoveUpFormat" xml:space="preserve">
     <value>Move {0} earlier</value>
@@ -516,7 +513,7 @@
     <comment>Search keywords for the Notch page, comma separated</comment>
   </data>
   <data name="TabsKeywords" xml:space="preserve">
-    <value>strip, order, reorder, hide, show, all tabs, desktop widget, widgets, features, turn on, turn off</value>
+    <value>favourites, list, side, order, reorder, hide, show, all tabs, desktop widget, widgets, features, turn on, turn off</value>
     <comment>Search keywords for the Tabs page, comma separated</comment>
   </data>
   <data name="PlateKeywords" xml:space="preserve">
@@ -531,7 +528,7 @@
     <value>Its size and colours, how it opens, and what it shows while it's closed.</value>
   </data>
   <data name="TabsDescription" xml:space="preserve">
-    <value>Which tabs are on the strip, in what order, and which are on the desktop.</value>
+    <value>Which tabs are your favourites, in what order, and which are on the desktop.</value>
   </data>
   <data name="PlateDescription" xml:space="preserve">
     <value>Tiles along an edge of the desktop, where it sits and how it looks.</value>
@@ -658,12 +655,15 @@
     <value>Menu button on the closed notch</value>
   </data>
   <data name="MenuButtonNote" xml:space="preserve">
-    <value>The nacho at its right end: opens everything Notcho can do.</value>
+    <value>The nacho at its right end: opens the notch ready to type what you want.</value>
   </data>
   <data name="MenuKey" xml:space="preserve">
     <value>Shortcut for the menu</value>
   </data>
   <data name="MenuKeyNone" xml:space="preserve">
     <value>None</value>
+  </data>
+  <data name="InItsGroup" xml:space="preserve">
+    <value>In its group</value>
   </data>
 </root>

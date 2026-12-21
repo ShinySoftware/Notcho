@@ -108,8 +108,10 @@ public sealed class NotchController : INotch, IDisposable
     /// <summary>What the open panel's neck was built from (see <see cref="BuildNeck"/>).</summary>
     string? neckKey;
     bool dragging;
-    /// <summary>The menu is opening for the person to type in (see <see cref="OpenMenu"/>).</summary>
+    /// <summary>The panel is opening for the person to type in its search (see <see cref="OpenMenu"/>).</summary>
     bool typeInMenu;
+    /// <summary>The open panel was asked for as the menu, by its button or shortcut: asked for again, it folds away.</summary>
+    bool menuAsked;
     /// <summary>Files are being dragged over the notch, and the drop tab offers these targets besides its own.</summary>
     IReadOnlyList<IFileDropTarget>? dropTargets;
     /// <summary>Files are being dragged onto a tab that takes every drop itself (the Converter's), which was showing.</summary>
@@ -191,10 +193,10 @@ public sealed class NotchController : INotch, IDisposable
     /// <summary>The tabs this platform has.</summary>
     public IReadOnlyList<NotchTabInfo> AvailableTabs => this.chips.AvailableTabs();
 
-    /// <summary>The tabs that can be opened: every one this platform has, on the strip or in All tabs.</summary>
+    /// <summary>The tabs that can be opened: every one this platform has.</summary>
     IReadOnlyList<NotchTabInfo> UsableTabs => this.AvailableTabs is { Count: > 0 } tabs ? tabs : [HostTabs.AllTabs];
 
-    /// <summary>The favourites on the strip, in their order: usable ones only. Can be none: All tabs is always there.</summary>
+    /// <summary>The favourites, in their order: usable ones only. Can be none: every tab is in the panel's list.</summary>
     IReadOnlyList<NotchTabInfo> StripTabs
     {
         get
@@ -207,7 +209,7 @@ public sealed class NotchController : INotch, IDisposable
         }
     }
 
-    /// <summary>Makes a tab a favourite, last on the strip, or takes it out of them (back to All tabs).</summary>
+    /// <summary>Makes a tab a favourite, the last of them, or takes it out of them (back to its group).</summary>
     void ToggleStrip(string tab)
     {
         var strip = this.settings.StripTabs.ToList();
@@ -220,7 +222,7 @@ public sealed class NotchController : INotch, IDisposable
     bool IsPointerOver => this.notch.IsPointerOver && !this.pointerAway;
 
     /// <summary>The notch should stay open even when the pointer leaves.</summary>
-    bool IsPinned => this.pinnedByUser || this.resizing || this.dragging || this.behaviours.Any(b => b.HoldsOpen(this));
+    bool IsPinned => this.pinnedByUser || this.resizing || this.dragging || this.live is PanelView { Menu.IsTyping: true } || this.behaviours.Any(b => b.HoldsOpen(this));
 
     // ---------------------------------------------------------------------------------------------
     // INotch: what chips ask of this notch
@@ -363,16 +365,12 @@ public sealed class NotchController : INotch, IDisposable
             this.reseat = this.mode == Mode.Panel;
             _ = this.RenderAsync();
         }
-        // A star in All tabs: its tiles and the strip change in place, rather than the whole panel built again.
-        else if (key is nameof(AppSettings.StripTabs) && this.mode == Mode.Panel && this.live is PanelView { Body: AllTabsView all } panel)
+        // A star: the list changes in place, rather than the whole panel built again.
+        else if (key is nameof(AppSettings.StripTabs))
         {
-            var strip = this.StripTabs;
-            all.ShowStrip(strip.Select(t => t.Id).ToList());
-            panel.ShowStrip(strip, null, this.pinnedByUser);
+            if (this.mode == Mode.Panel && this.live is PanelView panel)
+                panel.ShowFavourites(this.StripTabs.Select(t => t.Id).ToList());
         }
-        // The strip changes.
-        else if (key is nameof(AppSettings.StripTabs) or nameof(AppSettings.TabStripAtBottom) && this.mode == Mode.Panel)
-            _ = this.RenderAsync();
         else if (key is nameof(AppSettings.NotchPositionLocked))
             this.UpdateDraggable();
         else if (key is nameof(AppSettings.NotchPositions) && !this.notch.IsDragging)
@@ -606,46 +604,55 @@ public sealed class NotchController : INotch, IDisposable
 
     /// <summary>
     /// The menu's button was clicked, on the closed notch or on the open panel's neck, which is the same notch: hovering
-    /// opens the last tab before most clicks land. However the notch opens, this opens All tabs; again, it folds away.
+    /// opens the panel before most clicks land. However the notch opens, this opens it ready to type; again, it folds away.
     /// </summary>
     void OnMenuPressed()
     {
         this.OnButtonPressed();
         Usage.Action("notch.menu", ("from", "button"));
-        if (this.mode == Mode.Panel && this.tab == NotchTabInfo.AllTabsId)
+        if (this.mode == Mode.Panel && this.menuAsked)
             this.FoldAway();
         else
             this.OpenMenu(this.OpenByPointer);
     }
 
-    /// <summary>The open menu and its strip with this many made-up favourites, until it's shown again: nothing is saved (DevFlow).</summary>
+    /// <summary>The open panel's list with this many made-up favourites, until it's shown again: nothing is saved (DevFlow).</summary>
     internal void PreviewFavourites(int count)
     {
-        if (this.mode == Mode.Panel && this.live is PanelView { Body: AllTabsView all } panel)
-        {
-            var favourites = this.StripTabs.Concat(this.UsableTabs).DistinctBy(t => t.Id).Take(count).ToList();
-            all.ShowStrip(favourites.Select(t => t.Id).ToList());
-            panel.ShowStrip(favourites, null, this.pinnedByUser);
-        }
+        if (this.mode == Mode.Panel && this.live is PanelView panel)
+            panel.ShowFavourites(this.StripTabs.Concat(this.UsableTabs).DistinctBy(t => t.Id).Take(count).Select(t => t.Id).ToList());
     }
 
-    /// <summary>All tabs from the shortcut, ready to type; the shortcut again folds it away. Not pinned: it's in and out.</summary>
+    /// <summary>The panel from the shortcut, ready to type; the shortcut again folds it away. Not pinned: it's in and out.</summary>
     public void ToggleMenu()
     {
-        if (this.mode == Mode.Panel && this.tab == NotchTabInfo.AllTabsId)
+        if (this.mode == Mode.Panel && this.menuAsked)
             this.FoldAway();
         else
             this.OpenMenu(this.Open);
     }
 
-    /// <summary>All tabs, its search taking the keyboard: the person asked for the menu itself, to say what they want.</summary>
+    /// <summary>
+    /// The panel on the last tab, its search taking the keyboard: the person asked for the menu itself, to say what they
+    /// want. Already open, it stays on the tab it's on.
+    /// </summary>
     void OpenMenu(Action<string> open)
     {
-        this.typeInMenu = true;
-        open(NotchTabInfo.AllTabsId);
+        if (this.mode == Mode.Panel && this.live is PanelView panel)
+        {
+            panel.Menu.StartTyping();
+        }
+        else
+        {
+            this.typeInMenu = true;
+            // Already on its way open, it's ready to type once it's there.
+            if (this.mode != Mode.Panel)
+                open(this.tab);
+        }
+        this.menuAsked = true;
     }
 
-    /// <summary>Something was done from All tabs: the panel gets out of the way, unless it's pinned.</summary>
+    /// <summary>Something was done from the menu: the panel gets out of the way, unless it's pinned.</summary>
     void MenuDone()
     {
         if (!this.pinnedByUser)
@@ -749,14 +756,16 @@ public sealed class NotchController : INotch, IDisposable
 
     void Open(string tab)
     {
-        // The tab was turned off, or the platform lost it (a camera unplugged), since it was last open. Any
-        // other tab opens, on the strip or not: one that isn't shows at the end of the strip while it's open.
+        // The tabs in general, rather than one of them: the one that was open last.
+        if (tab == NotchTabInfo.AllTabsId)
+            tab = this.tab;
+        // The tab was turned off, or the platform lost it (a camera unplugged), since it was last open.
         var usable = this.UsableTabs;
-        if (tab != NotchTabInfo.AllTabsId && usable.All(t => t.Id != tab))
+        if (usable.All(t => t.Id != tab))
             tab = (this.StripTabs.FirstOrDefault() ?? usable[0]).Id;
         this.tab = tab;
         this.tabBeforePop = null;
-        // The launcher is a way to a tab, not one to come back to.
+        this.menuAsked = false;
         if (tab != NotchTabInfo.AllTabsId)
             this.settings.LastTab = tab;
         // The tab fetches what it shows, or goes back to its start (the calendar to today).
@@ -765,12 +774,7 @@ public sealed class NotchController : INotch, IDisposable
         this.services.GetService<TourService>()?.TabOpened(tab);
         // A tab the person opened, not one that popped open on its own (a new song).
         if (!this.popping)
-        {
             Usage.Screen($"tab/{tab}");
-            // All tabs' Recently used: the tabs the person went to, so not the launcher, nor one that popped open.
-            if (tab != NotchTabInfo.AllTabsId)
-                this.settings.RecentTabs = RecentTabList.Used(this.settings.RecentTabs, tab);
-        }
         this.Show(Mode.Panel);
     }
 
@@ -822,6 +826,8 @@ public sealed class NotchController : INotch, IDisposable
             this.tab = restore;
             this.tabBeforePop = null;
         }
+        if (next != Mode.Panel)
+            this.menuAsked = this.typeInMenu = false;
         this.mode = next;
         this.UpdateDraggable();
         _ = this.RenderAsync();
@@ -978,16 +984,25 @@ public sealed class NotchController : INotch, IDisposable
                 }
                 else
                 {
-                    var panel = new PanelView(this.BuildNeck(), this.Open, this.ToggleStrip, this.TogglePin, () => this.OpenSettings?.Invoke(),
+                    var started = this.time.GetTimestamp();
+                    var panel = new PanelView(this.BuildNeck(), this.tabs.Menu(this.UsableTabs, this.Open, this.ToggleStrip, this.TogglePin, this.MenuDone),
                         new PanelResizing(this.TallestPanel, this.OnResizeStarted, this.OnResized, this.OnResizeReset));
                     // A handle being dragged went with the old panel, which won't say when the drag ends.
                     this.resizing = false;
                     this.controlsShowPlay = null;
+                    panel.ShowFavourites(this.StripTabs.Select(t => t.Id).ToList());
                     this.ShowIn(panel, body);
                     this.live = panel;
+                    var built = this.time.GetElapsedTime(started);
                     await this.notch.SetContentAsync(panel, this.ConfigurePanel);
+                    this.logger.LogDebug("The panel was built in {Built} ms and open in {Open} ms", built.TotalMilliseconds, this.time.GetElapsedTime(started).TotalMilliseconds);
                 }
                 this.reseat = false;
+                if (this.typeInMenu && this.live is PanelView asked)
+                {
+                    this.typeInMenu = false;
+                    WhenLoaded(asked, asked.Menu.StartTyping);
+                }
                 // A tab that wants to know once it's on screen (a fresh teleprompter goes back to where the script is).
                 if (body is IShownView shown)
                     WhenLoaded(body, shown.Shown);
@@ -1033,11 +1048,7 @@ public sealed class NotchController : INotch, IDisposable
         var showPlay = options?.HasOwnPlayButton != true;
         var controls = showPlay != this.controlsShowPlay ? new ControlsBar(this.media, this.controls, showPlay, this.settings.ShowVolumeSlider, this.settings.ShowBrightnessSlider) : null;
         this.controlsShowPlay = showPlay;
-        var width = options?.Width?.Invoke(this.services) ?? Ui.PanelWidth;
-        var strip = this.StripTabs;
-        // Opened from All tabs and not a favourite: it joins the end of the strip while it's showing.
-        var visiting = this.tab != NotchTabInfo.AllTabsId && strip.All(t => t.Id != this.tab) ? this.UsableTabs.FirstOrDefault(t => t.Id == this.tab) : null;
-        panel.Show(this.tab, strip, visiting, body, controls, width, this.PanelHeight, options?.ResizeBy != null, this.pinnedByUser, this.settings.TabStripAtBottom);
+        panel.Show(this.tab, body, controls, options?.Width?.Invoke(this.services) ?? Ui.PanelWidth, this.PanelHeight, options?.ResizeBy != null, this.pinnedByUser);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -1046,7 +1057,7 @@ public sealed class NotchController : INotch, IDisposable
 
     /// <summary>
     /// The panel's height below the neck on this display, or null to fit each tab: one height for every
-    /// tab, so the strip stays put as tabs change. Not a tab with a size of its own (the Teleprompter's), which
+    /// tab, so the panel stays put as tabs change. Not a tab with a size of its own (the Teleprompter's), which
     /// grows the panel for itself, as it does sideways. Never taller than the display has room for now.
     /// </summary>
     double? PanelHeight => this.Options?.ResizeBy != null
@@ -1113,20 +1124,8 @@ public sealed class NotchController : INotch, IDisposable
 
     View BuildBody() => this.tabs.Build(this.tab, new TabHost(() => this.OpenSettings?.Invoke(), () => _ = this.RenderAsync(), this.FoldAway, this.dropTargets)
     {
-        Usable = this.UsableTabs,
-        OpenTab = this.Open,
-        ToggleStrip = this.ToggleStrip,
-        Done = this.MenuDone,
-        ReadyToType = this.TakeTypeInMenu()
+        OpenTab = this.Open
     });
-
-    /// <summary>Whether the menu being built was asked for to type in: only the once, not when it's built again.</summary>
-    bool TakeTypeInMenu()
-    {
-        var type = this.typeInMenu && this.tab == NotchTabInfo.AllTabsId;
-        this.typeInMenu = false;
-        return type;
-    }
 
     /// <summary>
     /// What the open panel hangs from: the closed notch as it is, so opening never widens what's in the

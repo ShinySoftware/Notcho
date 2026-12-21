@@ -31,8 +31,8 @@ public static class NotchoHosting
                 .UseQuickEntryWindow()
                 .ConfigureNotch(o =>
                 {
-                    // Room for the widest and tallest teleprompter Settings allows; every other tab is 640 wide.
-                    o.MaxWidth = AppSettings.MaxTeleprompterWidth + 40;
+                    // Room for the widest and tallest teleprompter Settings allows; every other tab is 640 wide, with the list of tabs beside it.
+                    o.MaxWidth = AppSettings.MaxTeleprompterWidth + 40 + Views.PanelArea.SideWidth + Views.PanelArea.Gap;
                     o.MaxHeight = MaxNotchHeight;
                     o.MorphDuration = MorphDuration;
                     // Without a hardware notch, hang from the top of the usable area (under the menu bar or a

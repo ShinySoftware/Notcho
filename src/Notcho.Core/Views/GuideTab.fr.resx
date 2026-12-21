@@ -32,10 +32,10 @@
     <value>Tout est prêt</value>
   </data>
   <data name="AllDoneDetail" xml:space="preserve">
-    <value>Tout ce que vous avez choisi fonctionne. Choisissez-en d'autres quand vous voulez ; cet onglet reste dans Tous les onglets.</value>
+    <value>Tout ce que vous avez choisi fonctionne. Choisissez-en d'autres quand vous voulez ; cet onglet reste dans la liste.</value>
   </data>
   <data name="LeaveStrip" xml:space="preserve">
-    <value>Le retirer de la barre</value>
+    <value>Le retirer des favoris</value>
   </data>
   <data name="PickMore" xml:space="preserve">
     <value>En choisir d'autres</value>
@@ -86,10 +86,10 @@
     <value>Placez le pointeur en haut au milieu de l'écran, ou cliquez-y s'il s'ouvre d'un clic. Éloignez-vous et elle se replie.</value>
   </data>
   <data name="StripTitle" xml:space="preserve">
-    <value>Mettez un onglet utile dans la barre</value>
+    <value>Ajoutez un onglet utile à vos favoris</value>
   </data>
   <data name="StripDetail" xml:space="preserve">
-    <value>Ouvrez Tous les onglets au bout de la barre, et cliquez sur l'étoile à côté d'un onglet.</value>
+    <value>Ouvrez-le depuis la liste à gauche de l'encoche, et cliquez sur l'étoile en haut.</value>
   </data>
   <data name="RunSetup" xml:space="preserve">
     <value>Configurer Notcho</value>

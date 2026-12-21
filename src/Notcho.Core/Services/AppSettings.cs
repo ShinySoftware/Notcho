@@ -139,16 +139,6 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         this.NotchPositions = others.Append($"{displayId}|{Math.Clamp(position, 0, 1).ToString("0.####", CultureInfo.InvariantCulture)}").ToList();
     }
 
-    /// <summary>
-    /// The open panel's strip of tabs goes along its bottom, under the tab, rather than at the top under the
-    /// camera. Along the bottom unless changed.
-    /// </summary>
-    public bool TabStripAtBottom
-    {
-        get => this.Bool(nameof(this.TabStripAtBottom), true);
-        set => this.Set(nameof(this.TabStripAtBottom), value);
-    }
-
     public const double MinPanelHeight = 160;
     public const double MaxPanelHeight = 760;
 
@@ -363,8 +353,8 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     public IReadOnlyList<string> DefaultStripTabs { get; set; } = [];
 
     /// <summary>
-    /// The favourites, by name, in the order they show: as many as anyone likes. The strip shows the ones that fit, from the
-    /// first (see <see cref="StripFit"/>), and All tabs lists every one.
+    /// The favourites, by name, in the order they show: as many as anyone likes, first in the
+    /// open panel's list.
     /// A tab that isn't here is in All tabs, one click away;
     /// a tab added in an update starts there.
     /// </summary>
@@ -591,17 +581,6 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.LastTab), value, notify: false);
     }
 
-    /// <summary>
-    /// The last few tabs opened here, most recent first (see <see cref="RecentTabList"/>), for All tabs' Recently used.
-    /// The app's own bookkeeping, as <see cref="LastTab"/> is: never backed up or synced, and written without telling
-    /// anyone, so opening a tab never rebuilds the notch.
-    /// </summary>
-    public IReadOnlyList<string> RecentTabs
-    {
-        get => this.List(nameof(this.RecentTabs)) ?? [];
-        set => this.Set(nameof(this.RecentTabs), RecentTabList.Trim(value), notify: false);
-    }
-
     /// <summary>Has a tab ever been opened here: someone who has used Notcho before, not a first run.</summary>
     public bool HasOpenedATab() => this.Contains(nameof(this.LastTab));
 
@@ -691,7 +670,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     /// </summary>
     static readonly HashSet<string> NotBackedUp =
     [
-        nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(RecentTabs), nameof(ToursSeen), nameof(ToursVersion), nameof(GuideGoals), nameof(GuideDone), nameof(GuideOffered), nameof(GuideSetupVersion), nameof(GuideFirstSetup), nameof(PeekItemsSettled), nameof(WidgetPositions), nameof(PlateFloatingPositions), nameof(PlateDisplay),
+        nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(ToursSeen), nameof(ToursVersion), nameof(GuideGoals), nameof(GuideDone), nameof(GuideOffered), nameof(GuideSetupVersion), nameof(GuideFirstSetup), nameof(PeekItemsSettled), nameof(WidgetPositions), nameof(PlateFloatingPositions), nameof(PlateDisplay),
         nameof(SettingsWindowSize)
     ];
 

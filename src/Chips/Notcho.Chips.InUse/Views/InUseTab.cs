@@ -223,18 +223,13 @@ sealed class InUseTab : VerticalStackLayout
     }
 
     /// <summary>The rows in a card that scrolls past <see cref="RowsShown"/>.</summary>
-    static View List(IReadOnlyList<View> rows)
+    View List(IReadOnlyList<View> rows)
     {
         // Clear of the scroll bar, which is drawn over the content at the right.
         var list = new VerticalStackLayout { Spacing = 0, Padding = new Thickness(0, 0, 16, 0) };
         foreach (var row in rows)
             list.Children.Add(row);
-        var scroller = new ScrollView
-        {
-            Content = list,
-            HeightRequest = Math.Min(rows.Count, RowsShown) * RowHeight,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Default
-        };
+        var scroller = GrowingList.Attach(this, list, Math.Min(rows.Count, RowsShown) * RowHeight);
         return Ui.Card(scroller, new Thickness(12, 4, 4, 4));
     }
 

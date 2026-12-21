@@ -7,16 +7,4 @@
   <data name="HandleHint" xml:space="preserve">
     <value>Arrastra para ver más. Haz doble clic para volver al tamaño de la pestaña.</value>
   </data>
-  <data name="KeepOnStrip" xml:space="preserve">
-    <value>Añadir {0} a favoritas</value>
-  </data>
-  <data name="Unpin" xml:space="preserve">
-    <value>Desfijar</value>
-  </data>
-  <data name="KeepOpen" xml:space="preserve">
-    <value>Mantener abierto</value>
-  </data>
-  <data name="Settings" xml:space="preserve">
-    <value>Ajustes</value>
-  </data>
 </root>
