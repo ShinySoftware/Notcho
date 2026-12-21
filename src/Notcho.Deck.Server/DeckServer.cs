@@ -322,11 +322,24 @@ public sealed partial class DeckServer : IAsyncDisposable
 
     void OnServerState(object? sender, HttpServerStateChange change)
     {
-        if (change.State != HttpServerState.Stopped || change.Reason is HttpServerStateReason.Requested or HttpServerStateReason.Restarting or HttpServerStateReason.Disposed)
-            return;
-        this.logger.LogError(change.Exception, "The deck server went down: {Reason}", change.Reason);
-        this.SetStatus(DeckServerStatus.Failed, L.StoppedFormat(change.Exception?.Message ?? change.Reason.ToString()));
+        if (WentDown(change))
+        {
+            this.logger.LogError(change.Exception, "The deck server went down: {Reason}", change.Reason);
+            this.SetStatus(DeckServerStatus.Failed, L.StoppedFormat(change.Exception?.Message ?? change.Reason.ToString()));
+        }
+        else if (change.State == HttpServerState.Running && this.Status == DeckServerStatus.Failed && ReferenceEquals(sender, this.server))
+        {
+            // It went down on its own and came back on its own: phones reach it again, so it isn't shown as off.
+            this.SetStatus(DeckServerStatus.Running, null);
+        }
     }
+
+    /// <summary>
+    /// Whether a change of the HTTP server's state means the deck is down. Being stopped as asked isn't, and nor is the
+    /// moment it's stopped to listen again on a new network, which it does by itself.
+    /// </summary>
+    public static bool WentDown(HttpServerStateChange change) => change.State == HttpServerState.Stopped
+        && change.Reason is not (HttpServerStateReason.Requested or HttpServerStateReason.Restarting or HttpServerStateReason.NetworkChanged or HttpServerStateReason.Disposed);
 
     static int? ReadPort(IEnumerable<string> urls, string scheme)
         => urls.Select(u => Uri.TryCreate(u, UriKind.Absolute, out var uri) ? uri : null).FirstOrDefault(u => u?.Scheme == scheme)?.Port;

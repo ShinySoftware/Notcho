@@ -147,6 +147,7 @@ sealed class PanelMenu
             box.HorizontalOptions = LayoutOptions.Fill;
         }
         this.listButton = HeaderButton("list.bullet", () => this.ListAsked?.Invoke(), l.ShowList, "menu-list");
+        this.listButton.Tour("panel.list");
         this.star = HeaderButton("star", () => this.actions.Toggle(this.selected), "", "menu-star");
         this.pin = HeaderButton("pin", this.actions.TogglePin, l.KeepOpen, "menu-pin");
         this.pin.Tour("panel.pin");

@@ -62,8 +62,8 @@ public sealed class TrayChip : NotchoChip
         chip.Tour("tray", 1, t =>
         {
             t.Named<TrayChipLocalized>(l => l.TourName);
-            t.Step("tray.tab", s => s.Title<TrayChipLocalized>(l => l.Tray).Text<TrayChipLocalized>(l => l.TourTray).Placement(Shiny.Maui.Controls.TooltipPlacement.Bottom));
-            t.Step("tray.send-to", s => s.Title<TrayChipLocalized>(l => l.TourDropTitle).Text<TrayChipLocalized>(l => l.TourDrop));
+            t.Step("tray.tab", s => s.OnTab("Tray").Title<TrayChipLocalized>(l => l.Tray).Text<TrayChipLocalized>(l => l.TourTray).Placement(Shiny.Maui.Controls.TooltipPlacement.Bottom));
+            t.Step("tray.send-to", s => s.OnTab("Tray").Otherwise("tray.tab").Title<TrayChipLocalized>(l => l.TourDropTitle).Text<TrayChipLocalized>(l => l.TourDrop));
         });
         chip.Notch<DropNotch>();
         chip.Item<TrayItem>();

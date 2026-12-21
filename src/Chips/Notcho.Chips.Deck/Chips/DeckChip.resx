@@ -22,7 +22,7 @@
     <value>Your phone as a deck</value>
   </data>
   <data name="TourPair" xml:space="preserve">
-    <value>Pair shows a code to scan with your phone's camera. It opens the deck in the phone's browser, no app needed.</value>
+    <value>With Remote on, Pair shows a code to scan with your phone's camera. It opens the deck in the phone's browser, no app needed.</value>
   </data>
   <data name="DeckKeywords" xml:space="preserve">
     <value>stream deck, keys, buttons, shortcuts, macros, remote, phone, controller, gamepad, dials, hotkeys, soundboard</value>

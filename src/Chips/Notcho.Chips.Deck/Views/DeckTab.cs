@@ -107,7 +107,7 @@ sealed class DeckTab : VerticalStackLayout, ILiveView, IDisposable
                 var connected = this.remote.ConnectedCount;
                 right.Children.Add(Ui.Chip(connected > 0 ? connected.ToString() : this.l.Pair, this.TogglePairing, selected: showPairing, tint: connected > 0 ? Ui.Green : Ui.Text, symbol: "qrcode").Tour("deck.pair"));
             }
-            right.Children.Add(Ui.Chip(this.l.Remote, () => _ = this.remote.ToggleAsync(), selected: this.remote.IsOn, tint: Ui.Green, symbol: "dot.radiowaves.up.forward"));
+            right.Children.Add(Ui.Chip(this.l.Remote, () => _ = this.remote.ToggleAsync(), selected: this.remote.IsOn, tint: Ui.Green, symbol: "dot.radiowaves.up.forward").Tour("deck.remote"));
         }
 
         var bar = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };

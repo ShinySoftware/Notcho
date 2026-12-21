@@ -59,6 +59,26 @@ public sealed class ChipTabIdsTests
         Assert.Empty(silent);
     }
 
+    /// <summary>
+    /// A tour starts from anywhere (Settings, Get started), so a step that points at something opens where it is first: one
+    /// that doesn't points at nothing, over whatever happened to be open.
+    /// </summary>
+    [Fact]
+    public void EveryTourStepOpensWhatItPointsAt()
+    {
+        var builder = MauiApp.CreateBuilder(useDefaults: false);
+        builder.AddNotchoDefaultChips();
+        builder.AddNotchoChip<MirrorChip>();
+        builder.AddNotchoChip<AirPlayChip>();
+        builder.AddNotchoChip<CoreChip>();
+        using var provider = builder.Services.BuildServiceProvider();
+
+        var steps = provider.GetServices<ChipDescriptor>().SelectMany(d => d.Tours).SelectMany(t => t.Steps.Select(s => (Tour: t.RunKey, Step: s))).ToList();
+
+        Assert.NotEmpty(steps);
+        Assert.Empty(steps.Where(s => s.Step.Target != null && s.Step.Prepare == null).Select(s => $"{s.Tour}: {s.Step.Target}"));
+    }
+
     /// <summary>A lifecycle the container can't make fails its chip, and every chip that requires it, at start.</summary>
     [Fact]
     public void EveryChipsLifecyclesAreRegistered()

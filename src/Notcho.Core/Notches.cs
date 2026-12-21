@@ -155,6 +155,16 @@ public sealed class Notches : INotches
             notch.OpenSettingsPage(page);
     }
 
+    /// <summary>What keeps each notch's panel open (DevFlow).</summary>
+    internal string DescribeHolds() => String.Join(" | ", this.notches.Select(n => n.DescribeHolds()));
+
+    /// <summary>Presses each panel's pin (DevFlow).</summary>
+    internal void PressPin()
+    {
+        foreach (var notch in this.notches)
+            notch.TogglePin();
+    }
+
     /// <summary>Presses each open panel's list button, or Keep the list here (DevFlow).</summary>
     internal void PressPanelList(bool keep)
     {

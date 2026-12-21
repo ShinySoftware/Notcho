@@ -18,6 +18,10 @@ public sealed class TourService : ITourContext, IWalkthroughStore
     /// <summary>How long after launch the automatic tours wait, so the notch has settled first.</summary>
     static readonly TimeSpan SettleAfterLaunch = TimeSpan.FromSeconds(2);
 
+    /// <summary>How long a step waits for its target to be drawn, and how long when it has another to point at.</summary>
+    static readonly TimeSpan TargetWait = TimeSpan.FromSeconds(1.5);
+    static readonly TimeSpan TargetWaitWithOther = TimeSpan.FromMilliseconds(400);
+
     readonly IServiceProvider services;
     readonly ChipRegistry chips;
     readonly AppSettings settings;
@@ -221,12 +225,26 @@ public sealed class TourService : ITourContext, IWalkthroughStore
                 Placement = step.Placement,
                 Highlight = step.Highlight,
                 AllowTargetInteraction = step.AllowInteraction,
-                TargetResolver = target is null ? null : () => Find(target),
-                PrepareAsync = step.Prepare is { } prepare ? ct => prepare(this, ct) : null,
+                TargetResolver = target is null ? null : () => Find(target) ?? (step.Otherwise is { } otherwise ? Find(otherwise) : null),
+                PrepareAsync = step.Prepare is { } prepare ? ct => this.PrepareAsync(step, prepare, ct) : null,
                 AdvanceWhen = step.AdvanceWhen is { } when ? ct => when(this, ct) : null
             });
         }
         return tour;
+    }
+
+    /// <summary>
+    /// Gets the app ready for a step, then waits for what it points at to be drawn: the walkthrough itself gives up on a
+    /// target that isn't there at once, and a tab that has just been opened isn't yet. Not for long, as it may never come.
+    /// </summary>
+    async Task PrepareAsync(TourStepDefinition step, Func<ITourContext, CancellationToken, Task> prepare, CancellationToken ct)
+    {
+        await prepare(this, ct);
+        if (step.Target is not { } target)
+            return;
+        var until = DateTime.UtcNow + (step.Otherwise == null ? TargetWait : TargetWaitWithOther);
+        while (Find(target) == null && DateTime.UtcNow < until)
+            await Task.Delay(30, ct);
     }
 
     /// <summary>The view with this tour name in any of the app's windows, the first that's showing.</summary>
@@ -251,6 +269,9 @@ public sealed class TourService : ITourContext, IWalkthroughStore
         foreach (var child in root.GetVisualChildren().SelectMany(Descendants))
             yield return child;
     }
+
+    /// <summary>The running tour's next step, as its button does (DevFlow).</summary>
+    internal void Next() => this.current?.Next();
 
     /// <summary>Stops the tour that's running, if any.</summary>
     public void Stop() => this.current?.Stop();
@@ -281,6 +302,8 @@ public sealed class TourService : ITourContext, IWalkthroughStore
 
     public Task OpenSettingsAsync(string page, CancellationToken cancellationToken)
     {
+        // Settings show in the panel, so it's folded away after as it is for a tab.
+        this.openedPanel = true;
         ((INotches)this.Notches).OpenSettings(page);
         return Task.CompletedTask;
     }

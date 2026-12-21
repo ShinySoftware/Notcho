@@ -20,7 +20,7 @@
     <value>Tu teléfono como deck</value>
   </data>
   <data name="TourPair" xml:space="preserve">
-    <value>Emparejar muestra un código para escanear con la cámara del teléfono. Abre el deck en el navegador del teléfono, sin app.</value>
+    <value>Con Remoto activado, Vincular muestra un código para escanear con la cámara del teléfono. Abre el deck en el navegador del teléfono, sin app.</value>
   </data>
   <data name="DeckKeywords" xml:space="preserve">
     <value>stream deck, teclas, botones, atajos, macros, control remoto, teléfono, móvil, mando, gamepad, diales, sonidos</value>

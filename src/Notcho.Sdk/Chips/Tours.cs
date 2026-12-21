@@ -78,6 +78,7 @@ public interface ITourContext
 /// <summary>One step of a tour, as a chip declared it.</summary>
 /// <param name="Target">The <see cref="Tours"/> name of the view to point at; null for a centred card.</param>
 /// <param name="Since">The release that brought what the step shows, for what's-new tours ("5.1").</param>
+/// <param name="Otherwise">The view to point at while the target isn't there; null for a centred card.</param>
 public sealed record TourStepDefinition(
     string? Target,
     Func<IServiceProvider, string?> Title,
@@ -87,7 +88,8 @@ public sealed record TourStepDefinition(
     bool AllowInteraction,
     Func<ITourContext, CancellationToken, Task>? Prepare,
     Func<ITourContext, CancellationToken, Task>? AdvanceWhen,
-    string? Since
+    string? Since,
+    string? Otherwise = null
 );
 
 
@@ -149,6 +151,7 @@ public sealed class TourStepBuilder
     Func<ITourContext, CancellationToken, Task>? prepare;
     Func<ITourContext, CancellationToken, Task>? advanceWhen;
     string? since;
+    string? otherwise;
 
     internal TourStepBuilder(string? target) => this.target = target;
 
@@ -193,6 +196,19 @@ public sealed class TourStepBuilder
         return this;
     }
 
+    /// <summary>
+    /// Opens the panel on a tab before the target is looked for. Every step that points into a tab says so, as a tour is
+    /// started from anywhere (Settings, Get started) and Back returns to it from another tab or page.
+    /// </summary>
+    public TourStepBuilder OnTab(string tab) => this.Prepare((tour, ct) => tour.OpenPanelAsync(tab, ct));
+
+    /// <summary>What to point at while the target isn't there (a button that shows only once there are files), rather than nothing.</summary>
+    public TourStepBuilder Otherwise(string target)
+    {
+        this.otherwise = target;
+        return this;
+    }
+
     /// <summary>Moves on by itself once this completes (the user opened the panel, changed a setting).</summary>
     public TourStepBuilder AdvanceWhen(Func<ITourContext, CancellationToken, Task> when)
     {
@@ -207,5 +223,5 @@ public sealed class TourStepBuilder
         return this;
     }
 
-    internal TourStepDefinition Build() => new(this.target, this.title, this.text, this.placement, this.highlight, this.allowInteraction, this.prepare, this.advanceWhen, this.since);
+    internal TourStepDefinition Build() => new(this.target, this.title, this.text, this.placement, this.highlight, this.allowInteraction, this.prepare, this.advanceWhen, this.since, this.otherwise);
 }

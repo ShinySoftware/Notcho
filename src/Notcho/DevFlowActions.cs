@@ -33,6 +33,18 @@ public static class DevFlowActions
     public static Task NotchMenuFavourites(int count = 30)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().PreviewFavourites(count));
 
+    [DevFlowAction("panel-holds", Description = "What keeps the panel open: the pin, the pointer, typing, a feature by name")]
+    public static Task<string> PanelHolds()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().DescribeHolds());
+
+    [DevFlowAction("panel-pin", Description = "Presses the panel's pin, and says what keeps it open after")]
+    public static Task<string> PanelPin()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            Services.GetRequiredService<Notches>().PressPin();
+            return Services.GetRequiredService<Notches>().DescribeHolds();
+        });
+
     [DevFlowAction("panel-settings", Description = "Opens the panel on a page of Settings, where it can be there, else the Settings window")]
     public static Task PanelSettings([Description("The page's id")] string page = "Weather")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().ShowPanelSettings(page));
@@ -136,6 +148,10 @@ public static class DevFlowActions
             _ = tours.RunAsync(tour);
             return $"Started {tour.RunKey} ({tour.Steps.Count} steps)";
         });
+
+    [DevFlowAction("tour-next", Description = "Moves the running tour to its next step, as its Next button does; the last one ends it")]
+    public static Task TourNext()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notcho.Services.TourService>().Next());
 
     [DevFlowAction("tour-state", Description = "Whether a tour is running, every tour with its steps' targets, and every view named for tours that's on screen now")]
     public static Task<string> TourState()

@@ -83,6 +83,8 @@ public sealed class CoreChip : NotchoChip
             t.Step("panel.tabs", s => s
                 .Title<CoreToursLocalized>(l => l.TabsTitle)
                 .Text<CoreToursLocalized>(l => l.TabsText)
+                .Otherwise("panel.list")
+                .Placement(TooltipPlacement.Right)
                 .Prepare(OpenPanel));
             t.Step("panel.pin", s => s
                 .Text<CoreToursLocalized>(l => l.PinText)

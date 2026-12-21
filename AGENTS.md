@@ -222,6 +222,11 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   in its group, one group open at a time, every tab in it once; and along the top the search, the open tab's star, the
   pin and Settings (on the open tab's page). There's no strip, no page of tabs and no recents: a new way to reach a tab
   goes in the list or the search, never beside them.
+- **It closes** by itself once the pointer has left and nothing holds it (the pin, typing, a feature's `HoldsOpen`), asked
+  again until whatever held it lets go. Settings put the pin on once, as they open; the pin taken off stays off from page to
+  page.
+- **A tour's step opens what it points at** (`OnTab`, or `Prepare` for a page of Settings), as it's started from anywhere,
+  and names what to point at when its target isn't always there (`Otherwise`). `ChipTabIdsTests` fails on one that doesn't.
 - **It opens** as the notch does, on the last tab. The nacho at the closed notch's right end (`PeekView.WithMenu`,
   `NotchMenuButton`) and a shortcut (`NotchMenuKey`, `IGlobalKey` owner `Notch.Menu`, none to start with) open the same
   panel with the search ready to type, and fold it away again (`NotchController.OpenMenu`).

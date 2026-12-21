@@ -73,8 +73,8 @@ public sealed class DeckChip : NotchoChip
         chip.Tour("deck", 1, t =>
         {
             t.Named<DeckChipLocalized>(l => l.TourName);
-            t.Step("deck.tab", s => s.Title<DeckChipLocalized>(l => l.Deck).Text<DeckChipLocalized>(l => l.TourDeck).Placement(Shiny.Maui.Controls.TooltipPlacement.Bottom));
-            t.Step("deck.pair", s => s.Title<DeckChipLocalized>(l => l.TourPairTitle).Text<DeckChipLocalized>(l => l.TourPair).Highlight(Shiny.Maui.Controls.WalkthroughHighlight.RoundedRectangle));
+            t.Step("deck.tab", s => s.OnTab("Deck").Title<DeckChipLocalized>(l => l.Deck).Text<DeckChipLocalized>(l => l.TourDeck).Placement(Shiny.Maui.Controls.TooltipPlacement.Bottom));
+            t.Step("deck.pair", s => s.OnTab("Deck").Otherwise("deck.remote").Title<DeckChipLocalized>(l => l.TourPairTitle).Text<DeckChipLocalized>(l => l.TourPair).Highlight(Shiny.Maui.Controls.WalkthroughHighlight.RoundedRectangle));
         });
         chip.Notch<DeckNotch>();
         chip.Item<DeckRemoteItem>();

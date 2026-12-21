@@ -745,7 +745,13 @@ public sealed class NotchController : INotch, IDisposable
         var token = ++this.hoverToken;
         this.dispatcher.DispatchDelayed(delay ?? HoverCloseDelay, () =>
         {
-            if (token == this.hoverToken && !this.IsPointerOver && !this.IsPinned && this.mode == Mode.Panel)
+            if (token != this.hoverToken || this.disposed || this.IsPointerOver || this.pinnedByUser || this.mode != Mode.Panel)
+                return;
+            // Held by something that ends by itself (typing in the search, a tour, a file being dragged), which doesn't
+            // always say so: asked again until it has, or the panel would wait for the pointer to come and go once more.
+            if (this.IsPinned)
+                this.ScheduleClose();
+            else
                 this.Show(Mode.Peek);
         });
     }
@@ -754,7 +760,11 @@ public sealed class NotchController : INotch, IDisposable
     // Modes
     // ---------------------------------------------------------------------------------------------
 
-    void TogglePin()
+    /// <summary>What keeps the panel open now, for DevFlow: each hold by name, and where the pointer is.</summary>
+    internal string DescribeHolds()
+        => $"mode={this.mode} tab={this.tab} settings={this.settingsPage} pin={this.pinnedByUser} pinnedBefore={this.pinnedBefore} pointerOver={this.IsPointerOver} resizing={this.resizing} dragging={this.dragging} searching={this.live is PanelView { Menu.IsTyping: true }} held by=[{String.Join(", ", this.behaviours.Where(b => b.HoldsOpen(this)).Select(b => b.GetType().Name))}]";
+
+    internal void TogglePin()
     {
         this.pinnedByUser = !this.pinnedByUser;
         this.pinnedBefore = null;
@@ -822,10 +832,13 @@ public sealed class NotchController : INotch, IDisposable
         if (tab == null && CorePages.Under(page) == page)
             lastNotchoPage = page;
         this.settingsScrolled = 0;
-        var before = this.pinnedBefore ?? this.pinnedByUser;
-        this.pinnedByUser = true;
+        // Only as settings open, not from one page of them to the next: the pin taken off in between stays off.
+        if (this.settingsPage == null || this.mode != Mode.Panel)
+        {
+            this.pinnedBefore = this.pinnedByUser;
+            this.pinnedByUser = true;
+        }
         this.Open(tab ?? this.tab, page, tab == null);
-        this.pinnedBefore = before;
     }
 
     /// <summary>

@@ -35,7 +35,7 @@ public sealed class ClipboardChip : NotchoChip
         chip.Tour("clipboard", 1, t =>
         {
             t.Named<ClipboardChipLocalized>(l => l.TourName);
-            t.Step("clipboard.tab", s => s.Title<ClipboardChipLocalized>(l => l.Clipboard).Text<ClipboardChipLocalized>(l => l.TourClipboard).Placement(Shiny.Maui.Controls.TooltipPlacement.Bottom));
+            t.Step("clipboard.tab", s => s.OnTab("Clipboard").Title<ClipboardChipLocalized>(l => l.Clipboard).Text<ClipboardChipLocalized>(l => l.TourClipboard).Placement(Shiny.Maui.Controls.TooltipPlacement.Bottom));
             t.Step(ComputersLibrary.OnTour, s => s
                 .Title<ClipboardChipLocalized>(l => l.TourSharingTitle)
                 .Text<ClipboardChipLocalized>(l => l.TourSharing)
