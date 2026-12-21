@@ -81,7 +81,7 @@ public static class SettingsLayout
     public static double PageWidth(double windowWidth) => RowsWidth(windowWidth) + KitInsets;
 
     /// <summary>What <see cref="SettingsKit.PageWidth"/> is while a page is built in the notch's panel, its rows as wide as a tab.</summary>
-    public static double PanelPageWidth => Notcho.Views.Ui.ContentWidth + KitInsets;
+    public static double PanelPageWidth => SettingsKit.PanelWidth;
 
     /// <summary>
     /// The features' pages by group, in the groups' order and leaving out those with none; in each, by name in the language

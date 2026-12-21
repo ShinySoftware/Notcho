@@ -47,7 +47,7 @@ sealed class CaptionsCard
             Ui.Chip(l.APhone, () => Pick(settings, CaptionsSource.Phone, rebuild), selected: phone, tint: Ui.Red, symbol: "iphone"),
             Ui.Chip(l.LookAndPlace, openSettings, tint: Ui.Blue, symbol: "textformat")
         ];
-        var body = new VerticalStackLayout { Spacing = 10, Children = { header, ChipRows(chips, SettingsKit.WindowWidth - 60) } };
+        var body = new VerticalStackLayout { Spacing = 10, Children = { header, ChipRows(chips, Ui.ContentWidth - 32) } };
         return Ui.Card(body, background: Ui.Raised);
     }
 

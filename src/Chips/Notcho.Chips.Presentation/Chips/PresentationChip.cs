@@ -51,8 +51,6 @@ public sealed class PresentationChip : NotchoChip
             t.About = sp => sp.GetRequiredService<PresentationTabLocalized>().PresentationAbout;
             t.Group = TabGroup.Now;
             t.GroupOrder = 7;
-            // Its rows are Settings' rows, sized for the Settings window.
-            t.Width = _ => SettingsKit.WindowWidth;
             t.CanBeWidget = false;
             t.RebuildOn<IPresentationMode>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
             // The deck card: opened, closed, started, ended. Not every slide: the card says only that a show runs.

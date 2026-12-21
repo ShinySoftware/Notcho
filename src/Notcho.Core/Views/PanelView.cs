@@ -160,8 +160,6 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     /// <summary>The list of tabs, and beside it the tab and the controls.</summary>
     readonly PanelArea area = new();
     const int AreaRow = 1;
-    /// <summary>The shortest the panel gets: the list's height, which a shorter tab leaves room under. 0 before it's known.</summary>
-    double floor;
     readonly Border surface;
     /// <summary>Clear room under the panel while the handle is dragged (see <see cref="RoomBelowWhileDragging"/>).</summary>
     readonly BoxView roomBelow = new() { Color = Colors.Transparent, HeightRequest = 0, InputTransparent = true };
@@ -169,7 +167,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     double width;
     /// <summary>The panel's width without the list: the tab's own.</summary>
     double bodyWidth;
-    /// <summary>The panel's own height below the neck, or null to fit each tab.</summary>
+    /// <summary>The panel's height below the neck, or null for the Teleprompter's own.</summary>
     double? height;
     View neck;
     /// <summary>What's in the body's row: the body, or a fresh scroller holding it (see <see cref="Host"/>).</summary>
@@ -183,13 +181,21 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     bool exact;
 
     /// <summary>A drag on the handle: the height it started from, the range it can go, and where the pointer was on screen.</summary>
-    sealed record Drag(double From, double Min, double Max, double? PointerFrom, double Base);
+    sealed record Drag(double From, double Min, double Max, double? PointerFrom);
 
-    /// <summary>The handle along the bottom edge: shown only where dragging can give the tab more to show.</summary>
+    /// <summary>The handle along the bottom edge: on every tab, since the panel's height is every tab's.</summary>
     View? handle;
 
-    /// <summary>The height asked for, kept while a tab's list is still filling in, to be applied again once it has.</summary>
+    /// <summary>The height asked for.</summary>
     double? requested;
+
+    /// <summary>The body's being fitted, or is about to be: what that changes in it isn't a reason to fit it again.</summary>
+    bool fitting;
+    bool fitQueued;
+    /// <summary>How much taller than its own size the body's list was last asked to be.</summary>
+    double? askedExtra;
+    /// <summary>How much more it had to show then.</summary>
+    double askedMax;
 
     /// <summary>What the body can show more of when the panel is taller (see <see cref="GrowingList"/>), if anything.</summary>
     GrowingList? List => GrowingList.Of(this.Body);
@@ -322,7 +328,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     /// notch instead meant a new window page every time, which took a few hundred milliseconds.
     /// </summary>
     /// <param name="width">The tab's own width: <see cref="Ui.PanelWidth"/>, unless it asks for more. The list is beside that.</param>
-    /// <param name="height">The panel's height below the neck, or null to fit the tab. Left alone while the handle is dragged.</param>
+    /// <param name="height">The panel's height below the neck, or null for a tab with a size of its own. Left alone while the handle is dragged.</param>
     /// <param name="exact">The tab has a size of its own (the Teleprompter), and the panel to itself, close under the camera: the list
     /// waits behind a button and the header goes underneath.</param>
     /// <param name="settings">The body is the tab's settings, rather than the tab.</param>
@@ -357,8 +363,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         {
             if (!ReferenceEquals(this.Body, shown) || this.drag != null)
                 return;
-            this.SetHeight(this.requested);
-            this.ShowHandle();
+            this.FitBody();
         });
     }
 
@@ -380,76 +385,106 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         this.Fit();
     }
 
-    /// <summary>
-    /// The handle shows where dragging can do something: the Teleprompter's window, or a list with more in it than
-    /// shows. Anything else is already as tall as it needs to be.
-    /// </summary>
-    void ShowHandle()
-    {
-        if (this.handle == null)
-            return;
-        var list = this.List;
-        this.handle.IsVisible = !this.area.Searching && (this.IsExact || (list != null && (list.Extra > 0 || list.MaxExtra > 0)));
-    }
+    /// <summary>The handle shows on every tab; only the Teleprompter's, which sizes its own window, goes while a search covers it.</summary>
+    void ShowHandle() => this.handle?.IsVisible = !this.IsExact || !this.area.Searching;
 
-    /// <summary>
-    /// The Teleprompter's height is exact, shorter than its script if need be: it's a window onto a long text.
-    /// Every other tab's is a least: the panel is never shorter than the tab's own content, and a taller one
-    /// gives the body the room left over.
-    /// </summary>
+    /// <summary>The Teleprompter's height is its own, shorter than its script if need be: it's a window onto a long text.</summary>
     bool IsExact => this.exact;
 
     /// <summary>
-    /// A height of its own, or none to fit the tab. With one, the body's row takes what the rest leaves; only
-    /// the Teleprompter's body is put in a scroller, since nothing else is ever given less than it needs.
+    /// The panel's height, the same whatever the tab: the area takes what the header and the handle leave, and the body is
+    /// fitted to that (<see cref="FitBody"/>). Null only for the Teleprompter, whose height is its own until it's dragged.
     /// </summary>
     void SetHeight(double? height)
     {
         this.height = height;
-        var exact = height != null && this.IsExact;
-        this.surface.HeightRequest = exact ? height!.Value : -1;
-        this.surface.MinimumHeightRequest = -1;
+        this.surface.HeightRequest = height ?? -1;
         for (var row = 0; row < this.card.RowDefinitions.Count; row++)
-            this.card.RowDefinitions[row].Height = row == AreaRow && exact ? GridLength.Star : GridLength.Auto;
-        this.area.FillsTab = exact;
-        if (exact != this.bodyHost is ScrollView)
-        {
+            this.card.RowDefinitions[row].Height = row == AreaRow && height != null ? GridLength.Star : GridLength.Auto;
+        this.area.FillsTab = height != null;
+        if (this.IsExact && height != null != this.bodyHost is ScrollView)
             this.Host(height);
-            return;
-        }
-
-        // A list grows by what the height asks for beyond the tab's own size, as far as its content goes; any
-        // other tab keeps its own size, since more room would only be empty space. It always fills what the list of tabs
-        // beside it makes of the panel, which would be empty otherwise.
-        if (!exact && this.List is { } list)
-        {
-            list.Grow(0);
-            this.floor = this.ContentHeight();
-            this.area.SideHeight = 0;
-            var natural = this.ContentHeight();
-            this.area.SideHeight = this.Menu.SideHeight;
-            list.Grow(Math.Max(height ?? 0, this.floor) - natural);
-        }
+        else
+            this.FitBody();
     }
 
     /// <summary>
-    /// Puts the body in its place: in a scroller when the Teleprompter has an exact height, else as it is. A
-    /// fitted body isn't left in a scroller, since a ScrollView doesn't hear its content change size, and a
-    /// tab that grows once its data comes in would be cut off at the size it was built at.
+    /// Puts the body in its place: in a scroller, so one taller than the panel can be scrolled to its end. A tab's settings
+    /// scroll by themselves and have the room as it is, and so does the Teleprompter at its own size.
     /// </summary>
     void Host(double? height)
     {
         if (this.bodyHost is ScrollView old)
             old.Content = null;
-        View host = height != null && this.IsExact ? new ScrollView { Content = this.Body } : this.Body;
+        this.askedExtra = null;
+        View host = this.Body;
+        if (this.IsExact && height != null)
+            host = new ScrollView { Content = this.Body };
+        else if (!this.IsExact && this.Body is not PanelSettings)
+            host = this.Scroller(this.Body);
         this.area.Tab = this.bodyHost = host;
         this.SetHeight(height);
+    }
+
+    /// <summary>A scroller for a body, its scroll bar in the panel's own padding, so a body that scrolls is as wide as one that doesn't.</summary>
+    ScrollView Scroller(View body)
+    {
+        // From the top on every tab: one that asked for the middle, when the panel fitted it, would float there.
+        body.VerticalOptions = LayoutOptions.Start;
+        var bar = Math.Min(Ui.Platform.ScrollBarRoom, Ui.PanelPadding / 2);
+        var scroller = new ScrollView { Content = body, Padding = new Thickness(0, 0, bar, 0), Margin = new Thickness(0, 0, -bar, 0) };
+        scroller.SizeChanged += (_, _) => this.FitBody();
+        // A scroller doesn't hear its content change size: a tab whose data comes in later would be cut off where it was.
+        body.MeasureInvalidated += (_, _) =>
+        {
+            if (this.fitting || this.fitQueued || !ReferenceEquals(this.Body, body))
+                return;
+            this.fitQueued = true;
+            this.Dispatcher.Dispatch(() =>
+            {
+                this.fitQueued = false;
+                this.FitBody();
+            });
+        };
+        return scroller;
+    }
+
+    /// <summary>
+    /// Fits the body to the room there is: its list, if it has one, grows into what's left or gets shorter, and whatever's
+    /// still too tall scrolls.
+    /// </summary>
+    void FitBody()
+    {
+        if (this.fitting || this.IsExact || this.bodyHost is not ScrollView { Height: > 0 } scroller)
+            return;
+        this.fitting = true;
+        try
+        {
+            if (this.List is { } list)
+            {
+                var natural = this.Body.Measure(scroller.Width - scroller.Padding.HorizontalThickness, Double.PositiveInfinity).Height - list.Extra;
+                var extra = Math.Floor(scroller.Height - natural);
+                var most = list.MaxExtra;
+                // Asked again for the same only when what there is to show has changed.
+                if (extra != this.askedExtra || most != this.askedMax)
+                {
+                    this.askedExtra = extra;
+                    this.askedMax = most;
+                    list.Grow(extra);
+                }
+            }
+            ((IView)scroller).InvalidateMeasure();
+        }
+        finally
+        {
+            this.fitting = false;
+        }
     }
 
     /// <summary>
     /// The handle: a grabber centred along the bottom edge. Dragging it sets the panel's height, between the
     /// header and controls plus a usable body and as tall as the display allows; a double-click goes back to
-    /// fitting each tab.
+    /// the height it starts with.
     /// </summary>
     Grid Handle()
     {
@@ -470,24 +505,16 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         switch (e.StatusType)
         {
             case GestureStatus.Started:
-                // From the height it has now, fitted or not. The body can come down to a usable size, under
-                // whatever the header, the controls and the handle take; the display and the window set the top.
+                // From the height it has now. The Teleprompter's body can come down to a few lines, under whatever the header,
+                // the controls and the handle take; the display and the window set the top.
                 var from = this.surface.Height;
                 var chrome = from - (this.bodyHost?.Height ?? 0);
-                var tallest = Math.Max(from, this.resizing.Tallest());
-                var list = this.List;
-                // The Teleprompter's window goes from a few lines to as tall as the display allows. A list goes from
-                // the tab's own size to showing everything in it, and no further.
-                var bottom = list != null && !this.IsExact ? from - list.Extra : from;
-                var min = this.IsExact ? Math.Min(from, chrome + MinBodyHeight) : Math.Max(bottom, this.floor);
-                var max = this.IsExact || list == null ? tallest : Math.Min(tallest, Math.Max(from, bottom + list.MaxExtra));
-                this.drag = new Drag(from, min, max, Ui.Platform.PointerY(), bottom);
+                var max = Math.Max(from, this.resizing.Tallest());
+                var min = Math.Min(from, this.IsExact ? chrome + MinBodyHeight : AppSettings.MinPanelHeight);
+                this.drag = new Drag(from, min, max, Ui.Platform.PointerY());
                 this.grabber.Color = Ui.Secondary;
                 this.resizing.Started();
-                if (this.IsExact)
-                    this.SetHeight(from);
-                else
-                    this.height = from;
+                this.SetHeight(from);
                 this.roomBelow.HeightRequest = RoomBelowWhileDragging ? max - from : 0;
                 break;
 
@@ -495,17 +522,10 @@ sealed class PanelView : Grid, ILiveView, IDisposable
                 var height = Math.Round(Math.Clamp(drag.From + this.Travel(drag, e), drag.Min, drag.Max));
                 if (height != this.height)
                 {
+                    this.SetHeight(height);
+                    // The tab's content follows the edge as it moves (the Teleprompter's script), rather than at the end.
                     if (this.IsExact)
-                    {
-                        this.SetHeight(height);
-                        // The tab's content follows the edge as it moves (the Teleprompter's script), rather than at the end.
                         SizedTab.Of(this.Body)?.Invoke(height - drag.From);
-                    }
-                    else
-                    {
-                        this.height = height;
-                        this.List?.Grow(height - drag.Base);
-                    }
                     if (RoomBelowWhileDragging)
                         this.roomBelow.HeightRequest = drag.Max - height;
                 }
@@ -531,19 +551,6 @@ sealed class PanelView : Grid, ILiveView, IDisposable
             return now - start;
         var moved = OffsetFollowsHandle ? (this.height ?? drag.From) - drag.From : 0;
         return e.TotalY + moved;
-    }
-
-    /// <summary>The panel's height with nothing asked of it: what the tab's content needs.</summary>
-    double ContentHeight()
-    {
-        var minimum = this.surface.MinimumHeightRequest;
-        var exact = this.surface.HeightRequest;
-        this.surface.MinimumHeightRequest = -1;
-        this.surface.HeightRequest = -1;
-        var needs = this.surface.Measure(this.surface.Width > 0 ? this.surface.Width : this.width, Double.PositiveInfinity).Height;
-        this.surface.MinimumHeightRequest = minimum;
-        this.surface.HeightRequest = exact;
-        return needs;
     }
 
     /// <summary>
@@ -623,20 +630,9 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         (this.neck as ILiveView)?.Tick();
         (this.Body as ILiveView)?.Tick();
         this.Controls.Tick();
-        this.CatchUp();
-    }
-
-    /// <summary>
-    /// A tab that had nothing more to show can have some a moment later (Processes, once its first sample is
-    /// in, or a list that's been added to): it gets its handle, and the height asked for, when it does.
-    /// </summary>
-    void CatchUp()
-    {
-        if (this.drag != null || this.handle is not { IsVisible: false } || this.IsExact || this.List == null)
-            return;
-        this.ShowHandle();
-        if (this.handle.IsVisible)
-            this.SetHeight(this.requested);
+        // A list can have come to have more to show since (Processes, once its first sample is in).
+        if (this.drag == null && this.List != null)
+            this.FitBody();
     }
 
     public void Dispose() => (this.Body as IDisposable)?.Dispose();

@@ -18,16 +18,10 @@ namespace Notcho.Views;
 sealed class PresentationTab : Grid
 {
     /// <summary>
-    /// How tall the rows are until the panel is dragged taller, scrolling past it. Set rather than measured: a table built
-    /// again in place of one on screen measures as nothing on the AppKit head (its scroller has no size yet), and the rows
-    /// vanished. There are always more rows than fit. Shorter under the slide show and audience cards, so the whole tab
-    /// fits the panel on a smaller display rather than running off its bottom.
+    /// How tall the rows are until they've been laid out and can be measured: a table built again in place of one on screen
+    /// measures as nothing on the AppKit head at first. After that they're as tall as they are, and the panel scrolls the whole tab.
     /// </summary>
-    const double RowsHeight = 420;
-    const double RowsHeightUnderCards = 260;
-
-    /// <summary>The most the rows grow by when they can't be measured yet: past it they scroll.</summary>
-    const double MostExtra = 900;
+    const double FirstRowsHeight = 420;
 
     public PresentationTab(PresentationService presentation, PresenterShowService shows, IDispatcher dispatcher, Action rebuild, PresentationTabLocalized l, SlideShowCardLocalized cardStrings,
         AudienceService audience, PollEntry polls, PollLibrary library, Action editPolls, AudienceCardLocalized audienceStrings,
@@ -104,15 +98,9 @@ sealed class PresentationTab : Grid
             SectionSeparatorHeight = 14,
             SectionSeparatorColor = Colors.Transparent
         };
-        var rowsHeight = cards.Children.Count > 0 ? RowsHeightUnderCards : RowsHeight;
-        table.HeightRequest = rowsHeight;
-        // Dragging the panel's handle shows more of the rows, up to all of them, as the list tabs do.
-        GrowingList.Attach(this, () => RowsExtra(table, rowsHeight), extra =>
-        {
-            table.HeightRequest = rowsHeight + extra;
-            return extra;
-        });
+        table.HeightRequest = FirstRowsHeight;
         var sections = table.Root.Sections;
+        using var layout = SettingsKit.LayoutFor(SettingsKit.PanelWidth);
         sections.Add(PresentModesSection.Build(presentation, l, rebuild));
         var whenItStarts = Section(l.PresentWhenItStarts, on ? l.PresentNextTime : null);
         sections.Add(whenItStarts);
@@ -131,19 +119,23 @@ sealed class PresentationTab : Grid
                 if (scroller.Content is IView content)
                     content.InvalidateMeasure();
             }
+            FitRows(table);
             ((IView)table).InvalidateMeasure();
             ((IView)this).InvalidateMeasure();
         });
+        // Rows that come in, open up or wrap later change how tall they are.
+        if (table.Content is ScrollView { Content: View rows })
+            rows.SizeChanged += (_, _) => FitRows(table);
         this.Children.Add(table.At(row: 3));
     }
 
-    /// <summary>How much of the rows doesn't show at their own height; a guess until they've been laid out.</summary>
-    static double RowsExtra(TableView table, double rowsHeight)
+    /// <summary>Makes the table as tall as its rows, once they can be measured.</summary>
+    static void FitRows(TableView table)
     {
-        var content = table.Content is ScrollView { Content: View rows } ? rows : null;
-        var width = table.Width > 0 ? table.Width : Ui.ContentWidth;
-        var full = content?.Measure(width, Double.PositiveInfinity).Height ?? 0;
-        return full > 0 ? Math.Ceiling(full - rowsHeight) : MostExtra;
+        var rows = table.Content is ScrollView { Content: View content } ? content : null;
+        var full = Math.Ceiling(rows?.Measure(table.Width > 0 ? table.Width : Ui.ContentWidth, Double.PositiveInfinity).Height ?? 0);
+        if (full > 0 && full != table.HeightRequest)
+            table.HeightRequest = full;
     }
 
     static Label Line(string text, Color color)

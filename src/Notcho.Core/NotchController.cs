@@ -1145,13 +1145,13 @@ public sealed class NotchController : INotch, IDisposable
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// The panel's height below the neck on this display, or null to fit each tab: one height for every
-    /// tab, so the panel stays put as tabs change. Not a tab with a size of its own (the Teleprompter's), which
-    /// grows the panel for itself, as it does sideways. Never taller than the display has room for now.
+    /// The panel's height below the neck on this display: one height for every tab, so the panel stays put as tabs change
+    /// and nothing moves from under the pointer. Null for a tab with a size of its own (the Teleprompter's), which grows the
+    /// panel for itself, as it does sideways. Never taller than the display has room for now.
     /// </summary>
     double? PanelHeight => this.Options?.ResizeBy != null
         ? null
-        : this.settings.PanelHeight(this.DisplayId) is { } height ? Math.Min(height, this.TallestPanel()) : null;
+        : Math.Min(this.settings.PanelHeight(this.DisplayId) ?? AppSettings.DefaultPanelHeight, this.TallestPanel());
 
     /// <summary>
     /// The tallest the panel can be below its neck: the notch window's own limit, or the display's height
@@ -1187,7 +1187,7 @@ public sealed class NotchController : INotch, IDisposable
             this.ScheduleClose();
     }
 
-    /// <summary>Back to fitting each tab on this display.</summary>
+    /// <summary>Back to the height it starts with on this display.</summary>
     void OnResizeReset()
     {
         this.settings.SetPanelHeight(this.DisplayId, null);

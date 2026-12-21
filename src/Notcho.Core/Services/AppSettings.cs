@@ -139,13 +139,15 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         this.NotchPositions = others.Append($"{displayId}|{Math.Clamp(position, 0, 1).ToString("0.####", CultureInfo.InvariantCulture)}").ToList();
     }
 
-    public const double MinPanelHeight = 160;
+    public const double MinPanelHeight = 320;
+    /// <summary>The panel's height until its handle is dragged: room for most tabs whole.</summary>
+    public const double DefaultPanelHeight = 620;
     public const double MaxPanelHeight = 760;
 
     /// <summary>
     /// The open panel's height below the neck on each display where its handle was dragged, as "id|height"
     /// in points; the primary display's id is empty. One height for every tab but the Teleprompter, which
-    /// has its own. A display not listed fits the panel to each tab.
+    /// has its own. A display not listed has <see cref="DefaultPanelHeight"/>.
     /// </summary>
     public IReadOnlyList<string> PanelHeights
     {
@@ -153,7 +155,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.PanelHeights), value.ToArray(), notify: false);
     }
 
-    /// <summary>The panel's height on a display (see <see cref="PanelHeights"/>), or null to fit each tab.</summary>
+    /// <summary>The panel's height on a display (see <see cref="PanelHeights"/>), or null when it was never dragged there.</summary>
     public double? PanelHeight(string? displayId)
     {
         var key = displayId ?? "";
@@ -164,7 +166,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
             .FirstOrDefault();
     }
 
-    /// <summary>Remembers the panel's height on a display, or forgets it (null) so the panel fits each tab again.</summary>
+    /// <summary>Remembers the panel's height on a display, or forgets it (null) so it's <see cref="DefaultPanelHeight"/> again.</summary>
     public void SetPanelHeight(string? displayId, double? height)
     {
         var key = displayId ?? "";

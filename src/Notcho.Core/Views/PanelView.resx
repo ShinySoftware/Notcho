@@ -5,6 +5,6 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="HandleHint" xml:space="preserve">
-    <value>Drag to show more. Double-click to go back to the tab's own size.</value>
+    <value>Drag to make the panel taller or shorter. Double-click to put it back.</value>
   </data>
 </root>

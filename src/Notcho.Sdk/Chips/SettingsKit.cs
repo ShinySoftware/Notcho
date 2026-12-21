@@ -137,10 +137,16 @@ public static class SettingsKit
     static readonly ChipSettingsPageLocalized L = new(Strings.For<ChipSettingsPage>());
 
     /// <summary>
-    /// The width Settings' rows are laid out for outside Settings: a notch tab made of them (Presentation) is this wide, and
-    /// <see cref="PageWidth"/> is this whenever Settings isn't building a page. Settings' own window is sized by the person.
+    /// The width Settings' rows are laid out for whenever nothing says otherwise. Settings' own window is sized by the person,
+    /// and the notch's panel has <see cref="PanelWidth"/>.
     /// </summary>
     public const double WindowWidth = 720;
+
+    /// <summary>
+    /// What <see cref="PageWidth"/> is for rows in the notch's panel, as wide as a tab: a page of settings there, or a tab made
+    /// of Settings' rows (Presentation), which lays them out for this itself (<see cref="LayoutFor"/>).
+    /// </summary>
+    public const double PanelWidth = Notcho.Views.Ui.ContentWidth + 50;
 
     /// <summary>
     /// The width the rows being built are laid out for, counted as a whole window was when Settings had one fixed width

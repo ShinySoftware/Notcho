@@ -228,8 +228,12 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 - **The keyboard**: the search is there on every tab, so the panel's window may take the keyboard only while the pointer is
   on it or it's being typed in (`PanelMenu.LetType`), or any click in the panel would take it from the app in front, which
   Snap and pasted snippets act on. Typing holds the panel open.
-- **The layout** is `PanelArea` (its sums tested): a tab keeps its width (`Ui.PanelWidth`, or its `Width`) beside the list, and the panel is
-  never shorter than the list asks (300 to 560, within the display); a tab with a `GrowingList` fills that. A tab with a size of its own
+- **The panel is one size**, whatever's open, so nothing moves from under the pointer: `Ui.PanelWidth` beside the list, and
+  the height its bottom edge was dragged to on that display (`AppSettings.PanelHeight`, 620 to start with, 320 to 760, within the
+  display). Never size it to a tab. `PanelView.FitBody` fits the tab to it: its `GrowingList` grows into the room or, a
+  scrolling one, gets shorter; whatever's still too tall scrolls whole, from the top. So a new tab lays out at the width it's
+  given, gives its list or its boxes a `GrowingList`, and needs no scroller of its own round everything.
+- **The layout** is `PanelArea` (its sums tested). A tab with a size of its own
   (`ResizeBy`: the Teleprompter) has the panel to itself close under the camera: the header goes underneath, with the list folded away.
 - **Every tab says what it's for**: `TabOptions.About`, one short line in each language (an `...About` key beside its
   `...Keywords`), what it does for the person, never its settings: a row's hint, and under its name in the search.
@@ -331,7 +335,7 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   start, until the window closes in any way (`GuideService.SetupClosed`); App starts `UpdateService` only after
   `GuideService.FirstSetupSettled`. Someone updating is settled at once.
 - The tab is first on a new install's strip, put first once for someone updating (`GuideOffered`), and leaves it once
-  everything picked is done. A tab's root is never a `ScrollView` (the panel loops): its list is a `GrowingList`.
+  everything picked is done. A tab's root is never a `ScrollView` (the panel puts it in one): its list is a `GrowingList`.
 - A `[Singleton]` that implements an interface is registered as the interface only: one also asked for by its class
   needs `[Singleton(AsSelf = true)]` (`ChipTabIdsTests` checks what lifecycles need).
 

@@ -138,6 +138,16 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
     }
 
     /// <summary>
+    /// <see cref="Follow"/>, only when Accessibility was allowed or taken away since. For a page as it shows: following says
+    /// something changed, which builds the page again, which would follow again, for as long as the page was open.
+    /// </summary>
+    public void FollowTrust()
+    {
+        if (this.bar != null && this.bar.IsEnabled != (this.settings.MenuBarEnabled && this.bar.IsTrusted))
+            this.Follow();
+    }
+
+    /// <summary>
     /// Everything shown for a moment and listed, then hidden: an item that's hidden isn't in Accessibility, so what's
     /// behind the dividers is only known once it's been on screen.
     /// </summary>

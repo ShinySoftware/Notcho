@@ -43,7 +43,7 @@ sealed class MenuBarPage : ChipSettingsPage
     public override void Appearing(SettingsPageHost page)
     {
         // Accessibility may have been allowed since: the system says nothing when it is.
-        this.menuBar.Follow();
+        this.menuBar.FollowTrust();
         this.menuBar.Changed += this.OnChanged;
         // A new wallpaper can turn the menu bar's text dark or light, and the look's readability with it.
         this.look.TextChanged += this.OnChanged;

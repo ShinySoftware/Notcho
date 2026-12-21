@@ -14,18 +14,9 @@ namespace Notcho.Views;
 /// </remarks>
 sealed class PanelSettings : Grid, IDisposable
 {
-    /// <summary>The rows' height until they've been measured, and the most they take by themselves: more scroll, unless the panel is taller.</summary>
-    const double FirstHeight = 240;
-    const double TallestRows = 440;
-    /// <summary>How much taller the rows may want to be, until they've been laid out and can be measured.</summary>
-    const double MostExtra = 400;
-
     readonly ChipSettingsPage page;
     readonly TableView table;
     readonly SettingsToast toast = new() { Margin = new Thickness(24, 0, 24, 10) };
-    /// <summary>The rows' own height, before the panel gives them more.</summary>
-    double rowsHeight = FirstHeight;
-    double extra;
     bool disposed;
 
     /// <param name="tab">The tab's name, which the way back says.</param>
@@ -38,7 +29,7 @@ sealed class PanelSettings : Grid, IDisposable
     public PanelSettings(ChipSettingsPage page, string tab, IReadOnlyList<IChipPermission> permissions, Page window, double scrolled, Action<double> rebuild, Action<string> showPage, Action<string> showAll, Action back, PanelMenuLocalized l)
     {
         this.page = page;
-        this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
+        this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
         this.RowSpacing = 6;
 
         this.table = SettingsLook.NewTable(Colors.Transparent);
@@ -79,20 +70,17 @@ sealed class PanelSettings : Grid, IDisposable
         all.HorizontalOptions = LayoutOptions.End;
         this.Children.Add(all.At(row: 0));
 
-        this.table.HeightRequest = this.rowsHeight;
         this.Children.Add(this.table.At(row: 1));
         this.Children.Add(this.toast.At(row: 1));
-        GrowingList.Attach(this, this.RowsExtra, more =>
-        {
-            this.extra = more;
-            this.FitRows();
-            return more;
-        });
 
         // At least as tall as the scroller: AppKit pins rows shorter than their scroller to its bottom.
         if (this.table.Content is ScrollView { Content: Layout content } scroll)
         {
-            scroll.SizeChanged += (_, _) => content.MinimumHeightRequest = scroll.Height;
+            scroll.SizeChanged += (_, _) =>
+            {
+                content.MinimumHeightRequest = scroll.Height;
+                this.FitRows();
+            };
             // Rows that come in, open up or wrap later can start needing the scroll bar.
             content.SizeChanged += (_, _) => this.FitRows();
         }
@@ -102,13 +90,6 @@ sealed class PanelSettings : Grid, IDisposable
         this.table.ModelChanged += (_, _) => this.Dispatcher.Dispatch(() =>
         {
             SettingsLook.RoundSections(this.table);
-            if (this.FullHeight() is > 0 and var full)
-            {
-                // What the panel had already given them counts towards it: added on top, the panel opened too tall and shrank.
-                var given = this.rowsHeight + this.extra;
-                this.rowsHeight = Math.Min(Math.Ceiling(full), TallestRows);
-                this.extra = Math.Max(0, given - this.rowsHeight);
-            }
             this.FitRows();
             if (this.table.Content is ScrollView rows)
             {
@@ -132,12 +113,10 @@ sealed class PanelSettings : Grid, IDisposable
         this.toast.Draw(fadeIn: false);
     }
 
-    /// <summary>As tall as the rows are to be now, and clear of a scroll bar that's always shown when they scroll.</summary>
+    /// <summary>Keeps the rows clear of a scroll bar that's always shown when they scroll.</summary>
     void FitRows()
     {
-        var height = this.rowsHeight + this.extra;
-        this.table.HeightRequest = height;
-        if (this.table.Content is ScrollView { Content: Layout rows })
+        if (this.table.Content is ScrollView { Height: > 0 and var height, Content: Layout rows })
         {
             var room = new Thickness(0, 0, this.FullHeight() > height + 1 ? Ui.Platform.ScrollBarRoom : 0, 0);
             if (rows.Padding != room)
@@ -156,8 +135,6 @@ sealed class PanelSettings : Grid, IDisposable
         rows.MinimumHeightRequest = least;
         return full;
     }
-
-    double RowsExtra() => this.FullHeight() is > 0 and var full ? Math.Ceiling(full - this.rowsHeight) : MostExtra;
 
     /// <summary>The window lost the keyboard, which a text box isn't always told.</summary>
     static void Unfocus(IVisualTreeElement view)

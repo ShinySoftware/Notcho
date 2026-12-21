@@ -56,6 +56,18 @@ public static class DevFlowActions
             return String.Join(",", pages);
         });
 
+    [DevFlowAction("panel-tabs-all", Description = "Goes through every tab in the open panel, one after another, and says their order")]
+    public static Task<string> PanelTabsAll([Description("How long each stays, in milliseconds")] int each = 1500)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var notches = Services.GetRequiredService<Notcho.Chips.INotches>();
+            var tabs = notches.AvailableTabs.Select(t => t.Id).ToList();
+            var dispatcher = Services.GetRequiredService<IDispatcher>();
+            foreach (var (tab, i) in tabs.Select((t, i) => (t, i)))
+                dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(each * i), () => notches.OpenPinned(tab));
+            return String.Join(",", tabs);
+        });
+
     [DevFlowAction("panel-list", Description = "Presses the open panel's list button: folds the list away, or slides it out over the tab; keep presses Keep the list here")]
     public static Task PanelList(bool keep = false)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().PressPanelList(keep));

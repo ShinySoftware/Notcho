@@ -19,6 +19,8 @@ sealed class TranslationTab : Grid, IDisposable
 {
     const double TabHeight = 5 * 34 + 4 * 6;
     const double HeaderHeight = 26;
+    /// <summary>The most the boxes grow by: past it the lines of a long text are far from its translation's.</summary>
+    const double MaxExtraHeight = 420;
     const double PickerColumns = 6;
     const double CellHeight = 22;
 
@@ -39,6 +41,12 @@ sealed class TranslationTab : Grid, IDisposable
         this.type = type;
         this.setUpAi = setUpAi;
         this.HeightRequest = TabHeight;
+        // In a taller panel the two boxes take the room.
+        GrowingList.Attach(this, () => MaxExtraHeight, extra =>
+        {
+            this.HeightRequest = TabHeight + extra;
+            return extra;
+        });
         this.RowSpacing = 8;
         this.RowDefinitions = [new RowDefinition(HeaderHeight), new RowDefinition(GridLength.Star)];
 

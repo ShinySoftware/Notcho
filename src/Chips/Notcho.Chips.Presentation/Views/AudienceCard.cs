@@ -43,7 +43,7 @@ sealed class AudienceCard
         }
         // The invite screen: the code and address big on displays of their own, show or no show.
         if (invite is { IsAvailable: true })
-            body.Children.Add(InviteRow.Build(invite, SettingsKit.WindowWidth - 60));
+            body.Children.Add(InviteRow.Build(invite, Ui.ContentWidth - 32));
         return Ui.Card(body, background: Ui.Raised);
     }
 
@@ -95,7 +95,7 @@ sealed class AudienceCard
         var linkOn = tunnel is not (QuickTunnelState.Stopped or QuickTunnelState.Failed);
         chips.Add(Ui.Chip(l.PublicLink, audience.ToggleTunnel, selected: linkOn, tint: Ui.Blue, symbol: "globe", id: "AudiencePublic"));
         chips.Add(Ui.Chip(l.TakeQuestions, () => audience.QuestionsOn = !audience.QuestionsOn, selected: audience.QuestionsOn, tint: Ui.Green, symbol: "questionmark.bubble"));
-        info.Children.Add(ChipRows(chips, SettingsKit.WindowWidth - CodeSize - 80));
+        info.Children.Add(ChipRows(chips, Ui.ContentWidth - CodeSize - 52));
 
         if (linkOn && tunnel != QuickTunnelState.Connected)
             info.Children.Add(Wrapped(l.PublicOpening, Ui.Secondary));
