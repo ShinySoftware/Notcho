@@ -56,7 +56,7 @@ public sealed class TabFactory
         }
 
         var registration = this.chips.Tab(tab) ?? throw new InvalidOperationException($"No running chip has a {tab} tab.");
-        var chipHost = new ChipTabHost(() => this.OpenSettings(registration.ChipId, host), host.Rebuild, host.FoldAway) { OpenPage = page => this.OpenPage(page, host), OpenTab = host.OpenTab, DropTargets = host.DropTargets };
+        var chipHost = new ChipTabHost(() => this.OpenSettings(registration.ChipId, host), host.Rebuild, host.FoldAway) { OpenPage = page => this.OpenPage(page, host), OpenTab = host.OpenTab, DropTargets = host.DropTargets, InPanel = host.OpenPage != null };
         return registration.Build(this.services, chipHost);
     }
 

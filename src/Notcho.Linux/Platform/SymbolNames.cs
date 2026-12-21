@@ -68,6 +68,7 @@ static class SymbolNames
         ["doc.text"] = ["text-x-generic-symbolic", "document-edit-symbolic"],
         ["square.grid.2x2.fill"] = ["view-grid-symbolic", "view-app-grid-symbolic"],
         ["list.bullet"] = ["view-list-bullet-symbolic", "view-list-symbolic"],
+        ["rectangle.lefthalf.inset.filled"] = ["sidebar-show-symbolic", "view-dual-symbolic"],
         ["paintpalette.fill"] = ["applications-graphics-symbolic", "preferences-color-symbolic"],
         ["link"] = ["insert-link-symbolic"],
         ["list.number"] = ["view-list-ordered-symbolic", "view-list-symbolic"],

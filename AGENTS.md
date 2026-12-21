@@ -250,8 +250,8 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   number's action, then a tab by its own name, then other actions, so a feature's name alone never does something. A new
   Deck action is found by its name with nothing more to do. It folds the panel away before it acts.
 - **The list folds away** (`PanelListFolded`, its button at the start of the header): the panel is as narrow as the tab, and
-  the same button slides the list out over it (`PanelArea.Place`), until something's picked or the tab is pressed; Keep
-  the list here puts it back beside the tab. It starts beside it, so what Notcho can do is seen. The Teleprompter always
+  the same button slides the list out over it (`PanelArea.Place`), until something's picked or the tab is pressed; the
+  button again, or Keep the list here at the list's end, puts it back beside the tab. It starts beside it, so what Notcho can do is seen. The Teleprompter always
   has it folded.
 - **The gear turns the panel over** to the open tab's Settings page (`PanelSettings`), the same `ChipSettingsPage` the
   window shows, unless it says otherwise (`ShowsInPanel`: the Deck's needs the window's room; one with no text boxes says
@@ -260,6 +260,9 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   one feature's (General, Notch, Tabs, Plate), which the search finds too (`SettingsPage.CoreAskPages`). While they show the tab's changes don't build it again. What asks for a page from the
   panel (the gear, the search, a tab's own links: `ChipTabHost.OpenSettings` and `OpenPage`) goes through
   `NotchController`, never `INotches.OpenSettings`, which is the window's.
+- **A tab with room to spare has its everyday settings on it** (`TabSettings` in the SDK: a card of switches and steppers
+  under what the tab does, as on Timer and Keep Awake), in the Settings page's own words, so the gear is only for the rest.
+  Only in the panel (`ChipTabHost.InPanel`), never on its desktop widget.
 - Nothing is added once it's on screen (AppKit never realises it): there's a row per tab and a slot per result, shown,
   hidden and restyled in place. The menu is made once each time the panel opens, and stays as tabs change.
 

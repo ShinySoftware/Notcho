@@ -18,7 +18,8 @@ public sealed class AwakeChip : NotchoChip
         chip.Services.AddAwakeChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<AwakeSettings>();
-        chip.Tab<KeepAwakeTab>(t =>
+        chip.Tab((sp, host) => new KeepAwakeTab(sp.GetRequiredService<KeepAwakeService>(), sp.GetRequiredService<AwakeSettings>(), sp.GetRequiredService<IPresentationMode>(), host,
+            sp.GetRequiredService<KeepAwakeTabLocalized>(), sp.GetRequiredService<AwakePageLocalized>()), t =>
         {
             t.Id = "Awake";
             t.Symbol = "cup.and.saucer.fill";

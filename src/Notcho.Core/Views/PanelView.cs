@@ -269,7 +269,10 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         this.Unloaded += (_, _) => menu.Leave();
     }
 
-    /// <summary>The list's button: folds it away beside the tab; folded away, slides it out over the tab, or back.</summary>
+    /// <summary>
+    /// The list's button: folds it away beside the tab; folded away, slides it out over the tab, and pressed again keeps it
+    /// beside it. On a tab with the panel to itself, where it can't be kept, it slides back.
+    /// </summary>
     void OnListAsked()
     {
         switch (this.area.Place)
@@ -277,8 +280,11 @@ sealed class PanelView : Grid, ILiveView, IDisposable
             case PanelArea.SidePlace.Beside:
                 this.FoldList(true);
                 break;
-            case PanelArea.SidePlace.Over:
+            case PanelArea.SidePlace.Over when this.exact:
                 this.SlideListAway();
+                break;
+            case PanelArea.SidePlace.Over:
+                this.FoldList(false);
                 break;
             default:
                 this.Menu.ShowOver(true, canKeep: !this.exact);

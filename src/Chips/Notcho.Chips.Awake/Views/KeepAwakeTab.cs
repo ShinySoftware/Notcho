@@ -1,11 +1,14 @@
 using Microsoft.Maui.Controls.Shapes;
+using Notcho.Chips;
+using Notcho.Pages;
 using Notcho.Services;
 
 namespace Notcho.Views;
 
 /// <summary>
 /// A ring with a cup in it, the switch for keeping awake until it's stopped: full while on, draining as a
-/// timed session runs. Session lengths, more time, stop and whether the screen stays on sit beside it.
+/// timed session runs. Session lengths, more time and stop sit beside it, and its settings under it in the notch's panel;
+/// on the desktop, only whether the screen stays on.
 /// </summary>
 sealed class KeepAwakeTab : Grid, ILiveView
 {
@@ -20,11 +23,14 @@ sealed class KeepAwakeTab : Grid, ILiveView
     readonly Label remaining;
     readonly Label caption;
 
-    public KeepAwakeTab(KeepAwakeService awake, AwakeSettings settings, IPresentationMode presentation, KeepAwakeTabLocalized l)
+    /// <param name="words">The Settings page's own names for its settings.</param>
+    public KeepAwakeTab(KeepAwakeService awake, AwakeSettings settings, IPresentationMode presentation, ChipTabHost host, KeepAwakeTabLocalized l, AwakePageLocalized words)
     {
         this.awake = awake;
         this.l = l;
         this.ColumnSpacing = 16;
+        this.RowSpacing = 16;
+        this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
         this.ColumnDefinitions = [new ColumnDefinition(RingSize), new ColumnDefinition(GridLength.Star)];
 
         this.ringView = Drawing.View(this.ring, RingSize, RingSize);
@@ -75,7 +81,8 @@ sealed class KeepAwakeTab : Grid, ILiveView
         var present = Ui.Chip(presentation.IsOn ? l.Presenting : l.Present, presentation.Toggle, selected: presentation.IsOn, tint: Ui.Orange, symbol: "play.rectangle.fill");
         ToolTipProperties.SetText(present, presentation.IsOn ? l.StopPresenting : presentation.Summary);
         options.Children.Add(present);
-        options.Children.Add(Ui.Chip(l.ScreenStaysOn, () => settings.AwakeKeepDisplayOn = !settings.AwakeKeepDisplayOn, selected: settings.AwakeKeepDisplayOn, tint: Ui.Yellow, symbol: "display"));
+        if (!host.InPanel)
+            options.Children.Add(Ui.Chip(l.ScreenStaysOn, () => settings.AwakeKeepDisplayOn = !settings.AwakeKeepDisplayOn, selected: settings.AwakeKeepDisplayOn, tint: Ui.Yellow, symbol: "display"));
 
         var side = new VerticalStackLayout
         {
@@ -84,6 +91,15 @@ sealed class KeepAwakeTab : Grid, ILiveView
             Children = { Ui.Caption(l.KeepAwake), presets, options }
         };
         this.Children.Add(side.At(column: 1));
+        if (host.InPanel)
+        {
+            this.Children.Add(TabSettings.Card(
+            [
+                TabSettings.Switch(words.KeepScreenOn, "display", Ui.Yellow, settings.AwakeKeepDisplayOn, on => settings.AwakeKeepDisplayOn = on),
+                TabSettings.Switch(words.AwakeOnLaunch, "power", Ui.Green, settings.AwakeOnLaunch, on => settings.AwakeOnLaunch = on),
+                TabSettings.Switch(words.AwakeCup, "cup.and.saucer.fill", Ui.Yellow, settings.AwakeShowInPeek, on => settings.AwakeShowInPeek = on)
+            ]).At(row: 1, columnSpan: 2));
+        }
 
         this.Tick();
     }

@@ -18,7 +18,8 @@ public sealed class TimerChip : NotchoChip
         chip.Services.AddTimerChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<TimerSettings>();
-        chip.Tab((sp, host) => new TimerTab(sp.GetRequiredService<CountdownService>(), sp.GetRequiredService<FocusSessionService>(), host, sp.GetRequiredService<TimerTabLocalized>()), t =>
+        chip.Tab((sp, host) => new TimerTab(sp.GetRequiredService<CountdownService>(), sp.GetRequiredService<FocusSessionService>(), sp.GetRequiredService<TimerSettings>(),
+            sp.GetRequiredService<FocusModeService>(), host, sp.GetRequiredService<TimerTabLocalized>(), sp.GetRequiredService<TimerPageLocalized>()), t =>
         {
             t.Symbol = "timer";
             t.Name = sp => sp.GetRequiredService<TimerTabLocalized>().Timer;

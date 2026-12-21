@@ -40,6 +40,8 @@ sealed record MenuActions(Action<string> Open, Action<string> Toggle, Action<str
 sealed class PanelMenu
 {
     const double RowHeight = 28;
+    /// <summary>The list beside the tab: on its button and on the row under it, while it's slid out over the tab.</summary>
+    const string KeepSymbol = "rectangle.lefthalf.inset.filled";
     /// <summary>The line between the favourites and the groups, with the room around it.</summary>
     const double DividerHeight = 13;
     const double ResultHeight = 42;
@@ -174,9 +176,17 @@ sealed class PanelMenu
         // No bar: where they're always shown it's as wide as the symbols, and a row cut off at the end says there's more.
         this.sideScroll = new ScrollView { Content = this.list, VerticalOptions = LayoutOptions.Fill, VerticalScrollBarVisibility = ScrollBarVisibility.Never };
         this.sideScroll.Tour("panel.tabs");
-        var keep = Ui.Label(l.KeepList, 11, color: Ui.Secondary);
+        var keep = Ui.Label(l.KeepList, 12, bold: true, color: Ui.Blue);
+        keep.LineBreakMode = LineBreakMode.TailTruncation;
         keep.VerticalOptions = LayoutOptions.Center;
-        this.keepList = Row("menu-keep-list", keep);
+        this.keepList = Row("menu-keep-list", new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(18), new ColumnDefinition(GridLength.Star)],
+            ColumnSpacing = 8,
+            Children = { Ui.Symbol(KeepSymbol, 13, Ui.Blue).At(column: 0), keep.At(column: 1) }
+        });
+        this.keepList.BackgroundColor = Ui.Raised;
+        this.keepList.Margin = new Thickness(4);
         this.keepList.HeightRequest = RowHeight;
         this.keepList.IsVisible = false;
         this.keepList.Pressable(() => this.ListKept?.Invoke());
@@ -222,7 +232,7 @@ sealed class PanelMenu
         {
             var shown = this.Favourites().Count;
             var lines = (shown > 0 ? shown + 1 : 0) + this.groups.Count(g => this.In(g.Group).Any());
-            return Math.Clamp(lines * RowHeight + (shown > 0 ? DividerHeight : 0) + (this.keepList.IsVisible ? RowHeight : 0), MinSideHeight, this.TallestSide);
+            return Math.Clamp(lines * RowHeight + (shown > 0 ? DividerHeight : 0) + (this.keepList.IsVisible ? RowHeight + 8 : 0), MinSideHeight, this.TallestSide);
         }
     }
 
@@ -255,6 +265,11 @@ sealed class PanelMenu
     {
         this.side.BackgroundColor = over ? Ui.Surface : Colors.Transparent;
         this.keepList.IsVisible = over && canKeep;
+        // The button says what pressing it again does.
+        var hint = over && canKeep ? this.l.KeepList : this.l.ShowList;
+        this.listButton.SetSymbol(over && canKeep ? KeepSymbol : "list.bullet", 16, over ? Ui.Blue : Ui.Secondary);
+        SemanticProperties.SetDescription(this.listButton, hint);
+        ToolTipProperties.SetText(this.listButton, hint);
     }
 
     // ---------------------------------------------------------------------------------------------

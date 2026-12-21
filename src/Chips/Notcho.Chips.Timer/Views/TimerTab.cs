@@ -1,11 +1,13 @@
 using Notcho.Services;
-using Notcho.Views;
+using Notcho.Pages;
+using Notcho.Platform;
 
 namespace Notcho.Views;
 
 /// <summary>
 /// A ring that drains as the countdown runs, the time in its middle, and beside it either the plain countdown's presets
-/// and controls or a focus session's: work and breaks in turn, the ring coloured by phase, and today's tally.
+/// and controls or a focus session's: work and breaks in turn, the ring coloured by phase, and today's tally. In the
+/// notch's panel a focus session's settings are under it.
 /// </summary>
 sealed class TimerTab : Grid, ILiveView
 {
@@ -13,19 +15,24 @@ sealed class TimerTab : Grid, ILiveView
     readonly CountdownService countdown;
     readonly FocusSessionService focus;
     readonly TimerTabLocalized l;
+    /// <summary>What the lengths come to, shown before a session starts: said again as they're changed under it.</summary>
+    Label? plan;
     readonly RingDrawable ring = new() { Fill = Ui.Orange, Thickness = 8 };
     readonly GraphicsView ringView;
     readonly Label remaining;
     readonly Label caption;
     readonly bool focusShown;
 
-    public TimerTab(CountdownService countdown, FocusSessionService focus, ChipTabHost host, TimerTabLocalized l)
+    /// <param name="words">The Settings page's own names for its settings.</param>
+    public TimerTab(CountdownService countdown, FocusSessionService focus, TimerSettings settings, FocusModeService quiet, ChipTabHost host, TimerTabLocalized l, TimerPageLocalized words)
     {
         this.countdown = countdown;
         this.focus = focus;
         this.l = l;
         this.focusShown = focus.Shown;
         this.ColumnSpacing = 16;
+        this.RowSpacing = 16;
+        this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
         this.ColumnDefinitions = [new ColumnDefinition(RingSize), new ColumnDefinition(GridLength.Star)];
 
         this.ringView = Drawing.View(this.ring, RingSize, RingSize);
@@ -52,8 +59,43 @@ sealed class TimerTab : Grid, ILiveView
         else
             this.AddCountdown(side);
         this.Children.Add(side.At(column: 1));
+        if (this.focusShown && host.InPanel)
+            this.Children.Add(this.Settings(settings, quiet, host, words).At(row: 1, columnSpan: 2));
         this.Tick();
     }
+
+    /// <summary>A focus session's lengths and what it does by itself. One that's running keeps the lengths it started with.</summary>
+    View Settings(TimerSettings s, FocusModeService quiet, ChipTabHost host, TimerPageLocalized words)
+    {
+        void Length(Action set)
+        {
+            set();
+            if (this.plan != null)
+                this.plan.Text = this.PlanText().ToUpperInvariant();
+            this.Tick();
+        }
+        var rows = new List<View>
+        {
+            TabSettings.Stepper(words.Work, "lightbulb.fill", Ui.Red, s.TimerFocusWork, TimerSettings.MinWork, TimerSettings.MaxWork, words.Minutes, v => Length(() => s.TimerFocusWork = v)),
+            TabSettings.Stepper(words.ShortBreak, "cup.and.saucer.fill", Ui.Green, s.TimerFocusShortBreak, TimerSettings.MinBreak, TimerSettings.MaxBreak, words.Minutes, v => Length(() => s.TimerFocusShortBreak = v)),
+            TabSettings.Stepper(words.LongBreak, "cup.and.saucer.fill", Ui.Teal, s.TimerFocusLongBreak, TimerSettings.MinBreak, TimerSettings.MaxBreak, words.Minutes, v => s.TimerFocusLongBreak = v),
+            TabSettings.Stepper(words.LongEvery, "arrow.triangle.2.circlepath", Ui.Blue, s.TimerFocusLongEvery, TimerSettings.MinLongEvery, TimerSettings.MaxLongEvery, words.Sessions, v => s.TimerFocusLongEvery = v),
+            TabSettings.Switch(words.AutoStart, "play.fill", Ui.Green, s.TimerFocusAutoStart, on => s.TimerFocusAutoStart = on)
+        };
+        if (quiet.IsSupported)
+        {
+            rows.Add(TabSettings.Switch(quiet.Kind == DesktopFocus.DoNotDisturb ? words.DoNotDisturb : words.Focus, "moon.fill", Ui.Purple, s.TimerFocusDoNotDisturb, on =>
+            {
+                s.TimerFocusDoNotDisturb = on;
+                // The settings say what has to be made in Shortcuts first, and make it.
+                if (on && quiet.ShortcutsMissing.Count > 0)
+                    host.OpenSettings();
+            }));
+        }
+        return TabSettings.Card(rows);
+    }
+
+    string PlanText() => this.l.FocusPlanFormat(Math.Round(this.focus.Plan.Work.TotalMinutes), Math.Round(this.focus.Plan.ShortBreak.TotalMinutes));
 
     View Modes() => new HorizontalStackLayout
     {
@@ -101,17 +143,13 @@ sealed class TimerTab : Grid, ILiveView
         var f = this.focus;
         if (!f.IsActive)
         {
-            var plan = f.Plan;
-            side.Children.Add(Ui.Caption(this.l.FocusPlanFormat(Math.Round(plan.Work.TotalMinutes), Math.Round(plan.ShortBreak.TotalMinutes))));
-            side.Children.Add(new HorizontalStackLayout
-            {
-                Spacing = 8,
-                Children =
-                {
-                    Ui.Chip(this.l.StartFocus, f.Start, selected: true, tint: Ui.Red, symbol: "play.fill"),
-                    Ui.Chip(this.l.FocusSettings, host.OpenSettings, symbol: "gearshape.fill")
-                }
-            });
+            this.plan = Ui.Caption(this.PlanText());
+            side.Children.Add(this.plan);
+            var start = new HorizontalStackLayout { Spacing = 8, Children = { Ui.Chip(this.l.StartFocus, f.Start, selected: true, tint: Ui.Red, symbol: "play.fill") } };
+            // In the panel they're under it.
+            if (!host.InPanel)
+                start.Children.Add(Ui.Chip(this.l.FocusSettings, host.OpenSettings, symbol: "gearshape.fill"));
+            side.Children.Add(start);
         }
         else
         {

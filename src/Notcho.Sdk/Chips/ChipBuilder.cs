@@ -283,6 +283,12 @@ public sealed record ChipTabHost(Action OpenSettings, Action Rebuild, Action Fol
     /// <summary>Opens a page of Settings by its id, in the panel where it can be there: another of the chip's, or another chip's.</summary>
     public Action<string> OpenPage { get; init; } = _ => { };
 
+    /// <summary>
+    /// The tab shows in the notch's panel, which has the room for its everyday settings under it (<c>TabSettings</c>), rather
+    /// than on the desktop as a widget.
+    /// </summary>
+    public bool InPanel { get; init; }
+
     /// <summary>Files are being dragged over the notch: the targets offered for them. Only for the drop tab.</summary>
     public IReadOnlyList<IFileDropTarget>? DropTargets { get; init; }
 }
