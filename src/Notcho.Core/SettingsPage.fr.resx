@@ -161,10 +161,10 @@
     <value>Avec l'ouverture au clic : le compte à rebours ouvre Minuteur, la météo ouvre Météo, etc. Désactivé, un clic n'importe où sur l'encoche fermée ouvre le dernier onglet ouvert. Le point rouge d'un enregistrement d'écran l'arrête toujours.</value>
   </data>
   <data name="TabsCount" xml:space="preserve">
-    <value>Onglets · {0} sur {1} dans la barre</value>
+    <value>Onglets · {0} favoris</value>
   </data>
   <data name="TabsFooter" xml:space="preserve">
-    <value>Dans la barre : vos favoris, en grand le long du bas de l'encoche ouverte (ou en haut, interrupteur désactivé), dans l'ordre de la liste. Tous les onglets : à un clic au bout de la barre, où une étoile ajoute aussi un onglet à la barre ; les onglets des versions futures de Notcho y arrivent.</value>
+    <value>Favoris : autant que vous voulez, dans l'ordre de la liste. La barre, le long du bas de l'encoche ouverte (ou en haut, interrupteur désactivé), montre ceux qui tiennent, en partant du premier ; Tous les onglets, au bout de la barre, les liste tous par leur nom, ainsi que les autres onglets, où une étoile en fait aussi un favori. Les onglets des versions futures de Notcho y arrivent.</value>
   </data>
   <data name="TabsWidgetFooter" xml:space="preserve">
     <value>L'interrupteur au bout met aussi un onglet sur le bureau comme widget de bureau, derrière vos fenêtres et sur chaque bureau, en plus de l'encoche ; faites-le glisser par son en-tête pour le déplacer, il reste où vous le laissez.</value>
@@ -173,7 +173,7 @@
     <value>Barre en bas</value>
   </data>
   <data name="OnTheStrip" xml:space="preserve">
-    <value>Dans la barre</value>
+    <value>Favori</value>
   </data>
   <data name="MoveTabLeft" xml:space="preserve">
     <value>Déplacer {0} à gauche</value>

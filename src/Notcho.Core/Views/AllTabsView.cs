@@ -46,6 +46,9 @@ sealed class AllTabsView : VerticalStackLayout, ILiveView, IDisposable
 {
     const int FavouriteColumns = 5;
     const double FavouriteHeight = 30;
+    const double FavouriteSpacing = 6;
+    /// <summary>The rows of favourites shown whole; with more, they scroll, half of the next one showing that there is one.</summary>
+    const int FavouriteRows = 3;
     const double GroupsWidth = 128;
     const double GroupHeight = 32;
     const double RowHeight = 42;
@@ -86,7 +89,8 @@ sealed class AllTabsView : VerticalStackLayout, ILiveView, IDisposable
     /// <summary>What shows only while nothing is searched for: what's going on, the favourites.</summary>
     readonly VerticalStackLayout browsing;
     readonly Grid favouritesGrid;
-    readonly Label favouritesCount;
+    readonly ScrollView favouritesScroll;
+    readonly Label favouritesNote;
     readonly Grid lower;
     readonly VerticalStackLayout groupList;
     readonly Grid list;
@@ -150,11 +154,12 @@ sealed class AllTabsView : VerticalStackLayout, ILiveView, IDisposable
             this.browsing.Children.Add(Heading(l.Now));
             this.browsing.Children.Add(this.NowRow());
         }
-        this.favouritesCount = Ui.Label("", 9, bold: true, color: Ui.Secondary);
-        this.favouritesCount.HorizontalOptions = LayoutOptions.End;
-        this.browsing.Children.Add(new Grid { Children = { Heading(l.Favourites), this.favouritesCount } });
+        this.favouritesNote = Ui.Label("", 9, bold: true, color: Ui.Secondary);
+        this.favouritesNote.HorizontalOptions = LayoutOptions.End;
+        this.browsing.Children.Add(new Grid { Children = { Heading(l.Favourites), this.favouritesNote } });
         this.favouritesGrid = this.Favourites();
-        this.browsing.Children.Add(this.favouritesGrid);
+        this.favouritesScroll = new ScrollView { Content = this.favouritesGrid };
+        this.browsing.Children.Add(this.favouritesScroll);
         this.browsing.Children.Add(Heading(l.Everything));
         this.Children.Add(this.browsing);
 
@@ -237,10 +242,10 @@ sealed class AllTabsView : VerticalStackLayout, ILiveView, IDisposable
     /// <summary>A slot for every favourite there could be, filled in by <see cref="ShowStrip"/>.</summary>
     Grid Favourites()
     {
-        var grid = new Grid { ColumnSpacing = 6, RowSpacing = 6 };
+        var grid = new Grid { ColumnSpacing = FavouriteSpacing, RowSpacing = FavouriteSpacing };
         for (var c = 0; c < FavouriteColumns; c++)
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        for (var i = 0; i < AppSettings.MaxStripTabs; i++)
+        for (var i = 0; i < this.content.Tabs.Count; i++)
         {
             var symbol = Ui.Symbol("star", 13, Ui.Text);
             var name = Ui.Label("", 12, bold: true);
@@ -274,8 +279,8 @@ sealed class AllTabsView : VerticalStackLayout, ILiveView, IDisposable
     }
 
     /// <summary>
-    /// The strip as it is now, shown in place: the favourites' slots, each row's star, the stars that can't add a tab
-    /// while the strip is full dimmed, and the count.
+    /// The favourites as they are now, shown in place: their slots, each row's star, and how many the strip has room for
+    /// when that isn't all of them.
     /// </summary>
     public void ShowStrip(IReadOnlyList<string> strip)
     {
@@ -283,7 +288,11 @@ sealed class AllTabsView : VerticalStackLayout, ILiveView, IDisposable
         var shown = strip.Select(id => this.content.Tabs.FirstOrDefault(t => t.Info.Id == id)).OfType<MenuTab>().ToList();
         // Only as many rows as there are favourites to fill them, so a short strip leaves no gap.
         this.favouritesGrid.RowDefinitions.Clear();
-        for (var r = 0; r < (shown.Count + FavouriteColumns - 1) / FavouriteColumns; r++)
+        var count = (shown.Count + FavouriteColumns - 1) / FavouriteColumns;
+        this.favouritesScroll.HeightRequest = count > FavouriteRows
+            ? FavouriteRows * (FavouriteHeight + FavouriteSpacing) + FavouriteHeight / 2
+            : Math.Max(0, count * (FavouriteHeight + FavouriteSpacing) - FavouriteSpacing);
+        for (var r = 0; r < count; r++)
             this.favouritesGrid.RowDefinitions.Add(new RowDefinition(FavouriteHeight));
         foreach (var (slot, i) in this.favourites.Select((s, i) => (s, i)))
         {
@@ -294,16 +303,15 @@ sealed class AllTabsView : VerticalStackLayout, ILiveView, IDisposable
             Grid.SetRow(slot.Tile, tab == null ? 0 : i / FavouriteColumns);
             if (tab != null)
             {
-                slot.Symbol.SetSymbol(tab.Info.Symbol, 13, Ui.Text);
+                slot.Symbol.SetSymbol(tab.Info.Symbol, 13, HostTabs.GroupColor(tab.Info.Group));
                 slot.Name.Text = tab.Info.Name;
                 SemanticProperties.SetDescription(slot.Tile, this.l.OpenFormat(tab.Info.Name));
                 ToolTipProperties.SetText(slot.Tile, tab.About);
             }
         }
 
-        var full = strip.Count >= AppSettings.MaxStripTabs;
-        this.favouritesCount.Text = full ? this.l.StripFullFormat(strip.Count, AppSettings.MaxStripTabs) : this.l.OnTheStripFormat(strip.Count, AppSettings.MaxStripTabs);
-        this.favouritesCount.TextColor = full ? Ui.Orange : Ui.Secondary;
+        var fits = PanelView.Fits(shown.Select(t => t.Info).ToList(), Ui.PanelWidth);
+        this.favouritesNote.Text = fits < shown.Count ? this.l.OnTheStripFormat(fits) : "";
         foreach (var row in this.rows)
         {
             var on = strip.Contains(row.Tab.Info.Id);
@@ -311,10 +319,6 @@ sealed class AllTabsView : VerticalStackLayout, ILiveView, IDisposable
             var hint = on ? this.l.TakeOffFormat(row.Tab.Info.Name) : this.l.PutOnFormat(row.Tab.Info.Name);
             SemanticProperties.SetDescription(row.Star, hint);
             ToolTipProperties.SetText(row.Star, hint);
-            // Off the strip and the strip's full: the star can't add it, so it's dimmed.
-            var canAdd = on || !full;
-            row.Star.Opacity = canAdd ? 1 : 0.3;
-            row.Star.InputTransparent = !canAdd;
         }
     }
 
@@ -328,15 +332,16 @@ sealed class AllTabsView : VerticalStackLayout, ILiveView, IDisposable
         var stack = new VerticalStackLayout { Spacing = RowSpacing, Margin = new Thickness(0, 0, 10, 0) };
         var all = Enum.GetValues<TabGroup>()
             .Where(g => this.content.Tabs.Any(t => t.Info.Group == g))
-            .Select(g => (Key: g.ToString(), Name: HostTabs.GroupName(g)))
+            .Select(g => (Key: g.ToString(), Name: HostTabs.GroupName(g), Color: HostTabs.GroupColor(g)))
             .ToList();
         if (this.content.Recent.Count > 0)
-            all.Insert(0, (RecentGroup, this.l.RecentlyUsed));
-        foreach (var (key, name) in all)
+            all.Insert(0, (RecentGroup, this.l.RecentlyUsed, Ui.Secondary));
+        foreach (var (key, name, color) in all)
         {
             var label = Ui.Label(name, 12, bold: true);
             label.VerticalOptions = LayoutOptions.Center;
             label.LineBreakMode = LineBreakMode.TailTruncation;
+            var dot = new BoxView { Color = color, WidthRequest = 7, HeightRequest = 7, CornerRadius = 3.5, VerticalOptions = LayoutOptions.Center };
             var button = new Border
             {
                 AutomationId = $"group-{key}",
@@ -345,7 +350,12 @@ sealed class AllTabsView : VerticalStackLayout, ILiveView, IDisposable
                 BackgroundColor = Colors.Transparent,
                 HeightRequest = GroupHeight,
                 Padding = new Thickness(10, 0),
-                Content = label
+                Content = new Grid
+                {
+                    ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
+                    ColumnSpacing = 8,
+                    Children = { dot.At(column: 0), label.At(column: 1) }
+                }
             }.Pressable(() =>
             {
                 group = key;
@@ -362,7 +372,7 @@ sealed class AllTabsView : VerticalStackLayout, ILiveView, IDisposable
     TabRow Row(MenuTab tab)
     {
         var info = tab.Info;
-        var face = Face($"all-{info.Id}", Ui.Symbol(info.Symbol, 16, Ui.Text), Ui.Label(info.Name, 13, bold: true), Ui.Label(tab.About, 11, color: Ui.Secondary));
+        var face = Face($"all-{info.Id}", Ui.Symbol(info.Symbol, 16, HostTabs.GroupColor(info.Group)), Ui.Label(info.Name, 13, bold: true), Ui.Label(tab.About, 11, color: Ui.Secondary));
         face.Pressable(() => this.Open(info.Id));
         SemanticProperties.SetDescription(face, this.l.OpenFormat(info.Name));
 

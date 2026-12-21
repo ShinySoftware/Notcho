@@ -158,6 +158,13 @@ public sealed class Notches : INotches
         notch?.ToggleMenu();
     }
 
+    /// <summary>Shows the open menu and its strip with this many favourites, made up and never saved, to see how a long list looks (DevFlow).</summary>
+    internal void PreviewFavourites(int count)
+    {
+        foreach (var notch in this.notches)
+            notch.PreviewFavourites(count);
+    }
+
     /// <summary>Opens Settings, on a chip's page when one is given (a tab's "Add ... in Settings").</summary>
     void INotches.OpenSettings(string? page)
     {

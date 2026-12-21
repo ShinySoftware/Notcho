@@ -247,9 +247,13 @@ sealed class LaunchersItem : NotchItem
     public override int? PlateSettingsOrder => 24;
     public override string? PlateSettingsNote => this.l.PlateLaunchersNote;
 
+    /// <summary>The most of the favourites the tile shows, from the first: there can be any number, and the plate has to fit the screen.</summary>
+    const int MaxTabs = 14;
+
     IReadOnlyList<NotchTabInfo> Tabs => this.settings.StripTabs
         .Select(id => this.notches.AvailableTabs.FirstOrDefault(t => t.Id == id))
         .OfType<NotchTabInfo>()
+        .Take(MaxTabs)
         .ToList();
 
     public override string Key => String.Join(',', this.Tabs.Select(t => t.Id));

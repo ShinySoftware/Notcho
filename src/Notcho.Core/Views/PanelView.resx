@@ -8,11 +8,8 @@
     <value>Drag to show more. Double-click to go back to the tab's own size.</value>
   </data>
   <data name="KeepOnStrip" xml:space="preserve">
-    <value>Keep {0} on the strip</value>
+    <value>Make {0} a favourite</value>
     <comment>{0} = tab name</comment>
-  </data>
-  <data name="StripIsFull" xml:space="preserve">
-    <value>The strip is full: take a tab off to keep this one</value>
   </data>
   <data name="Unpin" xml:space="preserve">
     <value>Unpin</value>

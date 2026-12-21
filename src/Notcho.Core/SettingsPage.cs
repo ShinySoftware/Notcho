@@ -667,13 +667,12 @@ public sealed partial class SettingsPage : ContentPage
         void Show()
         {
             var strip = settings.StripTabs.Where(n => tabs.Any(t => t.Id == n)).ToList();
-            var full = strip.Count >= AppSettings.MaxStripTabs;
             var placed = strip.Select((n, i) => (Tab: tabs.First(t => t.Id == n), Place: TabPlace.Strip, Index: i))
                 .Concat(tabs.Where(t => !strip.Contains(t.Id)).Select(t => (Tab: t, Place: TabPlace.All, Index: 0)))
                 .ToList();
             foreach (var (row, at) in rows.Zip(placed))
-                row.Show(at.Tab, at.Place, at.Index, strip.Count, full, settings.DesktopWidgets.Contains(at.Tab.Id));
-            section.Title = this.l.TabsCountFormat(strip.Count, AppSettings.MaxStripTabs).ToUpper();
+                row.Show(at.Tab, at.Place, at.Index, strip.Count, settings.DesktopWidgets.Contains(at.Tab.Id));
+            section.Title = this.l.TabsCountFormat(strip.Count).ToUpper();
         }
 
         void Place(NotchTabInfo t, TabPlace place)
@@ -811,8 +810,7 @@ public sealed partial class SettingsPage : ContentPage
 
         /// <param name="index">Where it is on the strip, when it's there.</param>
         /// <param name="stripCount">How many tabs are on the strip.</param>
-        /// <param name="full">The strip has no room for another.</param>
-        public void Show(NotchTabInfo tab, TabPlace place, int index, int stripCount, bool full, bool isWidget)
+        public void Show(NotchTabInfo tab, TabPlace place, int index, int stripCount, bool isWidget)
         {
             this.showing = true;
             this.tab = tab;
@@ -830,10 +828,6 @@ public sealed partial class SettingsPage : ContentPage
                 SemanticProperties.SetDescription(segment, this.l.TabPlaceChoiceFormat(tab.Name, text.Text));
                 fill.BackgroundColor = chosen ? Ui.Blue : Colors.Transparent;
                 text.TextColor = chosen ? Ui.Text : Ui.Secondary;
-                // The strip's full: nothing more goes on it until something comes off.
-                var blocked = choice == TabPlace.Strip && place != TabPlace.Strip && full;
-                segment.Opacity = blocked ? 0.35 : 1;
-                segment.InputTransparent = blocked;
             }
 
             if (this.widget != null)

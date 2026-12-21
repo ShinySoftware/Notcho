@@ -224,7 +224,11 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   shortcut (`TabHost.ReadyToType`), never when it's opened any other way.
 - **Every tab says what it's for**: `TabOptions.About`, one short line in each language (an `...About` key beside its
   `...Keywords`), what it does for the person, never its settings. `ChipTabIdsTests` fails on a tab without one.
-- **Favourites are the strip** (`StripTabs`): one list, never a second one. A star changes both in place.
+- **Favourites are the strip** (`StripTabs`): one list, never a second one, and no limit on it. The strip shows as many as
+  fit at full size, from the first (`StripFit`, tested; the same ones whichever tab is open), and the menu lists every one,
+  scrolling past three rows. The order is the person's, never changed by what they use. A star changes both in place.
+- **A group's colour** (`HostTabs.GroupColor`) is on its tabs' symbols and beside its name in the menu, never the only sign
+  of the group, and never on the strip, where light blue is the open tab and orange the pin.
 - **The search is `AskMenu`** (no views, tested): tabs by name and keywords, the Deck's actions (`IActionCatalog`, the Deck
   chip's catalogue; the chips' own `IDeckActionSource`s without it) and pages of Settings. A number or a named choice fills
   in the action's parameter; one that needs an address, a file or a script isn't offered. Return does the first: a typed

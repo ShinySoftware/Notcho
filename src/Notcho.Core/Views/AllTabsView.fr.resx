@@ -4,23 +4,20 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="StripFull" xml:space="preserve">
-    <value>Barre pleine : {0} sur {1}</value>
-  </data>
   <data name="OnTheStrip" xml:space="preserve">
-    <value>{0} sur {1} dans la barre</value>
+    <value>Les {0} premiers sont dans la barre</value>
   </data>
   <data name="Open" xml:space="preserve">
     <value>Ouvrir {0}</value>
   </data>
   <data name="TakeOff" xml:space="preserve">
-    <value>Retirer {0} de la barre</value>
+    <value>Retirer {0} des favoris</value>
   </data>
   <data name="PutOn" xml:space="preserve">
-    <value>Mettre {0} dans la barre</value>
+    <value>Ajouter {0} aux favoris</value>
   </data>
   <data name="RecentlyUsed" xml:space="preserve">
-    <value>Utilisés récemment</value>
+    <value>Récents</value>
   </data>
   <data name="SearchPlaceholder" xml:space="preserve">
     <value>Que voulez-vous faire ?</value>

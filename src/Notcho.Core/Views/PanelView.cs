@@ -28,6 +28,19 @@ public static class HostTabs
         ("Next", P.Next, "forward.fill")
     ];
 
+    /// <summary>
+    /// A group's colour, on its tabs' symbols in All tabs, so where a tab belongs shows at a glance. Never the only sign of
+    /// it, and never on the strip, where light blue is the open tab and orange the pin.
+    /// </summary>
+    public static Color GroupColor(TabGroup group) => group switch
+    {
+        TabGroup.Now => Color.FromArgb("#FF6482"),
+        TabGroup.Info => Color.FromArgb("#409CFF"),
+        TabGroup.Tools => Ui.Green,
+        TabGroup.Files => Ui.Orange,
+        _ => Color.FromArgb("#DA8FFF")
+    };
+
     /// <summary>A group's name in All tabs.</summary>
     public static string GroupName(TabGroup group) => group switch
     {
@@ -483,11 +496,30 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     });
 
     /// <summary>
-    /// The strip: the favourites, then a visiting tab (open, but not a favourite) with a star to keep it,
-    /// then All tabs; the pin and Settings at the far end.
+    /// How many of the favourites the strip shows at full size in a panel this wide (see <see cref="StripFit"/>), beside All
+    /// tabs, the pin and Settings, each only a symbol.
     /// </summary>
-    View Strip(string selected, IReadOnlyList<NotchTabInfo> tabs, NotchTabInfo? visiting, double width, bool pinned)
+    public static int Fits(IReadOnlyList<NotchTabInfo> favourites, double width)
     {
+        if (favourites.Count == 0)
+            return 0;
+        var button = Ui.SymbolBox(TabSymbol) + 2 * ComfortableTabInset;
+        var name = favourites.Max(t => Math.Ceiling(Ui.Platform.TextWidth(t.Name, TabText, bold: true)));
+        var open = 2 * (SelectedPadding + SelectedStroke) + Ui.SymbolBox(TabSymbol) + TabTextGap + name;
+        return StripFit.Count(favourites.Count, width - Ui.PanelPadding - DividerWidth - 3 * button, open, button);
+    }
+
+    /// <summary>
+    /// The strip: the favourites that fit, then a visiting tab (open, but not one of those), with a star to keep it when it
+    /// isn't a favourite, then All tabs; the pin and Settings at the far end.
+    /// </summary>
+    View Strip(string selected, IReadOnlyList<NotchTabInfo> favourites, NotchTabInfo? visiting, double width, bool pinned)
+    {
+        var fits = Fits(favourites, width);
+        var tabs = favourites.Take(fits).ToList();
+        // A favourite there was no room for joins the end while it's open, as any other tab does.
+        var isFavourite = visiting == null;
+        visiting ??= favourites.Skip(fits).FirstOrDefault(t => t.Id == selected);
         var selectedInfo = tabs.FirstOrDefault(t => t.Id == selected);
         var allSelected = selected == NotchTabInfo.AllTabsId;
         double NameWidth(string text) => Math.Ceiling(Ui.Platform.TextWidth(text, TabText, bold: true)) + TabTextGap;
@@ -497,8 +529,8 @@ sealed class PanelView : Grid, ILiveView, IDisposable
 
         // Buttons share the room across the panel, less what has a fixed width (the open tab's pill, a
         // visiting tab and its star, All tabs with its name, the dividers): the more there are, the less
-        // padding each gets, and only once that's down to a point do the symbols come down. With up to
-        // MaxStripTabs favourites they stay full size.
+        // padding each gets, and only once that's down to a point (beside a visiting tab with a long name) do the
+        // symbols come down.
         // The plain buttons: the favourites not open, the pin and Settings (and All tabs, when it's only a symbol).
         var others = Math.Max(1, tabs.Count - (selectedInfo != null ? 1 : 0) + 2);
         var room = width - Ui.PanelPadding;
@@ -575,13 +607,8 @@ sealed class PanelView : Grid, ILiveView, IDisposable
             left.Children.Add(Divider());
             left.Children.Add(Named(visiting, on: true));
             var keep = visiting.Id;
-            // The strip's full: nothing more goes on until something comes off (Settings, or a star in All tabs).
-            var roomForIt = tabs.Count < AppSettings.MaxStripTabs;
-            var star = Ui.SymbolButton("star", () => this.toggleStrip(keep), size - 2, Ui.Teal,
-                roomForIt ? L.KeepOnStripFormat(visiting.Name) : L.StripIsFull, padding: new Thickness(MinTabInset, 4));
-            if (!roomForIt)
-                star.Opacity = 0.35;
-            left.Children.Add(star);
+            if (!isFavourite)
+                left.Children.Add(Ui.SymbolButton("star", () => this.toggleStrip(keep), size - 2, Ui.Teal, L.KeepOnStripFormat(visiting.Name), padding: new Thickness(MinTabInset, 4)));
         }
 
         if (tabs.Count > 0 && visiting == null)

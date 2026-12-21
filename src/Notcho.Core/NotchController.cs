@@ -207,16 +207,13 @@ public sealed class NotchController : INotch, IDisposable
         }
     }
 
-    /// <summary>Puts a tab on the strip, or takes it off (back to All tabs). The strip holds <see cref="AppSettings.MaxStripTabs"/>.</summary>
+    /// <summary>Makes a tab a favourite, last on the strip, or takes it out of them (back to All tabs).</summary>
     void ToggleStrip(string tab)
     {
-        // Only tabs that can be opened here count towards the limit: a favourite this platform lost doesn't hold a place.
-        var usable = this.UsableTabs.Select(t => t.Id).ToHashSet();
-        var strip = this.settings.StripTabs.Where(usable.Contains).ToList();
-        if (strip.Remove(tab))
-            this.settings.StripTabs = strip;
-        else if (strip.Count < AppSettings.MaxStripTabs)
-            this.settings.StripTabs = strip.Append(tab).ToList();
+        var strip = this.settings.StripTabs.ToList();
+        if (!strip.Remove(tab))
+            strip.Add(tab);
+        this.settings.StripTabs = strip;
     }
 
     /// <summary>The pointer is over the notch, as far as anything can tell.</summary>
@@ -619,6 +616,17 @@ public sealed class NotchController : INotch, IDisposable
             this.FoldAway();
         else
             this.OpenMenu(this.OpenByPointer);
+    }
+
+    /// <summary>The open menu and its strip with this many made-up favourites, until it's shown again: nothing is saved (DevFlow).</summary>
+    internal void PreviewFavourites(int count)
+    {
+        if (this.mode == Mode.Panel && this.live is PanelView { Body: AllTabsView all } panel)
+        {
+            var favourites = this.StripTabs.Concat(this.UsableTabs).DistinctBy(t => t.Id).Take(count).ToList();
+            all.ShowStrip(favourites.Select(t => t.Id).ToList());
+            panel.ShowStrip(favourites, null, this.pinnedByUser);
+        }
     }
 
     /// <summary>All tabs from the shortcut, ready to type; the shortcut again folds it away. Not pinned: it's in and out.</summary>

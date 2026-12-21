@@ -8,10 +8,7 @@
     <value>Faites glisser pour en voir plus. Double-cliquez pour revenir à la taille de l'onglet.</value>
   </data>
   <data name="KeepOnStrip" xml:space="preserve">
-    <value>Garder {0} dans la barre</value>
-  </data>
-  <data name="StripIsFull" xml:space="preserve">
-    <value>La barre est pleine : retirez un onglet pour garder celui-ci</value>
+    <value>Ajouter {0} aux favoris</value>
   </data>
   <data name="Unpin" xml:space="preserve">
     <value>Détacher</value>

@@ -161,10 +161,10 @@
     <value>Con abrir con clic: la cuenta atrás abre Temporizador, el tiempo abre Tiempo, etc. Desactivado, un clic en cualquier parte de la muesca cerrada abre la última pestaña que tenías abierta. El punto rojo de una grabación de pantalla la sigue deteniendo.</value>
   </data>
   <data name="TabsCount" xml:space="preserve">
-    <value>Pestañas · {0} de {1} en la barra</value>
+    <value>Pestañas · {0} favoritas</value>
   </data>
   <data name="TabsFooter" xml:space="preserve">
-    <value>En la barra: tus favoritas, a tamaño completo en la parte inferior de la muesca abierta (o en la superior, con el interruptor desactivado), en el orden de la lista. Todas las pestañas: a un clic al final de la barra, donde una estrella también pone una pestaña en la barra; las pestañas de futuras versiones de Notcho llegan ahí.</value>
+    <value>Favoritas: tantas como quieras, en el orden de la lista. La barra, en la parte inferior de la muesca abierta (o en la superior, con el interruptor desactivado), muestra las que caben, desde la primera; Todas las pestañas, al final de la barra, las muestra todas por su nombre, junto a las demás pestañas, donde una estrella también añade una a favoritas. Las pestañas de futuras versiones de Notcho llegan ahí.</value>
   </data>
   <data name="TabsWidgetFooter" xml:space="preserve">
     <value>El interruptor del final pone una pestaña en el escritorio como widget de escritorio, detrás de tus ventanas y en todos los escritorios, además de en la muesca; arrástralo por su encabezado para moverlo y se queda donde lo dejes.</value>
@@ -173,7 +173,7 @@
     <value>Barra abajo</value>
   </data>
   <data name="OnTheStrip" xml:space="preserve">
-    <value>En la barra</value>
+    <value>Favorita</value>
   </data>
   <data name="MoveTabLeft" xml:space="preserve">
     <value>Mover {0} a la izquierda</value>

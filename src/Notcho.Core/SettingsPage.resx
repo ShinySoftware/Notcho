@@ -170,10 +170,10 @@
     <value>With click to open: the countdown opens Timer, the weather opens Weather, and so on. Off, a click anywhere on the closed notch opens the tab you had open last. The red dot of a screen recording still stops it.</value>
   </data>
   <data name="TabsCount" xml:space="preserve">
-    <value>Tabs · {0} of {1} on the strip</value>
+    <value>Tabs · {0} favourites</value>
   </data>
   <data name="TabsFooter" xml:space="preserve">
-    <value>On the strip: your favourites, full size along the bottom of the open notch (or across its top, with the switch off), in the order listed. All tabs: a click away at the end of the strip, where a star puts a tab on the strip too; tabs added in later versions of Notcho arrive there.</value>
+    <value>Favourites: as many as you like, in the order listed. The strip, along the bottom of the open notch (or across its top, with the switch off), shows as many as fit, from the first; All tabs, at the end of the strip, lists every one by name, and every other tab, where a star makes one a favourite too. Tabs added in later versions of Notcho arrive there.</value>
   </data>
   <data name="TabsWidgetFooter" xml:space="preserve">
     <value>The switch at the end puts a tab on the desktop as a widget, behind your windows and on every desktop, as well as in the notch; drag one by its header to move it, and it stays where you leave it.</value>
@@ -182,7 +182,7 @@
     <value>Strip Along the Bottom</value>
   </data>
   <data name="OnTheStrip" xml:space="preserve">
-    <value>On the strip</value>
+    <value>Favourite</value>
   </data>
   <data name="MoveTabLeft" xml:space="preserve">
     <value>Move {0} left</value>

@@ -353,8 +353,8 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.ShowTrackChanges), value);
     }
 
-    /// <summary>How many tabs fit on the strip at full size, beside the open tab, All tabs, the pin and Settings.</summary>
-    public const int MaxStripTabs = 14;
+    /// <summary>How many of the tabs someone had on in 2.x become favourites: it had nearly every tab on, chosen or not.</summary>
+    const int CarriedOverTabs = 14;
 
     /// <summary>
     /// A new install's strip: the tabs most people reach for, each chip's tab saying where (see
@@ -363,7 +363,8 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     public IReadOnlyList<string> DefaultStripTabs { get; set; } = [];
 
     /// <summary>
-    /// The favourites on the strip, by name, in the order they show (at most <see cref="MaxStripTabs"/>).
+    /// The favourites, by name, in the order they show: as many as anyone likes. The strip shows the ones that fit, from the
+    /// first (see <see cref="StripFit"/>), and All tabs lists every one.
     /// A tab that isn't here is in All tabs, one click away;
     /// a tab added in an update starts there.
     /// </summary>
@@ -384,9 +385,9 @@ public sealed class AppSettings : ChipSettings, INotchSettings
             var hidden = this.List(LegacyHiddenTabs);
             if (hidden == null)
                 return DefaultStripTabs;
-            return this.DefaultStripTabs.Concat(this.AllTabIds).Distinct().Where(t => !hidden.Contains(t)).Take(MaxStripTabs).ToList();
+            return this.DefaultStripTabs.Concat(this.AllTabIds).Distinct().Where(t => !hidden.Contains(t)).Take(CarriedOverTabs).ToList();
         }
-        set => this.Set(nameof(this.StripTabs), value.Distinct().Take(MaxStripTabs).ToArray());
+        set => this.Set(nameof(this.StripTabs), value.Distinct().ToArray());
     }
 
     /// <summary>

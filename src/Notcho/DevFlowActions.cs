@@ -29,6 +29,10 @@ public static class DevFlowActions
     public static Task NotchMenu()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned(Notcho.Chips.NotchTabInfo.AllTabsId));
 
+    [DevFlowAction("notch-menu-favourites", Description = "Shows the open menu and its strip with this many favourites, made up and never saved, to see a long list")]
+    public static Task NotchMenuFavourites(int count = 30)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().PreviewFavourites(count));
+
     [DevFlowAction("open-setup", Description = "Opens the setup window: Welcome, Goals or WhatsNew")]
     public static Task OpenSetup(string mode = "Welcome")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
