@@ -4,18 +4,15 @@ using Notcho.Services;
 namespace Notcho.Views;
 
 /// <summary>
-/// A pocket calculator: the display and the tape of recent sums on the left, the keypad on the right. The
-/// notch window never takes the keyboard, so it's clicked rather than typed. Keys redraw the display in
-/// place instead of rebuilding the panel; picking a sum on the tape brings its answer back.
+/// A pocket calculator: the display with the keypad under it, both as big as the panel has room for, and the tape of recent
+/// sums, which opens and closes down the right-hand side. The notch window never takes the keyboard, so it's clicked rather
+/// than typed. Keys redraw the display in place instead of rebuilding the panel; picking a sum on the tape brings its answer
+/// back.
 /// </summary>
 sealed class CalculatorTab : Grid
 {
-    const double KeyWidth = 54;
-    const double KeyHeight = 34;
-    const double KeySpacing = 6;
-    const double KeypadHeight = 5 * KeyHeight + 4 * KeySpacing;
-    const double DisplayHeight = 80;
-    const double TapeRowHeight = 24;
+    const double TapeRowHeight = 44;
+    const double ScreenPadding = 14;
 
     static readonly string[][] Keys =
     [
@@ -31,6 +28,9 @@ sealed class CalculatorTab : Grid
     readonly Label expression;
     readonly Label display;
     readonly Label clear;
+    readonly Border screen;
+    readonly Grid keypad;
+    readonly List<Label> keyLabels = [];
     readonly Dictionary<char, Border> operators = new();
     readonly VerticalStackLayout? tapeRows;
 
@@ -38,61 +38,106 @@ sealed class CalculatorTab : Grid
     {
         this.calculator = calculator;
         this.l = l;
-        this.ColumnSpacing = 14;
-        this.ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)];
+        this.ColumnSpacing = 10;
+        this.ColumnDefinitions = [new ColumnDefinition(GridLength.Star)];
 
-        // The display: the sum so far above the number, and a copy button.
-        this.expression = Ui.Label("", 12, color: Ui.Secondary);
+        // The display: copy and History along its top, the sum so far between them, and the number under it.
+        this.expression = Ui.Label("", 14, color: Ui.Secondary);
         this.expression.HorizontalTextAlignment = TextAlignment.End;
+        this.expression.VerticalOptions = LayoutOptions.Center;
         this.expression.LineBreakMode = LineBreakMode.HeadTruncation;
         this.display = Ui.Label("", 30, bold: true);
         this.display.HorizontalTextAlignment = TextAlignment.End;
+        this.display.VerticalOptions = LayoutOptions.Center;
         this.display.LineBreakMode = LineBreakMode.HeadTruncation;
-        var copy = Ui.SymbolButton("doc.on.doc", calculator.Copy, 12, Ui.Tertiary, l.Copy, padding: new Thickness(4));
-        copy.HorizontalOptions = LayoutOptions.Start;
-        copy.VerticalOptions = LayoutOptions.Start;
-        var screen = Ui.Card(new Grid
+        var copy = Ui.SymbolButton("doc.on.doc", calculator.Copy, 14, Ui.Secondary, l.Copy, padding: new Thickness(4));
+        copy.VerticalOptions = LayoutOptions.Center;
+        var open = settings.CalculatorShowTape;
+        var history = Ui.Chip(l.History, () => settings.CalculatorShowTape = !open, selected: open, tint: Ui.Blue, symbol: "clock.arrow.circlepath", id: "Calculator history");
+        history.VerticalOptions = LayoutOptions.Center;
+        this.screen = Ui.Card(new Grid
         {
             RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)],
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
-            ColumnSpacing = 6,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            ColumnSpacing = 8,
             Children =
             {
                 copy.At(row: 0, column: 0),
                 this.expression.At(row: 0, column: 1),
-                this.display.At(row: 1, columnSpan: 2)
+                history.At(row: 0, column: 2),
+                this.display.At(row: 1, columnSpan: 3)
             }
-        }, new Thickness(10, 8, 12, 8));
-        screen.HeightRequest = settings.CalculatorShowTape ? DisplayHeight : KeypadHeight;
+        }, new Thickness(ScreenPadding, 8, ScreenPadding, 4));
 
-        var left = new VerticalStackLayout { Spacing = 8, Children = { screen } };
-        if (settings.CalculatorShowTape)
-        {
-            this.tapeRows = new VerticalStackLayout { Spacing = 0 };
-            // It grows when the panel is dragged taller, showing more of the tape under the keypad.
-            var tape = GrowingList.Attach(this, this.tapeRows, KeypadHeight - DisplayHeight - 8 - 2 * 4);
-            left.Children.Add(Ui.Card(tape, new Thickness(6, 4)));
-        }
-        this.Children.Add(left.At(column: 0));
-
-        var keypad = new Grid { RowSpacing = KeySpacing, ColumnSpacing = KeySpacing, VerticalOptions = LayoutOptions.Start };
+        this.keypad = new Grid { RowSpacing = CalculatorLayout.Spacing, ColumnSpacing = CalculatorLayout.Spacing };
         for (var r = 0; r < Keys.Length; r++)
         {
-            keypad.RowDefinitions.Add(new RowDefinition(KeyHeight));
+            this.keypad.RowDefinitions.Add(new RowDefinition(GridLength.Star));
             for (var c = 0; c < Keys[r].Length; c++)
             {
                 if (r == 0)
-                    keypad.ColumnDefinitions.Add(new ColumnDefinition(KeyWidth));
-                keypad.Children.Add(this.Key(Keys[r][c], out var label).At(row: r, column: c));
+                    this.keypad.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+                this.keypad.Children.Add(this.Key(Keys[r][c], out var label).At(row: r, column: c));
+                this.keyLabels.Add(label);
                 if (Keys[r][c] == "AC")
                     this.clear = label;
             }
         }
         this.clear ??= new Label();
-        this.Children.Add(keypad.At(column: 1));
+        this.Children.Add(new VerticalStackLayout
+        {
+            Spacing = CalculatorLayout.Spacing,
+            VerticalOptions = LayoutOptions.Start,
+            Children = { this.screen, this.keypad }
+        }.At(column: 0));
+
+        ScrollView? tape = null;
+        if (open)
+        {
+            this.ColumnDefinitions = [new ColumnDefinition(new GridLength(5, GridUnitType.Star)), new ColumnDefinition(new GridLength(3, GridUnitType.Star))];
+            this.tapeRows = new VerticalStackLayout { Spacing = 0, Padding = new Thickness(0, 0, Ui.Platform.ScrollBarRoom, 0) };
+            tape = new ScrollView { Content = this.tapeRows };
+            this.Children.Add(Ui.Card(tape, new Thickness(6, 4)).At(column: 1));
+        }
+
+        // As tall as the panel leaves it, however short or tall that's dragged: it's all keys, so there's always a use for it.
+        GrowingList.Attach(this, () => Double.MaxValue, extra =>
+        {
+            this.SetHeight(CalculatorLayout.Height + extra, tape);
+            return extra;
+        }, least: CalculatorLayout.LeastHeight - CalculatorLayout.Height);
+        this.SetHeight(CalculatorLayout.Height, tape);
+        this.keypad.SizeChanged += (_, _) => this.FitText();
 
         this.Refresh();
         this.RefreshTape();
+    }
+
+    /// <summary>Shares a height between the display and the keys, with the tape as tall as the two together.</summary>
+    void SetHeight(double height, ScrollView? tape)
+    {
+        this.screen.HeightRequest = CalculatorLayout.Display(height);
+        this.keypad.HeightRequest = CalculatorLayout.Keypad(height);
+        // Less its card's padding.
+        tape?.HeightRequest = height - 8;
+        this.FitText();
+    }
+
+    /// <summary>The text as big as the keys and the display have room for.</summary>
+    void FitText()
+    {
+        if (this.keypad.Width <= 0)
+            return;
+        var size = CalculatorLayout.KeyText(this.keypad.Width, this.keypad.HeightRequest);
+        foreach (var label in this.keyLabels.Where(k => k.FontSize != size))
+            label.FontSize = size;
+        this.FitAnswer();
+    }
+
+    void FitAnswer()
+    {
+        if (this.keypad.Width > 0)
+            this.display.FontSize = CalculatorLayout.Answer(this.keypad.Width - 2 * ScreenPadding, this.screen.HeightRequest, this.display.Text?.Length ?? 0);
     }
 
     /// <summary>A key: operators in orange, the functions along the top lighter, digits darker.</summary>
@@ -100,7 +145,7 @@ sealed class CalculatorTab : Grid
     {
         var op = text is "÷" or "×" or "−" or "+" or "=";
         var function = text is "AC" or "±" or "%" or "⌫";
-        label = Ui.Label(text, op ? 18 : 15, bold: op || function, color: op ? Colors.White : Ui.Text).Centered();
+        label = Ui.Label(text, 18, bold: op || function, color: op ? Colors.White : Ui.Text).Centered();
         label.VerticalOptions = LayoutOptions.Center;
 
         var key = new Border
@@ -108,7 +153,7 @@ sealed class CalculatorTab : Grid
             AutomationId = text,
             StrokeThickness = 0,
             Stroke = Colors.White,
-            StrokeShape = new RoundRectangle { CornerRadius = 9 },
+            StrokeShape = new RoundRectangle { CornerRadius = 12 },
             BackgroundColor = op ? Ui.Orange : function ? Ui.Separator : Ui.Raised,
             Content = label
         }.Pressable(() =>
@@ -154,8 +199,7 @@ sealed class CalculatorTab : Grid
         this.expression.Text = c.Expression;
         var shown = c.Display;
         this.display.Text = shown;
-        // Smaller for long numbers, rather than losing their first digits.
-        this.display.FontSize = shown.Length switch { > 16 => 20, > 12 => 24, _ => 30 };
+        this.FitAnswer();
         this.clear.Text = c.ClearsAll ? "AC" : "C";
         foreach (var (op, key) in this.operators)
             key.StrokeThickness = c.PendingOperator == op ? 2 : 0;
@@ -171,7 +215,7 @@ sealed class CalculatorTab : Grid
         var tape = this.calculator.Tape;
         var header = new Grid
         {
-            HeightRequest = TapeRowHeight,
+            HeightRequest = 28,
             Padding = new Thickness(6, 0, 0, 0),
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children = { Ui.Caption(this.l.History).CenteredVertically().At(column: 0) }
@@ -182,7 +226,11 @@ sealed class CalculatorTab : Grid
 
         if (tape.Count == 0)
         {
-            this.tapeRows.Children.Add(Ui.Label(this.l.TapeEmpty, 11, color: Ui.Tertiary).Centered());
+            var empty = Ui.Label(this.l.TapeEmpty, 11, color: Ui.Tertiary);
+            empty.LineBreakMode = LineBreakMode.WordWrap;
+            empty.MaxLines = 4;
+            empty.Margin = new Thickness(6, 0);
+            this.tapeRows.Children.Add(empty);
             return;
         }
 
@@ -190,8 +238,10 @@ sealed class CalculatorTab : Grid
         {
             var sum = Ui.Label(item.Expression, 11, color: Ui.Tertiary);
             sum.LineBreakMode = LineBreakMode.HeadTruncation;
-            var answer = Ui.Label("= " + this.calculator.Format(item.Result), 12, bold: true, color: Ui.Secondary);
+            sum.HorizontalTextAlignment = TextAlignment.End;
+            var answer = Ui.Label("= " + this.calculator.Format(item.Result), 15, bold: true, color: Ui.Text);
             answer.HorizontalTextAlignment = TextAlignment.End;
+            answer.LineBreakMode = LineBreakMode.TailTruncation;
             var row = new Border
             {
                 StrokeThickness = 0,
@@ -199,19 +249,13 @@ sealed class CalculatorTab : Grid
                 BackgroundColor = Colors.Transparent,
                 HeightRequest = TapeRowHeight,
                 Padding = new Thickness(6, 0),
-                Content = new Grid
-                {
-                    ColumnSpacing = 8,
-                    ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
-                    Children = { sum.At(column: 0), answer.At(column: 1) }
-                }
+                Content = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { sum, answer } }
             }.Pressable(() =>
             {
                 this.calculator.Use(item);
                 this.Refresh();
             });
-            SemanticProperties.SetDescription(row, this.l.UseFormat(this.calculator.Format(item.Result))
-);
+            SemanticProperties.SetDescription(row, this.l.UseFormat(this.calculator.Format(item.Result)));
             this.tapeRows.Children.Add(row);
         }
     }

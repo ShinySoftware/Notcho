@@ -157,6 +157,16 @@ public static class DevFlowActions
             Services.GetRequiredService<Notcho.Services.TidyService>().ShowHistory(show);
         });
 
+    [DevFlowAction("calculator-history", Description = "Opens or closes the Calculator's history, as its History button does, and says whether it was open")]
+    public static Task<bool> CalculatorHistory(bool show = true)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var settings = Services.GetRequiredService<Notcho.Services.CalculatorSettings>();
+            var was = settings.CalculatorShowTape;
+            settings.CalculatorShowTape = show;
+            return was;
+        });
+
     [DevFlowAction("tour-next", Description = "Moves the running tour to its next step, as its Next button does; the last one ends it")]
     public static Task TourNext()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notcho.Services.TourService>().Next());

@@ -62,8 +62,9 @@ public sealed class GrowingList
     /// and says how much taller it got, which can be less when it grows a whole row at a time.
     /// </summary>
     /// <param name="scrolls">What it doesn't show is scrolled to, down: in a panel too short for the tab it shows everything, and the panel scrolls.</param>
-    public static void Attach(View tab, Func<double> maxExtra, Func<double, double> grow, bool scrolls = false)
-        => lists.AddOrUpdate(tab, new GrowingList(maxExtra, grow, 0, scrolls));
+    /// <param name="least">The most it can be made shorter than its own size, 0 or less: for something drawn smaller in a short panel.</param>
+    public static void Attach(View tab, Func<double> maxExtra, Func<double, double> grow, bool scrolls = false, double least = 0)
+        => lists.AddOrUpdate(tab, new GrowingList(maxExtra, grow, least, scrolls));
 
     /// <summary>The growing list of a tab, if it has one.</summary>
     public static GrowingList? Of(View? tab) => tab != null && lists.TryGetValue(tab, out var list) ? list : null;
