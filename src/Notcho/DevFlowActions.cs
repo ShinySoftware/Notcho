@@ -42,13 +42,8 @@ public static class DevFlowActions
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
         {
             var registry = Services.GetRequiredService<Notcho.Chips.ChipRegistry>();
-            var pages = registry.AvailableTabs()
-                .Select(t => registry.Tab(t.Id)?.ChipId)
-                .OfType<string>()
-                .Distinct()
-                .SelectMany(c => registry.PagesOf(c))
-                .Where(p => p.ShowsInPanel)
-                .Select(p => p.Id)
+            var pages = new[] { "General", "Notch", "Tabs", "Plate", "More", "Licenses" }
+                .Concat(registry.SettingsPages().Where(p => p.IsShown && p.ShowsInPanel).Select(p => p.Id))
                 .ToList();
             var dispatcher = Services.GetRequiredService<IDispatcher>();
             foreach (var (page, i) in pages.Select((p, i) => (p, i)))
@@ -647,14 +642,10 @@ public static class DevFlowActions
     public static Task OpenSettings([Description("The page's id, e.g. About")] string category = "General")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notcho.Chips.INotches>().OpenSettings(category));
 
-    [DevFlowAction("settings-pick", Description = "Picks a page in the open Settings window as a click in its sidebar does; false when Settings isn't open")]
-    public static Task<bool> SettingsPick([Description("The page's id, e.g. Translation")] string category)
-        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => SettingsPage.Pick(category));
-
-    [DevFlowAction("settings-toast", Description = "Shows a toast at the foot of Settings (Info, Success or Error), as a page's result does; false when Settings isn't open")]
+    [DevFlowAction("settings-toast", Description = "Shows a toast at the foot of the settings in the panel (Info, Success or Error), as a page's result does; false when none are open")]
     public static Task<bool> SettingsToast(string text = "Paired with Example", string kind = "Success")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
-            SettingsPage.Toast(text, Enum.TryParse<Notcho.Chips.SettingsToastKind>(kind, true, out var parsed) ? parsed : Notcho.Chips.SettingsToastKind.Info));
+            Notcho.Views.PanelSettings.Toast(text, Enum.TryParse<Notcho.Chips.SettingsToastKind>(kind, true, out var parsed) ? parsed : Notcho.Chips.SettingsToastKind.Info));
 
     [DevFlowAction("drop-state", Description = "Notcho Drop: receiving or not and as what, the offer waiting, the picker and the Notchos it sees, and each transfer")]
     public static Task<string> DropState()

@@ -45,16 +45,16 @@ public sealed class App : Application
         this.updates.ShowRelease = this.ShowUpdate;
         Views.Ui.Platform = ui;
         Services.NotchFill.GlassOpacity = ui.CanFrost ? 0.3f : 0.8f;
-        this.notch.OpenSettings = this.ShowSettings;
         this.widgets.OpenSettings = this.ShowSettings;
-        this.notch.OpenSettingsPage = this.ShowSettingsPage;
+        this.notch.OpenSettingsWindow = this.ShowSettingsWindow;
         this.services.GetRequiredService<Services.GuideService>().OpenSetup = this.ShowSetup;
         this.UserAppTheme = AppTheme.Dark;
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        var window = this.CreateSettingsWindow();
+        // Where every page of Settings shows in the notch's panel, the window MAUI insists on has nothing to show.
+        var window = Views.Ui.Platform.CanTypeInPanel ? new Window(new ContentPage()) { Title = this.l.SettingsWindowTitle } : this.CreateSettingsWindow();
         this.pageBeforeChips = true;
 
         // Hidden as soon as it exists: the app starts in the notch, not in a window.
@@ -165,17 +165,30 @@ public sealed class App : Application
         return window;
     }
 
-    public void ShowSettings()
+    /// <summary>Notcho's settings, wherever this head shows them: opened again from the Dock or Finder, or from a widget's gear.</summary>
+    public void ShowSettings() => ((Chips.INotches)this.notch).OpenSettings();
+
+    /// <summary>Settings at Plate: from the plate's gear.</summary>
+    public void ShowPlateSettings() => ((Chips.INotches)this.notch).OpenSettings(CorePages.Plate);
+
+    /// <summary>
+    /// The Settings window, for a page the notch's panel can't show: one typed in, on Windows and Linux. A window already
+    /// open on another page shows this one instead.
+    /// </summary>
+    /// <param name="page">The page's id, or null for the one it was last on.</param>
+    void ShowSettingsWindow(string? page)
     {
         // The open panel sits over the top of the screen, where Settings would be read. Where Settings can be put over it
-        // (macOS) the panel stays as it is, kept open or not; elsewhere it folds away, pinned or not, and opens again on hover.
+        // the panel stays as it is, kept open or not; elsewhere it folds away, pinned or not, and opens again on hover.
         if (!this.shell.PresentsAboveNotch)
             this.notch.FoldAway();
 
+        if (page != null)
+            SettingsPage.StartOn(page);
         // Closing Settings destroys its window; the next open makes a fresh one.
         if (this.settingsWindow == null)
             this.OpenWindow(this.CreateSettingsWindow());
-        else if (this.pageBeforeChips)
+        else if (this.pageBeforeChips || page != null)
             this.settingsWindow.Page = this.services.GetRequiredService<SettingsPage>();
         this.pageBeforeChips = false;
         SettingsPage.Viewed();
@@ -183,24 +196,6 @@ public sealed class App : Application
         if (this.settingsWindow != null)
             this.shell.Present(this.settingsWindow);
     }
-
-    /// <summary>
-    /// Settings on a page: a chip's (Speech to Text, from the notes that say Whisper needs a model), or the plate's from
-    /// its gear. A window already open on another page shows this one instead.
-    /// </summary>
-    public void ShowSettingsPage(string page)
-    {
-        SettingsPage.StartOn(page);
-        if (this.settingsWindow != null)
-        {
-            this.settingsWindow.Page = this.services.GetRequiredService<SettingsPage>();
-            this.pageBeforeChips = false;
-        }
-        this.ShowSettings();
-    }
-
-    /// <summary>Settings at Plate: from the plate's gear.</summary>
-    public void ShowPlateSettings() => this.ShowSettingsPage(CorePages.Plate);
 
     /// <summary>
     /// The release notes and Install, in a window of their own: found by a check, or asked for from

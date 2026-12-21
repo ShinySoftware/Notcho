@@ -134,6 +134,6 @@
     <value>Écrire des sondages…</value>
   </data>
   <data name="NoSavedPolls" xml:space="preserve">
-    <value>Les sondages écrits à l'avance dans Réglages ▸ Sondages sont listés ici, pour en poser un d'un clic.</value>
+    <value>Les sondages écrits à l'avance dans Réglages ▸ Présentation sont listés ici, pour en poser un d'un clic.</value>
   </data>
 </root>

@@ -70,7 +70,4 @@
   <data name="NotchoSettingsHint" xml:space="preserve">
     <value>The notch's look and themes, tabs, the plate and everything that isn't one feature's</value>
   </data>
-  <data name="AllSettings" xml:space="preserve">
-    <value>All settings</value>
-  </data>
 </root>

@@ -59,7 +59,7 @@ public abstract class ChipSettingsPage
     /// <summary>
     /// The gear in the open notch shows the page there, in its tab's place, rather than opening Settings on it. Where the
     /// panel can't take the keyboard (Windows, Linux) that's only a page that says true, having no text boxes; the others
-    /// open the Settings window. One that needs the window's room (the Deck's editor) says false.
+    /// open the Settings window. On a Mac there's no window: every page shows in the panel.
     /// </summary>
     public virtual bool ShowsInPanel => Ui.Platform.CanTypeInPanel;
 
@@ -107,6 +107,12 @@ public enum SettingsGroup
 public sealed record SettingsPageHost(Action<bool> Rebuild, Action<string> ShowPage, IDispatcher Dispatcher, Page Page)
 {
     public void RebuildPage() => this.Rebuild(true);
+
+    /// <summary>
+    /// The section the page being built starts scrolled to, rather than its top: set in <see cref="ChipSettingsPage.Build"/>
+    /// by a page opened for one part of it (the polls, from the audience card).
+    /// </summary>
+    public TableSection? StartAt { get; set; }
 
     /// <summary>What shows a toast in Settings' window (see <see cref="Toast"/>); set by Settings.</summary>
     public Action<string, SettingsToastKind>? ShowToast { get; init; }

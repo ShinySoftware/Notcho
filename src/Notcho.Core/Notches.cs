@@ -30,7 +30,6 @@ public sealed class Notches : INotches
     readonly ChipRegistry chips;
     readonly List<NotchController> notches = [];
 
-    Action? openSettings;
     bool started;
     bool reconciling;
     bool reconcileQueued;
@@ -56,20 +55,8 @@ public sealed class Notches : INotches
         this.chips = chips;
     }
 
-    /// <summary>Opens Settings. Set by the app, which owns the window; every notch's gear calls it.</summary>
-    public Action? OpenSettings
-    {
-        get => this.openSettings;
-        set
-        {
-            this.openSettings = value;
-            foreach (var notch in this.notches)
-                notch.OpenSettings = value;
-        }
-    }
-
-    /// <summary>Opens Settings on a page, by its id. Set by the app.</summary>
-    public Action<string>? OpenSettingsPage { get; set; }
+    /// <summary>Opens the Settings window on a page (null: as last left), for what no notch's panel can show. Set by the app, which owns it.</summary>
+    public Action<string?>? OpenSettingsWindow { get; set; }
 
     /// <summary>The tabs this platform has.</summary>
     public IReadOnlyList<NotchTabInfo> AvailableTabs => this.chips.AvailableTabs();
@@ -145,17 +132,13 @@ public sealed class Notches : INotches
     /// <summary>Opens the primary display's panel (or the first notch's) on a tab, pinned.</summary>
     public void OpenPinned(string tab)
     {
-        var primary = this.Displays.FirstOrDefault(d => d.IsPrimary)?.Id;
-        var notch = this.notches.FirstOrDefault(n => n.DisplayId == primary) ?? this.notches.FirstOrDefault();
-        notch?.OpenPinned(tab);
+        this.Main?.OpenPinned(tab);
     }
 
     /// <summary>Opens All tabs on the primary display's notch (or the first), or folds it away if it's open there: the shortcut's.</summary>
     public void ToggleMenu()
     {
-        var primary = this.Displays.FirstOrDefault(d => d.IsPrimary)?.Id;
-        var notch = this.notches.FirstOrDefault(n => n.DisplayId == primary) ?? this.notches.FirstOrDefault();
-        notch?.ToggleMenu();
+        this.Main?.ToggleMenu();
     }
 
     /// <summary>Shows the open menu and its strip with this many favourites, made up and never saved, to see how a long list looks (DevFlow).</summary>
@@ -179,13 +162,28 @@ public sealed class Notches : INotches
             notch.PressList(keep);
     }
 
-    /// <summary>Opens Settings, on a chip's page when one is given (a tab's "Add ... in Settings").</summary>
+    /// <summary>
+    /// Opens Settings, on a page when one is given (a tab's "Add ... in Settings"), else Notcho's own as last left: in the
+    /// primary display's panel, or the first notch's, which hands on to the window what it can't show.
+    /// </summary>
     void INotches.OpenSettings(string? page)
     {
-        if (page == null)
-            this.openSettings?.Invoke();
+        if (this.Main is not { } notch)
+            this.OpenSettingsWindow?.Invoke(page);
+        else if (page == null)
+            notch.OpenNotchoSettings();
         else
-            this.OpenSettingsPage?.Invoke(page);
+            notch.OpenSettingsPage(page);
+    }
+
+    /// <summary>The primary display's notch, or the first; null before any is made.</summary>
+    NotchController? Main
+    {
+        get
+        {
+            var primary = this.Displays.FirstOrDefault(d => d.IsPrimary)?.Id;
+            return this.notches.FirstOrDefault(n => n.DisplayId == primary) ?? this.notches.FirstOrDefault();
+        }
     }
 
     void OnScreensChanged()
@@ -247,7 +245,7 @@ public sealed class Notches : INotches
         foreach (var id in arriving)
         {
             var notch = ActivatorUtilities.CreateInstance<NotchController>(this.services, this.factory.Create(id));
-            notch.OpenSettings = this.openSettings;
+            notch.OpenSettingsWindow = page => this.OpenSettingsWindow?.Invoke(page);
             this.notches.Add(notch);
             await notch.StartAsync();
         }

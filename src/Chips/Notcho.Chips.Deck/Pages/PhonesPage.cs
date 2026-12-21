@@ -37,7 +37,6 @@ sealed class PhonesPage : ChipSettingsPage
     public override string Keywords => this.l.Keywords;
     public override string? Description => this.l.Description;
     public override SettingsGroup Group => SettingsGroup.Deck;
-    public override bool ShowsInPanel => false;
     public override string? Symbol => "iphone";
     public override int Order => 11;
 

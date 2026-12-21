@@ -12,7 +12,7 @@ namespace Notcho;
 /// ships with its license and version, each opening its source. The list is generated from the packages the app really
 /// references (<see cref="OpenSourceLicenses"/>), so it says what's in this build.
 /// </summary>
-public sealed partial class SettingsPage
+sealed partial class CoreSettingsPage
 {
     /// <summary>The Shiny Platform logo's width, leading the page; its height follows the picture's 1200 × 383.</summary>
     const double PlatformLogoWidth = 320;
@@ -89,7 +89,7 @@ public sealed partial class SettingsPage
     /// <summary>A logo embedded in Core, at a width, as tall as its picture's proportions make it.</summary>
     static Image Logo(string resource, double width, double ratio) => new()
     {
-        Source = ImageSource.FromStream(() => typeof(SettingsPage).Assembly.GetManifestResourceStream(resource)!),
+        Source = ImageSource.FromStream(() => typeof(CoreSettingsPage).Assembly.GetManifestResourceStream(resource)!),
         WidthRequest = width,
         HeightRequest = Math.Round(width * ratio),
         Aspect = Aspect.AspectFit,

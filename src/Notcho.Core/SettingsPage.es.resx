@@ -637,4 +637,7 @@
   <data name="InItsGroup" xml:space="preserve">
     <value>En su grupo</value>
   </data>
+  <data name="More" xml:space="preserve">
+    <value>Más</value>
+  </data>
 </root>

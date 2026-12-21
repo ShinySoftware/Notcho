@@ -46,6 +46,6 @@
   </data>
   <data name="SaveForLater" xml:space="preserve">
     <value>Save for later</value>
-    <comment>Toggle in the new poll form: also keeps the poll with the saved polls (Settings ▸ Polls).</comment>
+    <comment>Toggle in the new poll form: also keeps the poll with the saved polls (Settings ▸ Presentation).</comment>
   </data>
 </root>

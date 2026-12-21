@@ -12,11 +12,8 @@ namespace Notcho;
 /// Settings ▸ Plate: the Notcho Plate, a bar of tiles along an edge of the screen. Turned on here, put on an edge, placed, given
 /// a window mode, a size and a colour, and its tiles picked and put in order. Only where the platform has a plate.
 /// </summary>
-public sealed partial class SettingsPage
+sealed partial class CoreSettingsPage
 {
-    /// <summary>Opens on Plate: from the plate's gear.</summary>
-    internal static void StartOnPlate() => category = CorePages.Plate;
-
     void AddPlateSections(IList<TableSection> sections, AppSettings settings, NotchoPlate plate, Notches notches, IReadOnlyList<NotchItem> items)
     {
         sections.Add(this.PlateSection(settings));
@@ -51,7 +48,7 @@ public sealed partial class SettingsPage
                 if (edge == settings.PlateEdge)
                     return;
                 settings.PlateEdge = edge;
-                this.Dispatcher.Dispatch(() => this.Rebuild());
+                this.host.Dispatcher.Dispatch(() => this.host.RebuildPage());
             }));
 
         var show = StepperCell(this.l.PlateShowDelay, "timer", Ui.Orange, settings.PlateShowDelay, 0, AppSettings.MaxPlateDelay, 50, "ms", v => settings.PlateShowDelay = v);
@@ -63,7 +60,7 @@ public sealed partial class SettingsPage
         var allow = Button(this.l.PlateAllowAccess, () =>
         {
             plate.AskToReserve();
-            this.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(2), () => this.Rebuild());
+            this.host.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(2), () => this.host.RebuildPage());
         });
         bool NeedsAccess() => settings.PlateWindowMode == PlateWindowMode.KeepClear && settings.PlatePosition == PlatePosition.AboveDock && !plate.CanReserve;
         var showAllow = Optional(allow, NeedsAccess());
@@ -154,7 +151,7 @@ public sealed partial class SettingsPage
                 if (on)
                     items.Add(name);
                 settings.PlateItems = items;
-                this.Dispatcher.Dispatch(Show);
+                this.host.Dispatcher.Dispatch(Show);
             }
         }
 

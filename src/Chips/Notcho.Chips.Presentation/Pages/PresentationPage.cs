@@ -9,22 +9,23 @@ namespace Notcho.Pages;
 /// <summary>
 /// Settings ▸ Presentation: the presentation modes, and what the one picked does when it starts, every chip's step (light
 /// or dark, the desktop's icons and the Dock, Focus, the edge light, the lights, keeping awake, the displays' resolution),
-/// as the Presentation tab has them, the invite screen, and live captions (<see cref="CaptionsSections"/>).
+/// as the Presentation tab has them, the invite screen, the polls written before a talk (<see cref="PollsSections"/>), and live captions (<see cref="CaptionsSections"/>).
 /// The slide show's own settings are the Deck's (Settings ▸ Deck), with the phones that drive it.
 /// </summary>
-sealed class PresentationPage(PresentationService presentation, PresentationTabLocalized tab, Notcho.Pages.PresentationPageLocalized l, InviteScreens invite, CaptionsSections captions) : ChipSettingsPage
+sealed class PresentationPage(PresentationService presentation, PresentationTabLocalized tab, Notcho.Pages.PresentationPageLocalized l, InviteScreens invite, PollsSections polls, CaptionsSections captions) : ChipSettingsPage
 {
     /// <summary>The page's id, which Settings is opened on (live captions' look and place too): never renamed.</summary>
     public const string PageId = "Presentation";
 
     public override string Id => PageId;
     public override string Title => l.Presentation;
-    public override string Keywords => l.Keywords;
+    public override string Keywords => polls.IsShown ? l.Keywords + ", " + polls.Keywords : l.Keywords;
     public override string? Description => l.Description;
     public override SettingsGroup Group => SettingsGroup.Presenting;
-    public override bool ShowsInPanel => true;
+    // The polls are typed in.
+    public override bool ShowsInPanel => Ui.Platform.CanTypeInPanel || !polls.IsShown;
     public override int Order => 25;
-    public override bool IsShown => presentation.Steps.Count > 0;
+    public override bool IsShown => presentation.Steps.Count > 0 || polls.IsShown;
 
     public override void Appearing(SettingsPageHost page)
     {
@@ -57,6 +58,8 @@ sealed class PresentationPage(PresentationService presentation, PresentationTabL
         // The audience view's invite screen, for a lobby screen or the projector before the talk.
         if (invite.IsAvailable)
             sections.Add(InviteRow.Section(invite, () => page.Dispatcher.Dispatch(page.RebuildPage)));
+        if (polls.IsShown)
+            polls.Build(sections, page);
         // Live captions, for anyone in the room who can't hear: on with a slide show or by themselves.
         if (captions.IsShown)
             captions.Build(sections, page);

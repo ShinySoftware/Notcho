@@ -20,9 +20,10 @@ sealed record MenuContent(IReadOnlyList<MenuTab> Tabs, Lazy<IReadOnlyList<DeckAc
 /// <param name="Toggle">Makes a tab a favourite, or no longer one.</param>
 /// <param name="OpenSettings">Opens a page of Settings, by its id.</param>
 /// <param name="ToggleSettings">The open tab's settings, or back to the tab.</param>
+/// <param name="OpenNotchoSettings">Notcho's own settings: what isn't any one tab's.</param>
 /// <param name="Do">Does an action the search found.</param>
 /// <param name="TogglePin">Keeps the panel open, or stops.</param>
-sealed record MenuActions(Action<string> Open, Action<string> Toggle, Action<string> OpenSettings, Action ToggleSettings, Action<MenuResult> Do, Action TogglePin);
+sealed record MenuActions(Action<string> Open, Action<string> Toggle, Action<string> OpenSettings, Action ToggleSettings, Action OpenNotchoSettings, Action<MenuResult> Do, Action TogglePin);
 
 /// <summary>
 /// The open panel's one way to everything: a box to say what's wanted along the top (<see cref="AskMenu"/>), with the open
@@ -71,6 +72,10 @@ sealed class PanelMenu
     readonly Border keepList;
     /// <summary>The open tab's settings show in its place.</summary>
     bool settings;
+    /// <summary>Notcho's own settings show in the open tab's place.</summary>
+    bool notchoSettings;
+    readonly Border notchoRow;
+    Label notchoName = null!;
     readonly List<TabRow> rows = [];
     readonly List<(TabGroup Group, SectionRow Section)> groups = [];
     readonly List<ResultRow> resultRows = [];
@@ -190,6 +195,7 @@ sealed class PanelMenu
         this.keepList.HeightRequest = RowHeight;
         this.keepList.IsVisible = false;
         this.keepList.Pressable(() => this.ListKept?.Invoke());
+        this.notchoRow = this.NotchoSettings();
         this.side = new Border
         {
             StrokeThickness = 0,
@@ -199,7 +205,7 @@ sealed class PanelMenu
             Content = new Grid
             {
                 RowDefinitions = [new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)],
-                Children = { this.sideScroll.At(row: 0), this.NotchoSettings().At(row: 1), this.keepList.At(row: 2) }
+                Children = { this.sideScroll.At(row: 0), this.notchoRow.At(row: 1), this.keepList.At(row: 2) }
             }
         };
 
@@ -278,11 +284,15 @@ sealed class PanelMenu
 
     /// <summary>A tab opened, or the pin changed: its row lit, in an open group, its star, and the pin.</summary>
     /// <param name="settings">Its settings show in its place: the gear is lit, and goes back.</param>
-    public void Show(string tab, bool pinned, bool settings)
+    /// <param name="notchoSettings">Notcho's own settings show in its place: their row is lit rather than the tab's.</param>
+    public void Show(string tab, bool pinned, bool settings, bool notchoSettings)
     {
         var changed = tab != this.selected;
         this.selected = tab;
-        this.settings = settings;
+        this.settings = settings || notchoSettings;
+        this.notchoSettings = notchoSettings;
+        this.notchoRow.BackgroundColor = notchoSettings ? Ui.Raised : Colors.Transparent;
+        this.notchoName.TextColor = notchoSettings ? Ui.Text : Ui.Secondary;
         this.ShowPin(pinned);
         var name = this.rows.FirstOrDefault(r => r.Tab.Info.Id == tab)?.Tab.Info.Name ?? "";
         var hint = settings ? this.l.BackToFormat(name) : this.l.Settings;
@@ -363,14 +373,14 @@ sealed class PanelMenu
 
         foreach (var row in this.rows)
         {
-            var on = row.Tab.Info.Id == this.selected;
+            var on = row.Tab.Info.Id == this.selected && !this.notchoSettings;
             row.Row.BackgroundColor = on ? Ui.Raised : Colors.Transparent;
             row.Name.TextColor = on ? Ui.Text : Quiet;
             row.Symbol.SetSymbol(row.Tab.Info.Symbol, 13, on ? HostTabs.GroupColor(row.Tab.Info.Group) : Ui.Secondary);
         }
 
         var tab = this.rows.FirstOrDefault(r => r.Tab.Info.Id == this.selected)?.Tab;
-        this.star.IsVisible = tab != null;
+        this.star.IsVisible = tab != null && !this.notchoSettings;
         if (tab != null)
         {
             var isFavourite = this.favourites.Contains(tab.Info.Id);
@@ -482,14 +492,15 @@ sealed class PanelMenu
     }
 
     /// <summary>
-    /// Always at the list's end: what isn't any one feature's (the notch's look, the tabs, the plate, starting up), which has
-    /// only the Settings window. The gear is the open tab's.
+    /// Always at the list's end: what isn't any one tab's (the notch's look, the tabs, the plate, starting up, and the
+    /// features with no tab), lit while it shows. The gear is the open tab's.
     /// </summary>
     Border NotchoSettings()
     {
         var name = Ui.Label(this.l.NotchoSettings, 12, color: Ui.Secondary);
         name.LineBreakMode = LineBreakMode.TailTruncation;
         name.VerticalOptions = LayoutOptions.Center;
+        this.notchoName = name;
         var row = Row("menu-notcho-settings", new Grid
         {
             ColumnDefinitions = [new ColumnDefinition(18), new ColumnDefinition(GridLength.Star)],
@@ -502,7 +513,7 @@ sealed class PanelMenu
         {
             this.Leave();
             this.ListDone?.Invoke();
-            this.actions.OpenSettings(CorePages.General);
+            this.actions.OpenNotchoSettings();
         });
         SemanticProperties.SetDescription(row, this.l.NotchoSettings);
         ToolTipProperties.SetText(row, this.l.NotchoSettingsHint);

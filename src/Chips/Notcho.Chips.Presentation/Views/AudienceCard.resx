@@ -170,14 +170,14 @@
   </data>
   <data name="EditPolls" xml:space="preserve">
     <value>Edit polls…</value>
-    <comment>Button: opens Settings ▸ Polls.</comment>
+    <comment>Button: opens Settings ▸ Presentation.</comment>
   </data>
   <data name="MakePolls" xml:space="preserve">
     <value>Write polls…</value>
-    <comment>Button: opens Settings ▸ Polls when there are none saved yet.</comment>
+    <comment>Button: opens Settings ▸ Presentation when there are none saved yet.</comment>
   </data>
   <data name="NoSavedPolls" xml:space="preserve">
-    <value>Polls written ahead in Settings ▸ Polls are listed here, to ask one with a click.</value>
+    <value>Polls written ahead in Settings ▸ Presentation are listed here, to ask one with a click.</value>
     <comment>Under the saved polls when there are none.</comment>
   </data>
 </root>

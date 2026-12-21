@@ -9,54 +9,52 @@ using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 namespace Notcho.Pages;
 
 /// <summary>
-/// Settings ▸ Polls: the audience view's polls, made before the talk and kept (see <see cref="PollLibrary"/>). New poll,
+/// The polls' part of Settings ▸ Presentation: the audience view's, made before the talk and kept (see <see cref="PollLibrary"/>). New poll,
 /// then a section for each in the order they'll be asked: its question, its options two to a row, whether it's ready, and
 /// Up, Down, Duplicate and Delete (a second tap to confirm, as a mode's Delete). What's typed in a poll is saved by its own
-/// Save (or Return in a box), never as it's typed; the notch never takes the keyboard, so this is where polls are written.
+/// Save (or Return in a box), never as it's typed; a poll for later is written here, one for now on the audience card.
 /// </summary>
-sealed class PollsPage : ChipSettingsPage
+sealed class PollsSections
 {
-    /// <summary>Settings opens on it by this, from the audience card's Edit polls.</summary>
-    public const string PageId = "Polls";
+    static bool startHere;
 
     /// <summary>The poll waiting for its Delete to be confirmed, across the rebuild that asks.</summary>
     static string? confirming;
 
     readonly PollLibrary polls;
     readonly PresenterShowService shows;
-    readonly PollsPageLocalized l;
+    readonly PollsSectionsLocalized l;
 
     /// <summary>Each poll's form, by its id: kept across rebuilds, so a move or another poll's save keeps what's typed.</summary>
     static readonly Dictionary<string, SettingsForm> forms = [];
     SettingsPageHost page = null!;
 
-    public PollsPage(PollLibrary polls, PresenterShowService shows, PollsPageLocalized l)
+    public PollsSections(PollLibrary polls, PresenterShowService shows, PollsSectionsLocalized l)
     {
         this.polls = polls;
         this.shows = shows;
         this.l = l;
     }
 
-    public override string Id => PageId;
-    public override string Title => this.l.Title;
-    public override string Keywords => this.l.Keywords;
-    public override string? Description => this.l.Description;
-    public override SettingsGroup Group => SettingsGroup.Presenting;
-    public override string? Symbol => "chart.bar.fill";
-    public override int Order => 26;
+    /// <summary>The words the search finds Presentation's page by for these.</summary>
+    public string Keywords => this.l.Keywords;
 
-    // The audience view follows Notcho's own slide show, so its polls are only offered where that runs.
-    public override bool IsShown => this.shows.CanPresent;
+    /// <summary>The audience view follows Notcho's own slide show, so its polls are only offered where that runs.</summary>
+    public bool IsShown => this.shows.CanPresent;
 
-    public override void Disappearing() => confirming = null;
+    /// <summary>The next page built starts at the polls: it's opened from the audience card's Edit polls.</summary>
+    public static void StartHere() => startHere = true;
 
-    public override void Build(IList<TableSection> sections, SettingsPageHost page)
+    public void Build(IList<TableSection> sections, SettingsPageHost page)
     {
         this.page = page;
         var all = this.polls.Polls;
         var intro = Section(this.l.PollsTitle, all.Count == 0 ? this.l.NoPolls : this.l.PollsFooter);
         intro.Cells.Add(Button(this.l.NewPoll, () => this.Changed(() => this.polls.Add())));
         sections.Add(intro);
+        if (startHere)
+            page.StartAt = intro;
+        startHere = false;
         for (var i = 0; i < all.Count; i++)
             sections.Add(this.PollSection(all[i], i, all.Count));
     }

@@ -2,6 +2,7 @@ using Notcho.Chips;
 using Notcho.Services;
 using Notcho.Views;
 using CellBase = Shiny.Maui.Controls.Cells.CellBase;
+using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 using TableView = Shiny.Maui.Controls.TableView;
 
 namespace Notcho;
@@ -26,7 +27,7 @@ public sealed partial class SettingsPage
             pages.Children.Add(this.SidebarRow(id, name, badge: id == CorePages.General && updatePending));
         foreach (var (group, members) in this.FeatureGroups())
         {
-            pages.Children.Add(GroupCaption(this.GroupName(group)));
+            pages.Children.Add(GroupCaption(CoreSettingsPage.GroupName(this.l, group)));
             foreach (var page in members)
                 pages.Children.Add(this.SidebarRow(page.Id, page.Title));
         }
@@ -101,10 +102,7 @@ public sealed partial class SettingsPage
     /// <summary>The name of the page showing, as its sidebar row is named.</summary>
     string? SelectedName() => this.CategoryInfo().FirstOrDefault(c => c.Category == SidebarPage(category)).Name;
 
-    /// <summary>
-    /// The sidebar row marked for a page: its own, or for a page opened from another and not listed (the licenses, from
-    /// General), the page it's opened from, so it's clear where it belongs and how to get back.
-    /// </summary>
+    /// <summary>The sidebar row marked for a page: its own, or General for the licenses, which are opened from there and not listed.</summary>
     internal static string SidebarPage(string page) => page == CorePages.Licenses ? CorePages.General : page;
 
     /// <summary>
@@ -150,19 +148,6 @@ public sealed partial class SettingsPage
         caption.Margin = new Thickness(10, 16, 0, 5);
         return caption;
     }
-
-    /// <summary>A group's name, in the language Notcho shows.</summary>
-    string GroupName(SettingsGroup group) => group switch
-    {
-        SettingsGroup.Presenting => this.l.GroupPresenting,
-        SettingsGroup.Deck => this.l.GroupDeck,
-        SettingsGroup.Computers => this.l.GroupComputers,
-        SettingsGroup.Screen => this.l.GroupScreen,
-        SettingsGroup.Voice => this.l.GroupVoice,
-        SettingsGroup.Glance => this.l.GroupGlance,
-        SettingsGroup.Tools => this.l.GroupTools,
-        _ => this.l.GroupOther
-    };
 
     /// <summary>
     /// A page's row: its symbol on a tile and its name, filled with cheese when it's the page showing. Named for its
@@ -268,7 +253,7 @@ public sealed partial class SettingsPage
         };
     }
 
-    /// <summary>A page's symbol: Settings' own pages have theirs; a chip's is its own or its tab's (see <see cref="SymbolOf"/>).</summary>
+    /// <summary>A page's symbol: Settings' own pages have theirs; a chip's is its own or its tab's (see <see cref="CoreSettingsPage.SymbolOf"/>).</summary>
     string SymbolFor(string page) => page switch
     {
         CorePages.General => "gearshape.fill",
@@ -484,6 +469,21 @@ static class SettingsLook
 
     /// <summary>The corners of a section's card.</summary>
     const double CardRadius = 12;
+
+    /// <summary>Where a section starts down a table's rows, once they're laid out; 0 for one that isn't in it.</summary>
+    public static double TopOf(TableView table, TableSection section)
+    {
+        if (section.Cells.FirstOrDefault() is not { } first || table.Content is not ScrollView { Content: { } rows })
+            return 0;
+        var top = 0.0;
+        for (Element? at = first; at is VisualElement view && view != rows; at = at.Parent)
+            top += view.Y;
+        // Its name is over its first row.
+        return Math.Max(0, top - SectionNameHeight);
+    }
+
+    /// <summary>What a section's name takes over its rows, with a little room.</summary>
+    const double SectionNameHeight = 34;
 
     /// <summary>
     /// Rounds each section's rows into one card: the top corners of its first row showing and the bottom of its last. The

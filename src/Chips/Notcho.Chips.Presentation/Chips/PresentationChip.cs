@@ -40,7 +40,11 @@ public sealed class PresentationChip : NotchoChip
         chip.Tab((sp, host) => new PresentationTab(sp.GetRequiredService<PresentationService>(), sp.GetRequiredService<PresenterShowService>(), sp.GetRequiredService<IDispatcher>(), host.Rebuild,
             sp.GetRequiredService<PresentationTabLocalized>(), sp.GetRequiredService<SlideShowCardLocalized>(),
             sp.GetRequiredService<AudienceService>(), sp.GetRequiredService<PollEntry>(), sp.GetRequiredService<PollLibrary>(),
-            () => host.OpenPage(PollsPage.PageId), sp.GetRequiredService<AudienceCardLocalized>(),
+            () =>
+            {
+                PollsSections.StartHere();
+                host.OpenPage(PresentationPage.PageId);
+            }, sp.GetRequiredService<AudienceCardLocalized>(),
             sp.GetRequiredService<CaptionsService>(), sp.GetRequiredService<DesktopSettings>(), host.OpenSettings,
             sp.GetRequiredService<CaptionsCardLocalized>(), sp.GetRequiredService<InviteScreens>()), t =>
         {
@@ -67,8 +71,6 @@ public sealed class PresentationChip : NotchoChip
         // Presentation mode's steps in the Settings window too, where people look for them; the slide show's display and
         // what paired phones may do with it go in Settings ▸ Deck, with the phone pages.
         chip.SettingsPage<PresentationPage>();
-        // The audience view's polls, written before the talk: a page of their own, as each is a section.
-        chip.SettingsPage<PollsPage>();
         chip.Services.AddSingleton<IAudienceSwitch>(sp => sp.GetRequiredService<AudienceService>());
         chip.Services.AddSingleton<IDeckSettingsSource, SlideShowDeckSettings>();
         chip.PresentationStep<AppearancePresentationStep>();
@@ -93,6 +95,7 @@ public sealed class PresentationChip : NotchoChip
         // they're up, and following Settings, the slide show and their shortcut from launch.
         chip.Services.AddSingleton<ICaptionsHearing, CaptionsHearing>();
         chip.Services.AddTransient<CaptionsSections>();
+        chip.Services.AddTransient<PollsSections>();
         chip.Item<CaptionsItem>();
         chip.Notch<CaptionsNotch>();
         chip.Services.AddSingleton<CaptionsLifecycle>();

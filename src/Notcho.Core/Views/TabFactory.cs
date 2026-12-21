@@ -64,17 +64,18 @@ public sealed class TabFactory
     /// <param name="usable">Every tab that can be opened.</param>
     /// <param name="openSettings">Opens a page of Settings the search found, by its id.</param>
     /// <param name="toggleSettings">The gear: the open tab's settings, or back to the tab.</param>
+    /// <param name="openNotchoSettings">Notcho's own settings, which aren't any one tab's.</param>
     /// <param name="done">Something was done from it: the panel folds away unless it's pinned.</param>
-    internal PanelMenu Menu(IReadOnlyList<NotchTabInfo> usable, Action<string> open, Action<string> toggleFavourite, Action<string> openSettings, Action toggleSettings, Action togglePin, Action done)
+    internal PanelMenu Menu(IReadOnlyList<NotchTabInfo> usable, Action<string> open, Action<string> toggleFavourite, Action<string> openSettings, Action toggleSettings, Action openNotchoSettings, Action togglePin, Action done)
     {
         var tabs = usable.Where(t => t.Id != NotchTabInfo.AllTabsId).Select(t => new MenuTab(t, this.About(t.Id), this.Keywords(t.Id), this.PageOf(t.Id)?.Id)).ToList();
         var actions = new Lazy<IReadOnlyList<DeckAction>>(this.Actions);
-        var pages = new Lazy<IReadOnlyList<AskPage>>(() => SettingsPage.CoreAskPages(this.services.GetRequiredService<SettingsPageLocalized>(), this.services.GetRequiredService<NotchoPlate>().IsSupported)
+        var pages = new Lazy<IReadOnlyList<AskPage>>(() => CorePages.AskPages(this.services.GetRequiredService<SettingsPageLocalized>(), this.services.GetRequiredService<NotchoPlate>().IsSupported)
             .Concat(this.chips.SettingsPages().Where(p => p.IsShown).Select(p => new AskPage(p.Id, p.Title, p.Keywords)))
             .ToList());
         return new PanelMenu(
             new MenuContent(tabs, actions, pages),
-            new MenuActions(open, toggleFavourite, openSettings, toggleSettings, result => this.Do(result, actions.Value, done), togglePin),
+            new MenuActions(open, toggleFavourite, openSettings, toggleSettings, openNotchoSettings, result => this.Do(result, actions.Value, done), togglePin),
             this.services.GetService<Shiny.Maui.Controls.QuickEntry.IQuickEntryService>(),
             this.services.GetRequiredService<PanelMenuLocalized>());
     }
@@ -92,14 +93,55 @@ public sealed class TabFactory
     /// <summary>A page of Settings is the tab's chip's, and can show in the tab's place in the panel.</summary>
     internal bool HasPanelSettings(string tab, string page) => this.PageOf(tab, page)?.ShowsInPanel == true;
 
+    /// <summary>A page can show in the panel without a tab of its own: one of Notcho's, or any feature's.</summary>
+    internal bool ShowsInPanel(string page) => this.OwnPage(page) is { IsShown: true, ShowsInPanel: true };
+
+    /// <summary>One of Notcho's pages, or a feature's by its id whatever tab it's behind, made fresh. Null for one that isn't there.</summary>
+    ChipSettingsPage? OwnPage(string page)
+        => CorePages.Has(page) ? new CoreSettingsPage(page, this.services) : this.chips.SettingsPages().FirstOrDefault(p => p.Id == page);
+
     /// <summary>A page of a tab's settings, to show in its place in the panel: only one that <see cref="HasPanelSettings"/>.</summary>
     internal PanelSettings BuildSettings(string tab, string pageId, Page window, double scrolled, Action<double> rebuild, Action<string> showPage, Action back)
     {
         var page = this.PageOf(tab, pageId) ?? throw new InvalidOperationException($"{tab} has no {pageId} settings.");
+        var l = this.services.GetRequiredService<PanelMenuLocalized>();
+        return new PanelSettings(page, l.SettingsOfFormat(page.Title), this.NameOf(tab) ?? page.Title, null, this.PermissionsOf(page), window, scrolled, rebuild, showPage, back, l);
+    }
+
+    /// <summary>
+    /// Notcho settings, on one of its pages (<see cref="CorePages"/>) or on a feature's opened from More: only one that
+    /// <see cref="ShowsInPanel"/>. Back goes to the page it was opened from, and from the pages listed to the tab.
+    /// </summary>
+    internal PanelSettings BuildNotchoSettings(string tab, string pageId, Page window, double scrolled, Action<double> rebuild, Action<string> showPage, Action back)
+    {
+        var page = this.OwnPage(pageId) ?? throw new InvalidOperationException($"There are no {pageId} settings.");
+        var l = this.services.GetRequiredService<PanelMenuLocalized>();
+        var listed = new[] { CorePages.General, CorePages.Notch, CorePages.Tabs, CorePages.Plate, CorePages.More }
+            .Select(id => new CoreSettingsPage(id, this.services))
+            .Where(p => p.IsShown)
+            .ToList();
+        var under = CorePages.Under(page.Id);
+        var chips = new HorizontalStackLayout { Spacing = 6 };
+        foreach (var other in listed)
+            chips.Children.Add(Ui.Chip(other.Title, () => showPage(other.Id), selected: other.Id == under, id: $"notcho-settings-{other.Id}"));
+        var isListed = under == page.Id;
+        return new PanelSettings(
+            page,
+            isListed ? l.NotchoSettings : page.Title,
+            isListed ? this.NameOf(tab) ?? "Notcho" : listed.First(p => p.Id == under).Title,
+            chips, this.PermissionsOf(page), window, scrolled, rebuild, showPage,
+            isListed ? back : () => showPage(under), l);
+    }
+
+    string? NameOf(string tab) => this.chips.AvailableTabs().FirstOrDefault(i => i.Id == tab)?.Name;
+
+    /// <summary>What a feature's page needs the system to allow, when that's shown with the feature; none on Notcho's own, which list theirs themselves.</summary>
+    IReadOnlyList<IChipPermission> PermissionsOf(ChipSettingsPage page)
+    {
+        if (page is CoreSettingsPage)
+            return [];
         var shown = this.chips.SettingsPages().Where(p => p.IsShown).Select(p => p.Id).ToList();
-        var permissions = this.chips.PermissionsOn(page.Id, shown).Where(p => p.IsSupported).ToList();
-        var name = this.chips.AvailableTabs().FirstOrDefault(i => i.Id == tab)?.Name ?? page.Title;
-        return new PanelSettings(page, name, permissions, window, scrolled, rebuild, showPage, this.services.GetRequiredService<INotches>().OpenSettings, back, this.services.GetRequiredService<PanelMenuLocalized>());
+        return this.chips.PermissionsOn(page.Id, shown).Where(p => p.IsSupported).ToList();
     }
 
     /// <summary>Everything that can be done from the menu: the Deck's catalogue, or without the Deck the chips' own.</summary>

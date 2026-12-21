@@ -78,8 +78,11 @@ public sealed class OpenSourceLicensesTests
     [Fact]
     public void ThePageOpensByItsId()
     {
-        Assert.Equal("Licenses", SettingsPage.Page(CorePages.Licenses));
-        Assert.Equal(CorePages.General, SettingsPage.SidebarPage(CorePages.Licenses));
-        Assert.Equal(CorePages.General, SettingsPage.Page(CorePages.About));
+        Assert.Equal("Licenses", CorePages.Page(CorePages.Licenses));
+        Assert.Equal(CorePages.General, CorePages.Under(CorePages.Licenses));
+        Assert.Equal(CorePages.General, CorePages.Page(CorePages.About));
+        // Back from a feature's page goes to the list it's in; a page with a chip of its own goes nowhere else.
+        Assert.Equal(CorePages.More, CorePages.Under("Computers"));
+        Assert.Equal(CorePages.Notch, CorePages.Under(CorePages.Notch));
     }
 }

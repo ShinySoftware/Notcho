@@ -338,8 +338,9 @@ sealed class PanelView : Grid, ILiveView, IDisposable
     /// <param name="exact">The tab has a size of its own (the Teleprompter), and the panel to itself, close under the camera: the list
     /// waits behind a button and the header goes underneath.</param>
     /// <param name="settings">The body is the tab's settings, rather than the tab.</param>
+    /// <param name="notchoSettings">The body is Notcho's own settings, which aren't the tab's.</param>
     /// <param name="controls">New controls, or null to keep the ones showing.</param>
-    public void Show(string selected, View body, ControlsBar? controls, double width, double? height, bool exact, bool pinned, bool settings)
+    public void Show(string selected, View body, ControlsBar? controls, double width, double? height, bool exact, bool pinned, bool settings, bool notchoSettings)
     {
         // Slid out over the tab, the list stays while that tab does: it's only being built again.
         var stays = selected == this.selected && this.area.Place == PanelArea.SidePlace.Over;
@@ -353,7 +354,7 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         this.card.Padding = new Thickness(Ui.PanelPadding / 2, 12, Ui.PanelPadding / 2, 0);
         Grid.SetRow(this.Menu.Header, exact ? AreaRow + 1 : 0);
         this.Menu.TallestPanel = this.resizing.Tallest();
-        this.Menu.Show(selected, pinned, settings);
+        this.Menu.Show(selected, pinned, settings, notchoSettings);
         this.area.SideHeight = this.Menu.SideHeight;
         this.area.Searching = this.Menu.IsSearching;
         if (controls != null)
@@ -371,6 +372,13 @@ sealed class PanelView : Grid, ILiveView, IDisposable
                 return;
             this.FitBody();
         });
+    }
+
+    /// <summary>Other controls, with the body left as it is: a slider turned on or off in the settings it's showing.</summary>
+    public void ShowControls(ControlsBar controls)
+    {
+        this.area.Controls = this.Controls = controls;
+        this.FitBody();
     }
 
     /// <summary>

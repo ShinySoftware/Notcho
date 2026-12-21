@@ -205,7 +205,7 @@ sealed class SetupPage : ContentPage
         var path = await this.dialogs.OpenAsync(this.sl.RestoreDialogTitle);
         if (path == null)
             return;
-        var result = await SettingsPage.RestoreAsync(this.backup, path, this.password, this.sl);
+        var result = await CoreSettingsPage.RestoreAsync(this.backup, path, this.password, this.sl);
         this.restoreStatus = result.Text;
         this.restored = result.Restored;
         if (result.Restored)

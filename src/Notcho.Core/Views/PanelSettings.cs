@@ -5,11 +5,11 @@ using TableView = Shiny.Maui.Controls.TableView;
 namespace Notcho.Views;
 
 /// <summary>
-/// A feature's Settings page in the open panel, in the tab's place while the gear is on: the same page the Settings window
-/// shows (<see cref="ChipSettingsPage"/>), so a setting is written once and works in both. A row over it goes back to the tab.
+/// Settings in the open panel, in the tab's place: a feature's page while the gear is on, or Notcho settings, for what isn't
+/// the open tab's (<see cref="CoreSettingsPage"/>, with a chip for each of its pages). A row over it goes back.
 /// </summary>
 /// <remarks>
-/// Built again whole when the page asks, as in the Settings window (the AppKit head never realises rows added to a page
+/// Built again whole when the page asks (the AppKit head never realises rows added to a page
 /// already on screen): the notch makes a new one of these, which starts where the last was scrolled to.
 /// </remarks>
 sealed class PanelSettings : Grid, IDisposable
@@ -18,18 +18,34 @@ sealed class PanelSettings : Grid, IDisposable
     readonly TableView table;
     readonly SettingsToast toast = new() { Margin = new Thickness(24, 0, 24, 10) };
     bool disposed;
+    /// <summary>The settings showing now, if any: what a toast raised from outside a page (a DevFlow action) shows on.</summary>
+    static PanelSettings? onScreen;
 
-    /// <param name="tab">The tab's name, which the way back says.</param>
+    /// <summary>The page's id.</summary>
+    public string PageId => this.page.Id;
+
+    /// <summary>How far down its rows are scrolled, for the page built again to carry on from.</summary>
+    public double Scrolled => this.table.Content is ScrollView rows ? rows.ScrollY : 0;
+
+    /// <summary>Shows a toast on the settings in the panel, if they're open: for DevFlow, to see one without a pairing to fail.</summary>
+    internal static bool Toast(string text, SettingsToastKind kind)
+    {
+        onScreen?.toast.Raise(text, kind);
+        return onScreen != null;
+    }
+
+    /// <param name="heading">What the page is called over its rows.</param>
+    /// <param name="backTo">Where the way back goes, by name.</param>
+    /// <param name="pages">The chips to Notcho's other pages, or null on a feature's.</param>
     /// <param name="permissions">What the page's chip needs the system to allow, when that's shown with the chip.</param>
     /// <param name="window">The page of the notch's window, for a dialog a Settings page opens.</param>
     /// <param name="scrolled">Where the rows start scrolled to.</param>
     /// <param name="rebuild">Builds this again, scrolled to there.</param>
-    /// <param name="showAll">Opens the Settings window on a page, by its id.</param>
     /// <param name="showPage">Opens another page of Settings, by its id.</param>
-    public PanelSettings(ChipSettingsPage page, string tab, IReadOnlyList<IChipPermission> permissions, Page window, double scrolled, Action<double> rebuild, Action<string> showPage, Action<string> showAll, Action back, PanelMenuLocalized l)
+    public PanelSettings(ChipSettingsPage page, string heading, string backTo, View? pages, IReadOnlyList<IChipPermission> permissions, Page window, double scrolled, Action<double> rebuild, Action<string> showPage, Action back, PanelMenuLocalized l)
     {
         this.page = page;
-        this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
+        this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
         this.RowSpacing = 6;
 
         this.table = SettingsLook.NewTable(Colors.Transparent);
@@ -38,17 +54,18 @@ sealed class PanelSettings : Grid, IDisposable
             {
                 // A search that comes back once the settings are put away has nothing to show it in.
                 if (!this.disposed)
-                    rebuild(keep && this.table.Content is ScrollView rows ? rows.ScrollY : 0);
+                    rebuild(keep ? this.Scrolled : 0);
             },
             showPage, window.Dispatcher, window) { ShowToast = this.toast.Raise };
-        using (SettingsKit.LayoutFor(SettingsLayout.PanelPageWidth))
+        // Less what the scroll bar takes (see FitRows): a cell filled to its width, as the Deck's editor is, ran off its card.
+        using (SettingsKit.LayoutFor(SettingsLayout.PanelPageWidth - Ui.Platform.ScrollBarRoom))
         {
             if (permissions.Count > 0)
                 this.table.Root.Sections.Add(SettingsKit.PermissionsSection(permissions, null, host.RebuildPage));
             page.Build(this.table.Root.Sections, host);
         }
 
-        var title = Ui.Label(l.SettingsOfFormat(page.Title), 14, bold: true);
+        var title = Ui.Label(heading, 14, bold: true);
         title.VerticalOptions = LayoutOptions.Center;
         var chevron = Ui.Symbol("chevron.left", 12, Ui.Secondary);
         chevron.VerticalOptions = LayoutOptions.Center;
@@ -62,16 +79,17 @@ sealed class PanelSettings : Grid, IDisposable
             Content = new HorizontalStackLayout { Spacing = 8, Children = { chevron, title } }
         };
         header.Pressable(back);
-        SemanticProperties.SetDescription(header, l.BackToFormat(tab));
-        ToolTipProperties.SetText(header, l.BackToFormat(tab));
+        SemanticProperties.SetDescription(header, l.BackToFormat(backTo));
+        ToolTipProperties.SetText(header, l.BackToFormat(backTo));
         this.Children.Add(header.At(row: 0));
-        // The gear is the feature's now, so what isn't any one feature's (the notch's look, the plate) is a press from here.
-        var all = Ui.Chip(l.AllSettings, () => showAll(page.Id), symbol: "gearshape.fill", id: "panel-settings-all");
-        all.HorizontalOptions = LayoutOptions.End;
-        this.Children.Add(all.At(row: 0));
-
-        this.Children.Add(this.table.At(row: 1));
-        this.Children.Add(this.toast.At(row: 1));
+        if (pages != null)
+        {
+            pages.Margin = new Thickness(0, 2, 0, 10);
+            this.Children.Add(pages.At(row: 1));
+        }
+        this.Children.Add(this.table.At(row: 2));
+        this.Children.Add(this.toast.At(row: 2));
+        onScreen = this;
 
         // At least as tall as the scroller: AppKit pins rows shorter than their scroller to its bottom.
         if (this.table.Content is ScrollView { Content: Layout content } scroll)
@@ -96,8 +114,14 @@ sealed class PanelSettings : Grid, IDisposable
                 ((IView)rows).InvalidateMeasure();
                 if (rows.Content is IView inside)
                     inside.InvalidateMeasure();
-                if (first && scrolled > 0)
-                    this.Dispatcher.Dispatch(() => _ = rows.ScrollToAsync(0, Math.Min(scrolled, Math.Max(0, this.FullHeight() - rows.Height)), false));
+                if (first && (scrolled > 0 || host.StartAt != null))
+                {
+                    this.Dispatcher.Dispatch(() =>
+                    {
+                        var to = host.StartAt is { } start ? SettingsLook.TopOf(this.table, start) : scrolled;
+                        _ = rows.ScrollToAsync(0, Math.Min(to, Math.Max(0, this.FullHeight() - rows.Height)), false);
+                    });
+                }
             }
             first = false;
             ((IView)this.table).InvalidateMeasure();
@@ -152,6 +176,8 @@ sealed class PanelSettings : Grid, IDisposable
         if (this.disposed)
             return;
         this.disposed = true;
+        if (onScreen == this)
+            onScreen = null;
         this.page.Flush();
         this.page.Disappearing();
         Ui.Platform.AllowTyping(this, false);
