@@ -19,7 +19,7 @@ interface IWinged
 /// they can (see <see cref="Balance"/>).
 /// </summary>
 /// <remarks>
-/// Each wing is the width asked for in Settings or what its content needs, whichever is more - so a wing
+/// Each wing is the width asked for in Settings or what its content needs (or lately has, see <see cref="SteadyWings"/>), whichever is more - so a wing
 /// asked for at 0 with nothing in it is just the camera. With the widths locked, both wings take the
 /// wider of the two, keeping the camera centred.
 /// <para>
@@ -160,7 +160,8 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// <param name="dress">What the notch wears over its black (see <see cref="INotchDressing"/>), or null.</param>
     /// <param name="attention">The colour something wrong washes the notch in (see <see cref="INotchAttention"/>), or null.</param>
     /// <param name="openMenu">The menu button at the right wing's outer edge, always the last thing there, was clicked; null for no button.</param>
-    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlyList<NotchItem> items, bool clickToOpen, Action pressed, Action<NotchItem> partPressed, IDrawable? dress = null, Color? attention = null, Action? openMenu = null)
+    /// <param name="hold">Makes the widths the wings' parts need into steady ones (see <see cref="SteadyWings"/>); null keeps them as they are.</param>
+    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlyList<NotchItem> items, bool clickToOpen, Action pressed, Action<NotchItem> partPressed, IDrawable? dress = null, Color? attention = null, Action? openMenu = null, Func<double, double, (double Left, double Right)>? hold = null)
     {
         var kit = new PeekKit(pressed, clickToOpen);
         // Every part with its width, in order from the left wing's outer edge round to the right wing's.
@@ -192,6 +193,8 @@ sealed class PeekView : Grid, ILiveView, IWinged
         var leftNeeds = left != null ? Math.Ceiling(EdgeGap + leftContent + innerGap) : 0;
         var rightNeeds = rightWing != null ? Math.Ceiling(innerGap + rightContent + EdgeGap) : 0;
 
+        if (hold != null)
+            (leftNeeds, rightNeeds) = hold(leftNeeds, rightNeeds);
         var (leftWidth, rightWidth) = Widths(leftWish, rightWish, locked, leftNeeds, rightNeeds);
         return new PeekView(cutoutWidth, leftWidth, rightWidth, minWidth, height, left, rightWing, kit, dress, attention);
     }

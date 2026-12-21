@@ -60,6 +60,8 @@ public sealed class NotchController : INotch, IDisposable
     readonly IDispatcher dispatcher;
     readonly ILogger<NotchController> logger;
     readonly TimeProvider time;
+    /// <summary>The closed notch's width, kept as what it shows comes and goes; the open panel hangs from the same.</summary>
+    readonly SteadyWings steady = new();
 
     /// <summary>
     /// How long after folding away for another window (Settings, a file picker) hovering doesn't open the panel: the
@@ -389,6 +391,7 @@ public sealed class NotchController : INotch, IDisposable
         // The panel picks the change up on closing.
         else if (key is nameof(AppSettings.PeekItems) or nameof(AppSettings.ClickToOpen) or nameof(AppSettings.NotchMenuButton))
         {
+            this.steady.Reset();
             if (key is nameof(AppSettings.PeekItems))
                 this.RefreshPeekSources();
             if (this.mode == Mode.Peek)
@@ -1055,7 +1058,7 @@ public sealed class NotchController : INotch, IDisposable
 
             case Mode.Hud:
                 var cutout = this.Cutout;
-                var hud = new HudView(this.hudKind, cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, this.controls);
+                var hud = new HudView(this.hudKind, cutout.Width, Math.Max(this.settings.NotchLeftWidth, this.steady.Left), Math.Max(this.settings.NotchRightWidth, this.steady.Right), this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, this.controls);
                 this.live = hud;
                 await this.notch.SetContentAsync(hud, this.ConfigurePeek);
                 this.TrimMorph(hud);
@@ -1110,7 +1113,8 @@ public sealed class NotchController : INotch, IDisposable
         // An empty peek vanishes into a real camera notch; the stand-in has to stay drawn, and so does one that's dressed
         // or asked to show something's wrong.
         var keepEmpty = this.previewingSize || !this.HasHardwareCutout || dress != null || attention != null;
-        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, this.PeekItems(), this.settings.ClickToOpen, this.OnButtonPressed, this.OnPartPressed, dress, attention, this.settings.NotchMenuButton ? this.OnMenuPressed : null);
+        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, this.PeekItems(), this.settings.ClickToOpen, this.OnButtonPressed, this.OnPartPressed, dress, attention, this.settings.NotchMenuButton ? this.OnMenuPressed : null,
+            (left, right) => this.steady.Hold(left, right, this.time.GetUtcNow()));
     }
 
     /// <summary>

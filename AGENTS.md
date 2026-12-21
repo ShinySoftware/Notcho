@@ -237,6 +237,8 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   the list shows everything (`GrowingList.Grow`; one attached by hand round a scroller says `scrolls: true`). A scroller
   with nothing to scroll (a table as tall as its rows, a strip that goes sideways) passes the wheel on: AppKit's keeps it,
   so `MacScrollWheel` does it there.
+- **The closed notch keeps its width too** (`SteadyWings`): it widens by whole steps for what comes, and stays that wide for
+  ten minutes after it was last needed. Nothing may size it by what it's showing at the moment.
 - **The layout** is `PanelArea` (its sums tested). A tab with a size of its own
   (`ResizeBy`: the Teleprompter) has the panel to itself close under the camera: the header goes underneath, with the list folded away.
 - **Every tab says what it's for**: `TabOptions.About`, one short line in each language (an `...About` key beside its
