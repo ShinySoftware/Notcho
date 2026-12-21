@@ -31,4 +31,7 @@
   <data name="Description" xml:space="preserve">
     <value>Comment les résultats s'affichent et se copient, et le ruban.</value>
   </data>
+  <data name="CalculatorAbout" xml:space="preserve">
+    <value>Des calculs sans autre fenêtre</value>
+  </data>
 </root>

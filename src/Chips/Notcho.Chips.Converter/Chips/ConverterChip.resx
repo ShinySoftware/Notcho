@@ -18,4 +18,7 @@
     <value>convert, image, photo, pdf, document, video, movie, gif, resize, metadata, format, jpg, png, heic, webp</value>
     <comment>Search keywords for the Converter tab, comma separated</comment>
   </data>
+  <data name="ConverterAbout" xml:space="preserve">
+    <value>Turn files into other formats</value>
+  </data>
 </root>

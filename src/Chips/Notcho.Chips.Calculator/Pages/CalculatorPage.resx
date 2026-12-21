@@ -34,4 +34,7 @@
   <data name="Description" xml:space="preserve">
     <value>How answers are shown and copied, and the tape.</value>
   </data>
+  <data name="CalculatorAbout" xml:space="preserve">
+    <value>Sums without another window</value>
+  </data>
 </root>

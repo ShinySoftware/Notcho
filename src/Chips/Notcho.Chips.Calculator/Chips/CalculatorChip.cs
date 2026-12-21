@@ -21,6 +21,7 @@ public sealed class CalculatorChip : NotchoChip
             t.Symbol = "plus.forwardslash.minus";
             t.Name = sp => sp.GetRequiredService<CalculatorPageLocalized>().Calculator;
             t.Keywords = sp => sp.GetRequiredService<CalculatorPageLocalized>().CalculatorKeywords;
+            t.About = sp => sp.GetRequiredService<CalculatorPageLocalized>().CalculatorAbout;
             t.Group = TabGroup.Tools;
             t.GroupOrder = 0;
             t.StripByDefault = 6;

@@ -25,4 +25,7 @@
   <data name="JoinOnFormat" xml:space="preserve">
     <value>Rejoindre sur {0}</value>
   </data>
+  <data name="CalendarAbout" xml:space="preserve">
+    <value>Ce qui vient aujourd'hui, à rejoindre en un clic</value>
+  </data>
 </root>

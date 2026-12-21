@@ -27,4 +27,7 @@
     <value>autocue, prompter, script, speech, reading, camera, video, recording, scroll, presentation, talk</value>
     <comment>Search keywords for the Teleprompter tab, comma separated</comment>
   </data>
+  <data name="PrompterAbout" xml:space="preserve">
+    <value>Read your script right beside the camera</value>
+  </data>
 </root>

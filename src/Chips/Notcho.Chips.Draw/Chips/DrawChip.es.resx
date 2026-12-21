@@ -19,4 +19,7 @@
   <data name="GuideChooseTool" xml:space="preserve">
     <value>Elegir herramienta</value>
   </data>
+  <data name="DrawAbout" xml:space="preserve">
+    <value>Dibuja, enfoca y amplía sobre la pantalla</value>
+  </data>
 </root>

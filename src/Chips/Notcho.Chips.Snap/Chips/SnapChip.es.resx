@@ -10,4 +10,7 @@
   <data name="SnapKeywords" xml:space="preserve">
     <value>acoplar, ventanas, gestor de ventanas, organizar, mosaico, mitades, cuartos, tercios, maximizar, centrar, restaurar, mover a otra pantalla, redimensionar</value>
   </data>
+  <data name="SnapAbout" xml:space="preserve">
+    <value>Ordena las ventanas en mitades, tercios y cuartos</value>
+  </data>
 </root>

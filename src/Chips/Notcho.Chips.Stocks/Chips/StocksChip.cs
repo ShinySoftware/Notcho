@@ -21,6 +21,7 @@ public sealed class StocksChip : NotchoChip
             t.Symbol = "chart.line.uptrend.xyaxis";
             t.Name = sp => sp.GetRequiredService<StocksChipLocalized>().Stocks;
             t.Keywords = sp => sp.GetRequiredService<StocksChipLocalized>().StocksKeywords;
+            t.About = sp => sp.GetRequiredService<StocksChipLocalized>().StocksAbout;
             t.Group = TabGroup.Info;
             t.GroupOrder = 0;
             t.RebuildOn<StocksService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);

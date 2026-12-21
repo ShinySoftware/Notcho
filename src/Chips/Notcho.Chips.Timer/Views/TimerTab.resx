@@ -115,4 +115,7 @@
     <value>Lengths and Focus in Settings</value>
     <comment>Button: opens the Timer's page in Settings</comment>
   </data>
+  <data name="TimerAbout" xml:space="preserve">
+    <value>Countdowns and focus sessions</value>
+  </data>
 </root>

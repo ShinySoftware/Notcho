@@ -31,4 +31,7 @@
   <data name="GuideOpenCapture" xml:space="preserve">
     <value>Open Capture</value>
   </data>
+  <data name="CaptureAbout" xml:space="preserve">
+    <value>Screenshots, screen recordings and text from the screen</value>
+  </data>
 </root>

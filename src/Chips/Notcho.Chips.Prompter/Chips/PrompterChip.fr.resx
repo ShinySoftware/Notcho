@@ -22,4 +22,7 @@
   <data name="PrompterKeywords" xml:space="preserve">
     <value>prompteur, autocue, script, discours, lecture, caméra, vidéo, enregistrer, défilement, présentation</value>
   </data>
+  <data name="PrompterAbout" xml:space="preserve">
+    <value>Lire votre texte juste à côté de la caméra</value>
+  </data>
 </root>

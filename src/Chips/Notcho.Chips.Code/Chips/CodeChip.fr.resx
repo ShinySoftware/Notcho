@@ -22,4 +22,7 @@
   <data name="CodeKeywords" xml:space="preserve">
     <value>github, gitlab, gitea, azure devops, pull requests, tickets, ci, builds, actions, pipelines, notifications, boîte de réception, développeur</value>
   </data>
+  <data name="CodeAbout" xml:space="preserve">
+    <value>Pull requests, tickets et builds</value>
+  </data>
 </root>

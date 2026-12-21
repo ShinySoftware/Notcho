@@ -16,4 +16,7 @@
     <value>Take a selfie</value>
     <comment>Button where another feature (the Assistant) asks for a photo from the Mirror's camera</comment>
   </data>
+  <data name="MirrorAbout" xml:space="preserve">
+    <value>See yourself before a call, and take a selfie</value>
+  </data>
 </root>

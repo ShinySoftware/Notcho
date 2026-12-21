@@ -10,4 +10,7 @@
   <data name="PixelPalsKeywords" xml:space="preserve">
     <value>pixel, 8 bits, rétro, scène, chat, chien, animal, chambre, ville, camping, bureau, widget, détente, calme, amusant</value>
   </data>
+  <data name="PixelPalsAbout" xml:space="preserve">
+    <value>Une petite scène 8 bits qui vit sa journée</value>
+  </data>
 </root>

@@ -30,4 +30,7 @@
   <data name="GuideSetUp" xml:space="preserve">
     <value>Le configurer</value>
   </data>
+  <data name="TidyAbout" xml:space="preserve">
+    <value>Récupérer de l'espace disque</value>
+  </data>
 </root>

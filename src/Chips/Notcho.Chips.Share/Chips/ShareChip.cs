@@ -24,6 +24,7 @@ public sealed class ShareChip : NotchoChip
             t.Symbol = "folder.badge.person.crop";
             t.Name = sp => sp.GetRequiredService<ShareChipLocalized>().Share;
             t.Keywords = sp => sp.GetRequiredService<ShareChipLocalized>().ShareKeywords;
+            t.About = sp => sp.GetRequiredService<ShareChipLocalized>().ShareAbout;
             t.Group = TabGroup.Files;
             t.GroupOrder = 1;
             t.StripByDefault = 8;

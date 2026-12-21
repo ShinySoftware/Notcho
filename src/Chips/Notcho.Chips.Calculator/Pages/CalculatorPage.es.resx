@@ -31,4 +31,7 @@
   <data name="Description" xml:space="preserve">
     <value>Cómo se muestran y se copian los resultados, y la cinta.</value>
   </data>
+  <data name="CalculatorAbout" xml:space="preserve">
+    <value>Cuentas sin otra ventana</value>
+  </data>
 </root>

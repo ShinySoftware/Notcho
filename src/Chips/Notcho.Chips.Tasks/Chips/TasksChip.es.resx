@@ -16,4 +16,7 @@
   <data name="TasksKeywords" xml:space="preserve">
     <value>pendientes, por hacer, lista, lista de tareas, recordatorios, hecho, checklist, recados</value>
   </data>
+  <data name="TasksAbout" xml:space="preserve">
+    <value>Tu lista de tareas</value>
+  </data>
 </root>

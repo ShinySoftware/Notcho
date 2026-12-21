@@ -150,6 +150,14 @@ public sealed class Notches : INotches
         notch?.OpenPinned(tab);
     }
 
+    /// <summary>Opens All tabs on the primary display's notch (or the first), or folds it away if it's open there: the shortcut's.</summary>
+    public void ToggleMenu()
+    {
+        var primary = this.Displays.FirstOrDefault(d => d.IsPrimary)?.Id;
+        var notch = this.notches.FirstOrDefault(n => n.DisplayId == primary) ?? this.notches.FirstOrDefault();
+        notch?.ToggleMenu();
+    }
+
     /// <summary>Opens Settings, on a chip's page when one is given (a tab's "Add ... in Settings").</summary>
     void INotches.OpenSettings(string? page)
     {

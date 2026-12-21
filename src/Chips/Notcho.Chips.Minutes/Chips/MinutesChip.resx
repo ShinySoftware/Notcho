@@ -40,4 +40,7 @@
   <data name="GuideOpen" xml:space="preserve">
     <value>Open Minutes</value>
   </data>
+  <data name="MinutesAbout" xml:space="preserve">
+    <value>Record a meeting and get a summary and action items</value>
+  </data>
 </root>

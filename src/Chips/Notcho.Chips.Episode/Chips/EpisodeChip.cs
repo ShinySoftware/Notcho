@@ -28,6 +28,7 @@ public sealed class EpisodeChip : NotchoChip
             t.Symbol = "captions.bubble";
             t.Name = sp => sp.GetRequiredService<EpisodeChipLocalized>().Episode;
             t.Keywords = sp => sp.GetRequiredService<EpisodeChipLocalized>().EpisodeKeywords;
+            t.About = sp => sp.GetRequiredService<EpisodeChipLocalized>().EpisodeAbout;
             t.Group = TabGroup.Tools;
             t.GroupOrder = 6;
             // Files are dropped on the notch, and an episode is read in full: not a desktop widget.

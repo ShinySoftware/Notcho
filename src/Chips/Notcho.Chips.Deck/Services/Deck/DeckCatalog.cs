@@ -15,8 +15,8 @@ namespace Notcho.Services.Deck;
 /// a tab, several at once, your own) and every chip's (see <see cref="IDeckActionSource"/>), in the order the picker
 /// always had them.
 /// </summary>
-[Singleton]
-public sealed class DeckCatalog : IDisposable
+[Singleton(AsSelf = true)]
+public sealed class DeckCatalog : IActionCatalog, IDisposable
 {
     /// <summary>The keys the slide show is started with, unless the key says otherwise: PowerPoint's on a Mac, everyone's F5 elsewhere.</summary>
     public static readonly string StartShowKeys = OperatingSystem.IsMacOS() ? "Cmd+Shift+Enter" : "F5";

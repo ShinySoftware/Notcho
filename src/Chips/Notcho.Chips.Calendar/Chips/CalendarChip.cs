@@ -33,6 +33,7 @@ public sealed class CalendarChip : NotchoChip
             t.Symbol = "calendar";
             t.Name = sp => sp.GetRequiredService<CalendarChipLocalized>().Calendar;
             t.Keywords = sp => sp.GetRequiredService<CalendarChipLocalized>().CalendarKeywords;
+            t.About = sp => sp.GetRequiredService<CalendarChipLocalized>().CalendarAbout;
             t.Group = TabGroup.Now;
             t.GroupOrder = 3;
             t.StripByDefault = 3;

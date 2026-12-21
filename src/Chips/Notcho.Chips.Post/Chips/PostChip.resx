@@ -12,4 +12,7 @@
     <value>social, compose, publish, bluesky, linkedin, mastodon, discord, twitter, tweet, crosspost, share</value>
     <comment>Search keywords for the Post tab, comma separated</comment>
   </data>
+  <data name="PostAbout" xml:space="preserve">
+    <value>Write once, post to all your networks</value>
+  </data>
 </root>

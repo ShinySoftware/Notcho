@@ -159,7 +159,8 @@ sealed class PeekView : Grid, ILiveView, IWinged
     /// <param name="partPressed">A part was clicked (the share's badge opens Share).</param>
     /// <param name="dress">What the notch wears over its black (see <see cref="INotchDressing"/>), or null.</param>
     /// <param name="attention">The colour something wrong washes the notch in (see <see cref="INotchAttention"/>), or null.</param>
-    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlyList<NotchItem> items, bool clickToOpen, Action pressed, Action<NotchItem> partPressed, IDrawable? dress = null, Color? attention = null)
+    /// <param name="openMenu">The menu button at the right wing's outer edge, always the last thing there, was clicked; null for no button.</param>
+    public static PeekView? Create(double cutoutWidth, double leftWish, double rightWish, bool locked, double minWidth, double height, bool preview, IReadOnlyList<NotchItem> items, bool clickToOpen, Action pressed, Action<NotchItem> partPressed, IDrawable? dress = null, Color? attention = null, Action? openMenu = null)
     {
         var kit = new PeekKit(pressed, clickToOpen);
         // Every part with its width, in order from the left wing's outer edge round to the right wing's.
@@ -174,13 +175,17 @@ sealed class PeekView : Grid, ILiveView, IWinged
         var rightEnd = items.Where(i => i.RightEndPriority != null).OrderByDescending(i => i.RightEndPriority)
             .Select(i => (Item: i, Part: i.Peek(kit)))
             .FirstOrDefault(p => p.Part != null);
-        if (rightEnd.Part is { } right)
-            parts.Add((Opens(right.View, rightEnd.Item, partPressed), right.Width));
+        var end = rightEnd.Part is { } right ? new PeekPart(Opens(right.View, rightEnd.Item, partPressed), right.Width) : null;
+        // The menu's button is past even that, and stays with it on the right however the parts are split.
+        if (openMenu != null)
+            end = WithMenu(end, openMenu);
+        if (end != null)
+            parts.Add((end.View, end.Width));
 
         if (parts.Count == 0 && !preview)
             return null;
 
-        var split = Balance(parts.Select(p => p.Width).ToList(), rightEnd.Part != null);
+        var split = Balance(parts.Select(p => p.Width).ToList(), end != null);
         var left = Wing(parts.Take(split).ToList(), LayoutOptions.Start, out var leftContent);
         var rightWing = Wing(parts.Skip(split).ToList(), LayoutOptions.End, out var rightContent);
         var innerGap = cutoutWidth > 0 ? CameraGap : MiddleGap;
@@ -207,6 +212,70 @@ sealed class PeekView : Grid, ILiveView, IWinged
         };
         border.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => pressed(item)) });
         return border;
+    }
+
+    /// <summary>The strings, in the language Notcho shows.</summary>
+    static readonly PeekViewLocalized L = new(Strings.For<PeekView>());
+
+    /// <summary>The nacho's size, and the button round it, which is as tall as the notch: easier to hit than the nacho alone.</summary>
+    const double NachoSize = 16;
+    const double MenuWidth = 24;
+
+    /// <summary>The right end with the menu's button after it, as one part, so they're never split across the camera.</summary>
+    static PeekPart WithMenu(PeekPart? end, Action openMenu)
+    {
+        var button = new Border
+        {
+            AutomationId = "notch-menu",
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 6 },
+            BackgroundColor = Colors.Transparent,
+            Padding = 0,
+            WidthRequest = MenuWidth,
+            HeightRequest = MenuWidth,
+            VerticalOptions = LayoutOptions.Center,
+            Content = new GraphicsView
+            {
+                Drawable = new Nacho(),
+                WidthRequest = NachoSize,
+                HeightRequest = NachoSize,
+                BackgroundColor = Colors.Transparent,
+                InputTransparent = true,
+                HorizontalOptions = LayoutOptions.Center,
+                VerticalOptions = LayoutOptions.Center
+            }
+        }.Pressable(openMenu);
+        SemanticProperties.SetDescription(button, L.Menu);
+        ToolTipProperties.SetText(button, L.Menu);
+        if (end == null)
+            return new PeekPart(button, MenuWidth);
+        var row = new HorizontalStackLayout { Spacing = WingSpacing, VerticalOptions = LayoutOptions.Center, Children = { end.View, button } };
+        return new PeekPart(row, end.Width + WingSpacing + MenuWidth);
+    }
+
+    /// <summary>The menu button's nacho: a chip with its toppings, drawn to whatever size it's given.</summary>
+    sealed class Nacho : IDrawable
+    {
+        public void Draw(ICanvas canvas, RectF dirtyRect)
+        {
+            canvas.SaveState();
+            canvas.Translate(dirtyRect.X, dirtyRect.Y);
+            canvas.Scale(dirtyRect.Width / 22, dirtyRect.Height / 22);
+            using var chip = new PathF();
+            chip.MoveTo(2, 4.5f);
+            chip.QuadTo(11, 0.5f, 20, 4.5f);
+            chip.LineTo(12.7f, 19.5f);
+            chip.QuadTo(11, 21.8f, 9.3f, 19.5f);
+            chip.Close();
+            canvas.FillColor = Color.FromArgb("#FFC53D");
+            canvas.FillPath(chip);
+            canvas.FillColor = Color.FromArgb("#C4472B");
+            canvas.FillCircle(7.6f, 7.4f, 1.7f);
+            canvas.FillCircle(10.8f, 14, 1.6f);
+            canvas.FillColor = Color.FromArgb("#3C7A3F");
+            canvas.FillCircle(13.8f, 9, 1.7f);
+            canvas.RestoreState();
+        }
     }
 
     /// <summary>

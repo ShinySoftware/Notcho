@@ -16,4 +16,7 @@
   <data name="WhoHasItDetail" xml:space="preserve">
     <value>Los programas que lo retienen, para cerrarlos</value>
   </data>
+  <data name="InUseAbout" xml:space="preserve">
+    <value>Qué tiene abierto un archivo o disco, para expulsarlo</value>
+  </data>
 </root>

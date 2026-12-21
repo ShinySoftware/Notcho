@@ -21,4 +21,7 @@
   <data name="CleanEverything" xml:space="preserve">
     <value>Clean everything</value>
   </data>
+  <data name="CleanAbout" xml:space="preserve">
+    <value>Block the keyboard and screen while you wipe them</value>
+  </data>
 </root>

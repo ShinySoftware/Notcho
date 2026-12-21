@@ -25,6 +25,7 @@ public sealed class HostsChip : NotchoChip
             t.Symbol = "network";
             t.Name = sp => sp.GetRequiredService<HostsChipLocalized>().Hosts;
             t.Keywords = sp => sp.GetRequiredService<HostsChipLocalized>().HostsKeywords;
+            t.About = sp => sp.GetRequiredService<HostsChipLocalized>().HostsAbout;
             t.Group = TabGroup.System;
             t.GroupOrder = 8;
             t.OnOpen = sp => sp.GetRequiredService<HostsService>().Refresh();

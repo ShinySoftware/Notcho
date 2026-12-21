@@ -19,4 +19,7 @@
     <value>to do, todo, checklist, list, reminders, things to do, done, errands</value>
     <comment>Search keywords for the Tasks tab, comma separated</comment>
   </data>
+  <data name="TasksAbout" xml:space="preserve">
+    <value>Your to-do list</value>
+  </data>
 </root>

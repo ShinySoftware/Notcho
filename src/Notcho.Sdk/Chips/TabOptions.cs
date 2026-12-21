@@ -19,6 +19,12 @@ public sealed class TabOptions
     /// </summary>
     public Func<IServiceProvider, string> Keywords { get; set; } = _ => "";
 
+    /// <summary>
+    /// One short line saying what the tab is for, in the language Notcho shows: under its name in All tabs, for someone
+    /// who doesn't know it yet. What it does for the person, never how it works.
+    /// </summary>
+    public Func<IServiceProvider, string> About { get; set; } = _ => "";
+
     /// <summary>Where All tabs lists it.</summary>
     public TabGroup Group { get; set; } = TabGroup.Tools;
 

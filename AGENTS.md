@@ -61,7 +61,8 @@ agents alike. The README's **How it works** has the detail of each feature; this
 
 1. `src/Chips/Notcho.Chips.<Name>/` with a one-line csproj (`<Project Sdk="Microsoft.NET.Sdk" />`; `src/Chips/Directory.Build.props` does the rest).
 2. `Chips/<Name>Chip.cs`: a `NotchoChip` whose `Configure` adds its services, strings, `Settings<T>()`, `Tab(...)`,
-   `SettingsPage<T>()`, `Lifecycle<T>()` and `DeckActions<T>()` as it needs.
+   `SettingsPage<T>()`, `Lifecycle<T>()` and `DeckActions<T>()` as it needs. A tab has `Keywords` and `About`, the line
+   under its name in All tabs.
 3. A Settings page says where it's listed in Settings' sidebar (`ChipSettingsPage.Group`: the user guide's groups,
    `SettingsGroup`; a page without one goes under Other, last) and a one-line `Description` (a `Description` key in
    its `.resx`) for the header over it. Content made to a width uses `SettingsKit.CellContentWidth`/`PageWidth`, never
@@ -214,6 +215,24 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   for the listening's next capture), ends the audio before stopping it, and lets the phone go once the input isn't
   `IsListening` (captions: once the phone stops talking to them), or the socket ends, or two seconds pass without audio:
   Dictation types what it has.
+
+## All tabs (the notch's menu)
+
+- **The one place to find things**: opened from the nacho at the closed notch's right end (`PeekView.WithMenu`,
+  `NotchMenuButton`), a shortcut (`NotchMenuKey`, `IGlobalKey` owner `Notch.Menu`, none to start with) or the end of the
+  strip. The rest of the closed notch still opens the last tab. Its search takes the keyboard only from the nacho or the
+  shortcut (`TabHost.ReadyToType`), never when it's opened any other way.
+- **Every tab says what it's for**: `TabOptions.About`, one short line in each language (an `...About` key beside its
+  `...Keywords`), what it does for the person, never its settings. `ChipTabIdsTests` fails on a tab without one.
+- **Favourites are the strip** (`StripTabs`): one list, never a second one. A star changes both in place.
+- **The search is `AskMenu`** (no views, tested): tabs by name and keywords, the Deck's actions (`IActionCatalog`, the Deck
+  chip's catalogue; the chips' own `IDeckActionSource`s without it) and pages of Settings. A number or a named choice fills
+  in the action's parameter; one that needs an address, a file or a script isn't offered. Return does the first: a typed
+  number's action, then a tab by its own name, then other actions, so a feature's name alone never does something. A new
+  Deck action is found by its name with nothing more to do. It folds the panel away before it acts.
+- What's happening now is the chips' `NotchItem`s that always show or take turns at the right end, whatever's turned on.
+- Nothing is added once it's on screen (AppKit never realises it): there's a row per tab and a slot per favourite and
+  result, shown, hidden and restyled in place.
 
 ## Scan from your phone
 

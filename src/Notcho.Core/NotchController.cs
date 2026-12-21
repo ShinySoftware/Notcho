@@ -108,6 +108,8 @@ public sealed class NotchController : INotch, IDisposable
     /// <summary>What the open panel's neck was built from (see <see cref="BuildNeck"/>).</summary>
     string? neckKey;
     bool dragging;
+    /// <summary>The menu is opening for the person to type in (see <see cref="OpenMenu"/>).</summary>
+    bool typeInMenu;
     /// <summary>Files are being dragged over the notch, and the drop tab offers these targets besides its own.</summary>
     IReadOnlyList<IFileDropTarget>? dropTargets;
     /// <summary>Files are being dragged onto a tab that takes every drop itself (the Converter's), which was showing.</summary>
@@ -381,7 +383,7 @@ public sealed class NotchController : INotch, IDisposable
         else if (key is nameof(AppSettings.NotchLeftWidth) or nameof(AppSettings.NotchRightWidth) or nameof(AppSettings.NotchWidthsLocked) or nameof(AppSettings.NotchExtraHeight) or nameof(AppSettings.StandInCameraHeight) or nameof(AppSettings.StandInMinWidth))
             this.PreviewSize();
         // The panel picks the change up on closing.
-        else if (key is nameof(AppSettings.PeekItems) or nameof(AppSettings.ClickToOpen))
+        else if (key is nameof(AppSettings.PeekItems) or nameof(AppSettings.ClickToOpen) or nameof(AppSettings.NotchMenuButton))
         {
             if (key is nameof(AppSettings.PeekItems))
                 this.RefreshPeekSources();
@@ -603,6 +605,43 @@ public sealed class NotchController : INotch, IDisposable
             if (!pressed && this.mode != Mode.Panel)
                 this.OpenByPointer(this.tab);
         });
+    }
+
+    /// <summary>
+    /// The menu's button was clicked, on the closed notch or on the open panel's neck, which is the same notch: hovering
+    /// opens the last tab before most clicks land. However the notch opens, this opens All tabs; again, it folds away.
+    /// </summary>
+    void OnMenuPressed()
+    {
+        this.OnButtonPressed();
+        Usage.Action("notch.menu", ("from", "button"));
+        if (this.mode == Mode.Panel && this.tab == NotchTabInfo.AllTabsId)
+            this.FoldAway();
+        else
+            this.OpenMenu(this.OpenByPointer);
+    }
+
+    /// <summary>All tabs from the shortcut, ready to type; the shortcut again folds it away. Not pinned: it's in and out.</summary>
+    public void ToggleMenu()
+    {
+        if (this.mode == Mode.Panel && this.tab == NotchTabInfo.AllTabsId)
+            this.FoldAway();
+        else
+            this.OpenMenu(this.Open);
+    }
+
+    /// <summary>All tabs, its search taking the keyboard: the person asked for the menu itself, to say what they want.</summary>
+    void OpenMenu(Action<string> open)
+    {
+        this.typeInMenu = true;
+        open(NotchTabInfo.AllTabsId);
+    }
+
+    /// <summary>Something was done from All tabs: the panel gets out of the way, unless it's pinned.</summary>
+    void MenuDone()
+    {
+        if (!this.pinnedByUser)
+            this.FoldAway();
     }
 
     void OnButtonPressed() => this.buttonPressedAt = this.time.GetUtcNow();
@@ -834,7 +873,7 @@ public sealed class NotchController : INotch, IDisposable
         => items.Where(i => i.AlwaysInPeek || (i.PeekSettingsOrder != null && turnedOn.Contains(i.Id))).OrderBy(i => i.PeekOrder).ToList();
 
     /// <summary>Everything the closed notch is built from.</summary>
-    string PeekKey => $"{this.SizeKey}|{String.Join(',', this.settings.PeekItems)}|{this.settings.ClickToOpen}|{String.Join('|', this.PeekItems().Select(i => i.Key))}|{String.Join('|', this.dressings.Select(d => d.Key))}|{String.Join('|', this.attentions.Select(a => a.Key))}";
+    string PeekKey => $"{this.SizeKey}|{String.Join(',', this.settings.PeekItems)}|{this.settings.ClickToOpen}|{this.settings.NotchMenuButton}|{String.Join('|', this.PeekItems().Select(i => i.Key))}|{String.Join('|', this.dressings.Select(d => d.Key))}|{String.Join('|', this.attentions.Select(a => a.Key))}";
 
     /// <summary>What the closed notch wears now, from the first feature dressing it; null for nothing.</summary>
     IDrawable? Dress => this.dressings.Select(d => d.Dress).FirstOrDefault(d => d != null);
@@ -960,7 +999,7 @@ public sealed class NotchController : INotch, IDisposable
         // An empty peek vanishes into a real camera notch; the stand-in has to stay drawn, and so does one that's dressed
         // or asked to show something's wrong.
         var keepEmpty = this.previewingSize || !this.HasHardwareCutout || dress != null || attention != null;
-        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, this.PeekItems(), this.settings.ClickToOpen, this.OnButtonPressed, this.OnPartPressed, dress, attention);
+        return PeekView.Create(cutout.Width, this.settings.NotchLeftWidth, this.settings.NotchRightWidth, this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, keepEmpty, this.PeekItems(), this.settings.ClickToOpen, this.OnButtonPressed, this.OnPartPressed, dress, attention, this.settings.NotchMenuButton ? this.OnMenuPressed : null);
     }
 
     /// <summary>
@@ -1068,8 +1107,18 @@ public sealed class NotchController : INotch, IDisposable
     {
         Usable = this.UsableTabs,
         OpenTab = this.Open,
-        ToggleStrip = this.ToggleStrip
+        ToggleStrip = this.ToggleStrip,
+        Done = this.MenuDone,
+        ReadyToType = this.TakeTypeInMenu()
     });
+
+    /// <summary>Whether the menu being built was asked for to type in: only the once, not when it's built again.</summary>
+    bool TakeTypeInMenu()
+    {
+        var type = this.typeInMenu && this.tab == NotchTabInfo.AllTabsId;
+        this.typeInMenu = false;
+        return type;
+    }
 
     /// <summary>
     /// What the open panel hangs from: the closed notch as it is, so opening never widens what's in the

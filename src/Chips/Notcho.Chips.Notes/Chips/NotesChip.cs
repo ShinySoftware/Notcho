@@ -21,6 +21,7 @@ public sealed class NotesChip : NotchoChip
             t.Symbol = "waveform";
             t.Name = sp => sp.GetRequiredService<NotesChipLocalized>().Notes;
             t.Keywords = sp => sp.GetRequiredService<NotesChipLocalized>().NotesKeywords;
+            t.About = sp => sp.GetRequiredService<NotesChipLocalized>().NotesAbout;
             t.Group = TabGroup.Files;
             t.GroupOrder = 3;
             t.RebuildOn<VoiceNotesService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);

@@ -19,6 +19,7 @@ public sealed class StatsChip : NotchoChip
             t.Symbol = "cpu";
             t.Name = sp => sp.GetRequiredService<StatsChipLocalized>().Stats;
             t.Keywords = sp => sp.GetRequiredService<StatsChipLocalized>().StatsKeywords;
+            t.About = sp => sp.GetRequiredService<StatsChipLocalized>().StatsAbout;
             t.Group = TabGroup.System;
             t.GroupOrder = 0;
             t.StripByDefault = 4;

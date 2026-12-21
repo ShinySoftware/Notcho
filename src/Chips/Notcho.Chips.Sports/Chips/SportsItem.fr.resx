@@ -16,4 +16,7 @@
   <data name="SportsKeywords" xml:space="preserve">
     <value>scores, résultats, matchs, en direct, équipes, ligues, football, soccer, basketball, hockey, baseball</value>
   </data>
+  <data name="SportsAbout" xml:space="preserve">
+    <value>Scores et matchs à venir</value>
+  </data>
 </root>

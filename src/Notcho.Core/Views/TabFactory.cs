@@ -1,5 +1,9 @@
 using Notcho.Chips;
+using Microsoft.Extensions.Logging;
+using Notcho.Deck;
+using Notcho.Platform;
 using Notcho.Services;
+using Notcho.Services.Deck;
 
 namespace Notcho.Views;
 
@@ -21,6 +25,12 @@ public sealed record TabHost(Action OpenSettings, Action Rebuild, Action FoldAwa
 
     /// <summary>Puts a tab on the strip or takes it off (All tabs' stars).</summary>
     public Action<string> ToggleStrip { get; init; } = _ => { };
+
+    /// <summary>Something was done from All tabs: the panel folds away unless it's pinned.</summary>
+    public Action Done { get; init; } = () => { };
+
+    /// <summary>All tabs' search takes the keyboard at once: opened from the closed notch's button or the shortcut.</summary>
+    public bool ReadyToType { get; init; }
 }
 
 /// <summary>
@@ -52,13 +62,76 @@ public sealed class TabFactory
         {
             var strip = this.settings.StripTabs.Where(n => host.Usable.Any(t => t.Id == n)).ToList();
             var recent = RecentTabList.Showing(this.settings.RecentTabs, host.Usable);
-            return new AllTabsView(host.Usable, strip, recent, host.OpenTab, host.ToggleStrip, id => this.chips.Tab(id)?.Options.Keywords(this.services) ?? "", this.services.GetService<Shiny.Maui.Controls.QuickEntry.IQuickEntryService>(), this.services.GetRequiredService<AllTabsViewLocalized>());
+            var actions = this.Actions();
+            var notches = this.services.GetRequiredService<INotches>();
+            var kit = new PeekKit(() => { }, clickToOpen: false);
+            var tabs = host.Usable.Select(t => new MenuTab(t, this.About(t.Id), this.Keywords(t.Id), this.SettingsPageOf(t.Id))).ToList();
+            var pages = this.chips.SettingsPages().Where(p => p.IsShown).Select(p => new AskPage(p.Id, p.Title, p.Keywords)).ToList();
+            return new AllTabsView(
+                new MenuContent(tabs, strip, recent.Select(t => t.Id).ToList(), this.Now(kit), kit, actions, pages),
+                new MenuActions(host.OpenTab, host.ToggleStrip, page => notches.OpenSettings(page == "" ? null : page), result => this.Do(result, actions, host.Done)),
+                this.services.GetService<Shiny.Maui.Controls.QuickEntry.IQuickEntryService>(),
+                this.services.GetRequiredService<AllTabsViewLocalized>(),
+                host.ReadyToType);
         }
 
         var registration = this.chips.Tab(tab) ?? throw new InvalidOperationException($"No running chip has a {tab} tab.");
         var chipHost = new ChipTabHost(() => this.OpenSettings(registration.ChipId, host.OpenSettings), host.Rebuild, host.FoldAway) { OpenTab = host.OpenTab, DropTargets = host.DropTargets };
         return registration.Build(this.services, chipHost);
     }
+
+    string About(string tab) => this.chips.Tab(tab)?.Options.About(this.services) ?? "";
+
+    string Keywords(string tab) => this.chips.Tab(tab)?.Options.Keywords(this.services) ?? "";
+
+    string? SettingsPageOf(string tab) => this.chips.Tab(tab) is { } registration ? this.chips.SettingsPageOf(registration.ChipId) : null;
+
+    /// <summary>Everything that can be done from the menu: the Deck's catalogue, or without the Deck the chips' own.</summary>
+    IReadOnlyList<DeckAction> Actions()
+        => this.services.GetServices<IActionCatalog>().FirstOrDefault() is { } catalog
+            ? catalog.Actions.ToList()
+            : this.chips.DeckSources.OrderBy(s => s.Order).SelectMany(s => s.Actions).ToList();
+
+    /// <summary>
+    /// What's going on now, as the closed notch would show it whatever's turned on there: what always shows itself (a
+    /// recording, a share, a download) and what takes turns at the right end (the countdown, a meeting, the weather).
+    /// </summary>
+    IReadOnlyList<(NotchItem Item, PeekPart Part)> Now(PeekKit kit)
+        => this.chips.Items()
+            .Where(i => i.IsAvailable && (i.AlwaysInPeek || i.RightEndPriority != null))
+            .OrderByDescending(i => i.RightEndPriority ?? int.MaxValue)
+            .Select(i => (Item: i, Part: i.Peek(kit)))
+            .Where(n => n.Part != null)
+            .Select(n => (n.Item, n.Part!))
+            .ToList();
+
+    /// <summary>
+    /// Does what was asked for in the menu, as a key on the Deck would. The panel folds away first: what's done may be to
+    /// the window in front, or a picture of the screen.
+    /// </summary>
+    void Do(MenuResult result, IReadOnlyList<DeckAction> actions, Action done)
+    {
+        if (actions.FirstOrDefault(a => a.Id == result.Id) is not { } action)
+            return;
+        Usage.Action($"menu/{action.Id}");
+        done();
+        var key = new DeckKey { Id = "menu", ActionId = action.Id, Parameters = result.Parameters };
+        this.services.GetRequiredService<IDispatcher>().DispatchDelayed(FoldTime, async () =>
+        {
+            try
+            {
+                await action.Run(key, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                this.services.GetRequiredService<ILogger<TabFactory>>().LogWarning(ex, "The menu couldn't do {Action}", action.Id);
+                this.services.GetRequiredService<IPlatformShell>().ShowAlert(this.services.GetRequiredService<AllTabsViewLocalized>().Failed, ex.Message);
+            }
+        });
+    }
+
+    /// <summary>How long the panel takes to be out of the way.</summary>
+    static readonly TimeSpan FoldTime = TimeSpan.FromMilliseconds(300);
 
     /// <summary>A tab's "Add ... in Settings": Settings on its chip's page, or as last left for a chip without one.</summary>
     void OpenSettings(string chipId, Action openSettings)

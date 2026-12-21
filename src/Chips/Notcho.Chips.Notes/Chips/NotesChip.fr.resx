@@ -28,4 +28,7 @@
   <data name="NotesKeywords" xml:space="preserve">
     <value>notes vocales, mémo vocal, enregistrer, audio, micro, mémo, dictaphone, transcrire</value>
   </data>
+  <data name="NotesAbout" xml:space="preserve">
+    <value>Notes rapides et notes vocales</value>
+  </data>
 </root>

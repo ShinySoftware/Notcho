@@ -15,4 +15,7 @@
     <value>people, address book, phone numbers, email, call, friends, carddav, vcard</value>
     <comment>Search keywords for the Contacts tab, comma separated</comment>
   </data>
+  <data name="ContactsAbout" xml:space="preserve">
+    <value>Find someone, and call, message or email them</value>
+  </data>
 </root>

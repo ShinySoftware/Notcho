@@ -25,6 +25,7 @@ public sealed class PortsChip : NotchoChip
             t.Symbol = "server.rack";
             t.Name = sp => sp.GetRequiredService<PortsChipLocalized>().Ports;
             t.Keywords = sp => sp.GetRequiredService<PortsChipLocalized>().PortsKeywords;
+            t.About = sp => sp.GetRequiredService<PortsChipLocalized>().PortsAbout;
             t.Group = TabGroup.System;
             t.GroupOrder = 9;
             t.IsAvailable = sp => sp.GetRequiredService<PortsService>().IsSupported;

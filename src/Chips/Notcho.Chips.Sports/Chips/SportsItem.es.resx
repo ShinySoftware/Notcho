@@ -16,4 +16,7 @@
   <data name="SportsKeywords" xml:space="preserve">
     <value>marcadores, resultados, partidos, en vivo, equipos, ligas, fútbol, baloncesto, básquet, hockey, béisbol</value>
   </data>
+  <data name="SportsAbout" xml:space="preserve">
+    <value>Resultados y próximos partidos</value>
+  </data>
 </root>

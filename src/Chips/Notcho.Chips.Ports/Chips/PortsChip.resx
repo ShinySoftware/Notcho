@@ -12,4 +12,7 @@
     <value>ports, localhost, listening, server, dev server, web server, port in use, address in use, kill port, network</value>
     <comment>Search keywords for the Ports tab, comma separated</comment>
   </data>
+  <data name="PortsAbout" xml:space="preserve">
+    <value>What's listening on localhost, and stopping it</value>
+  </data>
 </root>

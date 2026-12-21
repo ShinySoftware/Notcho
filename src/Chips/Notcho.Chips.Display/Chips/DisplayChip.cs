@@ -22,6 +22,7 @@ public sealed class DisplayChip : NotchoChip
             t.Symbol = "display";
             t.Name = sp => sp.GetRequiredService<DisplayChipLocalized>().Display;
             t.Keywords = sp => sp.GetRequiredService<DisplayChipLocalized>().DisplayKeywords;
+            t.About = sp => sp.GetRequiredService<DisplayChipLocalized>().DisplayAbout;
             t.Group = TabGroup.System;
             t.GroupOrder = 4;
             t.RebuildOn<VirtualDisplayService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);

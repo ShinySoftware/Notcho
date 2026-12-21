@@ -22,4 +22,7 @@
   <data name="MediaKeywords" xml:space="preserve">
     <value>música, canción, reproductor, spotify, apple music, reproducción, pausa, siguiente, pista, álbum, carátula, audio, multimedia</value>
   </data>
+  <data name="MediaAbout" xml:space="preserve">
+    <value>Lo que suena, con sus controles</value>
+  </data>
 </root>

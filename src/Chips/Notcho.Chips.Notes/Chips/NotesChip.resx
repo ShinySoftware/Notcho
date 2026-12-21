@@ -34,4 +34,7 @@
     <value>voice notes, voice memo, record, audio, microphone, memo, dictaphone, transcribe</value>
     <comment>Search keywords for the Notes tab, comma separated</comment>
   </data>
+  <data name="NotesAbout" xml:space="preserve">
+    <value>Quick notes and voice notes</value>
+  </data>
 </root>

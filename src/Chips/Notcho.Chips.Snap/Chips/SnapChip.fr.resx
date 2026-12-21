@@ -10,4 +10,7 @@
   <data name="SnapKeywords" xml:space="preserve">
     <value>ancrer, fenêtres, gestionnaire de fenêtres, disposer, mosaïque, moitiés, quarts, tiers, agrandir, centrer, rétablir, déplacer vers un écran, redimensionner</value>
   </data>
+  <data name="SnapAbout" xml:space="preserve">
+    <value>Ranger les fenêtres en moitiés, tiers et quarts</value>
+  </data>
 </root>

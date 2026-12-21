@@ -46,4 +46,7 @@
   <data name="GuideDropDetail" xml:space="preserve">
     <value>Depuis le Finder, le bureau ou une app. Il attend dans le plateau jusqu'à ce que vous le fassiez glisser où il faut, le copiiez, le partagiez ou l'envoyiez à un autre ordinateur.</value>
   </data>
+  <data name="TrayAbout" xml:space="preserve">
+    <value>Garder des fichiers le temps de changer d'app</value>
+  </data>
 </root>

@@ -22,4 +22,7 @@
   <data name="PrompterKeywords" xml:space="preserve">
     <value>autocue, apuntador, guion, discurso, leer, cámara, video, grabar, desplazar, presentación, charla</value>
   </data>
+  <data name="PrompterAbout" xml:space="preserve">
+    <value>Lee tu guion justo al lado de la cámara</value>
+  </data>
 </root>

@@ -16,4 +16,7 @@
   <data name="TranscribeDetail" xml:space="preserve">
     <value>titres, description, chapitres et sous-titres</value>
   </data>
+  <data name="EpisodeAbout" xml:space="preserve">
+    <value>Transcription, titres et chapitres d'une vidéo ou d'un podcast</value>
+  </data>
 </root>

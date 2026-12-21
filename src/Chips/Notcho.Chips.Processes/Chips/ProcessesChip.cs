@@ -18,6 +18,7 @@ public sealed class ProcessesChip : NotchoChip
             t.Symbol = "list.bullet.rectangle";
             t.Name = sp => sp.GetRequiredService<ProcessesChipLocalized>().Processes;
             t.Keywords = sp => sp.GetRequiredService<ProcessesChipLocalized>().ProcessesKeywords;
+            t.About = sp => sp.GetRequiredService<ProcessesChipLocalized>().ProcessesAbout;
             t.Group = TabGroup.System;
             t.GroupOrder = 1;
             t.Cousin = "Stats";

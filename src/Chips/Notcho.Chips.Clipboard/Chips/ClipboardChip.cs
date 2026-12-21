@@ -61,6 +61,7 @@ public sealed class ClipboardChip : NotchoChip
             t.Symbol = "doc.on.clipboard";
             t.Name = sp => sp.GetRequiredService<ClipboardChipLocalized>().Clipboard;
             t.Keywords = sp => sp.GetRequiredService<ClipboardChipLocalized>().ClipboardKeywords;
+            t.About = sp => sp.GetRequiredService<ClipboardChipLocalized>().ClipboardAbout;
             t.Group = TabGroup.Files;
             t.GroupOrder = 2;
             t.RebuildOn<ClipboardService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);

@@ -12,4 +12,7 @@
     <value>monitor, screen, brightness, contrast, resolution, virtual display, hidpi, retina, ddc, external, scaling</value>
     <comment>Search keywords for the Display tab, comma separated</comment>
   </data>
+  <data name="DisplayAbout" xml:space="preserve">
+    <value>Brightness, resolution and virtual displays</value>
+  </data>
 </root>

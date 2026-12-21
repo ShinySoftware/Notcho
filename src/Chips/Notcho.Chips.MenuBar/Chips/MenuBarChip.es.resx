@@ -16,4 +16,7 @@
   <data name="ShowAllKey" xml:space="preserve">
     <value>Mostrar todos los elementos de la barra de menús</value>
   </data>
+  <data name="MenuBarAbout" xml:space="preserve">
+    <value>Oculta los iconos de la barra de menús y encuéntralos</value>
+  </data>
 </root>

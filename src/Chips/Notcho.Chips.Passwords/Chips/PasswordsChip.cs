@@ -19,6 +19,7 @@ public sealed class PasswordsChip : NotchoChip
             t.Symbol = "key.fill";
             t.Name = sp => sp.GetRequiredService<PasswordsChipLocalized>().Passwords;
             t.Keywords = sp => sp.GetRequiredService<PasswordsChipLocalized>().PasswordsKeywords;
+            t.About = sp => sp.GetRequiredService<PasswordsChipLocalized>().PasswordsAbout;
             t.Group = TabGroup.Tools;
             t.GroupOrder = 3;
             t.StripByDefault = 9;

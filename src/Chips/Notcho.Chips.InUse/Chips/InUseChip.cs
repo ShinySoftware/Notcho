@@ -22,6 +22,7 @@ public sealed class InUseChip : NotchoChip
             t.Symbol = "lock.open.fill";
             t.Name = sp => sp.GetRequiredService<InUseChipLocalized>().InUse;
             t.Keywords = sp => sp.GetRequiredService<InUseChipLocalized>().InUseKeywords;
+            t.About = sp => sp.GetRequiredService<InUseChipLocalized>().InUseAbout;
             t.Group = TabGroup.System;
             t.GroupOrder = 8;
             t.Cousin = "Processes";

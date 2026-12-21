@@ -20,4 +20,7 @@
     <value>forecast, temperature, rain, sun, snow, wind, clouds, storm, humidity, today, tomorrow</value>
     <comment>Search keywords for the Weather tab, comma separated</comment>
   </data>
+  <data name="WeatherAbout" xml:space="preserve">
+    <value>Now, and the days ahead</value>
+  </data>
 </root>

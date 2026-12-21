@@ -106,4 +106,7 @@
   <data name="GoalComputersDetail" xml:space="preserve">
     <value>Move the pointer from one computer onto the next</value>
   </data>
+  <data name="GetStartedAbout" xml:space="preserve">
+    <value>Set Notcho up for what you'll use</value>
+  </data>
 </root>

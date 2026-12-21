@@ -24,6 +24,7 @@ public sealed class WorldClockChip : NotchoChip
             t.Symbol = "globe";
             t.Name = sp => sp.GetRequiredService<WorldClockChipLocalized>().WorldClock;
             t.Keywords = sp => sp.GetRequiredService<WorldClockChipLocalized>().WorldClockKeywords;
+            t.About = sp => sp.GetRequiredService<WorldClockChipLocalized>().WorldClockAbout;
             t.Group = TabGroup.Now;
             t.GroupOrder = 5;
             t.RebuildOn<WorldClockService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);

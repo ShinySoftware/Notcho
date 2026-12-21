@@ -26,4 +26,7 @@
     <value>github, gitlab, gitea, azure devops, pull requests, issues, ci, builds, actions, pipelines, notifications, inbox, developer</value>
     <comment>Search keywords for the Code tab, comma separated</comment>
   </data>
+  <data name="CodeAbout" xml:space="preserve">
+    <value>Pull requests, issues and builds</value>
+  </data>
 </root>

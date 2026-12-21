@@ -31,4 +31,7 @@
   <data name="GuideOpenClipboard" xml:space="preserve">
     <value>Ouvrir Presse-papiers</value>
   </data>
+  <data name="ClipboardAbout" xml:space="preserve">
+    <value>Ce que vous avez copié, et vos textes fréquents</value>
+  </data>
 </root>

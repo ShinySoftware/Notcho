@@ -16,4 +16,7 @@
   <data name="PlateWorldClockNote" xml:space="preserve">
     <value>Les premières villes de l'onglet Horloge mondiale, et l'heure qu'il y est.</value>
   </data>
+  <data name="WorldClockAbout" xml:space="preserve">
+    <value>L'heure là où sont les autres</value>
+  </data>
 </root>

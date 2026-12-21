@@ -19,4 +19,7 @@
   <data name="CleanEverything" xml:space="preserve">
     <value>Limpiar todo</value>
   </data>
+  <data name="CleanAbout" xml:space="preserve">
+    <value>Bloquea el teclado y la pantalla mientras los limpias</value>
+  </data>
 </root>

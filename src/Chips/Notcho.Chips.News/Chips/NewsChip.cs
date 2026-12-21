@@ -26,6 +26,7 @@ public sealed class NewsChip : NotchoChip
             t.Symbol = "newspaper.fill";
             t.Name = sp => sp.GetRequiredService<NewsChipLocalized>().News;
             t.Keywords = sp => sp.GetRequiredService<NewsChipLocalized>().NewsKeywords;
+            t.About = sp => sp.GetRequiredService<NewsChipLocalized>().NewsAbout;
             t.Group = TabGroup.Info;
             t.GroupOrder = 1;
             t.RebuildOn<NewsService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
@@ -43,6 +44,7 @@ public sealed class NewsChip : NotchoChip
             t.Symbol = "dot.radiowaves.up.forward";
             t.Name = sp => sp.GetRequiredService<NewsChipLocalized>().Rss;
             t.Keywords = sp => sp.GetRequiredService<NewsChipLocalized>().RssKeywords;
+            t.About = sp => sp.GetRequiredService<NewsChipLocalized>().RssAbout;
             t.Group = TabGroup.Info;
             t.GroupOrder = 2;
             t.RebuildOn<RssService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);

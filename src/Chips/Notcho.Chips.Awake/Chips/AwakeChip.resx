@@ -46,4 +46,7 @@
     <value>caffeine, amphetamine, sleep, prevent sleep, no sleep, screen on, stay awake, insomnia, idle, coffee</value>
     <comment>Search keywords for the Keep Awake tab, comma separated</comment>
   </data>
+  <data name="AwakeAbout" xml:space="preserve">
+    <value>Stop the computer going to sleep</value>
+  </data>
 </root>

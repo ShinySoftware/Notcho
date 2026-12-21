@@ -30,6 +30,7 @@ public sealed class DrawChip : NotchoChip
             t.Symbol = "scribble.variable";
             t.Name = sp => sp.GetRequiredService<DrawChipLocalized>().Draw;
             t.Keywords = sp => sp.GetRequiredService<DrawChipLocalized>().DrawKeywords;
+            t.About = sp => sp.GetRequiredService<DrawChipLocalized>().DrawAbout;
             t.Group = TabGroup.Now;
             t.GroupOrder = 8;
             t.IsAvailable = sp => sp.GetRequiredService<DrawService>().IsSupported;

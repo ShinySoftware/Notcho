@@ -19,4 +19,7 @@
     <value>scores, games, matches, live, teams, leagues, football, soccer, basketball, hockey, baseball, results</value>
     <comment>Search keywords for the Sports tab, comma separated</comment>
   </data>
+  <data name="SportsAbout" xml:space="preserve">
+    <value>Scores and upcoming games</value>
+  </data>
 </root>

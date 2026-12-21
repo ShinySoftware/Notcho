@@ -23,6 +23,7 @@ public sealed class MenuBarChip : NotchoChip
             t.Symbol = "menubar.rectangle";
             t.Name = sp => sp.GetRequiredService<MenuBarChipLocalized>().MenuBar;
             t.Keywords = sp => sp.GetRequiredService<MenuBarChipLocalized>().MenuBarKeywords;
+            t.About = sp => sp.GetRequiredService<MenuBarChipLocalized>().MenuBarAbout;
             t.Group = TabGroup.System;
             t.GroupOrder = 5;
             t.IsAvailable = sp => sp.GetRequiredService<MenuBarService>().IsSupported;

@@ -43,4 +43,7 @@
   <data name="GuidePressDetail" xml:space="preserve">
     <value>Try the volume, play and pause, or a folder. Settings ▸ Deck changes what each key does.</value>
   </data>
+  <data name="DeckAbout" xml:space="preserve">
+    <value>Keys and dials for what you do often, here and on your phone</value>
+  </data>
 </root>

@@ -37,6 +37,7 @@ public sealed class CaptureChip : NotchoChip
             t.Symbol = "camera.viewfinder";
             t.Name = sp => sp.GetRequiredService<CaptureChipLocalized>().Capture;
             t.Keywords = sp => sp.GetRequiredService<CaptureChipLocalized>().CaptureKeywords;
+            t.About = sp => sp.GetRequiredService<CaptureChipLocalized>().CaptureAbout;
             t.Group = TabGroup.System;
             t.GroupOrder = 2;
             t.CanBeWidget = false;

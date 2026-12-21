@@ -20,4 +20,10 @@
     <value>feeds, atom, blogs, subscriptions, reader, articles, websites, news</value>
     <comment>Search keywords for the RSS tab, comma separated</comment>
   </data>
+  <data name="NewsAbout" xml:space="preserve">
+    <value>Headlines from the sources you pick</value>
+  </data>
+  <data name="RssAbout" xml:space="preserve">
+    <value>New posts from the feeds you follow</value>
+  </data>
 </root>

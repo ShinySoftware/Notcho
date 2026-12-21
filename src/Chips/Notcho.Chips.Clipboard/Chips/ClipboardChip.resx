@@ -33,4 +33,7 @@
   <data name="GuideOpenClipboard" xml:space="preserve">
     <value>Open Clipboard</value>
   </data>
+  <data name="ClipboardAbout" xml:space="preserve">
+    <value>What you copied earlier, and text you use often</value>
+  </data>
 </root>

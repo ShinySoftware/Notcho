@@ -74,6 +74,7 @@ public sealed class AssistantChip : NotchoChip
             t.Symbol = "sparkles";
             t.Name = sp => sp.GetRequiredService<AssistantChipLocalized>().Assistant;
             t.Keywords = sp => sp.GetRequiredService<AssistantChipLocalized>().AssistantKeywords;
+            t.About = sp => sp.GetRequiredService<AssistantChipLocalized>().AssistantAbout;
             t.Group = TabGroup.Tools;
             t.GroupOrder = 1;
             // The conversation itself rebuilds nothing: the AgentView follows its runner. Opening or closing one, the

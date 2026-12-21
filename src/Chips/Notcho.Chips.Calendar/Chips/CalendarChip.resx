@@ -31,4 +31,7 @@
     <value>Join on {0}</value>
     <comment>Tooltip on the meeting's Join button, on the notch and the plate. {0} is the meeting service (Zoom, Microsoft Teams, Google Meet)</comment>
   </data>
+  <data name="CalendarAbout" xml:space="preserve">
+    <value>What's next today, and joining it in a click</value>
+  </data>
 </root>

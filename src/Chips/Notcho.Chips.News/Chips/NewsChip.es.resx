@@ -16,4 +16,10 @@
   <data name="RssKeywords" xml:space="preserve">
     <value>fuentes, atom, blogs, suscripciones, lector, artículos, sitios web, noticias</value>
   </data>
+  <data name="NewsAbout" xml:space="preserve">
+    <value>Titulares de las fuentes que elijas</value>
+  </data>
+  <data name="RssAbout" xml:space="preserve">
+    <value>Lo nuevo de los canales que sigues</value>
+  </data>
 </root>

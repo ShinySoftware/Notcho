@@ -40,4 +40,7 @@
   <data name="GuideOpen" xml:space="preserve">
     <value>Abrir Actas</value>
   </data>
+  <data name="MinutesAbout" xml:space="preserve">
+    <value>Graba una reunión y obtén el resumen y las tareas</value>
+  </data>
 </root>

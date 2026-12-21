@@ -49,4 +49,7 @@
   <data name="GuideSetUpVoice" xml:space="preserve">
     <value>Le configurer</value>
   </data>
+  <data name="AssistantAbout" xml:space="preserve">
+    <value>Discuter avec une IA, au clavier ou à la voix</value>
+  </data>
 </root>

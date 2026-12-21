@@ -22,6 +22,7 @@ public sealed class TasksChip : NotchoChip
             t.Symbol = "checklist";
             t.Name = sp => sp.GetRequiredService<TasksChipLocalized>().Tasks;
             t.Keywords = sp => sp.GetRequiredService<TasksChipLocalized>().TasksKeywords;
+            t.About = sp => sp.GetRequiredService<TasksChipLocalized>().TasksAbout;
             t.Group = TabGroup.Files;
             t.GroupOrder = 4;
             t.RebuildOn<TasksService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);

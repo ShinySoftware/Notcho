@@ -16,4 +16,7 @@
   <data name="WeatherKeywords" xml:space="preserve">
     <value>prévisions, température, pluie, soleil, neige, vent, nuages, orage, humidité, aujourd'hui, demain</value>
   </data>
+  <data name="WeatherAbout" xml:space="preserve">
+    <value>Maintenant et les jours à venir</value>
+  </data>
 </root>

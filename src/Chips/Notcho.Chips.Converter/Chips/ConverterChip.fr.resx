@@ -16,4 +16,7 @@
   <data name="ConverterKeywords" xml:space="preserve">
     <value>convertir, image, photo, pdf, document, vidéo, film, gif, redimensionner, métadonnées, format, jpg, png, heic, webp</value>
   </data>
+  <data name="ConverterAbout" xml:space="preserve">
+    <value>Convertir des fichiers en d'autres formats</value>
+  </data>
 </root>

@@ -13,4 +13,7 @@
   <data name="TakeSelfie" xml:space="preserve">
     <value>Prendre un selfie</value>
   </data>
+  <data name="MirrorAbout" xml:space="preserve">
+    <value>Se voir avant un appel et prendre un selfie</value>
+  </data>
 </root>

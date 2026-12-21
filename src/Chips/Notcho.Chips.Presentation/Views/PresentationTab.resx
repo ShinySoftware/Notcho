@@ -85,4 +85,7 @@
   <data name="PresentModesFooter" xml:space="preserve">
     <value>Each mode keeps its own choices below. The Presentation tab's switch starts the mode picked here; a deck key can start any of them.</value>
   </data>
+  <data name="PresentationAbout" xml:space="preserve">
+    <value>Get ready to present: a clean desktop, captions and polls</value>
+  </data>
 </root>

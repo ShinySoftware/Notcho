@@ -654,4 +654,16 @@
   <data name="SendFeedback" xml:space="preserve">
     <value>Send feedback…</value>
   </data>
+  <data name="MenuButton" xml:space="preserve">
+    <value>Menu button on the closed notch</value>
+  </data>
+  <data name="MenuButtonNote" xml:space="preserve">
+    <value>The nacho at its right end: opens everything Notcho can do.</value>
+  </data>
+  <data name="MenuKey" xml:space="preserve">
+    <value>Shortcut for the menu</value>
+  </data>
+  <data name="MenuKeyNone" xml:space="preserve">
+    <value>None</value>
+  </data>
 </root>

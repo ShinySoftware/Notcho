@@ -10,4 +10,7 @@
   <data name="AirPlayKeywords" xml:space="preserve">
     <value>duplicar pantalla, iphone, ipad, receptor, transmitir, pantalla del teléfono, grabar, captura, demo</value>
   </data>
+  <data name="AirPlayAbout" xml:space="preserve">
+    <value>Muestra un iPhone o iPad en esta pantalla, y grábalo</value>
+  </data>
 </root>

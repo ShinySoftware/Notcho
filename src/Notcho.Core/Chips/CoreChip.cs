@@ -1,4 +1,5 @@
 using Shiny.Maui.Controls;
+using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Views;
 
@@ -28,6 +29,8 @@ public sealed class CoreChip : NotchoChip
         chip.NotchoFeature<SyncFeature>();
         chip.NotchoChannel<SyncChannel>();
         chip.Lifecycle<SettingsSync>(StartPhase.Late);
+        chip.Services.AddSingleton<MenuKeyWatch>();
+        chip.Lifecycle<MenuKeyWatch>(StartPhase.Late);
         chip.Item<MuteItem>();
         chip.Item<BatteryItem>();
         chip.Item<ClockItem>();
@@ -42,6 +45,7 @@ public sealed class CoreChip : NotchoChip
             t.Symbol = "checklist";
             t.Name = sp => sp.GetRequiredService<GuideTabLocalized>().GetStarted;
             t.Keywords = sp => sp.GetRequiredService<GuideTabLocalized>().GetStartedKeywords;
+            t.About = sp => sp.GetRequiredService<GuideTabLocalized>().GetStartedAbout;
             t.Group = TabGroup.Now;
             t.GroupOrder = 0;
             t.StripByDefault = -1;
@@ -100,6 +104,54 @@ public sealed class CoreChip : NotchoChip
 
 /// <summary>The strings of Notcho's own tours (CoreTours.resx).</summary>
 sealed class CoreTours;
+
+/// <summary>Watches the shortcut that opens All tabs from any app (<see cref="AppSettings.NotchMenuKey"/>), none to start with.</summary>
+sealed class MenuKeyWatch(AppSettings settings, IServiceProvider services, IEnumerable<IGlobalKey> keys) : IChipLifecycle
+{
+    /// <summary>Whose key it is, among the keys watched (<see cref="IGlobalKey"/>).</summary>
+    const string KeyOwner = "Notch.Menu";
+
+    readonly IGlobalKey? key = keys.FirstOrDefault();
+
+    public Task StartAsync(CancellationToken ct)
+    {
+        if (this.key != null)
+            this.key.Changed += this.OnKey;
+        settings.Changed += (_, name) =>
+        {
+            if (name == nameof(AppSettings.NotchMenuKey))
+                this.Watch();
+        };
+        this.Watch();
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken ct)
+    {
+        this.key?.Stop(KeyOwner);
+        return Task.CompletedTask;
+    }
+
+    void Watch()
+    {
+        if (this.key is not { CanWatchShortcuts: true } global)
+            return;
+        if (KeyShortcuts.Normalise(settings.NotchMenuKey) is { } shortcut)
+            global.Watch(KeyOwner, shortcut);
+        else
+            global.Stop(KeyOwner);
+    }
+
+    /// <summary>The notches are asked for only now: they're made after the chips.</summary>
+    void OnKey(object? sender, GlobalKeyEventArgs e)
+    {
+        if (e.Owner == KeyOwner && e.Event == GlobalKeyEvent.Down)
+        {
+            Usage.Action("notch.menu", ("from", "key"));
+            services.GetRequiredService<Notches>().ToggleMenu();
+        }
+    }
+}
 
 /// <summary>Keeps an earlier install's closed notch as it was when the default changed (see <see cref="AppSettings.SettlePeekItems"/>).</summary>
 sealed class PeekItemsStart(AppSettings settings) : IChipLifecycle

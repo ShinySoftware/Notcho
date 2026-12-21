@@ -30,4 +30,7 @@
   <data name="GuideSetUp" xml:space="preserve">
     <value>Set it up</value>
   </data>
+  <data name="TidyAbout" xml:space="preserve">
+    <value>Get disk space back</value>
+  </data>
 </root>

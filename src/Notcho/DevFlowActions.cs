@@ -25,6 +25,10 @@ public static class DevFlowActions
                 notches.OpenPinned(which.Id);
         });
 
+    [DevFlowAction("notch-menu", Description = "Opens All tabs, the notch's menu, pinned open; its search doesn't take the keyboard")]
+    public static Task NotchMenu()
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notcho.Chips.INotches>().OpenPinned(Notcho.Chips.NotchTabInfo.AllTabsId));
+
     [DevFlowAction("open-setup", Description = "Opens the setup window: Welcome, Goals or WhatsNew")]
     public static Task OpenSetup(string mode = "Welcome")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

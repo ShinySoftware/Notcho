@@ -26,6 +26,7 @@ public sealed class PixelsChip : NotchoChip
             t.Symbol = "gamecontroller.fill";
             t.Name = sp => sp.GetRequiredService<PixelsChipLocalized>().PixelPals;
             t.Keywords = sp => sp.GetRequiredService<PixelsChipLocalized>().PixelPalsKeywords;
+            t.About = sp => sp.GetRequiredService<PixelsChipLocalized>().PixelPalsAbout;
             t.Group = TabGroup.Info;
             t.GroupOrder = 90;
             // It goes on the desktop its own way (Settings ▸ Pixel Pals), as a strip or a floating panel too.

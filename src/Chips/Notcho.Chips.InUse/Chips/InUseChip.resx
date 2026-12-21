@@ -20,4 +20,7 @@
     <value>The programs holding it, to quit</value>
     <comment>Drop target detail, short</comment>
   </data>
+  <data name="InUseAbout" xml:space="preserve">
+    <value>What has a file or a disk open, so you can eject it</value>
+  </data>
 </root>

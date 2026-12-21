@@ -25,4 +25,7 @@
   <data name="ShareDropDetail" xml:space="preserve">
     <value>Un enlace y un código QR para ellos</value>
   </data>
+  <data name="ShareAbout" xml:space="preserve">
+    <value>Envía archivos con un enlace o un código QR</value>
+  </data>
 </root>

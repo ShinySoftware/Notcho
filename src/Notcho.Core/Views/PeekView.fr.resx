@@ -22,4 +22,7 @@
   <data name="ItemBattery" xml:space="preserve">
     <value>Batterie</value>
   </data>
+  <data name="Menu" xml:space="preserve">
+    <value>Ouvrir le menu</value>
+  </data>
 </root>

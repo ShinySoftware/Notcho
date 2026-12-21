@@ -23,6 +23,7 @@ public sealed class ConverterChip : NotchoChip
             t.Symbol = "arrow.triangle.2.circlepath";
             t.Name = sp => sp.GetRequiredService<ConverterChipLocalized>().Converter;
             t.Keywords = sp => sp.GetRequiredService<ConverterChipLocalized>().ConverterKeywords;
+            t.About = sp => sp.GetRequiredService<ConverterChipLocalized>().ConverterAbout;
             t.Group = TabGroup.Tools;
             t.GroupOrder = 2;
             // Files are dropped on the notch: not a desktop widget.

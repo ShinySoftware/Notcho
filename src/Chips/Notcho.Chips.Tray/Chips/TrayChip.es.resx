@@ -46,4 +46,7 @@
   <data name="GuideDropDetail" xml:space="preserve">
     <value>Desde el Finder, el escritorio o una app. Espera en la bandeja hasta que lo arrastres donde lo necesites, lo copies, lo compartas o lo envíes a otro ordenador.</value>
   </data>
+  <data name="TrayAbout" xml:space="preserve">
+    <value>Guarda archivos mientras cambias de app</value>
+  </data>
 </root>

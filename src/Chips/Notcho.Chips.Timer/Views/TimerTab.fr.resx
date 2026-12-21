@@ -91,4 +91,7 @@
   <data name="FocusSettings" xml:space="preserve">
     <value>Durées et Concentration dans les Réglages</value>
   </data>
+  <data name="TimerAbout" xml:space="preserve">
+    <value>Minuteurs et séances de concentration</value>
+  </data>
 </root>

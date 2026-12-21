@@ -291,6 +291,23 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.PeekMusicButtons), value.Distinct().ToArray());
     }
 
+    /// <summary>The nacho at the closed notch's right end, which opens All tabs: everything Notcho can do. On unless turned off.</summary>
+    public bool NotchMenuButton
+    {
+        get => this.Bool(nameof(this.NotchMenuButton), true);
+        set => this.Set(nameof(this.NotchMenuButton), value);
+    }
+
+    /// <summary>The shortcuts Settings offers for <see cref="NotchMenuKey"/>.</summary>
+    public static readonly IReadOnlyList<string> NotchMenuKeyChoices = ["Control+Option+Space", "Control+Option+Command+Space"];
+
+    /// <summary>The shortcut that opens All tabs from any app, ready to type (<see cref="Platform.KeyShortcuts"/>), or empty for none.</summary>
+    public string NotchMenuKey
+    {
+        get => this.Text(nameof(this.NotchMenuKey)) ?? "";
+        set => this.Set(nameof(this.NotchMenuKey), value);
+    }
+
     public const double MaxHoverOpenDelay = 1500;
 
     /// <summary>

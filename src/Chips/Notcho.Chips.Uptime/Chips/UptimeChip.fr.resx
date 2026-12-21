@@ -52,4 +52,7 @@
   <data name="NoWatches" xml:space="preserve">
     <value>Aucune surveillance</value>
   </data>
+  <data name="About" xml:space="preserve">
+    <value>Savoir quand un site ou un certificat pose problème</value>
+  </data>
 </root>

@@ -26,6 +26,7 @@ public sealed class WeatherChip : NotchoChip
             t.Symbol = "cloud.sun.fill";
             t.Name = sp => sp.GetRequiredService<WeatherItemLocalized>().Weather;
             t.Keywords = sp => sp.GetRequiredService<WeatherItemLocalized>().WeatherKeywords;
+            t.About = sp => sp.GetRequiredService<WeatherItemLocalized>().WeatherAbout;
             t.Group = TabGroup.Now;
             t.GroupOrder = 2;
             t.StripByDefault = 2;

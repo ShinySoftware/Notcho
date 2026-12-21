@@ -12,4 +12,7 @@
     <value>hosts, hosts file, etc hosts, dns, ip address, host name, domain, block, redirect, local development, localhost</value>
     <comment>Search words, comma separated</comment>
   </data>
+  <data name="HostsAbout" xml:space="preserve">
+    <value>Send a name to an address you choose</value>
+  </data>
 </root>

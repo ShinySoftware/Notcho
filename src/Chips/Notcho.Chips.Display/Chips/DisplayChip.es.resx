@@ -10,4 +10,7 @@
   <data name="DisplayKeywords" xml:space="preserve">
     <value>monitor, pantalla, brillo, contraste, resolución, pantalla virtual, hidpi, retina, ddc, externo, escala</value>
   </data>
+  <data name="DisplayAbout" xml:space="preserve">
+    <value>Brillo, resolución y pantallas virtuales</value>
+  </data>
 </root>

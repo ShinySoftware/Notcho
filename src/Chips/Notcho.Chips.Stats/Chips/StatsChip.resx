@@ -40,4 +40,7 @@
     <value>stats, cpu, gpu, memory, ram, disk, storage, network, speed test, internet speed, performance, usage, monitor</value>
     <comment>Search keywords for the System tab, comma separated</comment>
   </data>
+  <data name="StatsAbout" xml:space="preserve">
+    <value>Processor, memory, disk, network and a speed test</value>
+  </data>
 </root>

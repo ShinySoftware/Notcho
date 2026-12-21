@@ -30,6 +30,7 @@ public sealed class MinutesChip : NotchoChip
             t.Symbol = "person.2.wave.2.fill";
             t.Name = sp => sp.GetRequiredService<MinutesChipLocalized>().Minutes;
             t.Keywords = sp => sp.GetRequiredService<MinutesChipLocalized>().MinutesKeywords;
+            t.About = sp => sp.GetRequiredService<MinutesChipLocalized>().MinutesAbout;
             t.Group = TabGroup.Tools;
             t.GroupOrder = 7;
             // Read in full, and recording is started on purpose from it: not a desktop widget.

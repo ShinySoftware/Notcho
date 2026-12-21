@@ -10,4 +10,7 @@
   <data name="UnitsKeywords" xml:space="preserve">
     <value>convertir, conversion, mesures, métrique, impérial, longueur, poids, température, distance, volume, surface, vitesse, données</value>
   </data>
+  <data name="UnitsAbout" xml:space="preserve">
+    <value>Miles, tasses, degrés et plus</value>
+  </data>
 </root>

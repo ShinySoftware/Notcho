@@ -27,6 +27,7 @@ public sealed class CleanChip : NotchoChip
             t.Symbol = "bubbles.and.sparkles";
             t.Name = sp => sp.GetRequiredService<CleanChipLocalized>().Clean;
             t.Keywords = sp => sp.GetRequiredService<CleanChipLocalized>().CleanKeywords;
+            t.About = sp => sp.GetRequiredService<CleanChipLocalized>().CleanAbout;
             t.Group = TabGroup.System;
             t.GroupOrder = 6;
             t.IsAvailable = sp => sp.GetRequiredService<CleanService>().IsSupported;

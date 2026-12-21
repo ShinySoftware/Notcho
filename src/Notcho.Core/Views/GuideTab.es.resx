@@ -106,4 +106,7 @@
   <data name="GoalComputersDetail" xml:space="preserve">
     <value>Pasa el puntero de un ordenador al siguiente</value>
   </data>
+  <data name="GetStartedAbout" xml:space="preserve">
+    <value>Prepara Notcho para lo que vas a usar</value>
+  </data>
 </root>

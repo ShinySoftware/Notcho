@@ -12,4 +12,7 @@
     <value>screen mirroring, iphone, ipad, receiver, cast, phone screen, record, screenshot, capture, demo</value>
     <comment>Search keywords for the AirPlay tab, comma separated</comment>
   </data>
+  <data name="AirPlayAbout" xml:space="preserve">
+    <value>Show an iPhone or iPad on this screen, and record it</value>
+  </data>
 </root>

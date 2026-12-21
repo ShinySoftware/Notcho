@@ -20,6 +20,7 @@ public sealed class SportsChip : NotchoChip
             t.Symbol = "sportscourt.fill";
             t.Name = sp => sp.GetRequiredService<SportsItemLocalized>().Sports;
             t.Keywords = sp => sp.GetRequiredService<SportsItemLocalized>().SportsKeywords;
+            t.About = sp => sp.GetRequiredService<SportsItemLocalized>().SportsAbout;
             t.Group = TabGroup.Now;
             t.GroupOrder = 4;
             t.RebuildOn<SportsService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);

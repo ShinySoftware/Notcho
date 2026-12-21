@@ -21,4 +21,7 @@
   <data name="GuideChooseTool" xml:space="preserve">
     <value>Choose a tool</value>
   </data>
+  <data name="DrawAbout" xml:space="preserve">
+    <value>Draw, spotlight and magnify over anything on screen</value>
+  </data>
 </root>

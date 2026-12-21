@@ -37,4 +37,7 @@
   <data name="AwakeKeywords" xml:space="preserve">
     <value>caféine, veille, sommeil, empêcher la veille, pas de veille, écran allumé, rester éveillé, inactivité, café</value>
   </data>
+  <data name="AwakeAbout" xml:space="preserve">
+    <value>Empêcher l'ordinateur de se mettre en veille</value>
+  </data>
 </root>

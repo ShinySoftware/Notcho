@@ -10,4 +10,7 @@
   <data name="PortsKeywords" xml:space="preserve">
     <value>ports, localhost, écoute, serveur, serveur de développement, serveur web, port utilisé, adresse utilisée, arrêter, réseau</value>
   </data>
+  <data name="PortsAbout" xml:space="preserve">
+    <value>Ce qui écoute sur localhost, et l'arrêter</value>
+  </data>
 </root>

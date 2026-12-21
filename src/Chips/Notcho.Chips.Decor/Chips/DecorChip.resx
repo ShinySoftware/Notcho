@@ -46,4 +46,7 @@
   <data name="GuideThrowConfetti" xml:space="preserve">
     <value>Throw confetti</value>
   </data>
+  <data name="DecorationsAbout" xml:space="preserve">
+    <value>Seasonal lights round the screen, and confetti</value>
+  </data>
 </root>

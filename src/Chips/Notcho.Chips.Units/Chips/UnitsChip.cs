@@ -19,6 +19,7 @@ public sealed class UnitsChip : NotchoChip
             t.Symbol = "ruler";
             t.Name = sp => sp.GetRequiredService<UnitsChipLocalized>().Units;
             t.Keywords = sp => sp.GetRequiredService<UnitsChipLocalized>().UnitsKeywords;
+            t.About = sp => sp.GetRequiredService<UnitsChipLocalized>().UnitsAbout;
             t.Group = TabGroup.Tools;
             t.GroupOrder = 1;
             t.RebuildOn<UnitsService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);

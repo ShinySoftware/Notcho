@@ -12,4 +12,7 @@
     <value>bluesky, timeline, feed, posts, following, accounts, twitter, social media</value>
     <comment>Search keywords for the Social tab, comma separated</comment>
   </data>
+  <data name="SocialAbout" xml:space="preserve">
+    <value>Posts from the accounts you follow</value>
+  </data>
 </root>

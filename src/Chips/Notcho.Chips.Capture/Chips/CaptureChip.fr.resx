@@ -28,4 +28,7 @@
   <data name="GuideOpenCapture" xml:space="preserve">
     <value>Ouvrir Capture</value>
   </data>
+  <data name="CaptureAbout" xml:space="preserve">
+    <value>Captures, enregistrements et texte de l'écran</value>
+  </data>
 </root>

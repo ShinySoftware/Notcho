@@ -19,4 +19,7 @@
   <data name="PlateWorldClockNote" xml:space="preserve">
     <value>The first cities on the World Clock tab, and the time there.</value>
   </data>
+  <data name="WorldClockAbout" xml:space="preserve">
+    <value>The time where other people are</value>
+  </data>
 </root>

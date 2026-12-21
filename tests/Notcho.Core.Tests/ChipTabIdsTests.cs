@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Notcho.Chips;
+using Notcho.Views;
 
 namespace Notcho.Core.Tests;
 
@@ -31,6 +32,31 @@ public sealed class ChipTabIdsTests
         var ids = provider.GetServices<ChipDescriptor>().SelectMany(d => d.Tabs).Select(t => t.Id).Order().ToArray();
 
         Assert.Equal(BeforeChips.Order().ToArray(), ids);
+    }
+
+    /// <summary>All tabs says what each tab is for under its name: a tab without a line is one nobody new will understand.</summary>
+    [Fact]
+    public void EveryTabSaysWhatItsFor()
+    {
+        var builder = MauiApp.CreateBuilder(useDefaults: false);
+        builder.AddNotchoDefaultChips();
+        builder.AddNotchoChip<MirrorChip>();
+        builder.AddNotchoChip<AirPlayChip>();
+        builder.AddNotchoChip<CoreChip>();
+        builder.Services.AddNotchoServices();
+        builder.Services.AddNotchoSdk();
+        builder.Services.AddLogging();
+        builder.Services.AddLocalization();
+        // Get started is Core's own tab, whose strings the heads register.
+        builder.Services.AddSingleton<GuideTabLocalized>();
+        using var provider = builder.Services.BuildServiceProvider();
+
+        var silent = provider.GetServices<ChipDescriptor>().SelectMany(d => d.Tabs)
+            .Where(t => String.IsNullOrWhiteSpace(t.Options.About(provider)))
+            .Select(t => t.Id)
+            .ToList();
+
+        Assert.Empty(silent);
     }
 
     /// <summary>A lifecycle the container can't make fails its chip, and every chip that requires it, at start.</summary>

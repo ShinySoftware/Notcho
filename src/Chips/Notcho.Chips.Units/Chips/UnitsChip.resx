@@ -12,4 +12,7 @@
     <value>convert, conversion, measurements, metric, imperial, length, weight, temperature, distance, volume, area, speed, data</value>
     <comment>Search keywords for the Units tab, comma separated</comment>
   </data>
+  <data name="UnitsAbout" xml:space="preserve">
+    <value>Miles, cups, degrees and more</value>
+  </data>
 </root>

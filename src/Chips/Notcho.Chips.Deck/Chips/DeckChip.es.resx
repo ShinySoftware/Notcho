@@ -40,4 +40,7 @@
   <data name="GuidePressDetail" xml:space="preserve">
     <value>Prueba el volumen, reproducir y pausar, o una carpeta. Ajustes ▸ Deck cambia lo que hace cada tecla.</value>
   </data>
+  <data name="DeckAbout" xml:space="preserve">
+    <value>Teclas y diales para lo que más haces, aquí y en el móvil</value>
+  </data>
 </root>

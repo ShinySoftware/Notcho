@@ -10,4 +10,7 @@
   <data name="PostKeywords" xml:space="preserve">
     <value>réseaux sociaux, rédiger, publier, bluesky, linkedin, mastodon, discord, twitter, tweet, partager</value>
   </data>
+  <data name="PostAbout" xml:space="preserve">
+    <value>Écrire une fois, publier sur tous vos réseaux</value>
+  </data>
 </root>

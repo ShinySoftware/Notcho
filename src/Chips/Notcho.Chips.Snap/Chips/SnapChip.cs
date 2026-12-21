@@ -24,6 +24,7 @@ public sealed class SnapChip : NotchoChip
             t.Symbol = "rectangle.split.2x1";
             t.Name = sp => sp.GetRequiredService<SnapChipLocalized>().Snap;
             t.Keywords = sp => sp.GetRequiredService<SnapChipLocalized>().SnapKeywords;
+            t.About = sp => sp.GetRequiredService<SnapChipLocalized>().SnapAbout;
             t.Group = TabGroup.Tools;
             t.GroupOrder = 5;
             t.IsAvailable = sp => sp.GetRequiredService<SnapService>().IsSupported;

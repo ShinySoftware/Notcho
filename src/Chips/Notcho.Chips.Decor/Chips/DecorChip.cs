@@ -43,6 +43,7 @@ public sealed class DecorChip : NotchoChip
             t.Symbol = "sparkles";
             t.Name = sp => sp.GetRequiredService<DecorChipLocalized>().Decorations;
             t.Keywords = sp => sp.GetRequiredService<DecorChipLocalized>().DecorationsKeywords;
+            t.About = sp => sp.GetRequiredService<DecorChipLocalized>().DecorationsAbout;
             t.Group = TabGroup.Info;
             t.GroupOrder = 95;
             // They're on the desktop already; a card of them there would be a decoration of decorations.

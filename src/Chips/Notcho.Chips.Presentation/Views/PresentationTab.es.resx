@@ -76,4 +76,7 @@
   <data name="PresentModesFooter" xml:space="preserve">
     <value>Cada modo guarda sus propias opciones abajo. El interruptor de la pestaña Presentación inicia el modo elegido aquí; una tecla del Deck puede iniciar cualquiera.</value>
   </data>
+  <data name="PresentationAbout" xml:space="preserve">
+    <value>Prepárate para presentar: escritorio limpio, subtítulos y encuestas</value>
+  </data>
 </root>

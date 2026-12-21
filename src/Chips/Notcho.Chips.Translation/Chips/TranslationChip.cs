@@ -28,6 +28,7 @@ public sealed class TranslationChip : NotchoChip
             t.Symbol = "translate";
             t.Name = sp => sp.GetRequiredService<TranslationChipLocalized>().Translation;
             t.Keywords = sp => sp.GetRequiredService<TranslationChipLocalized>().TranslationKeywords;
+            t.About = sp => sp.GetRequiredService<TranslationChipLocalized>().TranslationAbout;
             t.Group = TabGroup.Tools;
             t.GroupOrder = 5;
         });

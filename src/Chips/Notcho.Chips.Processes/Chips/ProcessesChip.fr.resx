@@ -10,4 +10,7 @@
   <data name="ProcessesKeywords" xml:space="preserve">
     <value>gestionnaire des tâches, moniteur d'activité, cpu, mémoire, apps, applications, en cours, tuer, forcer à quitter, utilisation, lent</value>
   </data>
+  <data name="ProcessesAbout" xml:space="preserve">
+    <value>Ce qui tourne, ce qui ralentit, et le quitter</value>
+  </data>
 </root>

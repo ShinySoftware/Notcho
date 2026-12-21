@@ -76,4 +76,7 @@
   <data name="PresentModesFooter" xml:space="preserve">
     <value>Chaque mode garde ses propres choix ci-dessous. L'interrupteur de l'onglet Présentation lance le mode choisi ici ; une touche du Deck peut lancer n'importe lequel.</value>
   </data>
+  <data name="PresentationAbout" xml:space="preserve">
+    <value>Se préparer à présenter : bureau net, sous-titres et sondages</value>
+  </data>
 </root>

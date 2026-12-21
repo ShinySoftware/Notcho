@@ -37,6 +37,7 @@ public sealed class TidyChip : NotchoChip
             t.Symbol = "externaldrive.fill";
             t.Name = sp => sp.GetRequiredService<TidyChipLocalized>().Tidy;
             t.Keywords = sp => sp.GetRequiredService<TidyChipLocalized>().TidyKeywords;
+            t.About = sp => sp.GetRequiredService<TidyChipLocalized>().TidyAbout;
             t.Group = TabGroup.System;
             t.GroupOrder = 7;
             t.OnOpen = sp => sp.GetRequiredService<TidyService>().ShowHistory(false);

@@ -37,4 +37,7 @@
   <data name="AwakeKeywords" xml:space="preserve">
     <value>cafeína, suspensión, dormir, evitar suspensión, no dormir, pantalla encendida, mantener despierto, inactividad, café</value>
   </data>
+  <data name="AwakeAbout" xml:space="preserve">
+    <value>Evita que el equipo entre en reposo</value>
+  </data>
 </root>

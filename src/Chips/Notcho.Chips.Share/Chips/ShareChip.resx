@@ -30,4 +30,7 @@
   <data name="ShareDropDetail" xml:space="preserve">
     <value>A link and QR code for them</value>
   </data>
+  <data name="ShareAbout" xml:space="preserve">
+    <value>Send files with a link or a QR code</value>
+  </data>
 </root>

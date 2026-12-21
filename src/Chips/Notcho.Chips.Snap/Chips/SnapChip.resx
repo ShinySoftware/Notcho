@@ -12,4 +12,7 @@
     <value>snap, windows, window manager, arrange, tile, halves, quarters, thirds, maximise, centre, restore, move to display, resize</value>
     <comment>Search words, comma separated</comment>
   </data>
+  <data name="SnapAbout" xml:space="preserve">
+    <value>Arrange windows into halves, thirds and quarters</value>
+  </data>
 </root>

@@ -28,6 +28,7 @@ public sealed class UptimeChip : NotchoChip
             t.Symbol = "waveform.path.ecg";
             t.Name = sp => sp.GetRequiredService<UptimeChipLocalized>().Uptime;
             t.Keywords = sp => sp.GetRequiredService<UptimeChipLocalized>().Keywords;
+            t.About = sp => sp.GetRequiredService<UptimeChipLocalized>().About;
             t.Group = TabGroup.Info;
             t.GroupOrder = 60;
             t.RebuildOn<UptimeService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);

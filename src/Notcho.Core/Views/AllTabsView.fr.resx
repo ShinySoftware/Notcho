@@ -4,9 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Hint" xml:space="preserve">
-    <value>Cliquez sur un onglet pour l'ouvrir. L'étoile le met dans la barre.</value>
-  </data>
   <data name="StripFull" xml:space="preserve">
     <value>Barre pleine : {0} sur {1}</value>
   </data>
@@ -22,16 +19,46 @@
   <data name="PutOn" xml:space="preserve">
     <value>Mettre {0} dans la barre</value>
   </data>
-  <data name="SearchPlaceholder" xml:space="preserve">
-    <value>Rechercher un onglet, p. ex. caméra</value>
-  </data>
-  <data name="NothingFound" xml:space="preserve">
-    <value>Aucun onglet ne porte ce nom.</value>
-  </data>
-  <data name="Search" xml:space="preserve">
-    <value>Rechercher</value>
-  </data>
   <data name="RecentlyUsed" xml:space="preserve">
     <value>Utilisés récemment</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Que voulez-vous faire ?</value>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>Rien ne porte ce nom.</value>
+  </data>
+  <data name="Now" xml:space="preserve">
+    <value>En cours</value>
+  </data>
+  <data name="Favourites" xml:space="preserve">
+    <value>Favoris</value>
+  </data>
+  <data name="Everything" xml:space="preserve">
+    <value>Tout</value>
+  </data>
+  <data name="DoesItNow" xml:space="preserve">
+    <value>Le fait tout de suite</value>
+  </data>
+  <data name="OpensSettings" xml:space="preserve">
+    <value>Ouvre les réglages</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Réglages</value>
+  </data>
+  <data name="SettingsOf" xml:space="preserve">
+    <value>Réglages : {0}</value>
+  </data>
+  <data name="SettingsWords" xml:space="preserve">
+    <value>réglages, réglage, paramètres, préférences, options</value>
+  </data>
+  <data name="FillerWords" xml:space="preserve">
+    <value>un, une, le, la, les, l, de, du, des, d, à, au, mon, ma, mes, pour, sur, en, est, min, minute, minutes</value>
+  </data>
+  <data name="HourWords" xml:space="preserve">
+    <value>h, heure, heures</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Cela n'a pas fonctionné</value>
   </data>
 </root>

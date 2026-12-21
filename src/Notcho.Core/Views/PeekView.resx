@@ -28,4 +28,7 @@
     <value>Battery</value>
     <comment>Closed-notch item in Settings</comment>
   </data>
+  <data name="Menu" xml:space="preserve">
+    <value>Open the menu</value>
+  </data>
 </root>

@@ -25,6 +25,7 @@ public sealed class PostChip : NotchoChip
             t.Symbol = "square.and.pencil";
             t.Name = sp => sp.GetRequiredService<PostChipLocalized>().Post;
             t.Keywords = sp => sp.GetRequiredService<PostChipLocalized>().PostKeywords;
+            t.About = sp => sp.GetRequiredService<PostChipLocalized>().PostAbout;
             t.Group = TabGroup.Tools;
             t.GroupOrder = 6;
         });

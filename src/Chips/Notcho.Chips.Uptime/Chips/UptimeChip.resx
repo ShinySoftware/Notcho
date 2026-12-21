@@ -62,4 +62,7 @@
   <data name="NoWatches" xml:space="preserve">
     <value>No watches</value>
   </data>
+  <data name="About" xml:space="preserve">
+    <value>Know when a site or a certificate goes wrong</value>
+  </data>
 </root>

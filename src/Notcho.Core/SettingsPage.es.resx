@@ -625,4 +625,16 @@
   <data name="SendFeedback" xml:space="preserve">
     <value>Enviar comentarios…</value>
   </data>
+  <data name="MenuButton" xml:space="preserve">
+    <value>Botón del menú en la muesca cerrada</value>
+  </data>
+  <data name="MenuButtonNote" xml:space="preserve">
+    <value>El nacho de la derecha: abre todo lo que Notcho sabe hacer.</value>
+  </data>
+  <data name="MenuKey" xml:space="preserve">
+    <value>Atajo del menú</value>
+  </data>
+  <data name="MenuKeyNone" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
 </root>

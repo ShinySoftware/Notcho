@@ -10,4 +10,7 @@
   <data name="HostsKeywords" xml:space="preserve">
     <value>hosts, fichier hosts, etc hosts, dns, adresse ip, nom d'hôte, domaine, bloquer, rediriger, développement local, localhost</value>
   </data>
+  <data name="HostsAbout" xml:space="preserve">
+    <value>Envoyer un nom vers l'adresse de votre choix</value>
+  </data>
 </root>

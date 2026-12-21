@@ -16,4 +16,7 @@
   <data name="StocksKeywords" xml:space="preserve">
     <value>marché, actions, bourse, cours, symboles, prix, portefeuille, indice, finance, investir, crypto, bitcoin</value>
   </data>
+  <data name="StocksAbout" xml:space="preserve">
+    <value>Le cours des valeurs que vous suivez</value>
+  </data>
 </root>

@@ -28,4 +28,7 @@
     <value>music, song, player, spotify, apple music, playback, pause, skip, track, album, artwork, audio, media</value>
     <comment>Search keywords for the Now Playing tab, comma separated</comment>
   </data>
+  <data name="MediaAbout" xml:space="preserve">
+    <value>What's playing, with its controls</value>
+  </data>
 </root>

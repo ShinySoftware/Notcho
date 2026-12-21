@@ -50,4 +50,7 @@
   <data name="GuideDropDetail" xml:space="preserve">
     <value>From Finder, the desktop or an app. It waits in the tray until you drag it out where you need it, copy it, share it or send it to another computer.</value>
   </data>
+  <data name="TrayAbout" xml:space="preserve">
+    <value>Hold files while you move between apps</value>
+  </data>
 </root>

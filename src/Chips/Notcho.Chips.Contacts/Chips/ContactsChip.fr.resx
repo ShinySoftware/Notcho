@@ -13,4 +13,7 @@
   <data name="ContactsKeywords" xml:space="preserve">
     <value>personnes, carnet d'adresses, numéros, téléphone, e-mail, appeler, amis, carddav, vcard</value>
   </data>
+  <data name="ContactsAbout" xml:space="preserve">
+    <value>Trouver quelqu'un, l'appeler ou lui écrire</value>
+  </data>
 </root>

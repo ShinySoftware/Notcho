@@ -56,7 +56,7 @@ public static class SettingsSearch
     }
 
     /// <summary>The words in some text, folded: lower case, without accents, split at anything not a letter or digit.</summary>
-    static List<string> Words(string text)
+    internal static List<string> Words(string text)
         => Fold(text)
             .SplitWhere(c => !Char.IsLetterOrDigit(c))
             .ToList();

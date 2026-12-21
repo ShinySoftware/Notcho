@@ -10,4 +10,7 @@
   <data name="SocialKeywords" xml:space="preserve">
     <value>bluesky, fil, publications, abonnements, comptes, twitter, réseaux sociaux</value>
   </data>
+  <data name="SocialAbout" xml:space="preserve">
+    <value>Les publications des comptes que vous suivez</value>
+  </data>
 </root>

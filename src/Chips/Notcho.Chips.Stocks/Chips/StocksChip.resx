@@ -19,4 +19,7 @@
     <value>market, shares, ticker, symbols, prices, portfolio, index, finance, invest, crypto, bitcoin</value>
     <comment>Search keywords for the Stocks tab, comma separated</comment>
   </data>
+  <data name="StocksAbout" xml:space="preserve">
+    <value>Prices of the symbols you follow</value>
+  </data>
 </root>
