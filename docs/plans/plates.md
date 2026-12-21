@@ -267,6 +267,11 @@ renamed.
 8. **Words** (built): three languages for every string, Get started's **Widen the notch** (`core.top-plate`, with no `New`
    yet: it's for the release to say), the README's Notcho Plate, the guide's plate page. The website's pages and release
    notes wait for the version it ships in.
+9. **The plate as the menu bar** (built, Mac): Settings ▸ Plate ▸ **Be the menu bar** sets the plate up whole and has
+   macOS hide its own menu bar while Notcho runs, put back at quit. A push up past the plate brings macOS's down; windows
+   are kept clear of the plate. Tried: hiding and putting back through a quit and a start, the menus laid out and opened
+   with the bar away (macOS brings its bar out for an open menu). Untried: the push by hand, a window moved down by hand,
+   a second display, macOS's full-screen apps with the bar hidden.
 
 ## Risks
 

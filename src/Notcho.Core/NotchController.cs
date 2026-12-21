@@ -444,7 +444,7 @@ public sealed class NotchController : INotch, IDisposable
             this.notch.HorizontalPosition = this.settings.NotchPosition(this.DisplayId);
             this.UpdatePlate();
         }
-        else if (key is nameof(AppSettings.TopPlateWidths) or nameof(AppSettings.TopPlateStyles) or nameof(AppSettings.TopPlateWidgets))
+        else if (key is nameof(AppSettings.TopPlateWidths) or nameof(AppSettings.TopPlateStyles) or nameof(AppSettings.TopPlateWidgets) or nameof(AppSettings.TopPlateIsMenuBar) or nameof(AppSettings.TopPlateKeepsWindowsClear))
             this.OnPlateChanged();
         else if (key is nameof(AppSettings.NotchLeftWidth) or nameof(AppSettings.NotchRightWidth) or nameof(AppSettings.NotchWidthsLocked) or nameof(AppSettings.NotchExtraHeight) or nameof(AppSettings.StandInCameraHeight) or nameof(AppSettings.StandInMinWidth))
             this.PreviewSize();

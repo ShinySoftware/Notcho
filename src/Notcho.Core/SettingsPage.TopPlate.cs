@@ -19,8 +19,10 @@ public sealed partial class SettingsPage
 
     void AddTopPlateSections(IList<TableSection> sections, IServiceProvider services, AppSettings settings, Notches notches, IReadOnlyList<NotchItem> items)
     {
-        var section = Section(this.l.TopPlateTitle, this.l.TopPlateFooter);
         var displays = Notches.Chosen(notches.Displays, settings.NotchDisplays);
+        if (services.GetService<PlateMenuBar>() is { IsSupported: true } menuBar)
+            sections.Add(this.MenuBarSection(settings, menuBar, displays, items));
+        var section = Section(this.l.TopPlateTitle, this.l.TopPlateFooter);
         foreach (var display in displays)
         {
             this.AddWidth(section, settings, display.Id, displays.Count > 1 ? display.Name : this.l.TopPlateWidth);
@@ -49,6 +51,33 @@ public sealed partial class SettingsPage
         }
         sections.Add(section);
         sections.Add(this.TopPlateWidgetsSection(settings, items));
+    }
+
+    /// <summary>
+    /// The plate as the menu bar (a Mac): one switch that sets it up (the whole width, solid, the menus and status items on
+    /// it) and has macOS hide its own, and while it's on, whether windows are kept clear of it. Why it couldn't, under them.
+    /// </summary>
+    TableSection MenuBarSection(AppSettings settings, PlateMenuBar menuBar, IReadOnlyList<Shiny.Maui.Controls.Desktop.Notch.NotchDisplay> displays, IReadOnlyList<NotchItem> items)
+    {
+        var footer = menuBar.Problem is { } problem ? $"{this.l.TopPlateMenuBarFooter}\n\n{problem}" : this.l.TopPlateMenuBarFooter;
+        var section = Section(this.l.TopPlateMenuBarTitle, footer);
+        section.Cells.Add(Switch(this.l.TopPlateIsMenuBar, "menubar.rectangle", Ui.Teal, settings.TopPlateIsMenuBar, on =>
+        {
+            if (on == settings.TopPlateIsMenuBar)
+                return;
+            if (on)
+                menuBar.TakeOver(displays.Select(d => d.Id), items);
+            else
+                settings.TopPlateIsMenuBar = false;
+            this.Dispatcher.Dispatch(() => this.Rebuild());
+        }));
+        if (settings.TopPlateIsMenuBar)
+        {
+            var clear = Switch(this.l.TopPlateKeepClear, "macwindow", Ui.Blue, settings.TopPlateKeepsWindowsClear, on => settings.TopPlateKeepsWindowsClear = on);
+            clear.Description = this.l.TopPlateKeepClearNote;
+            section.Cells.Add(clear);
+        }
+        return section;
     }
 
     /// <summary>The stops, and a slider for anywhere between them. The stops are built again to follow the slider.</summary>

@@ -140,6 +140,8 @@ public sealed class Notches : INotches
         if (this.keys != null)
             this.keys.Changed += (_, e) => this.OnKey(e);
         this.WatchAsideKey();
+        // The menu bar hidden before the plates go up, where the plate is to take its place.
+        this.services.GetService<PlateMenuBar>()?.Start();
 
         await this.ReconcileAsync();
     }

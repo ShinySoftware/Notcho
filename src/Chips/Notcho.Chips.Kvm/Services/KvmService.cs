@@ -40,6 +40,9 @@ public sealed class KvmService : IChipLifecycle, IDisposable
     readonly GuideMarks? guide;
     readonly ILogger<KvmService> logger;
     readonly Lock gate = new();
+    /// <summary>Who wants the pointer watched, with <see cref="IInputCapture.WatchPointer"/>.</summary>
+    const string PointerOwner = "Kvm";
+
     readonly KvmPush push;
     readonly KvmKeys held = new();
     readonly KvmGuest guest;
@@ -231,7 +234,7 @@ public sealed class KvmService : IChipLifecycle, IDisposable
         this.Home(null, release: true);
         lock (this.gate)
             this.guest.LetGo();
-        this.capture?.WatchPointer(false);
+        this.capture?.WatchPointer(PointerOwner, false);
         this.capture?.WatchOwnInput(false);
         this.keys?.Stop("Kvm.Next");
         this.keys?.Stop("Kvm.Lock");
@@ -409,7 +412,7 @@ public sealed class KvmService : IChipLifecycle, IDisposable
         if (watch != this.watching)
         {
             this.watching = watch;
-            this.capture?.WatchPointer(watch);
+            this.capture?.WatchPointer(PointerOwner, watch);
         }
         this.WatchKeys();
         this.Changed?.Invoke(this, EventArgs.Empty);

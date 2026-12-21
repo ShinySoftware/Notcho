@@ -54,4 +54,27 @@ public interface ITopPlateWindows
 
     /// <summary>The system draws its recording indicator in the display's top right corner, over everything.</summary>
     bool HasCornerIndicator { get; }
+
+    /// <summary>
+    /// Starts or stops watching for the pointer pushed up against the top of a display, past the plate, to reach the menu bar
+    /// the system hides under it (see <see cref="IMenuBarHiding"/>). Asked for per display; <see cref="MenuBarPushed"/>
+    /// says which. Nothing where the system has no such menu bar.
+    /// </summary>
+    void WatchMenuBarPush(string? displayId, bool on) { }
+
+    /// <summary>
+    /// The pointer was pushed up past the plate on a display being watched (<see cref="WatchMenuBarPush"/>): the system's
+    /// menu bar is wanted. On the main thread.
+    /// </summary>
+    event Action<string?>? MenuBarPushed { add { } remove { } }
+
+    /// <summary>One of the system's menus is open (an app's, from its menu bar or from the plate), which the plate stays aside for.</summary>
+    bool IsMenuOpen => false;
+
+    /// <summary>
+    /// Keeps other apps' windows from going under the plate on a display: one whose top is above <paramref name="below"/>
+    /// (the display's points, from its top) is moved down to start there. Zero stops it. Only where the system has given the
+    /// plate's band to windows (a Mac whose menu bar hides itself).
+    /// </summary>
+    void KeepWindowsClear(string? displayId, double below) { }
 }

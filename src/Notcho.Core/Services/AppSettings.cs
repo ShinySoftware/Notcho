@@ -746,6 +746,36 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.TopPlateAsideKey), value);
     }
 
+    /// <summary>
+    /// The top plate takes the place of the menu bar (macOS): the system hides its own (its "Automatically hide and show the
+    /// menu bar") while Notcho runs, and pushing up past the plate brings it down. On this computer only.
+    /// </summary>
+    public bool TopPlateIsMenuBar
+    {
+        get => this.Bool(nameof(this.TopPlateIsMenuBar), false);
+        set => this.Set(nameof(this.TopPlateIsMenuBar), value);
+    }
+
+    /// <summary>
+    /// Notcho turned the system's menu bar hiding on for <see cref="TopPlateIsMenuBar"/>, so it's Notcho's to turn off again
+    /// (at quit, or once the plate stops being the menu bar). False when it was already on: that was the person's own.
+    /// </summary>
+    public bool TopPlateHidMenuBar
+    {
+        get => this.Bool(nameof(this.TopPlateHidMenuBar), false);
+        set => this.Set(nameof(this.TopPlateHidMenuBar), value, notify: false);
+    }
+
+    /// <summary>
+    /// While the plate is the menu bar, windows that would go under it are moved down to start below it (macOS gives them the
+    /// top of the screen once its menu bar hides itself).
+    /// </summary>
+    public bool TopPlateKeepsWindowsClear
+    {
+        get => this.Bool(nameof(this.TopPlateKeepsWindowsClear), true);
+        set => this.Set(nameof(this.TopPlateKeepsWindowsClear), value);
+    }
+
     /// <summary>The widgets on the top plate, either side of the notch (see <see cref="TopPlateWidgetSetting"/>).</summary>
     public IReadOnlyList<TopPlateWidgetSetting> TopPlateWidgets
     {
@@ -760,7 +790,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     static readonly HashSet<string> NotBackedUp =
     [
         nameof(LoginItemSetUp), nameof(SkippedUpdate), nameof(LastTab), nameof(RecentTabs), nameof(ToursSeen), nameof(ToursVersion), nameof(GuideGoals), nameof(GuideDone), nameof(GuideOffered), nameof(GuideSetupVersion), nameof(GuideFirstSetup), nameof(PeekItemsSettled), nameof(WidgetPositions), nameof(PlateFloatingPositions), nameof(PlateDisplay),
-        nameof(SettingsWindowSize)
+        nameof(SettingsWindowSize), nameof(TopPlateHidMenuBar)
     ];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
@@ -775,7 +805,8 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         nameof(UseHardwareNotch), nameof(NotchLeftWidth), nameof(NotchRightWidth), nameof(NotchWidthsLocked), nameof(NotchExtraHeight),
         nameof(NotchDisplays), nameof(NotchPositionLocked), nameof(NotchPositions), nameof(PanelHeights), nameof(StandInCameraHeight),
         nameof(StandInMinWidth), nameof(DesktopWidgets), nameof(WidgetsOnTop), nameof(PlatePosition), nameof(PlateEdge), nameof(PlateWindowMode), nameof(PlateSize),
-        nameof(TopPlateWidths), nameof(TopPlateStyles), nameof(AddedPlatePlaces), nameof(SettingsSyncOff)
+        nameof(TopPlateWidths), nameof(TopPlateStyles), nameof(AddedPlatePlaces), nameof(SettingsSyncOff),
+        nameof(TopPlateIsMenuBar), nameof(TopPlateHidMenuBar), nameof(TopPlateKeepsWindowsClear)
     ];
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;

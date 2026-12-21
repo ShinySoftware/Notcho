@@ -108,6 +108,44 @@ sealed class TopPlate(
             this.Build(style, share, picked, notch, display);
         }
         this.UpdateVisibility();
+        this.FollowMenuBar();
+    }
+
+    /// <summary>What was last asked of the head for the menu bar: watching for a push, and the band windows are kept out of.</summary>
+    (bool Watching, double Below) menuBar;
+    bool hearsPush;
+
+    /// <summary>
+    /// While the plate is the menu bar (<see cref="AppSettings.TopPlateIsMenuBar"/>) and up: a push up past it is watched for,
+    /// and windows are kept from going under it when Settings says so (only at the whole width: a narrower plate leaves the
+    /// rest of the top to them anyway).
+    /// </summary>
+    void FollowMenuBar()
+    {
+        var takes = this.window != null && settings.TopPlateIsMenuBar;
+        var below = takes && settings.TopPlateKeepsWindowsClear && this.content is { ToLeftEdge: true, ToRightEdge: true } c ? c.Plate.Bottom : 0;
+        if ((takes, below) == this.menuBar)
+            return;
+        if (takes && !this.hearsPush)
+        {
+            this.hearsPush = true;
+            windows.MenuBarPushed += this.OnMenuBarPushed;
+        }
+        if (takes != this.menuBar.Watching)
+            windows.WatchMenuBarPush(displayId, takes);
+        if (below != this.menuBar.Below)
+            windows.KeepWindowsClear(displayId, below);
+        this.menuBar = (takes, below);
+    }
+
+    /// <summary>Pushed up past: aside, for the system's menu bar coming down under it, until the pointer leaves the top.</summary>
+    void OnMenuBarPushed(string? on)
+    {
+        if (on != displayId || !this.IsUp || this.aside || this.keyedAside || this.open || this.drag != null)
+            return;
+        this.aside = true;
+        this.UpdateVisibility();
+        this.Watch();
     }
 
     void Build(TopPlateStyle style, double share, IReadOnlyList<(TopPlateWidgetSetting Setting, NotchItem Item)> picked, Rect notch, Size display)
@@ -283,8 +321,9 @@ sealed class TopPlate(
             return;
         var frame = this.Frame;
         var onTop = at.Y >= frame.Y && at.Y <= frame.Bottom;
+        // Kept aside while one of the system's menus is open too: it hangs from the menu bar, which the plate would cover.
         if (this.aside)
-            this.aside = onTop;
+            this.aside = onTop || windows.IsMenuOpen;
         else if (onTop && at.X >= frame.X && at.X <= frame.Right)
             this.aside = windows.IsAsideKeyDown && !this.open;
         else
@@ -372,6 +411,7 @@ sealed class TopPlate(
         this.grip = null;
         this.drag = null;
         this.IsPointerOver = false;
+        this.FollowMenuBar();
         windows.Release(closing);
         Application.Current?.CloseWindow(closing);
     }
@@ -380,5 +420,7 @@ sealed class TopPlate(
     {
         this.disposed = true;
         this.Close();
+        if (this.hearsPush)
+            windows.MenuBarPushed -= this.OnMenuBarPushed;
     }
 }

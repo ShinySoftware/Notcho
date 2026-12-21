@@ -749,4 +749,20 @@
   <data name="PlateMenuBarDescription" xml:space="preserve">
     <value>The notch's plate across the top of the screen, the menu bar, and tiles along its edges.</value>
   </data>
+  <data name="TopPlateMenuBarTitle" xml:space="preserve">
+    <value>The menu bar</value>
+    <comment>Settings section: the plate taking the place of the macOS menu bar</comment>
+  </data>
+  <data name="TopPlateIsMenuBar" xml:space="preserve">
+    <value>Be the menu bar</value>
+  </data>
+  <data name="TopPlateMenuBarFooter" xml:space="preserve">
+    <value>The plate takes the menu bar's place: the whole width, the app's menus on the left and the status items on the right, while macOS hides its own menu bar. Push the pointer on up past the plate to bring macOS's menu bar down. Notcho shows it again when it quits, or when this is turned off.</value>
+  </data>
+  <data name="TopPlateKeepClear" xml:space="preserve">
+    <value>Keep windows clear of the plate</value>
+  </data>
+  <data name="TopPlateKeepClearNote" xml:space="preserve">
+    <value>Moves a window down to start below the plate when it would go under it</value>
+  </data>
 </root>

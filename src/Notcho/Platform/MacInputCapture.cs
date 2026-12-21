@@ -201,11 +201,21 @@ sealed class MacInputCapture : IInputCapture
     // Watching
     // ---------------------------------------------------------------------------------------------
 
-    public bool WatchPointer(bool on)
+    public bool WatchPointer(string owner, bool on)
     {
-        this.watchingPointer = on;
+        lock (this.gate)
+        {
+            if (on)
+                this.pointerOwners.Add(owner);
+            else
+                this.pointerOwners.Remove(owner);
+            this.watchingPointer = this.pointerOwners.Count > 0;
+        }
         return this.Rewatch();
     }
+
+    /// <summary>The features that want the pointer watched (see <see cref="WatchPointer"/>). Under the gate.</summary>
+    readonly HashSet<string> pointerOwners = [];
 
     public bool WatchOwnInput(bool on)
     {

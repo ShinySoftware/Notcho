@@ -709,4 +709,19 @@
   <data name="PlateMenuBarDescription" xml:space="preserve">
     <value>El plato de la muesca en la parte superior de la pantalla, la barra de menús, y mosaicos a lo largo de sus bordes.</value>
   </data>
+  <data name="TopPlateMenuBarTitle" xml:space="preserve">
+    <value>La barra de menús</value>
+  </data>
+  <data name="TopPlateIsMenuBar" xml:space="preserve">
+    <value>Ser la barra de menús</value>
+  </data>
+  <data name="TopPlateMenuBarFooter" xml:space="preserve">
+    <value>El plato ocupa el lugar de la barra de menús: todo el ancho, los menús de la app a la izquierda y los elementos de estado a la derecha, mientras macOS oculta su propia barra de menús. Empuja el puntero más arriba del plato para que baje la de macOS. Notcho la vuelve a mostrar al salir, o cuando esto se desactiva.</value>
+  </data>
+  <data name="TopPlateKeepClear" xml:space="preserve">
+    <value>Mantener las ventanas fuera del plato</value>
+  </data>
+  <data name="TopPlateKeepClearNote" xml:space="preserve">
+    <value>Baja una ventana para que empiece debajo del plato cuando quedaría debajo de él</value>
+  </data>
 </root>

@@ -69,6 +69,33 @@ public static class DevFlowActions
         return was + "\n" + await dispatcher.DispatchAsync(notches.DescribePlates);
     }
 
+    [DevFlowAction("top-plate-menubar", Description = "The top plate as the menu bar: mode on (sets it up as Settings' switch does) or off, push true to act as if the pointer were pushed up past the plate on every display. Says the switch, whether macOS hides its menu bar, whether Notcho did, any problem, and the plates")]
+    public static async Task<string> TopPlateMenuBar(string mode = "", bool push = false)
+    {
+        var dispatcher = Services.GetRequiredService<IDispatcher>();
+        var notches = Services.GetRequiredService<Notches>();
+        var menuBar = Services.GetRequiredService<Services.PlateMenuBar>();
+        var settings = Services.GetRequiredService<Services.AppSettings>();
+        await dispatcher.DispatchAsync(() =>
+        {
+            if (mode == "on")
+                menuBar.TakeOver(Notches.Chosen(notches.Displays, settings.NotchDisplays).Select(d => d.Id), Services.GetRequiredService<Notcho.Chips.ChipRegistry>().Items());
+            else if (mode == "off")
+                settings.TopPlateIsMenuBar = false;
+            if (push && Services.GetService<Notcho.Platform.ITopPlateWindows>() is MacOS.MacTopPlateWindows windows)
+            {
+                foreach (var display in Notches.Chosen(notches.Displays, settings.NotchDisplays))
+                    windows.Push(display.Id);
+            }
+        });
+        await Task.Delay(1200);
+        return await dispatcher.DispatchAsync(() =>
+        {
+            var hides = Services.GetServices<Notcho.Platform.IMenuBarHiding>().FirstOrDefault()?.HidesItself;
+            return $"menu bar={settings.TopPlateIsMenuBar} macOS hides={hides} Notcho hid={settings.TopPlateHidMenuBar} keep clear={settings.TopPlateKeepsWindowsClear} problem={menuBar.Problem ?? "none"}\n{notches.DescribePlates()}";
+        });
+    }
+
     [DevFlowAction("app-menu", Description = "The front app's menus as the top plate has them: where each title is, and what's in the one at an index (0 is Apple's). With open, opens that one for real, without the mouse")]
     public static Task<string> AppMenu(int index = -1, bool open = false)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

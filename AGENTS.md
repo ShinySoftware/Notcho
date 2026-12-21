@@ -52,6 +52,16 @@ agents alike. The README's **How it works** has the detail of each feature; this
     main display's bar whole, `IMenuBarLook.IsCovered` is true: the look draws nothing there and `MenuBarService` takes the
     dividers out (a dropped item can't be read or pressed), and Settings ▸ Menu Bar shows only its key. Never `Dispose` a short
     `NSString` handed to AppKit or AX (`"AXPress"`): it may be a shared tagged string.
+  - **Be the menu bar** (`PlateMenuBar`, `TopPlateIsMenuBar`, a machine key): `TakeOver` sets the plate up (full, solid,
+    every widget that `StandsInAt` put on it) and macOS hides its own menu bar (`IMenuBarHiding`: `_HIHideMenuBar`, set
+    through System Events, so the Automation permission). Notcho puts the hiding back only if it turned it on
+    (`TopPlateHidMenuBar`): at quit (`WillTerminate`, before the storage flush) and as the switch goes off; a crash is put
+    right by the next start. A push up past the plate (`MenuBarPush`, tested; the pointer watch `IInputCapture.WatchPointer`,
+    owner `TopPlate.MenuBar`, shared with the KVM's `Kvm`) moves it aside for the system's bar, kept aside while a menu is
+    open (`ITopPlateWindows.IsMenuOpen`). While the bar is away the front app's titles have no size through Accessibility,
+    so `MacSystemMenus` lays them out as the menu bar would; pressing one still opens the app's own menu, and macOS brings
+    its bar out for it. `TopPlateKeepsWindowsClear` moves the front app's focused window down out of the band
+    (`MacWindowClearance`, through Accessibility, never mid-drag or full screen). DevFlow `top-plate-menubar`.
   - **Windows**: a WinUI window has no per-pixel alpha, so the plate is cut with a window region (`SetWindowRgn`, at
     `GetDpiForWindow`'s scale). At full width it's an app bar at the top (`ABE_TOP`, asked again on `ABN_POSCHANGED`), given
     back on narrowing, hiding, closing and quitting. `WM_WINDOWPOSCHANGING` keeps it behind the notch, and it never takes

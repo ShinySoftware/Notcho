@@ -709,4 +709,19 @@
   <data name="PlateMenuBarDescription" xml:space="preserve">
     <value>L'assiette de l'encoche en haut de l'écran, la barre des menus, et des tuiles le long de ses bords.</value>
   </data>
+  <data name="TopPlateMenuBarTitle" xml:space="preserve">
+    <value>La barre des menus</value>
+  </data>
+  <data name="TopPlateIsMenuBar" xml:space="preserve">
+    <value>Être la barre des menus</value>
+  </data>
+  <data name="TopPlateMenuBarFooter" xml:space="preserve">
+    <value>L'assiette prend la place de la barre des menus : toute la largeur, les menus de l'app à gauche et les éléments d'état à droite, pendant que macOS masque sa propre barre des menus. Poussez le pointeur plus haut que l'assiette pour faire descendre celle de macOS. Notcho la réaffiche en quittant, ou quand ceci est désactivé.</value>
+  </data>
+  <data name="TopPlateKeepClear" xml:space="preserve">
+    <value>Garder les fenêtres hors de l'assiette</value>
+  </data>
+  <data name="TopPlateKeepClearNote" xml:space="preserve">
+    <value>Déplace une fenêtre sous l'assiette quand elle passerait dessous</value>
+  </data>
 </root>

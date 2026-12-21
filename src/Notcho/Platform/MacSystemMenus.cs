@@ -103,13 +103,48 @@ sealed class MacSystemMenus : ISystemMenus, IDisposable
         }
     }
 
+    /// <summary>Where the menu bar's first title starts, and what each adds to its text's width (from the menu bar's own).</summary>
+    const double FirstTitle = 10;
+    const double TitlePadding = 20;
+    const double AppleWidth = 34;
+
+    /// <summary>
+    /// The titles where the menu bar would put them on the main display, for a menu bar that hides itself: while it's away
+    /// the front app's titles have no size. The app's name is bold, as there.
+    /// </summary>
+    static IReadOnlyList<(string Title, CGRect Frame)> LaidOut(IReadOnlyList<(string Title, CGRect Frame)> raws)
+    {
+        var x = FirstTitle;
+        var laid = new List<(string, CGRect)>();
+        foreach (var (raw, i) in raws.Select((r, i) => (r, i)))
+        {
+            var width = i == 0 ? AppleWidth : Math.Ceiling(TextWidth(raw.Title, i == 1)) + TitlePadding;
+            laid.Add((raw.Title, new CGRect(x, 0, width, 24)));
+            x += width;
+        }
+        return laid;
+    }
+
+    static double TextWidth(string text, bool bold)
+    {
+        var font = bold ? NSFont.BoldSystemFontOfSize(NSFont.SystemFontSize) : NSFont.MenuBarFontOfSize(0);
+        using var measured = new NSAttributedString(text, new NSStringAttributes { Font = font });
+        return measured.Size.Width;
+    }
+
     void Use(string name, byte[]? icon, IReadOnlyList<(string Title, CGRect Frame)> raws)
     {
+        if (raws.Count > 0 && raws.All(r => r.Frame.Width <= 0))
+            raws = LaidOut(raws);
         var screens = NSScreen.Screens;
         var top = screens.FirstOrDefault()?.Frame.GetMaxY() ?? 0;
         var first = raws.Count == 0 ? CGRect.Empty : raws[0].Frame;
         // Accessibility's y runs down from the top of the main display; AppKit's runs up.
-        var at = raws.Count == 0 ? -1 : Array.FindIndex(screens, s => s.Frame.Contains(new CGPoint(first.GetMidX(), top - first.GetMidY())));
+        var middle = new CGPoint(first.GetMidX(), top - first.GetMidY());
+        var at = raws.Count == 0 ? -1 : Array.FindIndex(screens, s => s.Frame.Contains(middle));
+        // A menu bar that hides itself is above its display while it's away: the display it's over, along the top.
+        if (at < 0 && raws.Count > 0)
+            at = Array.FindIndex(screens, s => middle.X >= s.Frame.X && middle.X < s.Frame.GetMaxX() && middle.Y >= s.Frame.GetMaxY());
         var left = at < 0 ? 0 : screens[at].Frame.X;
         var menus = at < 0 ? [] : raws
             .Select((r, i) => new SystemMenu(i, r.Title, r.Frame.X - left, r.Frame.Width, i == 0, i == 1))

@@ -49,6 +49,12 @@ static class MacAx
     [return: MarshalAs(UnmanagedType.I1)]
     internal static extern bool AXValueGetValue(IntPtr value, int type, IntPtr result);
 
+    [DllImport(ApplicationServicesLib)]
+    internal static extern int AXUIElementSetAttributeValue(IntPtr element, IntPtr attribute, IntPtr value);
+
+    [DllImport(ApplicationServicesLib)]
+    internal static extern IntPtr AXValueCreate(int type, IntPtr value);
+
     [DllImport(CoreFoundationLib)]
     internal static extern void CFRelease(IntPtr value);
 
@@ -152,6 +158,38 @@ static class MacAx
             CFRelease(extent);
         }
         return new CGRect(point, size);
+    }
+
+    /// <summary>Moves an element (a window) to a point in Accessibility's coordinates: from the main display's top left, y down.</summary>
+    internal static unsafe bool MoveTo(IntPtr element, CGPoint point)
+    {
+        var value = AXValueCreate(AXValueCGPointType, (IntPtr)(&point));
+        if (value == IntPtr.Zero)
+            return false;
+        try
+        {
+            return AXUIElementSetAttributeValue(element, Position.Handle, value) == 0;
+        }
+        finally
+        {
+            CFRelease(value);
+        }
+    }
+
+    /// <summary>Gives an element (a window) a size.</summary>
+    internal static unsafe bool Resize(IntPtr element, CGSize size)
+    {
+        var value = AXValueCreate(AXValueCGSizeType, (IntPtr)(&size));
+        if (value == IntPtr.Zero)
+            return false;
+        try
+        {
+            return AXUIElementSetAttributeValue(element, Size.Handle, value) == 0;
+        }
+        finally
+        {
+            CFRelease(value);
+        }
     }
 
     internal static string? Text(IntPtr element, NSString attribute)

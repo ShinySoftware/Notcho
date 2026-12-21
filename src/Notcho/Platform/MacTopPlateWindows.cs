@@ -2,6 +2,7 @@ using AppKit;
 using CoreGraphics;
 using Foundation;
 using Notcho.Platform;
+using Notcho.Services;
 using Shiny;
 
 namespace Notcho.MacOS;
@@ -11,8 +12,21 @@ namespace Notcho.MacOS;
 /// menu bar's, so it covers that) and ordered right behind the notch. Never over a full-screen app's Space.
 /// </summary>
 [Singleton]
-sealed class MacTopPlateWindows(IPlateWindows plates, IEnumerable<IMenuBarLook> looks) : ITopPlateWindows
+sealed class MacTopPlateWindows(IPlateWindows plates, IEnumerable<IMenuBarLook> looks, IEnumerable<IInputCapture> captures) : ITopPlateWindows
 {
+    /// <summary>Who wants the pointer watched, with <see cref="IInputCapture.WatchPointer"/>.</summary>
+    const string PointerOwner = "TopPlate.MenuBar";
+
+    readonly IInputCapture? capture = captures.FirstOrDefault(c => c.IsSupported);
+    readonly MacWindowClearance clearance = new();
+    readonly MenuBarPush push = new();
+    /// <summary>The displays watched for a push, as asked, by their key (<see cref="Key"/>).</summary>
+    readonly Dictionary<string, string?> pushWatched = [];
+    /// <summary>The watched displays in the event tap's coordinates (the main display's top left, y down), for its thread.</summary>
+    volatile IReadOnlyList<(string? Id, CGRect Frame)> pushFrames = [];
+    NSObject? screensChanged;
+
+    static string Key(string? displayId) => displayId ?? "";
     /// <summary>Each window's display, while it covers the menu bar there whole: Menu Bar's look would only show round its edges.</summary>
     readonly Dictionary<NSWindow, string?> covering = [];
 
@@ -99,6 +113,59 @@ sealed class MacTopPlateWindows(IPlateWindows plates, IEnumerable<IMenuBarLook> 
             ((NSWindow)native.Animator).AlphaValue = visible ? 1 : 0;
         });
     }
+
+    public event Action<string?>? MenuBarPushed;
+
+    public void WatchMenuBarPush(string? displayId, bool on)
+    {
+        if (on ? !this.pushWatched.TryAdd(Key(displayId), displayId) : !this.pushWatched.Remove(Key(displayId)))
+            return;
+        this.FramePushes();
+        if (this.capture == null)
+            return;
+        if (on && this.pushWatched.Count == 1)
+        {
+            this.capture.PointerMoved += this.OnPointerMoved;
+            this.capture.WatchPointer(PointerOwner, true);
+            this.screensChanged ??= NSNotificationCenter.DefaultCenter.AddObserver(NSApplication.DidChangeScreenParametersNotification, _ => this.FramePushes());
+        }
+        else if (this.pushWatched.Count == 0)
+        {
+            this.capture.WatchPointer(PointerOwner, false);
+            this.capture.PointerMoved -= this.OnPointerMoved;
+        }
+    }
+
+    /// <summary>A display's frame in Accessibility's and the event tap's coordinates: the main display's top left, y down.</summary>
+    CGRect TopDown(string? displayId)
+    {
+        // The plate's screens are already the main display's top left, y down.
+        var frame = plates.GetScreen(displayId).Frame;
+        return new CGRect(frame.X, frame.Y, frame.Width, frame.Height);
+    }
+
+    void FramePushes() => this.pushFrames = this.pushWatched.Values.Select(id => (id, this.TopDown(id))).ToList();
+
+    /// <summary>On the tap's thread: a push up against the top of a watched display, told on the main thread once it's far enough.</summary>
+    void OnPointerMoved(PointerMove move)
+    {
+        var at = new CGPoint(move.At.X, move.At.Y);
+        var on = this.pushFrames.Where(f => f.Frame.Contains(at)).Select(f => (Found: true, f.Id, f.Frame)).FirstOrDefault();
+        if (!on.Found)
+        {
+            this.push.Reset();
+            return;
+        }
+        if (this.push.Moved(at.Y - on.Frame.Y, -move.Dy, Environment.TickCount64))
+            NSApplication.SharedApplication.BeginInvokeOnMainThread(() => this.MenuBarPushed?.Invoke(on.Id));
+    }
+
+    /// <summary>As if the pointer had been pushed up past the plate on a display, for DevFlow.</summary>
+    internal void Push(string? displayId) => this.MenuBarPushed?.Invoke(displayId);
+
+        public bool IsMenuOpen => MacMenuBar.MenuOpen();
+
+    public void KeepWindowsClear(string? displayId, double below) => this.clearance.Set(Key(displayId), this.TopDown(displayId), below);
 
     public bool IsFullScreen(string? displayId) => plates.IsFullScreen(plates.GetScreen(displayId));
 

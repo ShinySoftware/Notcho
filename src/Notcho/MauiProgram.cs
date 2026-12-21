@@ -34,9 +34,12 @@ public static class MauiProgram
         // Scroll views that hide their bars keep them hidden: the platform's orientation mapping puts them back.
         MacScrollBars.Register(builder);
         // Quitting ends the process without disposing the services: chip settings still waiting to be written go now.
+        // The menu bar shown again first if the plate had taken its place: Notcho isn't there to be it.
         builder.ConfigureLifecycleEvents(events => events.AddMacOS(mac => mac.WillTerminate(_ =>
-            IPlatformApplication.Current?.Services.GetService<ChipStorage>()?.Flush()
-        )));
+        {
+            IPlatformApplication.Current?.Services.GetService<Notcho.Services.PlateMenuBar>()?.PutBack();
+            IPlatformApplication.Current?.Services.GetService<ChipStorage>()?.Flush();
+        })));
 
         builder.Services.AddCalendarStore();
         // The Contacts tab: Shiny.Contacts reads the Contacts framework. Windows and Linux register no store,

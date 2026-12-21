@@ -56,8 +56,12 @@ public interface IInputCapture
     /// </summary>
     bool IsSecureInput => false;
 
-    /// <summary>Starts or stops raising <see cref="PointerMoved"/>, taking nothing. False when it can't (not allowed).</summary>
-    bool WatchPointer(bool on);
+    /// <summary>
+    /// Starts or stops raising <see cref="PointerMoved"/> for one feature, taking nothing: it's raised while any feature
+    /// wants it (the Keyboard and Mouse's edges, the plate's push up to the menu bar), each named by its own
+    /// <paramref name="owner"/>. False when it can't (not allowed).
+    /// </summary>
+    bool WatchPointer(string owner, bool on);
 
     /// <summary>The pointer moved, or was pushed against an edge, while watched and not capturing. On the head's thread.</summary>
     event Action<PointerMove>? PointerMoved;
