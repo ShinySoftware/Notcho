@@ -22,6 +22,7 @@ sealed class PresentationPage(PresentationService presentation, PresentationTabL
     public override string Keywords => l.Keywords;
     public override string? Description => l.Description;
     public override SettingsGroup Group => SettingsGroup.Presenting;
+    public override bool ShowsInPanel => true;
     public override int Order => 25;
     public override bool IsShown => presentation.Steps.Count > 0;
 

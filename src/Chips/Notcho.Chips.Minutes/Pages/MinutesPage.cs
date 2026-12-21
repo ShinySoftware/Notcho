@@ -34,6 +34,7 @@ sealed class MinutesPage : ChipSettingsPage
     public override string Keywords => this.l.Keywords;
     public override string? Description => this.l.Description;
     public override SettingsGroup Group => SettingsGroup.Voice;
+    public override bool ShowsInPanel => true;
     public override int Order => 40;
     public override string? Symbol => "person.2.wave.2.fill";
     public override bool IsShown => this.minutes.IsSupported;

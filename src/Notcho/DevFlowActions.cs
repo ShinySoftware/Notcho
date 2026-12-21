@@ -33,9 +33,28 @@ public static class DevFlowActions
     public static Task NotchMenuFavourites(int count = 30)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().PreviewFavourites(count));
 
-    [DevFlowAction("panel-settings", Description = "Opens the panel on a tab's settings, in its place, where they can be (Weather, Timer, Calculator)")]
-    public static Task PanelSettings([Description("The tab's id")] string tab = "Weather")
-        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().ShowPanelSettings(tab));
+    [DevFlowAction("panel-settings", Description = "Opens the panel on a page of Settings, where it can be there, else the Settings window")]
+    public static Task PanelSettings([Description("The page's id")] string page = "Weather")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notches>().ShowPanelSettings(page));
+
+    [DevFlowAction("panel-settings-all", Description = "Goes through every page of Settings that shows in the panel, one after another, and says their order")]
+    public static Task<string> PanelSettingsAll([Description("How long each stays, in milliseconds")] int each = 1500)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var registry = Services.GetRequiredService<Notcho.Chips.ChipRegistry>();
+            var pages = registry.AvailableTabs()
+                .Select(t => registry.Tab(t.Id)?.ChipId)
+                .OfType<string>()
+                .Distinct()
+                .SelectMany(c => registry.PagesOf(c))
+                .Where(p => p.ShowsInPanel)
+                .Select(p => p.Id)
+                .ToList();
+            var dispatcher = Services.GetRequiredService<IDispatcher>();
+            foreach (var (page, i) in pages.Select((p, i) => (p, i)))
+                dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(each * i), () => Services.GetRequiredService<Notches>().ShowPanelSettings(page));
+            return String.Join(",", pages);
+        });
 
     [DevFlowAction("panel-list", Description = "Presses the open panel's list button: folds the list away, or slides it out over the tab; keep presses Keep the list here")]
     public static Task PanelList(bool keep = false)

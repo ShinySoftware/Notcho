@@ -18,17 +18,17 @@ sealed class MinutesTab : VerticalStackLayout
     const double ButtonSize = 52;
 
     readonly MinutesService minutes;
-    readonly INotches notches;
+    readonly ChipTabHost host;
     readonly MinutesTabLocalized l;
     /// <summary>The rows under way: their status line and bar, moved on in place.</summary>
     readonly List<(MinutesMeeting Meeting, Label Status, Grid Fill)> moving = [];
     Label? elapsed;
     Grid? level;
 
-    public MinutesTab(MinutesService minutes, INotches notches, MinutesTabLocalized l)
+    public MinutesTab(MinutesService minutes, ChipTabHost host, MinutesTabLocalized l)
     {
         this.minutes = minutes;
-        this.notches = notches;
+        this.host = host;
         this.l = l;
         this.Spacing = 10;
 
@@ -138,11 +138,11 @@ sealed class MinutesTab : VerticalStackLayout
         if (this.minutes.Problem is { } problem)
             yield return Note(problem, Ui.Orange, null);
         if (this.minutes.NeedsComputerPermission || this.minutes.NeedsMicrophonePermission)
-            yield return Note(this.l.NeedsPermission, Ui.Orange, Ui.Chip(this.l.Settings, () => this.notches.OpenSettings(MinutesService.TabId), tint: Ui.Orange, symbol: "lock.shield.fill"));
+            yield return Note(this.l.NeedsPermission, Ui.Orange, Ui.Chip(this.l.Settings, () => this.host.OpenSettings(), tint: Ui.Orange, symbol: "lock.shield.fill"));
         if (this.minutes.Transcriber is not { } transcriber)
             yield return Note(this.l.NoTranscriber, Ui.Orange, null);
         else if (!transcriber.CanTranscribe)
-            yield return Note(transcriber.WhyNot ?? this.l.NoTranscriber, Ui.Orange, transcriber.SettingsPage is { } page ? Ui.Chip(this.l.Settings, () => this.notches.OpenSettings(page), tint: Ui.Orange, symbol: "waveform") : null);
+            yield return Note(transcriber.WhyNot ?? this.l.NoTranscriber, Ui.Orange, transcriber.SettingsPage is { } page ? Ui.Chip(this.l.Settings, () => this.host.OpenPage(page), tint: Ui.Orange, symbol: "waveform") : null);
         if (this.minutes.Writer == null)
             yield return Note(this.minutes.HasAssistant ? this.l.NoWriter : this.l.NoAssistant, Ui.Secondary, null);
     }

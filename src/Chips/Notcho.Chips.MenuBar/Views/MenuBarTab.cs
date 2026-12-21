@@ -16,14 +16,14 @@ sealed class MenuBarTab : VerticalStackLayout
 
     readonly MenuBarService menuBar;
     readonly MenuBarSettings settings;
-    readonly INotches notches;
+    readonly ChipTabHost host;
     readonly MenuBarTabLocalized l;
 
-    public MenuBarTab(MenuBarService menuBar, MenuBarSettings settings, INotches notches, MenuBarTabLocalized l)
+    public MenuBarTab(MenuBarService menuBar, MenuBarSettings settings, ChipTabHost host, MenuBarTabLocalized l)
     {
         this.menuBar = menuBar;
         this.settings = settings;
-        this.notches = notches;
+        this.host = host;
         this.l = l;
         this.Spacing = 10;
 
@@ -68,7 +68,7 @@ sealed class MenuBarTab : VerticalStackLayout
                 Ui.Chip(this.l.ShowAll, this.menuBar.ToggleAll, reveal == MenuBarReveal.All, symbol: "eye.trianglebadge.exclamationmark")
             }
         };
-        var gear = Ui.SymbolButton("gearshape.fill", () => this.notches.OpenSettings(MenuBarService.TabId), 13, Ui.Secondary, this.l.Settings, Ui.Raised, new Thickness(7, 5));
+        var gear = Ui.SymbolButton("gearshape.fill", () => this.host.OpenSettings(), 13, Ui.Secondary, this.l.Settings, Ui.Raised, new Thickness(7, 5));
         return new Grid
         {
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],

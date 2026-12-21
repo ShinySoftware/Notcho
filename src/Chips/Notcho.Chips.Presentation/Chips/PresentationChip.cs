@@ -40,8 +40,8 @@ public sealed class PresentationChip : NotchoChip
         chip.Tab((sp, host) => new PresentationTab(sp.GetRequiredService<PresentationService>(), sp.GetRequiredService<PresenterShowService>(), sp.GetRequiredService<IDispatcher>(), host.Rebuild,
             sp.GetRequiredService<PresentationTabLocalized>(), sp.GetRequiredService<SlideShowCardLocalized>(),
             sp.GetRequiredService<AudienceService>(), sp.GetRequiredService<PollEntry>(), sp.GetRequiredService<PollLibrary>(),
-            () => sp.GetRequiredService<INotches>().OpenSettings(PollsPage.PageId), sp.GetRequiredService<AudienceCardLocalized>(),
-            sp.GetRequiredService<CaptionsService>(), sp.GetRequiredService<DesktopSettings>(), () => sp.GetRequiredService<INotches>().OpenSettings(PresentationPage.PageId),
+            () => host.OpenPage(PollsPage.PageId), sp.GetRequiredService<AudienceCardLocalized>(),
+            sp.GetRequiredService<CaptionsService>(), sp.GetRequiredService<DesktopSettings>(), host.OpenSettings,
             sp.GetRequiredService<CaptionsCardLocalized>(), sp.GetRequiredService<InviteScreens>()), t =>
         {
             t.Id = "Presentation";

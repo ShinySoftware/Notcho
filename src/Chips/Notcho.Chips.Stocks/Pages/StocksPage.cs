@@ -72,6 +72,7 @@ sealed class StocksPage : ChipSettingsPage
         }
 
         var add = new EntryCell { Title = this.l.FeedAddSymbol, Placeholder = this.l.FeedSymbolPlaceholder, ValueText = stockText, IconSource = Ui.SymbolSource("plus.circle.fill", 16, Ui.Green) };
+        SettingsForm.FitPlaceholder(add, this.l.FeedSymbolPlaceholder);
         async void Add()
         {
             if (adding)

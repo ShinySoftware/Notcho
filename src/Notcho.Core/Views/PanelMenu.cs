@@ -78,6 +78,11 @@ sealed class PanelMenu
     static bool favouritesFolded;
     /// <summary>Where each row that's showing starts down the list.</summary>
     readonly Dictionary<View, double> tops = [];
+    /// <summary>The rows showing, in order, and how tall they are together: placed again only when they change.</summary>
+    IReadOnlyList<(View View, double Height)> placed = [];
+    double listHeight;
+    /// <summary>The rows changed since the open tab was last brought into view, so where the list is scrolled to can't be relied on.</summary>
+    bool moved;
     readonly Grid list;
     readonly ScrollView sideScroll;
     readonly Grid resultList;
@@ -323,13 +328,22 @@ sealed class PanelMenu
         }
         foreach (var (group, section) in this.groups.Where(g => this.In(g.Group).Any()))
             Add(section, group == this.openGroup, this.In(group));
-        Place(this.list, shown);
-        this.tops.Clear();
-        var top = 0d;
-        foreach (var (view, height) in shown)
+        if (!shown.SequenceEqual(this.placed))
         {
-            this.tops[view] = top;
-            top += height;
+            this.placed = shown;
+            this.moved = true;
+            Place(this.list, shown);
+            this.tops.Clear();
+            this.listHeight = 0;
+            foreach (var (view, height) in shown)
+            {
+                this.tops[view] = this.listHeight;
+                this.listHeight += height;
+            }
+            // Said outright: the AppKit head keeps the length its scroller was first laid out with, so with a group opened the
+            // end of the list couldn't be scrolled to.
+            this.list.HeightRequest = this.listHeight;
+            ((IView)this.sideScroll).InvalidateMeasure();
         }
 
         foreach (var row in this.rows)
@@ -371,15 +385,29 @@ sealed class PanelMenu
         }
     }
 
-    /// <summary>Scrolls the list to the open tab's row when it's out of sight, once it's laid out.</summary>
-    void BringIntoView() => this.sideScroll.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), () =>
+    /// <summary>
+    /// Scrolls the list to the open tab's row when it's out of sight: once it's laid out, and again once the panel has
+    /// settled at its new size, since a scroll while it's still changing lands short.
+    /// </summary>
+    void BringIntoView()
     {
-        if (this.sideScroll.Height <= 0 || this.rows.FirstOrDefault(r => r.Tab.Info.Id == this.selected) is not { Row.IsVisible: true } row)
+        var tab = this.selected;
+        var always = this.moved;
+        this.moved = false;
+        foreach (var wait in new[] { 150, 600 })
+            this.sideScroll.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(wait), () => this.ScrollTo(tab, always));
+    }
+
+    /// <param name="always">Even if it seems to be in sight: the rows have moved, so where the list is scrolled to can't be relied on.</param>
+    void ScrollTo(string tab, bool always)
+    {
+        if (tab != this.selected || this.sideScroll.Height <= 0 || this.rows.FirstOrDefault(r => r.Tab.Info.Id == tab) is not { Row.IsVisible: true } row)
             return;
         var top = this.tops[row.Row];
-        if (top < this.sideScroll.ScrollY || top + RowHeight > this.sideScroll.ScrollY + this.sideScroll.Height)
-            _ = this.sideScroll.ScrollToAsync(0, Math.Max(0, top - this.sideScroll.Height / 2), false);
-    });
+        var hidden = top < this.sideScroll.ScrollY || top + RowHeight > this.sideScroll.ScrollY + this.sideScroll.Height;
+        if (always || hidden)
+            _ = this.sideScroll.ScrollToAsync(0, Math.Clamp(top - this.sideScroll.Height / 2, 0, Math.Max(0, this.listHeight - this.sideScroll.Height)), false);
+    }
 
     // ---------------------------------------------------------------------------------------------
     // The rows

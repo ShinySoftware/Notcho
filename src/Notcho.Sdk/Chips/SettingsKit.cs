@@ -57,11 +57,11 @@ public abstract class ChipSettingsPage
     public virtual bool IsShown => true;
 
     /// <summary>
-    /// The gear in the open notch shows the page there, in its tab's place, rather than opening Settings on it. For a page
-    /// that fits a tab's width and stands by itself. One with text boxes says <c>Ui.Platform.CanTypeInPanel</c>: where the
-    /// panel can't take the keyboard, the gear opens the Settings window as before.
+    /// The gear in the open notch shows the page there, in its tab's place, rather than opening Settings on it. Where the
+    /// panel can't take the keyboard (Windows, Linux) that's only a page that says true, having no text boxes; the others
+    /// open the Settings window. One that needs the window's room (the Deck's editor) says false.
     /// </summary>
-    public virtual bool ShowsInPanel => false;
+    public virtual bool ShowsInPanel => Ui.Platform.CanTypeInPanel;
 
     /// <summary>Adds the page's sections.</summary>
     public abstract void Build(IList<TableSection> sections, SettingsPageHost page);

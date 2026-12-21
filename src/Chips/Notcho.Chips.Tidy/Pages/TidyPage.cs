@@ -41,6 +41,7 @@ sealed class TidyPage : ChipSettingsPage
     public override string Keywords => this.l.Keywords;
     public override string? Description => this.l.Description;
     public override SettingsGroup Group => SettingsGroup.Tools;
+    public override bool ShowsInPanel => true;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {

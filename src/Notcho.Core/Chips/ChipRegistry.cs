@@ -87,12 +87,17 @@ public sealed class ChipRegistry : IChipHost
     public string? SettingsPageOf(string chipId) => this.PageOf(chipId)?.Id;
 
     /// <summary>A chip's own page in Settings, made fresh, or null for one without a page showing.</summary>
-    public ChipSettingsPage? PageOf(string chipId)
+    /// <param name="pageId">One of its pages, for a chip with several; null for its first.</param>
+    public ChipSettingsPage? PageOf(string chipId, string? pageId = null)
+        => this.PagesOf(chipId).FirstOrDefault(p => pageId == null || p.Id == pageId);
+
+    /// <summary>A chip's pages of Settings that show, made fresh, in its order.</summary>
+    public IEnumerable<ChipSettingsPage> PagesOf(string chipId)
         => this.running
             .Where(c => c.Id == chipId)
             .SelectMany(c => c.SettingsPages)
             .Select(t => (ChipSettingsPage)this.services.GetRequiredService(t))
-            .FirstOrDefault(p => p.IsShown);
+            .Where(p => p.IsShown);
 
     /// <summary>Every running chip's presentation steps, in order.</summary>
     public IReadOnlyList<IPresentationStep> PresentationSteps() => this.Resolve<IPresentationStep>(c => c.PresentationSteps).OrderBy(p => p.Order).ToList();

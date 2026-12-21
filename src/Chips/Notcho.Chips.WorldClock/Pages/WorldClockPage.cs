@@ -131,6 +131,7 @@ sealed class WorldClockPage : ChipSettingsPage
             ValueText = searchText,
             IconSource = Ui.SymbolSource("magnifyingglass", 16, Ui.Indigo)
         };
+        SettingsForm.FitPlaceholder(box, this.l.FindCityPlaceholder);
         box.Completed += (_, _) =>
         {
             // Searched for as trimmed, front and back: spaces alone search for nothing.

@@ -509,7 +509,7 @@
     <comment>Search keywords for the General page, comma separated</comment>
   </data>
   <data name="NotchKeywords" xml:space="preserve">
-    <value>display, monitor, screen, position, size, fill, color, colour, background, transparent, stand in, peek, hover, closed notch</value>
+    <value>theme, themes, look, appearance, display, monitor, screen, position, size, fill, color, colour, background, transparent, stand in, peek, hover, closed notch</value>
     <comment>Search keywords for the Notch page, comma separated</comment>
   </data>
   <data name="TabsKeywords" xml:space="preserve">

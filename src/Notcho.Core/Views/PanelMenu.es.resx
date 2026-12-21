@@ -61,4 +61,7 @@
   <data name="KeepList" xml:space="preserve">
     <value>Dejar la lista aquí</value>
   </data>
+  <data name="AllSettings" xml:space="preserve">
+    <value>Todos los ajustes</value>
+  </data>
 </root>

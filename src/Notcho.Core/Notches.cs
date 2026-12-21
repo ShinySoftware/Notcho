@@ -165,11 +165,11 @@ public sealed class Notches : INotches
             notch.PreviewFavourites(count);
     }
 
-    /// <summary>Opens each panel on a tab's settings, where they can be in its place (DevFlow).</summary>
-    internal void ShowPanelSettings(string tab)
+    /// <summary>Opens each panel on a page of Settings, where it can be there (DevFlow).</summary>
+    internal void ShowPanelSettings(string page)
     {
         foreach (var notch in this.notches)
-            notch.ShowSettings(tab);
+            notch.OpenSettingsPage(page);
     }
 
     /// <summary>Presses each open panel's list button, or Keep the list here (DevFlow).</summary>

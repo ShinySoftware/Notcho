@@ -27,6 +27,7 @@ sealed class PixelsPage : ChipSettingsPage
     public override string Keywords => this.l.Keywords;
     public override string? Description => this.l.Description;
     public override SettingsGroup Group => SettingsGroup.Glance;
+    public override bool ShowsInPanel => true;
     public override int Order => 90;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)

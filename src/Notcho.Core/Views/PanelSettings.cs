@@ -22,17 +22,20 @@ sealed class PanelSettings : Grid, IDisposable
 
     readonly ChipSettingsPage page;
     readonly TableView table;
+    readonly SettingsToast toast = new() { Margin = new Thickness(24, 0, 24, 10) };
     /// <summary>The rows' own height, before the panel gives them more.</summary>
     double rowsHeight = FirstHeight;
     double extra;
     bool disposed;
 
+    /// <param name="tab">The tab's name, which the way back says.</param>
     /// <param name="permissions">What the page's chip needs the system to allow, when that's shown with the chip.</param>
     /// <param name="window">The page of the notch's window, for a dialog a Settings page opens.</param>
     /// <param name="scrolled">Where the rows start scrolled to.</param>
     /// <param name="rebuild">Builds this again, scrolled to there.</param>
+    /// <param name="showAll">Opens the Settings window on a page, by its id.</param>
     /// <param name="showPage">Opens another page of Settings, by its id.</param>
-    public PanelSettings(ChipSettingsPage page, IReadOnlyList<IChipPermission> permissions, Page window, double scrolled, Action<double> rebuild, Action<string> showPage, Action back, PanelMenuLocalized l)
+    public PanelSettings(ChipSettingsPage page, string tab, IReadOnlyList<IChipPermission> permissions, Page window, double scrolled, Action<double> rebuild, Action<string> showPage, Action<string> showAll, Action back, PanelMenuLocalized l)
     {
         this.page = page;
         this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
@@ -46,7 +49,7 @@ sealed class PanelSettings : Grid, IDisposable
                 if (!this.disposed)
                     rebuild(keep && this.table.Content is ScrollView rows ? rows.ScrollY : 0);
             },
-            showPage, window.Dispatcher, window);
+            showPage, window.Dispatcher, window) { ShowToast = this.toast.Raise };
         using (SettingsKit.LayoutFor(SettingsLayout.PanelPageWidth))
         {
             if (permissions.Count > 0)
@@ -68,12 +71,17 @@ sealed class PanelSettings : Grid, IDisposable
             Content = new HorizontalStackLayout { Spacing = 8, Children = { chevron, title } }
         };
         header.Pressable(back);
-        SemanticProperties.SetDescription(header, l.BackToFormat(page.Title));
-        ToolTipProperties.SetText(header, l.BackToFormat(page.Title));
+        SemanticProperties.SetDescription(header, l.BackToFormat(tab));
+        ToolTipProperties.SetText(header, l.BackToFormat(tab));
         this.Children.Add(header.At(row: 0));
+        // The gear is the feature's now, so what isn't any one feature's (the notch's look, the plate) is a press from here.
+        var all = Ui.Chip(l.AllSettings, () => showAll(page.Id), symbol: "gearshape.fill", id: "panel-settings-all");
+        all.HorizontalOptions = LayoutOptions.End;
+        this.Children.Add(all.At(row: 0));
 
         this.table.HeightRequest = this.rowsHeight;
         this.Children.Add(this.table.At(row: 1));
+        this.Children.Add(this.toast.At(row: 1));
         GrowingList.Attach(this, this.RowsExtra, more =>
         {
             this.extra = more;
@@ -83,7 +91,11 @@ sealed class PanelSettings : Grid, IDisposable
 
         // At least as tall as the scroller: AppKit pins rows shorter than their scroller to its bottom.
         if (this.table.Content is ScrollView { Content: Layout content } scroll)
+        {
             scroll.SizeChanged += (_, _) => content.MinimumHeightRequest = scroll.Height;
+            // Rows that come in, open up or wrap later can start needing the scroll bar.
+            content.SizeChanged += (_, _) => this.FitRows();
+        }
 
         // The rows come in after the table is on screen, and the AppKit head sized the scroller without them.
         var first = true;
@@ -91,7 +103,12 @@ sealed class PanelSettings : Grid, IDisposable
         {
             SettingsLook.RoundSections(this.table);
             if (this.FullHeight() is > 0 and var full)
+            {
+                // What the panel had already given them counts towards it: added on top, the panel opened too tall and shrank.
+                var given = this.rowsHeight + this.extra;
                 this.rowsHeight = Math.Min(Math.Ceiling(full), TallestRows);
+                this.extra = Math.Max(0, given - this.rowsHeight);
+            }
             this.FitRows();
             if (this.table.Content is ScrollView rows)
             {
@@ -111,6 +128,8 @@ sealed class PanelSettings : Grid, IDisposable
         this.Loaded += (_, _) => Ui.Platform.AllowTyping(this, true, () => Unfocus(this));
         this.Unloaded += (_, _) => Ui.Platform.AllowTyping(this, false);
         page.Appearing(host);
+        // One raised as the page before this was being replaced: what's left of it.
+        this.toast.Draw(fadeIn: false);
     }
 
     /// <summary>As tall as the rows are to be now, and clear of a scroll bar that's always shown when they scroll.</summary>
@@ -119,7 +138,11 @@ sealed class PanelSettings : Grid, IDisposable
         var height = this.rowsHeight + this.extra;
         this.table.HeightRequest = height;
         if (this.table.Content is ScrollView { Content: Layout rows })
-            rows.Padding = new Thickness(0, 0, this.FullHeight() > height + 1 ? Ui.Platform.ScrollBarRoom : 0, 0);
+        {
+            var room = new Thickness(0, 0, this.FullHeight() > height + 1 ? Ui.Platform.ScrollBarRoom : 0, 0);
+            if (rows.Padding != room)
+                rows.Padding = room;
+        }
     }
 
     /// <summary>The rows' whole height, measured without the least height they're given to fill their scroller; 0 until they're laid out.</summary>

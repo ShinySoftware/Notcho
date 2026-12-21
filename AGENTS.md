@@ -250,10 +250,12 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   the list here puts it back beside the tab. It starts beside it, so what Notcho can do is seen. The Teleprompter always
   has it folded.
 - **The gear turns the panel over** to the open tab's Settings page (`PanelSettings`), the same `ChipSettingsPage` the
-  window shows, when the page says `ShowsInPanel`; other pages open in the Settings window. A page with text boxes says
-  `Ui.Platform.CanTypeInPanel`. While settings show the panel stays open, and the tab's changes don't build it again. What
-  asks for a page from the panel (the gear, the search, a tab's "in Settings") goes through `NotchController`, never
-  straight to the window.
+  window shows, unless it says otherwise (`ShowsInPanel`: the Deck's needs the window's room; one with no text boxes says
+  true, so Windows and Linux, whose panel can't be typed in, have it there too). Opening settings pins the panel, and
+  leaving them puts the pin back; All settings beside its title opens the Settings window, the only place for what isn't
+  one feature's (General, Notch, Tabs, Plate), which the search finds too (`SettingsPage.CoreAskPages`). While they show the tab's changes don't build it again. What asks for a page from the
+  panel (the gear, the search, a tab's own links: `ChipTabHost.OpenSettings` and `OpenPage`) goes through
+  `NotchController`, never `INotches.OpenSettings`, which is the window's.
 - Nothing is added once it's on screen (AppKit never realises it): there's a row per tab and a slot per result, shown,
   hidden and restyled in place. The menu is made once each time the panel opens, and stays as tabs change.
 

@@ -22,7 +22,7 @@ public sealed class TranslationChip : NotchoChip
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<TranslationSettings>();
         chip.Tab((sp, host) => new TranslationTab(sp.GetRequiredService<TranslationService>(), sp.GetRequiredService<TranslationEntry>().Show,
-            () => sp.GetRequiredService<INotches>().OpenSettings(AssistantPage), sp.GetRequiredService<TranslationTabLocalized>()), t =>
+            () => host.OpenPage(AssistantPage), sp.GetRequiredService<TranslationTabLocalized>()), t =>
         {
             t.Id = "Translation";
             t.Symbol = "translate";

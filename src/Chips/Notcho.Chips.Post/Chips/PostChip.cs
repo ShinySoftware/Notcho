@@ -15,11 +15,7 @@ public sealed class PostChip : NotchoChip
         chip.Services.AddPostChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<PostSettings>();
-        chip.Tab((sp, host) =>
-        {
-            var notches = sp.GetRequiredService<INotches>();
-            return new PostTab(sp.GetRequiredService<PostService>(), sp.GetRequiredService<PostEntry>().Show, () => notches.OpenSettings(PostPage.PageId), sp.GetRequiredService<PostTabLocalized>());
-        }, t =>
+        chip.Tab((sp, host) => new PostTab(sp.GetRequiredService<PostService>(), sp.GetRequiredService<PostEntry>().Show, host.OpenSettings, sp.GetRequiredService<PostTabLocalized>()), t =>
         {
             t.Id = "Post";
             t.Symbol = "square.and.pencil";

@@ -20,8 +20,8 @@ public sealed record TabHost(Action OpenSettings, Action Rebuild, Action FoldAwa
     /// <summary>Opens a tab (the Capture tab's new capture).</summary>
     public Action<string> OpenTab { get; init; } = _ => { };
 
-    /// <summary>Shows the tab's settings in its place, where its page can be (see <see cref="ChipSettingsPage.ShowsInPanel"/>); null on the desktop.</summary>
-    public Action? ShowSettings { get; init; }
+    /// <summary>Opens a page of Settings by its id, in the panel where it can be; null on the desktop, which has only the window.</summary>
+    public Action<string>? OpenPage { get; init; }
 }
 
 /// <summary>
@@ -56,7 +56,7 @@ public sealed class TabFactory
         }
 
         var registration = this.chips.Tab(tab) ?? throw new InvalidOperationException($"No running chip has a {tab} tab.");
-        var chipHost = new ChipTabHost(() => this.OpenSettings(registration.ChipId, host), host.Rebuild, host.FoldAway) { OpenTab = host.OpenTab, DropTargets = host.DropTargets };
+        var chipHost = new ChipTabHost(() => this.OpenSettings(registration.ChipId, host), host.Rebuild, host.FoldAway) { OpenPage = page => this.OpenPage(page, host), OpenTab = host.OpenTab, DropTargets = host.DropTargets };
         return registration.Build(this.services, chipHost);
     }
 
@@ -69,7 +69,9 @@ public sealed class TabFactory
     {
         var tabs = usable.Where(t => t.Id != NotchTabInfo.AllTabsId).Select(t => new MenuTab(t, this.About(t.Id), this.Keywords(t.Id), this.PageOf(t.Id)?.Id)).ToList();
         var actions = new Lazy<IReadOnlyList<DeckAction>>(this.Actions);
-        var pages = new Lazy<IReadOnlyList<AskPage>>(() => this.chips.SettingsPages().Where(p => p.IsShown).Select(p => new AskPage(p.Id, p.Title, p.Keywords)).ToList());
+        var pages = new Lazy<IReadOnlyList<AskPage>>(() => SettingsPage.CoreAskPages(this.services.GetRequiredService<SettingsPageLocalized>(), this.services.GetRequiredService<NotchoPlate>().IsSupported)
+            .Concat(this.chips.SettingsPages().Where(p => p.IsShown).Select(p => new AskPage(p.Id, p.Title, p.Keywords)))
+            .ToList());
         return new PanelMenu(
             new MenuContent(tabs, actions, pages),
             new MenuActions(open, toggleFavourite, openSettings, toggleSettings, result => this.Do(result, actions.Value, done), togglePin),
@@ -81,22 +83,23 @@ public sealed class TabFactory
 
     string Keywords(string tab) => this.chips.Tab(tab)?.Options.Keywords(this.services) ?? "";
 
-    /// <summary>A tab's chip's page in Settings, made fresh, or null for none.</summary>
-    ChipSettingsPage? PageOf(string tab) => this.chips.Tab(tab) is { } registration ? this.chips.PageOf(registration.ChipId) : null;
+    /// <summary>A tab's chip's page in Settings, made fresh: its first, or the one asked for. Null for none.</summary>
+    ChipSettingsPage? PageOf(string tab, string? page = null) => this.chips.Tab(tab) is { } registration ? this.chips.PageOf(registration.ChipId, page) : null;
 
-    /// <summary>The page the gear opens in the Settings window for a tab: null for a tab whose chip has none.</summary>
+    /// <summary>The page of Settings a tab's gear opens: null for a tab whose chip has none.</summary>
     internal string? SettingsPageOf(string tab) => this.PageOf(tab)?.Id;
 
-    /// <summary>A tab's settings can show in its place in the panel.</summary>
-    internal bool HasPanelSettings(string tab) => this.PageOf(tab)?.ShowsInPanel == true;
+    /// <summary>A page of Settings is the tab's chip's, and can show in the tab's place in the panel.</summary>
+    internal bool HasPanelSettings(string tab, string page) => this.PageOf(tab, page)?.ShowsInPanel == true;
 
-    /// <summary>A tab's settings, to show in its place in the panel: only for one that <see cref="HasPanelSettings"/>.</summary>
-    internal PanelSettings BuildSettings(string tab, Page window, double scrolled, Action<double> rebuild, Action<string> showPage, Action back)
+    /// <summary>A page of a tab's settings, to show in its place in the panel: only one that <see cref="HasPanelSettings"/>.</summary>
+    internal PanelSettings BuildSettings(string tab, string pageId, Page window, double scrolled, Action<double> rebuild, Action<string> showPage, Action back)
     {
-        var page = this.PageOf(tab) ?? throw new InvalidOperationException($"{tab} has no settings.");
+        var page = this.PageOf(tab, pageId) ?? throw new InvalidOperationException($"{tab} has no {pageId} settings.");
         var shown = this.chips.SettingsPages().Where(p => p.IsShown).Select(p => p.Id).ToList();
         var permissions = this.chips.PermissionsOn(page.Id, shown).Where(p => p.IsSupported).ToList();
-        return new PanelSettings(page, permissions, window, scrolled, rebuild, showPage, back, this.services.GetRequiredService<PanelMenuLocalized>());
+        var name = this.chips.AvailableTabs().FirstOrDefault(i => i.Id == tab)?.Name ?? page.Title;
+        return new PanelSettings(page, name, permissions, window, scrolled, rebuild, showPage, this.services.GetRequiredService<INotches>().OpenSettings, back, this.services.GetRequiredService<PanelMenuLocalized>());
     }
 
     /// <summary>Everything that can be done from the menu: the Deck's catalogue, or without the Deck the chips' own.</summary>
@@ -133,14 +136,20 @@ public sealed class TabFactory
     /// <summary>How long the panel takes to be out of the way.</summary>
     static readonly TimeSpan FoldTime = TimeSpan.FromMilliseconds(300);
 
+    /// <summary>A page of Settings: in the panel where it can be, else in the Settings window.</summary>
+    void OpenPage(string page, TabHost host)
+    {
+        if (host.OpenPage is { } open)
+            open(page);
+        else
+            this.services.GetRequiredService<INotches>().OpenSettings(page);
+    }
+
     /// <summary>A tab's "Add ... in Settings": its settings in the panel where they can be, else Settings on its chip's page, or as last left for a chip without one.</summary>
     void OpenSettings(string chipId, TabHost host)
     {
-        var page = this.chips.PageOf(chipId);
-        if (page is { ShowsInPanel: true } && host.ShowSettings is { } show)
-            show();
-        else if (page != null)
-            this.services.GetRequiredService<INotches>().OpenSettings(page.Id);
+        if (this.chips.SettingsPageOf(chipId) is { } page)
+            this.OpenPage(page, host);
         else
             host.OpenSettings();
     }

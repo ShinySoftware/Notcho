@@ -21,16 +21,14 @@ sealed class TranslationPage : ChipSettingsPage
     readonly Secrets secrets;
     readonly TranslationSettings settings;
     readonly TranslationService translation;
-    readonly INotches notches;
     readonly TranslationPageLocalized l;
     SettingsPageHost page = null!;
 
-    public TranslationPage(Secrets secrets, TranslationSettings settings, TranslationService translation, INotches notches, Notcho.Pages.TranslationPageLocalized l)
+    public TranslationPage(Secrets secrets, TranslationSettings settings, TranslationService translation, Notcho.Pages.TranslationPageLocalized l)
     {
         this.secrets = secrets;
         this.settings = settings;
         this.translation = translation;
-        this.notches = notches;
         this.l = l;
     }
 
@@ -65,7 +63,7 @@ sealed class TranslationPage : ChipSettingsPage
                 Title = this.l.SetUpAi,
                 Description = this.l.SetUpAiNote,
                 IconSource = Ui.SymbolSource("gearshape.fill", 16, Ui.Blue),
-                Command = new Command(() => this.notches.OpenSettings(TranslationChip.AssistantPage))
+                Command = new Command(() => this.page.ShowPage(TranslationChip.AssistantPage))
             });
         }
         return section;

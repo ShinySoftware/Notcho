@@ -36,6 +36,7 @@ sealed class DecorPage : ChipSettingsPage
     public override string Keywords => this.l.Keywords;
     public override string? Description => this.l.Description;
     public override SettingsGroup Group => SettingsGroup.Screen;
+    public override bool ShowsInPanel => true;
     public override int Order => 90;
     public override string? Symbol => "sparkles";
 

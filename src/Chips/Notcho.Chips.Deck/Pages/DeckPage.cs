@@ -57,6 +57,7 @@ public sealed partial class DeckPage : ChipSettingsPage
     public override string Keywords => this.l.Keywords;
     public override string? Description => this.l.Description;
     public override SettingsGroup Group => SettingsGroup.Deck;
+    public override bool ShowsInPanel => false;
     public override int Order => 10;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)

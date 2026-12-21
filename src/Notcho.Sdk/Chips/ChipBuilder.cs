@@ -272,13 +272,16 @@ public interface IChipSettingsHost
 }
 
 /// <summary>What a tab needs from wherever it's shown - the notch's panel, or a desktop widget.</summary>
-/// <param name="OpenSettings">Opens Settings on the chip's own page (or as last left, for a chip without one), from a tab's "Add ... in Settings".</param>
+/// <param name="OpenSettings">Opens the chip's own page of Settings, in the panel where it can be there (or Settings as last left, for a chip without one), from a tab's "Add ... in Settings".</param>
 /// <param name="Rebuild">Builds the tab again.</param>
 /// <param name="FoldAway">Folds the notch's panel away; nothing on the desktop.</param>
 /// <param name="OpenTab">Opens another tab (the Capture tab, a new capture's place).</param>
 public sealed record ChipTabHost(Action OpenSettings, Action Rebuild, Action FoldAway)
 {
     public Action<string> OpenTab { get; init; } = _ => { };
+
+    /// <summary>Opens a page of Settings by its id, in the panel where it can be there: another of the chip's, or another chip's.</summary>
+    public Action<string> OpenPage { get; init; } = _ => { };
 
     /// <summary>Files are being dragged over the notch: the targets offered for them. Only for the drop tab.</summary>
     public IReadOnlyList<IFileDropTarget>? DropTargets { get; init; }

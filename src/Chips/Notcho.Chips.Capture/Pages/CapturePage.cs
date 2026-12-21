@@ -37,6 +37,7 @@ sealed class CapturePage : ChipSettingsPage
     public override string Keywords => this.l.Keywords;
     public override string? Description => this.l.Description;
     public override SettingsGroup Group => SettingsGroup.Screen;
+    public override bool ShowsInPanel => true;
     public override int Order => 145;
     public override bool IsShown => this.keys.IsSupported || this.capture.CanFreeze || this.capture.CanPickColour;
 

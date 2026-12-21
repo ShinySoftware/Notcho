@@ -35,6 +35,7 @@ sealed class SnapPage : ChipSettingsPage
     public override string Keywords => this.l.Keywords;
     public override string? Description => this.l.Description;
     public override SettingsGroup Group => SettingsGroup.Screen;
+    public override bool ShowsInPanel => true;
     public override int Order => 98;
     public override bool IsShown => this.snap.IsSupported;
 
