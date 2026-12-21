@@ -187,4 +187,10 @@
   <data name="FilesLeft" xml:space="preserve">
     <value>archivos sin borrar: {0}</value>
   </data>
+  <data name="OneFile" xml:space="preserve">
+    <value>1 archivo</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>{0} archivos</value>
+  </data>
 </root>

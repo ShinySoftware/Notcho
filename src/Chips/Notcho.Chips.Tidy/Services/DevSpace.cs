@@ -44,9 +44,10 @@ public sealed record TidyItem(string Id, TidyGroup Group, IReadOnlyList<string> 
 public sealed record ItemUse(TidyItem Item, IReadOnlyList<string> Targets, long Bytes, bool Blocked);
 
 /// <summary>What was deleted: the bytes freed, and the files that couldn't be (in use, or not ours to delete).</summary>
-public readonly record struct Freed(long Bytes, int Failed)
+/// <param name="Files">The files deleted, links among them; folders aren't counted. 0 when it isn't known.</param>
+public readonly record struct Freed(long Bytes, int Failed, int Files = 0)
 {
-    public static Freed operator +(Freed a, Freed b) => new(a.Bytes + b.Bytes, a.Failed + b.Failed);
+    public static Freed operator +(Freed a, Freed b) => new(a.Bytes + b.Bytes, a.Failed + b.Failed, a.Files + b.Files);
 }
 
 /// <summary>Which system's folders to name.</summary>
@@ -360,11 +361,13 @@ public static class DevSpace
     /// </summary>
     static Freed Remove(FileSystemInfo entry, long bytes)
     {
+        // Asked before it's gone: a link to a folder is one thing deleted, as a file is.
+        var link = entry.LinkTarget != null;
         try
         {
             Writable(entry);
             entry.Delete();
-            return new Freed(bytes, 0);
+            return new Freed(bytes, 0, entry is FileInfo || link ? 1 : 0);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

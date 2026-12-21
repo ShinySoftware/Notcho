@@ -149,6 +149,14 @@ public static class DevFlowActions
             return $"Started {tour.RunKey} ({tour.Steps.Count} steps)";
         });
 
+    [DevFlowAction("tidy-history", Description = "Shows Tidy's history on its tab, or its rows again, opening the tab")]
+    public static Task TidyHistory(bool show = true)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            Services.GetRequiredService<Notches>().OpenPinned(Notcho.Services.TidyService.TabId);
+            Services.GetRequiredService<Notcho.Services.TidyService>().ShowHistory(show);
+        });
+
     [DevFlowAction("tour-next", Description = "Moves the running tour to its next step, as its Next button does; the last one ends it")]
     public static Task TourNext()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Notcho.Services.TourService>().Next());

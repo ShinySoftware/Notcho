@@ -226,7 +226,8 @@ sealed class TidyTab : VerticalStackLayout
         }
         var gear = Ui.SymbolButton("gearshape.fill", () => this.host.OpenSettings(), 13, Ui.Secondary, this.l.Settings, Ui.Raised, new Thickness(7, 5));
         grid.Children.Add(gear.At(column: 3));
-        var history = Ui.SymbolButton("clock.arrow.circlepath", () => this.tidy.ShowHistory(true), 13, Ui.Secondary, this.l.History, Ui.Raised, new Thickness(7, 5));
+        var history = Ui.Chip(this.l.History, () => this.tidy.ShowHistory(true), symbol: "clock.arrow.circlepath", id: "Tidy history");
+        history.VerticalOptions = LayoutOptions.Center;
         grid.Children.Add(history.At(column: 2));
         return grid;
     }
@@ -247,59 +248,67 @@ sealed class TidyTab : VerticalStackLayout
             return;
         }
         // Clear of the scroll bar, as the rows are.
-        var list = new VerticalStackLayout { Spacing = 0, Padding = new Thickness(0, 0, 16, 0) };
+        var list = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(0, 6, 16, 6) };
         foreach (var run in runs)
             list.Children.Add(this.RunRow(run));
-        var scroller = GrowingList.Attach(this, list, Math.Min(runs.Count, RowsShown) * RowHeight);
+        var scroller = GrowingList.Attach(this, list, RowsShown * RowHeight);
         this.Children.Add(Ui.Card(scroller, new Thickness(12, 4, 4, 4)));
     }
 
-    /// <summary>A clean: when, and whether by itself or stopped; what each row freed under it; and its size.</summary>
+    /// <summary>
+    /// A clean: when, and whether by itself or stopped, with the files it deleted and their size; and under it a line for
+    /// each thing it cleaned, with its own.
+    /// </summary>
     Grid RunRow(TidyRun run)
     {
         List<string> about = [run.At.ToLocalTime().ToString("g"), run.ByItself ? this.l.Automatic : this.l.FromTheTab];
         if (run.Stopped)
             about.Add(this.l.RunStopped);
         var title = Ui.Label(String.Join(" · ", about), 12, color: Ui.Text);
+        // Only the Trash, emptied by Finder: something went, but how much can't be known.
+        var total = Ui.Label(run.Bytes == 0 && run.EmptiedTrash ? "—" : this.Amount(run.Files, run.Bytes), 12, bold: true, color: Ui.Text);
+        total.HorizontalTextAlignment = TextAlignment.End;
 
         var parts = run.Rows
             .OrderByDescending(r => r.Bytes)
-            .Select(r => r.Bytes > 0 ? $"{this.Name(r.Id)} {ByteText.Bytes(r.Bytes)}" : this.Name(r.Id))
+            .Select(r => (What: this.Name(r.Id), Amount: r.Bytes == 0 && r.Files == 0 ? "—" : this.Amount(r.Files, r.Bytes)))
             .ToList();
         if (parts.Count == 0)
-            parts.Add(this.l.NothingFreed);
+            parts.Add((this.l.NothingFreed, ""));
         if (run.Failed > 0)
-            parts.Add(this.l.FilesLeftFormat(run.Failed));
-        var detail = String.Join(", ", parts);
-        var note = Ui.Label(detail, 10, color: Ui.Tertiary);
+            parts.Add((this.l.FilesLeftFormat(run.Failed.ToString("N0")), ""));
 
-        // Only the Trash, emptied by Finder: something went, but how much can't be known.
-        var size = Ui.Label(run.Bytes == 0 && run.EmptiedTrash ? "—" : ByteText.Bytes(run.Bytes), 11, color: Ui.Text);
-        size.HorizontalTextAlignment = TextAlignment.End;
-        size.VerticalOptions = LayoutOptions.Center;
+        // Two labels of as many lines, rather than two for every line: a hundred cleans are listed at once.
+        var what = Ui.Label(String.Join('\n', parts.Select(p => p.What)), 11, color: Ui.Secondary);
+        var amounts = Ui.Label(String.Join('\n', parts.Select(p => p.Amount)), 11, color: Ui.Secondary);
+        amounts.HorizontalTextAlignment = TextAlignment.End;
+        what.MaxLines = amounts.MaxLines = parts.Count;
 
         var row = new Grid
         {
-            HeightRequest = RowHeight,
             ColumnSpacing = 8,
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(80)],
-            Children =
-            {
-                new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { title, note } }.At(column: 0),
-                size.At(column: 1)
-            }
+            RowSpacing = 2,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)],
+            Children = { title.At(), total.At(column: 1), what.At(row: 1), amounts.At(row: 1, column: 1) }
         };
-        // The line is cut where it's long; all of it is here.
-        ToolTipProperties.SetText(row, detail);
-        SemanticProperties.SetDescription(row, $"{title.Text}, {size.Text}, {detail}");
+        SemanticProperties.SetDescription(row, $"{title.Text}, {total.Text}, {String.Join(", ", parts.Select(p => $"{p.What} {p.Amount}".Trim()))}");
         return row;
     }
+
+    /// <summary>How many files and how big they were; the size alone where they weren't counted.</summary>
+    string Amount(int files, long bytes) => files switch
+    {
+        0 => ByteText.Bytes(bytes),
+        1 => $"{this.l.OneFile} · {ByteText.Bytes(bytes)}",
+        _ => $"{this.l.FilesFormat(files.ToString("N0"))} · {ByteText.Bytes(bytes)}"
+    };
 
     string Freed(Freed freed)
     {
         var text = freed.Failed > 0
-            ? this.l.FreedLeftFormat(ByteText.Bytes(freed.Bytes), freed.Failed)
-            : this.l.FreedFormat(ByteText.Bytes(freed.Bytes));
+            ? this.l.FreedLeftFormat(this.Amount(freed.Files, freed.Bytes), freed.Failed)
+            : this.l.FreedFormat(this.Amount(freed.Files, freed.Bytes));
         return this.tidy.LastEmptiedTrash ? $"{text} {this.l.TrashEmptied}" : text;
     }
 

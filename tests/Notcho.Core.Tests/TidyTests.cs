@@ -188,7 +188,7 @@ public sealed class TidyTests : IDisposable
 
         var freed = DevSpace.Delete(Path.Combine(this.root.FullName, "App", "obj"), CancellationToken.None);
 
-        Assert.Equal(new Freed(20, 0), freed);
+        Assert.Equal(new Freed(20, 0, 2), freed);
         Assert.False(Directory.Exists(Path.Combine(this.root.FullName, "App", "obj")));
         Assert.True(System.IO.File.Exists(precious));
     }
@@ -203,7 +203,7 @@ public sealed class TidyTests : IDisposable
 
         var freed = DevSpace.Delete(Path.Combine(this.root.FullName, "cache"), CancellationToken.None);
 
-        Assert.Equal(new Freed(30, 0), freed);
+        Assert.Equal(new Freed(30, 0, 1), freed);
         Assert.False(Directory.Exists(Path.Combine(this.root.FullName, "cache")));
     }
 
@@ -233,7 +233,7 @@ public sealed class TidyTests : IDisposable
         stop.Cancel();
         freed += DevSpace.Delete(folder, stop.Token);
 
-        Assert.Equal(new Freed(30, 0), freed);
+        Assert.Equal(new Freed(30, 0, 3), freed);
         Assert.Equal(3, Directory.GetFiles(folder).Length);
         Assert.True(Directory.Exists(folder));
     }
@@ -301,7 +301,7 @@ public sealed class TidyTests : IDisposable
         var freed = DevSpace.Delete(Path.Combine(this.root.FullName, "tmux-501"), CancellationToken.None, keepEmpty: true);
 
         // The folder stays, holding what was kept; that isn't counted as left behind.
-        Assert.Equal(new Freed(9, 0), freed);
+        Assert.Equal(new Freed(9, 0, 1), freed);
         Assert.True(System.IO.File.Exists(Path.Combine(this.root.FullName, "tmux-501", "default")));
         Assert.False(System.IO.File.Exists(Path.Combine(this.root.FullName, "tmux-501", "log.txt")));
     }

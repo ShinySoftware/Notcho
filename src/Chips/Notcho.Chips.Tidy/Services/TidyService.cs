@@ -449,13 +449,13 @@ public sealed class TidyService
                 {
                     var one = await Task.Run(() => this.CleanRowAsync(row, scan, ct)).ConfigureAwait(false);
                     freed += one;
-                    if (one.Bytes > 0)
-                        parts.Add(new TidyRunRow(row.Id, one.Bytes));
+                    if (one.Bytes > 0 || one.Files > 0)
+                        parts.Add(new TidyRunRow(row.Id, one.Bytes, one.Files));
                 }
                 if (!ct.IsCancellationRequested)
                     done.Add(row);
             }
-            this.logger.LogInformation("Tidy: cleaned {Rows}{Stopped}, {Bytes} bytes freed, {Failed} files left", String.Join(", ", done.Select(r => r.Id)), ct.IsCancellationRequested ? " (stopped)" : "", freed.Bytes, freed.Failed);
+            this.logger.LogInformation("Tidy: cleaned {Rows}{Stopped}, {Bytes} bytes freed, {Files} files deleted, {Failed} files left", String.Join(", ", done.Select(r => r.Id)), ct.IsCancellationRequested ? " (stopped)" : "", freed.Bytes, freed.Files, freed.Failed);
         }
         catch (Exception e)
         {

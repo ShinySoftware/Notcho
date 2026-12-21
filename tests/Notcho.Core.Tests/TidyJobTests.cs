@@ -91,7 +91,7 @@ public sealed class TidyJobTests
     [Fact]
     public void ARunSurvivesBeingStored()
     {
-        var run = new TidyRun(Now, true, true, 3, [new("projects-dotnet", 5_000_000_000), new("trash", 0)]);
+        var run = new TidyRun(Now, true, true, 3, [new("projects-dotnet", 5_000_000_000, 1234), new("temp", 10, 2), new("trash", 0)]);
 
         var back = TidyRun.Parse(run.ToLine());
 
@@ -101,8 +101,19 @@ public sealed class TidyJobTests
         Assert.True(back.Stopped);
         Assert.Equal(3, back.Failed);
         Assert.Equal(run.Rows, back.Rows);
-        Assert.Equal(5_000_000_000, back.Bytes);
+        Assert.Equal(5_000_000_010, back.Bytes);
+        Assert.Equal(1236, back.Files);
         Assert.True(back.EmptiedTrash);
+    }
+
+    [Fact]
+    public void ARunFromBeforeFilesWereCountedKeepsItsSizes()
+    {
+        var back = TidyRun.Parse("1765800000|0|0|0|projects-dotnet:500,temp:20");
+
+        Assert.NotNull(back);
+        Assert.Equal([new("projects-dotnet", 500), new("temp", 20)], back.Rows);
+        Assert.Equal(0, back.Files);
     }
 
     [Fact]
