@@ -97,6 +97,8 @@ sealed class CalculatorTab : Grid
             this.ColumnDefinitions = [new ColumnDefinition(new GridLength(5, GridUnitType.Star)), new ColumnDefinition(new GridLength(3, GridUnitType.Star))];
             this.tapeRows = new VerticalStackLayout { Spacing = 0, Padding = new Thickness(0, 0, Ui.Platform.ScrollBarRoom, 0) };
             tape = new ScrollView { Content = this.tapeRows };
+            // The system can settle on scroll bars that take room only once there's a scroller on screen: asked again then.
+            tape.SizeChanged += (_, _) => this.tapeRows.Padding = new Thickness(0, 0, Ui.Platform.ScrollBarRoom, 0);
             this.Children.Add(Ui.Card(tape, new Thickness(6, 4)).At(column: 1));
         }
 

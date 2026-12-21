@@ -73,4 +73,16 @@
   <data name="Christmas" xml:space="preserve">
     <value>Navidad</value>
   </data>
+  <data name="Speech" xml:space="preserve">
+    <value>Bocadillos</value>
+  </data>
+  <data name="SpeechFooter" xml:space="preserve">
+    <value>Solo dicen que ha pasado algo: un temporizador que termina, una canción nueva, la batería, un sitio caído. Nunca un nombre ni nada tuyo.</value>
+  </data>
+  <data name="Chatter" xml:space="preserve">
+    <value>Hablar de vez en cuando</value>
+  </data>
+  <data name="Mentions" xml:space="preserve">
+    <value>Comentar lo que pasa</value>
+  </data>
 </root>

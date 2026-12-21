@@ -37,6 +37,12 @@ sealed class PixelsTab : VerticalStackLayout, IDisposable
             themes.Children.Add(Theme(l.Christmas, PixelTheme.Christmas, "star.fill"));
         this.Children.Add(themes);
 
+        this.Children.Add(TabSettings.Card(
+        [
+            TabSettings.Switch(l.Chatter, "text.bubble", Ui.Teal, settings.PixelsChatter, on => settings.PixelsChatter = on),
+            TabSettings.Switch(l.Mentions, "bell.fill", Ui.Orange, settings.PixelsMentions, on => settings.PixelsMentions = on)
+        ]));
+
         if (!windows.IsSupported)
             return;
         View Place(string name, PixelPlacement placement)

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Anyone" xml:space="preserve">
+    <value>¡Qué buen día!|¿Ya bebiste agua?|Me gusta tu fondo de pantalla.|¿Ya es hora de picar algo?|¡Estira las piernas!|¡Tú puedes!|¿Tú nunca parpadeas?|Bip bup. ¡Es broma!|¿Guardaste tu trabajo?|¡Vivo aquí sin pagar renta!|¿Qué hace este botón?|Soy grande para ser un píxel.</value>
+  </data>
+  <data name="Morning" xml:space="preserve">
+    <value>¡Buenos días!|Primero el café. Luego lo demás.|¡A quien madruga, píxel le ayuda!</value>
+  </data>
+  <data name="Night" xml:space="preserve">
+    <value>¿Sigues despierto? Yo también.|¿Y si nos vamos a dormir?|Shh... los iconos duermen.</value>
+  </data>
+  <data name="Homebody" xml:space="preserve">
+    <value>Aquí manda el gato.|Un capítulo más...|La planta da las gracias.|Trabajo desde casa. Claro.</value>
+  </data>
+  <data name="Townsfolk" xml:space="preserve">
+    <value>Bonita calle, ¿verdad?|Perdí el autobús otra vez.|¿Quién alimenta a las palomas?|Conozco un banco genial.</value>
+  </data>
+  <data name="Camper" xml:space="preserve">
+    <value>¡Casi pesco uno!|¿Un malvavisco?|Aquí no hay señal. Qué paz.|¿Oíste eso?</value>
+  </data>
+  <data name="Skeleton" xml:space="preserve">
+    <value>¡Lo siento en los huesos!|¡Súbele!|Bailo hasta los huesos.|¡Cuidado con mi sombrero!</value>
+  </data>
+  <data name="Nacho" xml:space="preserve">
+    <value>¡Soy un nacho especial!|¡Hora de la salsa!|No me comas, por favor.|¡Qué crujiente estoy!</value>
+  </data>
+  <data name="Christmas" xml:space="preserve">
+    <value>¡Feliz Navidad!|¿Ese es para mí?|Este año me porté muy bien.</value>
+  </data>
+  <data name="Cat" xml:space="preserve">
+    <value>Miau.|Prrr...|¿Miau?</value>
+  </data>
+  <data name="Dog" xml:space="preserve">
+    <value>¡Guau!|¡Guau guau!|Snif snif...</value>
+  </data>
+  <data name="Pigeon" xml:space="preserve">
+    <value>Cu.|¡Cucurrucú!</value>
+  </data>
+  <data name="Frog" xml:space="preserve">
+    <value>Croac.|¡Croac croac!</value>
+  </data>
+  <data name="Hello" xml:space="preserve">
+    <value>¡Hola!|¡Buenas!|¡Oye, que hace cosquillas!|¿Me llamabas?</value>
+  </data>
+  <data name="NewsTimer" xml:space="preserve">
+    <value>¡Ding ding! ¡Se acabó el tiempo!|¡Terminó tu temporizador!</value>
+  </data>
+  <data name="NewsNewYear" xml:space="preserve">
+    <value>¡Feliz Año Nuevo!</value>
+  </data>
+  <data name="NewsSong" xml:space="preserve">
+    <value>¡Me encanta esta!|¡Qué buena canción!|¿Quién la eligió? ¡Buen gusto!</value>
+  </data>
+  <data name="NewsBatteryLow" xml:space="preserve">
+    <value>Me desmayo... ¡queda poca batería!|¡Rápido, el cargador!</value>
+  </data>
+  <data name="NewsPluggedIn" xml:space="preserve">
+    <value>¡Ahh, energía!|Mmm, electricidad.</value>
+  </data>
+  <data name="NewsTrouble" xml:space="preserve">
+    <value>Oh, oh. ¡Mira la muesca!|¡Algo te necesita!</value>
+  </data>
+  <data name="NewsTroubleOver" xml:space="preserve">
+    <value>¡Uf! Todo bien otra vez.</value>
+  </data>
+</root>

@@ -16,11 +16,41 @@ public sealed class PixelWorlds(PixelsSettings settings)
     internal PixelScene For(string place)
     {
         var theme = PixelsSettings.Showing(settings.PixelsTheme, DateTime.Now);
+        // A scene of another theme is let go of, with what it was told.
         if (this.scenes.TryGetValue(place, out var scene) && scene.Theme == theme)
             return scene;
         var made = Create(theme, place.GetHashCode());
+        made.Talk = this.Talk;
         this.scenes[place] = made;
         return made;
+    }
+
+    /// <summary>What the characters say, set as Pixel Pals starts (<see cref="PixelTalk"/>).</summary>
+    internal IPixelTalk? Talk
+    {
+        get;
+        set
+        {
+            field = value;
+            foreach (var scene in this.scenes.Values)
+                scene.Talk = value;
+        }
+    }
+
+    /// <summary>Something happened, for a character in each scene to mention. On the main thread.</summary>
+    internal void Tell(PixelNews news)
+    {
+        foreach (var scene in this.scenes.Values)
+            scene.Tell(news, DateTime.Now);
+    }
+
+    /// <summary>The same by its name, for DevFlow; false for a name there isn't.</summary>
+    public bool Tell(string news)
+    {
+        if (!Enum.TryParse<PixelNews>(news, true, out var happened))
+            return false;
+        this.Tell(happened);
+        return true;
     }
 
     /// <summary>Each scene running, how many frames it's been moved on and drawn: for DevFlow.</summary>

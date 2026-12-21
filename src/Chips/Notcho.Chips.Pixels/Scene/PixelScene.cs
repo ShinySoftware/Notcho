@@ -81,6 +81,14 @@ sealed class Actor(string name, Sprite[] walk, double speed, int ground)
 
     public double BubbleLeft { get; set; }
 
+    /// <summary>What it's saying, or null.</summary>
+    public Speech? Speech { get; set; }
+
+    /// <summary>Someone who could tell you something, rather than an animal.</summary>
+    public bool IsPerson => this.Name is "person" or "walker" or "neighbour" or "camper" or "skeleton" or "chip";
+
+    public bool IsAsleep => !this.IsMoving && this.Doing?.Bubble == Sprites.Sleepy;
+
     /// <summary>Something it's running after, where it is now, or null once it's gone (the cat after a mouse).</summary>
     public Func<double?>? Chasing { get; set; }
 
@@ -154,9 +162,25 @@ abstract class PixelScene
 
     const double HopSeconds = 0.5;
 
+    /// <summary>Seconds before the first of them says something, and between one saying something and the next.</summary>
+    const double FirstWordsAfter = 6;
+    const double MinQuiet = 45;
+    const double MaxQuiet = 140;
+    /// <summary>What happened is still worth mentioning this long after, once the scene is seen again.</summary>
+    static readonly TimeSpan NewsKeeps = TimeSpan.FromMinutes(2);
+    /// <summary>The last few things said, which aren't said again yet.</summary>
+    const int Remembered = 6;
+
     readonly List<Visitor> visitors = [];
 
+    readonly Queue<(PixelNews News, DateTime At)> news = [];
+    readonly Queue<string> said = [];
+    double quiet = FirstWordsAfter;
+
     protected PixelScene(int seed) => this.Rng = new Random(seed);
+
+    /// <summary>What the characters say; null and they keep quiet.</summary>
+    public IPixelTalk? Talk { get; set; }
 
     protected Random Rng { get; }
 
@@ -210,6 +234,7 @@ abstract class PixelScene
         this.Time += seconds;
         foreach (var actor in this.Actors)
             this.Step(actor, seconds);
+        this.Speak(seconds, now);
         this.Happen(seconds);
         foreach (var visitor in this.visitors)
         {
@@ -255,6 +280,66 @@ abstract class PixelScene
         actor.TimeLeft -= seconds;
         if (actor.TimeLeft <= 0)
             this.Pick(actor);
+    }
+
+    /// <summary>Something happened: one of them mentions it, now or as soon as the scene is seen again.</summary>
+    public void Tell(PixelNews happened, DateTime now)
+    {
+        if (this.news.All(n => n.News != happened))
+            this.news.Enqueue((happened, now));
+    }
+
+    /// <summary>One speaks at a time: what's happened first, then now and then something out of nowhere.</summary>
+    void Speak(double seconds, DateTime now)
+    {
+        foreach (var speaking in this.Actors.Where(a => a.Speech != null))
+        {
+            speaking.Speech!.Left -= seconds;
+            if (speaking.Speech.Left <= 0 || speaking.IsHidden)
+                speaking.Speech = null;
+        }
+        this.quiet -= seconds;
+        while (this.news.TryPeek(out var old) && now - old.At > NewsKeeps)
+            this.news.Dequeue();
+        if (this.Talk == null || this.Actors.Any(a => a.Speech != null))
+            return;
+
+        var about = this.Actors.Where(a => !a.IsHidden).ToList();
+        if (about.Count > 0 && this.news.TryDequeue(out var next))
+        {
+            // Whoever can talk and is up, then whoever can talk; an animal if there's nobody else.
+            var teller = about.OrderBy(_ => this.Rng.Next()).OrderByDescending(a => a.IsPerson).ThenBy(a => a.IsAsleep).First();
+            if (this.Say(teller, this.Talk.About(next.News)))
+                teller.Hop = HopSeconds;
+            return;
+        }
+        if (this.quiet > 0)
+            return;
+        this.quiet = this.Between(MinQuiet, MaxQuiet);
+        // The people have more to say than the animals.
+        var awake = about.Where(a => !a.IsAsleep).SelectMany(a => Enumerable.Repeat(a, a.IsPerson ? 3 : 1)).ToList();
+        if (awake.Count > 0)
+        {
+            var speaker = awake[this.Rng.Next(awake.Count)];
+            this.Say(speaker, this.Talk.Chatter(speaker.Name, this.Hour, this.Theme));
+        }
+    }
+
+    /// <summary>Has a character say one of these, not one just said if there's another; false with nothing to say.</summary>
+    bool Say(Actor actor, IReadOnlyList<string> lines)
+    {
+        if (lines.Count == 0)
+            return false;
+        var fresh = lines.Where(l => !this.said.Contains(l)).ToList();
+        var pick = fresh.Count > 0 ? fresh : lines;
+        var line = pick[this.Rng.Next(pick.Count)];
+        this.said.Enqueue(line);
+        if (this.said.Count > Remembered)
+            this.said.Dequeue();
+        foreach (var other in this.Actors)
+            other.Speech = null;
+        actor.Speech = new Speech(line);
+        return true;
     }
 
     /// <summary>Steps a character towards a place; true once it's there.</summary>
@@ -312,6 +397,7 @@ abstract class PixelScene
             hit.Hop = HopSeconds;
             hit.Bubble = Sprites.Heart;
             hit.BubbleLeft = 2;
+            this.Say(hit, this.Talk?.Hello(hit.Name) ?? []);
             return true;
         }
         this.Add(new Visitor("sparkle", Sprites.Sparkle) { X = x - 1, Y = y - 1, Life = 0.8, Shines = true });
@@ -364,11 +450,17 @@ abstract class PixelScene
         this.DrawLights(canvas);
         foreach (var visitor in this.visitors.Where(v => v.Shines))
             this.Draw(canvas, visitor);
-        foreach (var actor in this.Actors.Where(a => a.Bubble != null && !a.IsHidden))
+        foreach (var actor in this.Actors.Where(a => a.Bubble != null && a.Speech == null && !a.IsHidden))
         {
             var (x, y, width, _) = this.Bounds(actor);
             var bubble = actor.Bubble!;
             canvas.Draw(bubble, x + width / 2 - bubble.Width / 2 + (actor.FacesLeft ? -2 : 2), y - bubble.Height - 2);
+        }
+        // Over everything, at any hour: it's there to be read.
+        foreach (var actor in this.Actors.Where(a => a.Speech != null && !a.IsHidden))
+        {
+            var (x, y, width, _) = this.Bounds(actor);
+            actor.Speech!.Draw(canvas, x + width / 2, y);
         }
     }
 

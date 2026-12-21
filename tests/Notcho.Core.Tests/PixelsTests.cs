@@ -181,6 +181,103 @@ public sealed class PixelsTests
         Assert.Equal(PixelTheme.Town, PixelsSettings.Showing(PixelTheme.Town, new DateTime(2027, 1, 1)));
     }
 
+    /// <summary>Everything they say, in every language, in letters there are, short enough for a bubble.</summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("fr")]
+    [InlineData("es")]
+    public void EveryLineFitsABubble(string language)
+    {
+        var strings = new System.Resources.ResourceManager(typeof(PixelTalk).FullName!, typeof(PixelTalk).Assembly)
+            .GetResourceSet(new System.Globalization.CultureInfo(language == "en" ? "" : language), true, false)!;
+        var lines = strings.Cast<System.Collections.DictionaryEntry>().SelectMany(e => ((string)e.Value!).Split('|')).ToList();
+
+        Assert.NotEmpty(lines);
+        Assert.All(lines, l => Assert.True(PixelFont.Knows(l), l));
+        Assert.All(lines, l => Assert.True(PixelFont.Wrap(l, Speech.MaxTextWidth) is { Count: <= Speech.MaxLines } wrapped && wrapped.All(w => PixelFont.Width(w) <= Speech.MaxTextWidth), l));
+    }
+
+    sealed class Talk : IPixelTalk
+    {
+        public IReadOnlyList<string> Chatter(string actor, double hour, PixelTheme theme) => ["Out of nowhere"];
+        public IReadOnlyList<string> Hello(string actor) => ["Hello"];
+        public IReadOnlyList<string> About(PixelNews news) => [news.ToString()];
+    }
+
+    static readonly DateTime Noon = new(2026, 12, 15, 12, 0, 0);
+
+    static string? Said(PixelScene scene) => scene.Actors.SingleOrDefault(a => a.Speech != null)?.Speech!.Text;
+
+    [Theory]
+    [InlineData(PixelTheme.Room)]
+    [InlineData(PixelTheme.Town)]
+    [InlineData(PixelTheme.Camp)]
+    [InlineData(PixelTheme.Notcho)]
+    public void SomeoneMentionsWhatHappenedThenStops(PixelTheme theme)
+    {
+        var scene = PixelWorlds.Create(theme, 5);
+        scene.Talk = new Talk();
+        scene.Update(0.1, Noon);
+        scene.Tell(PixelNews.Timer, Noon);
+        scene.Update(0.1, Noon);
+
+        Assert.Equal("Timer", Said(scene));
+        scene.Render(new PixelCanvas());
+        for (var i = 0; i < 39; i++)
+            scene.Update(0.1, Noon);
+        Assert.NotEqual("Timer", Said(scene));
+    }
+
+    [Fact]
+    public void OldNewsIsntMentioned()
+    {
+        var scene = PixelWorlds.Create(PixelTheme.Town, 5);
+        scene.Talk = new Talk();
+        scene.Tell(PixelNews.Timer, Noon);
+        scene.Update(0.1, Noon.AddMinutes(5));
+
+        Assert.Null(Said(scene));
+    }
+
+    [Fact]
+    public void TheyChatNowAndThenButAreMostlyQuiet()
+    {
+        var scene = PixelWorlds.Create(PixelTheme.Town, 5);
+        scene.Talk = new Talk();
+        var speaking = 0;
+        for (var step = 0; step < 36000; step++)
+        {
+            scene.Update(0.1, Noon.AddSeconds(step * 0.1));
+            if (Said(scene) != null)
+                speaking++;
+        }
+
+        Assert.InRange(speaking, 360, 7200);
+    }
+
+    [Fact]
+    public void WithNothingToSayTheyKeepQuiet()
+    {
+        var scene = PixelWorlds.Create(PixelTheme.Town, 5);
+        for (var step = 0; step < 3000; step++)
+        {
+            scene.Update(0.1, Noon);
+            Assert.Null(Said(scene));
+        }
+    }
+
+    [Fact]
+    public void TheBatteryIsMentionedAsItGoesLowAndAsItsPluggedIn()
+    {
+        static Notcho.Platform.BatteryReading At(double percent, bool power) => new(percent, power, power);
+
+        Assert.Equal(PixelNews.BatteryLow, PixelTalk.Heard(At(21, false), At(20, false)));
+        Assert.Null(PixelTalk.Heard(At(20, false), At(19, false)));
+        Assert.Equal(PixelNews.PluggedIn, PixelTalk.Heard(At(19, false), At(19, true)));
+        Assert.Null(PixelTalk.Heard(At(19, true), At(20, true)));
+        Assert.Null(PixelTalk.Heard(null, At(5, false)));
+    }
+
     [Fact]
     public void EveryThemeHasAScene()
         => Assert.All(Themes, t => Assert.Equal(t, PixelWorlds.Create(t, 1).Theme));

@@ -73,4 +73,16 @@
   <data name="Christmas" xml:space="preserve">
     <value>Christmas</value>
   </data>
+  <data name="Speech" xml:space="preserve">
+    <value>Speech bubbles</value>
+  </data>
+  <data name="SpeechFooter" xml:space="preserve">
+    <value>What they mention is only that something happened: a timer running out, a new song, the battery, a site that's down. Never a name or anything of yours.</value>
+  </data>
+  <data name="Chatter" xml:space="preserve">
+    <value>Say things now and then</value>
+  </data>
+  <data name="Mentions" xml:space="preserve">
+    <value>Mention what happens</value>
+  </data>
 </root>

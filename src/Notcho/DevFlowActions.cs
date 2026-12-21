@@ -1038,6 +1038,10 @@ public static class DevFlowActions
                 $"showInput={draw.ShowInputOn} keysShown={draw.IsShowingKeys} canMagnify={draw.CanMagnify}";
         });
 
+    [DevFlowAction("pixels-tell", Description = "Has a Pixel Pal in each scene mention something: Timer, NewYear, Song, BatteryLow, PluggedIn, Trouble or TroubleOver")]
+    public static Task<bool> PixelsTell(string news = "Timer")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.PixelWorlds>().Tell(news));
+
     [DevFlowAction("pixels", Description = "Sets Pixel Pals' theme (notcho, room, town, camp, christmas), where it sits on the desktop (off, widget, strip, panel) and its size (small, medium, large), each left as it is when empty, and says what's set")]
     public static Task<string> Pixels(string theme = "", string placement = "", string size = "")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

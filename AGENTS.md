@@ -551,6 +551,11 @@ The design, so it isn't redone:
   `Visitor`s pass through (a mouse, a bus, a fish leaping) and come from a scene's `Happen` by chance per hour. A new
   theme is a `PixelScene` subclass, a `PixelTheme` value (stored by name, never renamed) and a case in
   `PixelWorlds.Create`.
+- **Speech bubbles** (`Speech`, in `PixelFont`, capitals five pixels high) are drawn into the frame like everything else, one
+  at a time. The words are `PixelTalk`'s strings, a group a key with `|` between its lines, each of which has to fit three
+  lines of a bubble in letters the font has (tested in every language). What happens reaches a scene as a `PixelNews`
+  (`PixelWorlds.Tell`), from the SDK's interfaces only (`Celebrations`, the player, the battery, `INotchAttention`), and is
+  kept two minutes for a scene nobody's looking at. It says that something happened, never a name: the desktop is anyone's to see.
 - **On the desktop** (`PixelsSettings.PixelsPlacement`, a machine key) is a desktop widget window
   (`IDesktopWidgetWindows`) opened by `PixelsWindows`: the widget, the strip along the bottom of the work area, or the
   panel, which is the same window floated over apps with `IDesktopWidgetWindows.Float`.

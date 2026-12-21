@@ -34,4 +34,10 @@
   <data name="Christmas" xml:space="preserve">
     <value>Navidad</value>
   </data>
+  <data name="Chatter" xml:space="preserve">
+    <value>Hablar de vez en cuando</value>
+  </data>
+  <data name="Mentions" xml:space="preserve">
+    <value>Comentar lo que pasa</value>
+  </data>
 </root>

@@ -37,6 +37,20 @@ public sealed class PixelsSettings : ChipSettings
         set => this.Set(nameof(this.PixelsTheme), value.ToString());
     }
 
+    /// <summary>The characters say things now and then, and when they're clicked.</summary>
+    public bool PixelsChatter
+    {
+        get => this.Bool(nameof(this.PixelsChatter), true);
+        set => this.Set(nameof(this.PixelsChatter), value);
+    }
+
+    /// <summary>They mention what happens on the computer: a timer running out, a new song, a low battery.</summary>
+    public bool PixelsMentions
+    {
+        get => this.Bool(nameof(this.PixelsMentions), true);
+        set => this.Set(nameof(this.PixelsMentions), value);
+    }
+
     /// <summary>Where it sits on the desktop, besides its tab: nowhere until it's asked for.</summary>
     public PixelPlacement PixelsPlacement
     {

@@ -34,6 +34,7 @@ sealed class PixelsPage : ChipSettingsPage
     {
         this.page = page;
         sections.Add(this.SceneSection());
+        sections.Add(this.SpeechSection());
         sections.Add(this.DesktopSection());
     }
 
@@ -52,6 +53,14 @@ sealed class PixelsPage : ChipSettingsPage
         if (PixelsSettings.IsOffered(PixelTheme.Christmas, DateTime.Now))
             themes.Add(Theme(this.l.Christmas, PixelTheme.Christmas, "star.fill"));
         section.Cells.Add(Captioned(this.l.Theme, ChipRows(themes)));
+        return section;
+    }
+
+    TableSection SpeechSection()
+    {
+        var section = Section(this.l.Speech, this.l.SpeechFooter);
+        section.Cells.Add(Switch(this.l.Chatter, "text.bubble", Ui.Teal, this.settings.PixelsChatter, on => this.settings.PixelsChatter = on));
+        section.Cells.Add(Switch(this.l.Mentions, "bell.fill", Ui.Orange, this.settings.PixelsMentions, on => this.settings.PixelsMentions = on));
         return section;
     }
 

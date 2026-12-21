@@ -35,5 +35,6 @@ public sealed class PixelsChip : NotchoChip
         });
         chip.SettingsPage<PixelsPage>();
         chip.Lifecycle<PixelsWindows>(StartPhase.Late);
+        chip.Lifecycle<PixelTalk>(StartPhase.Late);
     }
 }
