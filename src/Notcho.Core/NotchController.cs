@@ -22,6 +22,12 @@ namespace Notcho;
 /// other is open on a display, never both, and what a chip asks of <see cref="INotch"/> is true of either.
 /// </para>
 /// <para>
+/// With a solid plate the whole width across the top, the plate holds the closed notch itself (<see cref="OneBar"/>): it's
+/// drawn in the plate's middle, one surface with no seam, and hovering or clicking it there acts as on the notch. The
+/// notch's own window is then off screen until the open panel or the volume is shown, growing out of the closed notch as it
+/// always has and folding back into it before it goes. Popouts hang from the plate either way.
+/// </para>
+/// <para>
 /// Three modes. <b>Peek</b> is the resting state: a wing either side of the camera with what's playing and
 /// the countdown — or nothing, in which case the notch vanishes into the camera housing. <b>Panel</b> is
 /// the expanded notch with tabs, opened by hovering. <b>Hud</b> flashes for a moment when the volume or
@@ -222,7 +228,8 @@ public sealed class NotchController : INotch, IDisposable
         this.popout = new NotchPopout(windows, notch.DisplayId, services.GetService<IPointerPresence>());
         this.popout.PointerChanged += this.OnPopoutPointer;
         if (services.GetService<ITopPlateWindows>() is { } plateWindows)
-            this.plate = new TopPlate(plateWindows, settings, dispatcher, services.GetService<IPresentationMode>(), notch.DisplayId, this.dressings, this.OnPlatePressed, this.OnPlateRested, this.OnPlatePointer);
+            this.plate = new TopPlate(plateWindows, settings, dispatcher, services.GetService<IPresentationMode>(), notch.DisplayId, this.dressings, this.OnPlatePressed, this.OnPlateRested, this.OnPlatePointer,
+                this.OnPointer, this.OnTapped, this.OnPlateHoldsNotch);
     }
 
     /// <summary>Opens Settings. Set by <see cref="Notches"/>, from the app, which owns the window.</summary>
@@ -264,6 +271,8 @@ public sealed class NotchController : INotch, IDisposable
 
     /// <summary>The pointer is over the notch, as far as anything can tell.</summary>
     bool IsPointerOver => (this.notch.IsPointerOver && !this.pointerAway) || this.popout.IsPointerOver
+        // The closed notch the plate holds, while its own window is away.
+        || this.plate?.IsPointerOverNotch == true
         // Along the plate to another widget: only a popout stays for that, not the notch's own panel.
         || (this.dropped != null && this.plate?.IsPointerOver == true);
 
@@ -525,7 +534,8 @@ public sealed class NotchController : INotch, IDisposable
             // A camera notch may have come or gone with the display: only a plain one can be moved.
             this.UpdateDraggable();
             await this.RenderAsync();
-            if (!this.disposed)
+            // Off screen while the plate holds the closed notch: it comes out for the panel by itself.
+            if (!this.disposed && this.notch.IsVisible)
                 await this.notch.ShowAsync();
             this.UpdatePlate();
         });
@@ -737,7 +747,7 @@ public sealed class NotchController : INotch, IDisposable
     /// </summary>
     bool DropDown(NotchItem item)
     {
-        return this.ClosedNotch?.CentreOf(item) is { } centre && this.DropDown(item, this.notch.Frame.Center.X + centre, fromPlate: false);
+        return this.ClosedNotch?.CentreOf(item) is { } centre && this.DropDown(item, this.Middle + centre, fromPlate: false);
     }
 
     /// <summary>The same for a widget on the plate beside the notch.</summary>
@@ -790,10 +800,14 @@ public sealed class NotchController : INotch, IDisposable
     {
         if (this.plate == null || this.disposed)
             return;
-        this.blackEnds = this.ClosedNotch?.BlackEnds ?? this.blackEnds;
+        if (this.ClosedNotch is { } closed)
+            this.blackEnds = closed.BlackEnds;
+        // Nothing to peek at: just the camera, which the plate then meets.
+        else if (this.mode == Mode.Peek && this.dropped == null)
+            this.blackEnds = null;
         var camera = this.Cutout.Width / 2;
         var (left, right) = this.blackEnds ?? (-camera, camera);
-        var middle = this.notch.Frame.Center.X;
+        var middle = this.Middle;
         this.plate.Update(this.items, new Rect(middle + left, this.plate.ClearTop, right - left, this.PeekHeight), this.notch.DisplaySize, this.notch.Window);
         this.KeepAtTop();
         this.dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(400), this.KeepAtTop);
@@ -854,7 +868,109 @@ public sealed class NotchController : INotch, IDisposable
     }
 
     /// <summary>What the plate is showing and where, for DevFlow.</summary>
-    public string DescribePlate() => this.plate?.Describe() ?? "not on this platform";
+    public string DescribePlate() => (this.plate?.Describe() ?? "not on this platform") + $" | notch window {(this.notch.IsVisible ? "on screen" : "away")}";
+
+    /// <summary>The plate holds the closed notch (see <see cref="TopPlate.HoldsNotch"/>), and the notch's own window is only for the panel.</summary>
+    bool OneBar => this.plate?.HoldsNotch == true;
+
+    /// <summary>Hides the notch's window once it's done with, and calls off one about to go when it's wanted again.</summary>
+    int awayToken;
+
+    /// <summary>
+    /// Where the middle of the notch is along its display, in points: where its window is, or, while the plate holds the
+    /// closed notch and that window is away, where it would be.
+    /// </summary>
+    double Middle
+    {
+        get
+        {
+            if (!this.OneBar && this.notch.Frame is { Width: > 0 } frame)
+                return frame.Center.X;
+            var width = this.ClosedNotch?.Wings.Width ?? this.Cutout.Width;
+            return TopPlateLayout.NotchMiddle(this.notch.DisplaySize.Width, this.notch.HorizontalPosition, width, this.HasHardwareCutout);
+        }
+    }
+
+    /// <summary>
+    /// The plate started or stopped holding the closed notch (it went aside, full screen came, it was made narrower): the
+    /// closed notch is drawn again where it now goes. An open panel is left alone, and goes there as it folds away.
+    /// </summary>
+    void OnPlateHoldsNotch()
+    {
+        if (this.disposed)
+            return;
+        this.UpdateDraggable();
+        if (this.dropped != null)
+        {
+            this.restingKey = null;
+            _ = this.RefreshRestingAsync();
+        }
+        else if (this.mode == Mode.Peek)
+        {
+            this.shownKey = null;
+            _ = this.RenderAsync();
+        }
+    }
+
+    /// <summary>The closed notch where it's drawn: in the plate's middle while that holds it, else in the notch's own window.</summary>
+    async Task ShowClosedAsync(PeekView? peek)
+    {
+        if (this.plate != null && this.OneBar)
+        {
+            var middle = this.Middle;
+            var top = this.plate.Frame.Y;
+            if (peek != null)
+            {
+                var (left, right) = peek.BlackEnds;
+                var wings = peek.Wings;
+                this.plate.ShowNotch(peek, new Rect(middle + left, top, right - left, this.PeekHeight), new Thickness(-wings.LeftInset, 0, -wings.RightInset, 0));
+            }
+            else
+            {
+                var camera = this.Cutout.Width;
+                this.plate.ShowNotch(null, new Rect(middle - camera / 2, top, camera, this.PeekHeight), new Thickness(0));
+            }
+            _ = this.PutNotchWindowAwayAsync();
+            return;
+        }
+        this.plate?.ShowNotch(null, Rect.Zero, new Thickness(0));
+        await this.ShowInNotchWindowAsync(peek, this.ConfigurePeek);
+        this.TrimMorph(peek);
+    }
+
+    /// <summary>Puts something in the notch's own window, bringing the window back first if the plate had the notch.</summary>
+    async Task ShowInNotchWindowAsync(View? content, Action<NotchView> configure)
+    {
+        ++this.awayToken;
+        await this.notch.SetContentAsync(content, configure);
+        if (!this.notch.IsVisible && !this.disposed)
+            await this.notch.ShowAsync();
+    }
+
+    /// <summary>
+    /// Takes the notch's window off screen while the plate holds the closed notch. After the open panel or the volume it
+    /// folds back to the closed notch first, as it always has, so it closes onto the one the plate draws in the same place.
+    /// </summary>
+    async Task PutNotchWindowAwayAsync()
+    {
+        if (!this.notch.IsVisible)
+            return;
+        var token = ++this.awayToken;
+        try
+        {
+            if (this.notch.Content is PanelView or HudView)
+            {
+                await this.notch.SetContentAsync(this.BuildPeek(), this.ConfigurePeek);
+                await Task.Delay(TimeSpan.FromMilliseconds(NotchoHosting.MorphDuration));
+            }
+            if (token == this.awayToken && this.OneBar && !this.disposed)
+                this.notch.Hide();
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogError(ex, "The notch's window couldn't fold away into the plate");
+        }
+    }
 
     /// <summary>The shortcut for what's under the plate: aside until it's pressed again. A popout under it goes away first.</summary>
     public void TogglePlateAside()
@@ -922,7 +1038,7 @@ public sealed class NotchController : INotch, IDisposable
     bool OpensOnClick => this.settings.ClickToOpen || this.Movable;
 
     /// <summary>The closed notch (or a HUD) can be dragged; the open panel can't, its contents take the mouse.</summary>
-    void UpdateDraggable() => this.notch.IsDraggable = this.Movable && this.mode != Mode.Panel;
+    void UpdateDraggable() => this.notch.IsDraggable = this.Movable && this.mode != Mode.Panel && !this.OneBar;
 
     void ScheduleClose(TimeSpan? delay = null)
     {
@@ -1250,14 +1366,13 @@ public sealed class NotchController : INotch, IDisposable
                 this.live = peek;
                 // Readings coming or going change how often the clock ticks.
                 this.ScheduleTick();
-                await this.notch.SetContentAsync(peek, this.ConfigurePeek);
-                this.TrimMorph(peek);
+                await this.ShowClosedAsync(peek);
                 break;
 
             case Mode.Hud:
                 var hud = this.BuildHud();
                 this.live = hud;
-                await this.notch.SetContentAsync(hud, this.ConfigurePeek);
+                await this.ShowInNotchWindowAsync(hud, this.ConfigurePeek);
                 this.TrimMorph(hud);
                 break;
 
@@ -1278,7 +1393,10 @@ public sealed class NotchController : INotch, IDisposable
                     this.controlsShowPlay = null;
                     this.ShowIn(panel, body);
                     this.live = panel;
-                    await this.notch.SetContentAsync(panel, this.ConfigurePanel);
+                    // Away while the plate held the closed notch: back as that first, to grow out of it as it always has.
+                    if (!this.notch.IsVisible)
+                        await this.ShowInNotchWindowAsync(this.BuildPeek(), this.ConfigurePeek);
+                    await this.ShowInNotchWindowAsync(panel, this.ConfigurePanel);
                 }
                 this.reseat = false;
                 // A tab that wants to know once it's on screen (a fresh teleprompter goes back to where the script is).
@@ -1422,9 +1540,9 @@ public sealed class NotchController : INotch, IDisposable
     (Point At, PopoutJoin? Join) PopoutPlace(Dropped open, double width)
     {
         var size = this.notch.DisplaySize;
-        var frame = this.notch.Frame;
+        var middle = this.Middle;
         var camera = this.Cutout.Width;
-        var notch = new Rect(frame.Center.X - camera / 2, frame.Y, camera, this.PeekHeight);
+        var notch = new Rect(middle - camera / 2, this.OneBar ? this.plate!.Frame.Y : this.notch.Frame.Y, camera, this.PeekHeight);
         if (this.plate?.IsUp == true && (open.FromPlate || this.plate.IsSolid))
         {
             var solid = this.plate.IsSolid;
@@ -1437,7 +1555,7 @@ public sealed class NotchController : INotch, IDisposable
         }
         var at = TopPlateLayout.Popout(new Rect(0, 0, size.Width, size.Height), notch, notch, open.Centre, width, TopPlateStyle.Solid);
         var (left, right) = (this.resting as PeekView)?.BlackEnds ?? (-camera / 2, camera / 2);
-        var join = TopPlateLayout.Join(frame.Center.X + left, frame.Center.X + right, at.X, width);
+        var join = TopPlateLayout.Join(middle + left, middle + right, at.X, width);
         return (new Point(at.X - PopoutView.Room(join.Left), at.Y), join);
     }
 
@@ -1454,7 +1572,7 @@ public sealed class NotchController : INotch, IDisposable
             {
                 var hud = this.BuildHud();
                 this.resting = hud;
-                await this.notch.SetContentAsync(hud, this.ConfigurePeek);
+                await this.ShowInNotchWindowAsync(hud, this.ConfigurePeek);
                 this.TrimMorph(hud);
             }
             else
@@ -1473,8 +1591,7 @@ public sealed class NotchController : INotch, IDisposable
                     hanging.Join(join);
                     this.popout.MoveTo(at);
                 }
-                await this.notch.SetContentAsync(peek, this.ConfigurePeek);
-                this.TrimMorph(peek);
+                await this.ShowClosedAsync(peek);
             }
         }
         catch (Exception ex)

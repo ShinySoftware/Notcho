@@ -97,6 +97,23 @@ public static class TopPlateLayout
         return new Rect(left, notch.Y, right - left, notch.Height);
     }
 
+    /// <summary>
+    /// The plate draws the closed notch itself, rather than leaving it to a window of its own in front: solid and the whole
+    /// width, so the top of the display is one surface with the notch in it. Narrower, or in islands, the notch stands alone.
+    /// </summary>
+    public static bool HoldsNotch(TopPlateStyle style, Rect plate, double displayWidth)
+        => style == TopPlateStyle.Solid && plate.X <= 0 && plate.Right >= displayWidth;
+
+    /// <summary>
+    /// Where the middle of the notch is along a display, in points, the way its own window is placed: over the camera when
+    /// it hugs one, else at its position (0 to 1), kept on the display at its width.
+    /// </summary>
+    public static double NotchMiddle(double displayWidth, double position, double width, bool hugsCamera)
+    {
+        var wanted = displayWidth * (hugsCamera ? 0.5 : Math.Clamp(position, 0, 1)) - width / 2;
+        return Math.Round(Math.Clamp(wanted, 0, Math.Max(0, displayWidth - width))) + width / 2;
+    }
+
     /// <summary>The <c>share</c> that puts an end of the plate here, for that end being dragged. The other way round from <see cref="Frame"/>.</summary>
     public static double ShareOf(Rect display, Rect notch, double end, bool right)
     {

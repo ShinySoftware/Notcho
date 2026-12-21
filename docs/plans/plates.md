@@ -272,6 +272,12 @@ renamed.
    are kept clear of the plate. Tried: hiding and putting back through a quit and a start, the menus laid out and opened
    with the bar away (macOS brings its bar out for an open menu). Untried: the push by hand, a window moved down by hand,
    a second display, macOS's full-screen apps with the bar hidden.
+10. **One bar** (built, Mac): a solid plate the whole width holds the closed notch itself, drawn in its middle, so the top
+   is one surface with no seam (`TopPlateLayout.HoldsNotch`, `TopPlate.ShowNotch`). Hovering and clicking it there act as on
+   the notch. The notch's own window is off screen until the open panel or the volume shows: it comes back as the closed
+   notch, grows into the panel, and folds back before it goes. Aside, full screen, narrower or in islands, the notch is
+   in its own window again. Tried through DevFlow: open and fold, a part's popout, aside and back, narrowing and widening.
+   Untried: hover by hand, file drops on the notch, the volume, a tour, Windows and Linux.
 
 ## Risks
 

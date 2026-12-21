@@ -291,4 +291,24 @@ public class TopPlateLayoutTests
         Assert.Equal(2, islands.Count);
         Assert.True(islands[0].Frame.Right < islands[1].Frame.X);
     }
+
+    [Fact]
+    public void Only_a_solid_plate_the_whole_width_holds_the_notch()
+    {
+        Assert.True(TopPlateLayout.HoldsNotch(TopPlateStyle.Solid, TopPlateLayout.Frame(Display, Notch, 1), Display.Width));
+        Assert.False(TopPlateLayout.HoldsNotch(TopPlateStyle.Solid, TopPlateLayout.Frame(Display, Notch, 0.7), Display.Width));
+        Assert.False(TopPlateLayout.HoldsNotch(TopPlateStyle.Islands, TopPlateLayout.Frame(Display, Notch, 1), Display.Width));
+        Assert.False(TopPlateLayout.HoldsNotch(TopPlateStyle.Solid, TopPlateLayout.Frame(Display, Notch, 0), Display.Width));
+    }
+
+    [Fact]
+    public void The_notch_middle_is_where_its_window_would_be()
+    {
+        // Over the camera wherever it was dragged, on a display with one.
+        Assert.Equal(900, TopPlateLayout.NotchMiddle(Display.Width, 0.25, 220, hugsCamera: true));
+        Assert.Equal(450, TopPlateLayout.NotchMiddle(Display.Width, 0.25, 220, hugsCamera: false));
+        // Kept on the display at its width.
+        Assert.Equal(110, TopPlateLayout.NotchMiddle(Display.Width, 0, 220, hugsCamera: false));
+        Assert.Equal(1690, TopPlateLayout.NotchMiddle(Display.Width, 1, 220, hugsCamera: false));
+    }
 }

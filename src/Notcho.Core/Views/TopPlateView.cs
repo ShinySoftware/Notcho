@@ -9,6 +9,9 @@ namespace Notcho.Views;
 /// <param name="Notch">The notch's black, which nothing here is drawn over: its window is in front.</param>
 /// <param name="Dress">What it wears along its bottom edge, or each island's (see <see cref="INotchDressing.PlateDress"/>).</param>
 /// <param name="ToLeftEdge">The plate reaches the display's left edge, where its corner is square.</param>
+/// <param name="HoldsNotch">It draws the closed notch itself, in its middle (see <see cref="TopPlateLayout.HoldsNotch"/>).</param>
+/// <param name="NotchPointer">The pointer came onto the notch it holds, or left it.</param>
+/// <param name="NotchTapped">The notch it holds was clicked, not one of its parts.</param>
 sealed record TopPlateContent(
     TopPlateStyle Style,
     Rect Plate,
@@ -20,11 +23,19 @@ sealed record TopPlateContent(
     IDrawable? Dress,
     Action<NotchItem> Pressed,
     Action<NotchItem> Rested,
-    Action<bool> PointerChanged);
+    Action<bool> PointerChanged,
+    bool HoldsNotch,
+    Action<bool> NotchPointer,
+    Action NotchTapped);
+
+/// <summary>The closed notch a plate holds: its view (null for just the camera), its black, in the display's points, and how far the view reaches past that black either side.</summary>
+sealed record HeldNotch(View? Closed, Rect Black, Thickness Overhang);
 
 /// <summary>
 /// The wide part of the top plate: the widgets either side of the notch, over one black shape that carries on from it
-/// (solid) or in a pill each side (islands). The notch is in a window of its own in front, so it's never part of this.
+/// (solid) or in a pill each side (islands). The notch is in a window of its own in front, so it's never part of this,
+/// except when the plate is solid and the whole width: then it holds the closed notch in its middle, one surface across the
+/// top, and the notch's own window is only for the open panel.
 /// </summary>
 sealed class TopPlateView : AbsoluteLayout, ILiveView
 {
@@ -37,7 +48,10 @@ sealed class TopPlateView : AbsoluteLayout, ILiveView
     PopoutJoin? join;
     bool open;
 
-    public TopPlateView(TopPlateContent content)
+    /// <summary>Where the closed notch is drawn while the plate holds it: the black's own size, so only that hovers and clicks.</summary>
+    readonly Grid? notchSlot;
+
+    public TopPlateView(TopPlateContent content, HeldNotch? held = null)
     {
         this.c = content;
         // A part's own buttons act where they are: nothing here opens on a hover.
@@ -60,6 +74,8 @@ sealed class TopPlateView : AbsoluteLayout, ILiveView
             }
         }
 
+        if (content.HoldsNotch)
+            this.notchSlot = this.AddNotch(held);
         foreach (var widget in content.Widgets)
             this.AddWidget(content.Items[widget.Id], widget);
         foreach (var (end, right) in new[] { (this.LeftEnd, false), (this.RightEnd, true) }.Where(e => e.Item1 != null))
@@ -84,7 +100,31 @@ sealed class TopPlateView : AbsoluteLayout, ILiveView
     /// <summary>The pieces drawn, in the window's points, with their corners: for a head that cuts its window to them.</summary>
     public IReadOnlyList<(Rect Frame, CornerRadius Corners)> Shapes => this.pieces
         .Select(p => (this.GetLayoutBounds(p.Piece), p.Piece.StrokeShape is RoundRectangle round ? round.CornerRadius : new CornerRadius(0)))
+        .Concat(this.notchSlot is { } slot ? [(this.GetLayoutBounds(slot), new CornerRadius(0, 0, TopPlateLayout.Dip, TopPlateLayout.Dip))] : [])
         .ToList();
+
+    /// <summary>
+    /// The closed notch in the plate's middle: a slot the size of its black, which hovers and clicks as the notch's own window
+    /// does, holding the notch's view. The view reaches past the slot by its clear room either side, which is left out of
+    /// the slot's hover and clicks, so the widgets beside it keep theirs. With just the camera, the slot is the camera's.
+    /// </summary>
+    Grid AddNotch(HeldNotch? held)
+    {
+        // All but clear: the window server passes clicks on clear pixels to the window below.
+        var slot = new Grid { BackgroundColor = Colors.Black.WithAlpha(0.02f), AutomationId = "TopPlate-notch" };
+        if (held?.Closed is { } closed)
+        {
+            // Off the plate it was on before this one was built: a view has one parent.
+            if (closed.Parent is Layout before)
+                before.Children.Remove(closed);
+            closed.Margin = held.Overhang;
+            slot.Children.Add(closed);
+        }
+        slot.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(this.c.NotchTapped) });
+        Ui.Platform.TrackHover(slot, this.c.NotchPointer);
+        this.Put(slot, held?.Black is { Width: > 0 } black ? black : this.c.Notch);
+        return slot;
+    }
 
     /// <summary>The pieces changed shape (deeper while something hangs from a solid plate).</summary>
     public event Action? Reshaped;

@@ -33,7 +33,10 @@ agents alike. The README's **How it works** has the detail of each feature; this
   `PopoutJoin` (`TopPlateLayout`, tested); a popout stays on its part's side of the camera. Anything a part does in its
   popout works without knowing where it is. Usage name `popout/<item id>`; the DevFlow action `popout` opens one.
 - **The top plate** (`TopPlate`, one per `NotchController`) is the wide part either side of the notch: a window of its own
-  right behind the notch's, so the notch never moves or changes size for it. `TopPlateWidths` per display (0, just the
+  right behind the notch's, so the notch never moves or changes size for it. Solid and the whole width, it holds the closed notch instead
+  (`HoldsNotch`, `ShowNotch`): the peek is drawn in its middle, hover and clicks there go to the controller as the notch's
+  own would, and the notch's window is off screen until the panel or the volume shows (`NotchController.OneBar`). Anything
+  that reads where the notch is goes through `NotchController.Middle`, never the notch window's `Frame` (zero while it's away). `TopPlateWidths` per display (0, just the
   notch, until widened; not synced), `TopPlateStyles` per display (solid, one shape with the notch; islands, a pill each side) and
   `TopPlateWidgets` (`Right|Weather|Medium`, each side's from the notch outwards). An item is drawn there by
   `NotchItem.Widget(kit, size)`, null at a size it doesn't have; small is never null, so a widget is always there to click.

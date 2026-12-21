@@ -9,6 +9,8 @@ namespace Notcho.Services;
 /// the widgets either side of the notch. Laid out from where the notch is (<see cref="TopPlateLayout"/>), so the notch never
 /// moves for it. Put away while presenting or full screen, and moved aside, to reach what's under it, by resting on it with
 /// the Option key down. Its ends can be dragged, both together, as Settings' width does. One for each <see cref="NotchController"/>, which opens what's clicked.
+/// Solid and the whole width, it holds the closed notch itself (<see cref="HoldsNotch"/>), which the controller then gives
+/// it (<see cref="ShowNotch"/>) rather than its own window.
 /// </summary>
 sealed class TopPlate(
     ITopPlateWindows windows,
@@ -19,7 +21,10 @@ sealed class TopPlate(
     IReadOnlyList<INotchDressing> dressings,
     Action<NotchItem> pressed,
     Action<NotchItem> rested,
-    Action<bool> pointerChanged) : IDisposable
+    Action<bool> pointerChanged,
+    Action<bool> notchPointer,
+    Action notchTapped,
+    Action holdsNotchChanged) : IDisposable
 {
     /// <summary>How often the pointer and the Option key are looked at, only while the pointer's on the plate or it's aside.</summary>
     static readonly TimeSpan AsideEvery = TimeSpan.FromMilliseconds(60);
@@ -63,6 +68,48 @@ sealed class TopPlate(
     public Rect Frame => this.content?.Plate ?? Rect.Zero;
 
     public bool IsPointerOver { get; private set; }
+
+    /// <summary>The closed notch it was given to draw, while it holds it.</summary>
+    HeldNotch? held;
+    /// <summary>What <see cref="HoldsNotch"/> was last said to be.</summary>
+    bool saidHolds;
+
+    /// <summary>
+    /// It draws the closed notch in its middle now (see <see cref="TopPlateLayout.HoldsNotch"/>): built, on screen and not
+    /// aside. Aside, full screen or narrower, the notch is back in its own window.
+    /// </summary>
+    public bool HoldsNotch => this.view != null && this.visible && this.content is { HoldsNotch: true };
+
+    /// <summary>
+    /// The pointer is on the notch it holds. Worked out from where the pointer is rather than kept from hovering: the plate
+    /// is built again with the notch in it, and a hover that was on the old one never hears the pointer leave.
+    /// </summary>
+    public bool IsPointerOverNotch => this.HoldsNotch && this.held is { Black: var black } && black.Inflate(2, 2).Contains(windows.PointerOn(displayId));
+
+    /// <summary>
+    /// Draws the closed notch in the plate's middle while it holds it: the view (null for just the camera), where its black
+    /// is in the display's points, and how far the view reaches past that black. Builds the plate again for it, as for
+    /// anything else that changes what's on it.
+    /// </summary>
+    public void ShowNotch(View? closed, Rect black, Thickness overhang)
+    {
+        var next = closed == null && black.Width <= 0 ? null : new HeldNotch(closed, black, overhang);
+        if (next == this.held)
+            return;
+        this.held = next;
+        if (this.view != null && this.visible && this.content is { HoldsNotch: true })
+            this.Show();
+    }
+
+    /// <summary>Tells the controller once whether the plate holds the notch has changed, so the notch goes where it's drawn.</summary>
+    void Announce()
+    {
+        var holds = this.HoldsNotch;
+        if (holds == this.saidHolds)
+            return;
+        this.saidHolds = holds;
+        dispatcher.Dispatch(holdsNotchChanged);
+    }
 
     /// <summary>
     /// It wants a look every second while there is one, hidden or not: nothing says when an app fills the screen or stops
@@ -109,6 +156,7 @@ sealed class TopPlate(
         }
         this.UpdateVisibility();
         this.FollowMenuBar();
+        this.Announce();
     }
 
     /// <summary>What was last asked of the head for the menu bar: watching for a push, and the band windows are kept out of.</summary>
@@ -165,7 +213,8 @@ sealed class TopPlate(
             placed.AddRange(TopPlateLayout.Arrange(notch, TopPlateLayout.Fit(side, room), right, style));
         }
 
-        this.content = new TopPlateContent(style, plate, notch, placed, picked.ToDictionary(p => p.Item.Id, p => p.Item), plate.X <= 0, plate.Right >= display.Width, dressings.Select(d => d.PlateDress).FirstOrDefault(d => d != null), pressed, rested, this.OnPointer);
+        this.content = new TopPlateContent(style, plate, notch, placed, picked.ToDictionary(p => p.Item.Id, p => p.Item), plate.X <= 0, plate.Right >= display.Width, dressings.Select(d => d.PlateDress).FirstOrDefault(d => d != null), pressed, rested, this.OnPointer,
+            TopPlateLayout.HoldsNotch(style, plate, display.Width), notchPointer, notchTapped);
         if (this.window == null)
         {
             this.Open();
@@ -203,7 +252,7 @@ sealed class TopPlate(
     {
         if (this.page == null || this.content == null || this.window?.Handler?.PlatformView == null)
             return;
-        var built = new TopPlateView(this.content);
+        var built = new TopPlateView(this.content, this.content.HoldsNotch ? this.held : null);
         built.Reshaped += () => this.Reshape(built);
         built.SetOpen(this.open, this.join);
         this.view = built;
@@ -220,6 +269,7 @@ sealed class TopPlate(
                 ((IView)showing).InvalidateMeasure();
             }
         });
+        this.Announce();
     }
 
     /// <summary>Cuts the window to the view's pieces, where the head has to.</summary>
@@ -290,6 +340,7 @@ sealed class TopPlate(
             this.Place();
         else
             this.TellPlaces();
+        this.Announce();
     }
 
     void OnPointer(bool over)
@@ -389,7 +440,7 @@ sealed class TopPlate(
 
     /// <summary>What's up and where, for DevFlow.</summary>
     public string Describe() => this.content is { } c && this.window != null
-        ? $"{c.Style} plate {c.Plate} notch {c.Notch} visible={this.visible} aside={this.aside} open={this.open} | {String.Join(", ", c.Widgets.Select(w => $"{w.Id}:{w.Size}@{w.Frame.X:0}+{w.Frame.Width:0}"))}"
+        ? $"{c.Style} plate {c.Plate} notch {c.Notch} visible={this.visible} aside={this.aside} open={this.open} holdsNotch={this.HoldsNotch} | {String.Join(", ", c.Widgets.Select(w => $"{w.Id}:{w.Size}@{w.Frame.X:0}+{w.Frame.Width:0}"))}"
         : "just the notch";
 
     public void Tick() => this.view?.Tick();
@@ -412,6 +463,7 @@ sealed class TopPlate(
         this.drag = null;
         this.IsPointerOver = false;
         this.FollowMenuBar();
+        this.Announce();
         windows.Release(closing);
         Application.Current?.CloseWindow(closing);
     }
