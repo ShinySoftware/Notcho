@@ -97,4 +97,32 @@
     <value>Tested {0} · speed.cloudflare.com</value>
     <comment>{0} is how long ago, e.g. 2 minutes ago</comment>
   </data>
+  <data name="HostName" xml:space="preserve">
+    <value>Host name</value>
+  </data>
+  <data name="LocalNetwork" xml:space="preserve">
+    <value>Local network</value>
+  </data>
+  <data name="Internet" xml:space="preserve">
+    <value>Internet</value>
+  </data>
+  <data name="NotConnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="AndMore" xml:space="preserve">
+    <value>{0} and {1} more</value>
+  </data>
+  <data name="Asking" xml:space="preserve">
+    <value>Asking…</value>
+  </data>
+  <data name="NoAnswer" xml:space="preserve">
+    <value>No answer: offline?</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="ClickToCopy" xml:space="preserve">
+    <value>{0}
+Click to copy</value>
+  </data>
 </root>

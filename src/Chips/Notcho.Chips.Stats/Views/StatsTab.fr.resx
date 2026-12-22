@@ -91,4 +91,32 @@
   <data name="Tested" xml:space="preserve">
     <value>Testé {0} · speed.cloudflare.com</value>
   </data>
+  <data name="HostName" xml:space="preserve">
+    <value>Nom d'hôte</value>
+  </data>
+  <data name="LocalNetwork" xml:space="preserve">
+    <value>Réseau local</value>
+  </data>
+  <data name="Internet" xml:space="preserve">
+    <value>Internet</value>
+  </data>
+  <data name="NotConnected" xml:space="preserve">
+    <value>Non connecté</value>
+  </data>
+  <data name="AndMore" xml:space="preserve">
+    <value>{0} et {1} de plus</value>
+  </data>
+  <data name="Asking" xml:space="preserve">
+    <value>Recherche…</value>
+  </data>
+  <data name="NoAnswer" xml:space="preserve">
+    <value>Pas de réponse : hors ligne ?</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copié</value>
+  </data>
+  <data name="ClickToCopy" xml:space="preserve">
+    <value>{0}
+Cliquez pour copier</value>
+  </data>
 </root>

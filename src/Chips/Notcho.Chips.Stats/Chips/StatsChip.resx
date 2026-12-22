@@ -37,10 +37,10 @@
     <comment>Closed-notch item in Settings</comment>
   </data>
   <data name="StatsKeywords" xml:space="preserve">
-    <value>stats, cpu, gpu, memory, ram, disk, storage, network, speed test, internet speed, performance, usage, monitor</value>
+    <value>stats, ip address, ip, local ip, public ip, external ip, host name, hostname, cpu, gpu, memory, ram, disk, storage, network, speed test, internet speed, performance, usage, monitor</value>
     <comment>Search keywords for the System tab, comma separated</comment>
   </data>
   <data name="StatsAbout" xml:space="preserve">
-    <value>Processor, memory, disk, network and a speed test</value>
+    <value>Processor, memory, disk, network, your addresses and a speed test</value>
   </data>
 </root>

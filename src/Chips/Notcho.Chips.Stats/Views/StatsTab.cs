@@ -7,7 +7,8 @@ namespace Notcho.Views;
 
 /// <summary>
 /// System: CPU, GPU and memory as rings, recent CPU as a chart, then network and disk rates. Sampled once
-/// a second, and only while this tab is the one on screen. Under them, side by side, the space on each
+/// a second, and only while this tab is the one on screen. Then who the computer is on the network: its host name,
+/// its local address and the one the internet sees, each copied by a click. Under them, side by side, the space on each
 /// drive and the speed test, whose gauge shows the last result and revs with the readings while a test runs.
 /// </summary>
 /// <remarks>
@@ -29,6 +30,9 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
 
     readonly SystemStatsService stats;
     readonly SpeedTestService speedTest;
+    readonly NetworkIdentity identity;
+    readonly IClipboardWatcher clipboard;
+    readonly AddressCell host, local, internet;
     readonly StatsTabLocalized l;
     readonly RingCard cpu, gpu, memory;
     readonly SparkDrawable spark = new() { Stroke = Ui.Teal };
@@ -54,16 +58,22 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
 
     sealed record RingCard(RingDrawable Ring, GraphicsView View, Label Value, Label Detail);
 
+    /// <summary>One of the addresses: what it is, the value a click copies, and a line under it.</summary>
+    sealed record AddressCell(View View, Label Value, Label Detail);
+
     sealed record DriveRow(View Row, CapsuleDrawable Bar, GraphicsView BarView, Label Detail, Color Tint);
 
-    public StatsTab(SystemStatsService stats, StatsTabLocalized l)
+    public StatsTab(SystemStatsService stats, NetworkIdentity identity, IClipboardWatcher clipboard, StatsTabLocalized l)
     {
         this.stats = stats;
+        this.identity = identity;
+        this.clipboard = clipboard;
         this.l = l;
         this.speedTest = stats.SpeedTest;
         this.RowSpacing = 10;
         this.RowDefinitions =
         [
+            new RowDefinition(GridLength.Auto),
             new RowDefinition(GridLength.Auto),
             new RowDefinition(GridLength.Auto),
             new RowDefinition(GridLength.Auto),
@@ -140,6 +150,17 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
             }
         }.At(row: 2));
 
+        this.host = this.NewAddress(l.HostName, "desktopcomputer", Ui.Teal);
+        this.local = this.NewAddress(l.LocalNetwork, "network", Ui.Green);
+        this.internet = this.NewAddress(l.Internet, "globe", Ui.Blue);
+        this.Children.Add(Ui.Card(new Grid
+        {
+            ColumnSpacing = 12,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
+            Children = { this.host.View.At(column: 0), this.local.View.At(column: 1), this.internet.View.At(column: 2) }
+        }, new Thickness(12, 8)).At(row: 3));
+        this.ShowAddresses();
+
         // The drives on the left, the speed test on the right.
         stats.RefreshDrives();
         this.drivesHost.Content = this.BuildDrives();
@@ -165,7 +186,7 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
             ColumnSpacing = 8,
             ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
             Children = { drivesCard.At(column: 0), speedCard.At(column: 1) }
-        }.At(row: 3));
+        }.At(row: 4));
 
         this.ShowSpeed();
         // Listening only while on screen, as the deck's keys do: a tab swapped out stops, one put back starts again.
@@ -183,6 +204,7 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
     {
         this.Show(this.stats.Sample());
         this.TickDrives();
+        this.identity.Tick();
         // "Tested 2 minutes ago" keeps up with the clock. A test under way updates as it reports.
         if (!this.speedTest.IsRunning)
             this.ShowSpeed();
@@ -210,6 +232,80 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
         this.netOut.Text = this.l.PerSecondFormat(SystemStatsService.Bytes(s.NetOutPerSec));
         this.diskRead.Text = this.l.PerSecondFormat(SystemStatsService.Bytes(s.DiskReadPerSec));
         this.diskWrite.Text = this.l.PerSecondFormat(SystemStatsService.Bytes(s.DiskWritePerSec));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Addresses
+    // ---------------------------------------------------------------------------------------------
+
+    AddressCell NewAddress(string caption, string symbol, Color color)
+    {
+        var value = Ui.Label("—", 13, bold: true);
+        value.LineBreakMode = LineBreakMode.MiddleTruncation;
+        value.MaxLines = 1;
+        var detail = Ui.Label("", 10, color: Ui.Tertiary);
+        detail.LineBreakMode = LineBreakMode.MiddleTruncation;
+        detail.MaxLines = 1;
+        var stack = new VerticalStackLayout
+        {
+            Spacing = 1,
+            Children =
+            {
+                new HorizontalStackLayout { Spacing = 4, Children = { Ui.Symbol(symbol, 10, color), Ui.Caption(caption, color) } },
+                value,
+                detail
+            }
+        };
+        AddressCell? cell = null;
+        var view = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, Content = stack }.Pressable(() => this.Copy(cell!));
+        cell = new AddressCell(view, value, detail);
+        return cell;
+    }
+
+    /// <summary>The host name, the best local address and the internet's, each with what more there is to say under it.</summary>
+    void ShowAddresses()
+    {
+        var name = NetworkIdentity.HostName;
+        var shortName = name.Split('.')[0];
+        Set(this.host, shortName, name == shortName ? "" : name, name);
+
+        var local = this.identity.Local;
+        if (local.Count == 0)
+            Set(this.local, null, this.l.NotConnected, null);
+        else
+            Set(this.local, local[0].Address.ToString(), local.Count == 1 ? local[0].Interface : this.l.AndMoreFormat(local[0].Interface, local.Count - 1),
+                String.Join("\n", local.Select(a => $"{a.Address}  {a.Interface}")));
+
+        var internet = this.identity.Internet;
+        var main = internet?.V4 ?? internet?.V6;
+        var other = internet?.V4 != null ? internet.V6 : null;
+        var detail = other?.ToString() ?? (this.identity.InternetFailed ? this.l.NoAnswer : internet == null ? this.l.Asking : "");
+        Set(this.internet, main?.ToString(), detail, internet == null ? null : String.Join("\n", new[] { internet.V4, internet.V6 }.Where(a => a != null)));
+
+        void Set(AddressCell cell, string? value, string under, string? tip)
+        {
+            cell.Value.Text = value ?? "—";
+            cell.Value.TextColor = value == null ? Ui.Tertiary : Ui.Text;
+            cell.Detail.Text = under;
+            ToolTipProperties.SetText(cell.View, tip == null ? "" : this.l.ClickToCopyFormat(tip));
+        }
+    }
+
+    /// <summary>Copies the address shown, and says so under it for a moment.</summary>
+    void Copy(AddressCell cell)
+    {
+        var value = cell.Value.Text;
+        if (String.IsNullOrEmpty(value) || value == "—")
+            return;
+        this.clipboard.SetText(value);
+        cell.Detail.Text = this.l.Copied;
+        cell.Detail.TextColor = Ui.Green;
+        this.Dispatcher.StartTimer(TimeSpan.FromSeconds(1.5), () =>
+        {
+            cell.Detail.TextColor = Ui.Tertiary;
+            this.ShowAddresses();
+            return false;
+        });
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -419,14 +515,19 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
         if (on)
         {
             this.speedTest.Changed += this.OnSpeedChanged;
+            this.identity.Changed += this.OnIdentityChanged;
             // Anything that happened while it was away.
             this.OnSpeedChanged(this, EventArgs.Empty);
+            this.OnIdentityChanged(this, EventArgs.Empty);
         }
         else
         {
             this.speedTest.Changed -= this.OnSpeedChanged;
+            this.identity.Changed -= this.OnIdentityChanged;
         }
     }
+
+    void OnIdentityChanged(object? sender, EventArgs e) => this.Dispatcher.Dispatch(this.ShowAddresses);
 
     void OnSpeedChanged(object? sender, EventArgs e) => this.Dispatcher.Dispatch(this.ShowSpeed);
 

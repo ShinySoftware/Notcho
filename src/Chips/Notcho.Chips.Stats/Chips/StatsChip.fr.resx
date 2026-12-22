@@ -29,9 +29,9 @@
     <value>Écritures disque</value>
   </data>
   <data name="StatsKeywords" xml:space="preserve">
-    <value>statistiques, cpu, gpu, mémoire, ram, disque, stockage, réseau, test de débit, vitesse internet, performances, utilisation, moniteur</value>
+    <value>statistiques, adresse ip, ip, ip locale, ip publique, nom d'hôte, cpu, gpu, mémoire, ram, disque, stockage, réseau, test de débit, vitesse internet, performances, utilisation, moniteur</value>
   </data>
   <data name="StatsAbout" xml:space="preserve">
-    <value>Processeur, mémoire, disque, réseau et test de débit</value>
+    <value>Processeur, mémoire, disque, réseau, vos adresses et test de débit</value>
   </data>
 </root>
