@@ -288,7 +288,11 @@ sealed class PresenterPage : ContentPage
                 Content = image
             };
             var target = slide;
-            frame.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => this.session.GoTo(target)) });
+            frame.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+            {
+                Breadcrumbs.Tapped("presentation.slide");
+                this.session.GoTo(target);
+            }) });
             this.strip.Children.Add(frame);
             this.stripItems.Add((slide, frame));
             _ = this.LoadAsync(image, slide, SlideThumbnails.Widths[0]);

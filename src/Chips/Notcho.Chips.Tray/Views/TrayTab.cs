@@ -349,7 +349,11 @@ sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
             Aspect = Aspect.AspectFit,
             HorizontalOptions = LayoutOptions.Center
         };
-        image.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => tray.Actions.Open(path)) });
+        image.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+        {
+            Breadcrumbs.Tapped("tray.thumbnail");
+            tray.Actions.Open(path);
+        }) });
 
         var name = Ui.Label(System.IO.Path.GetFileName(path), 10, color: Ui.Secondary, width: 60);
         name.HorizontalOptions = LayoutOptions.Center;

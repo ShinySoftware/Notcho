@@ -77,7 +77,11 @@ sealed class AudienceOverlay : Grid
         this.Children.Add(this.codePanel);
         this.Children.Add(this.questionPanel);
         this.Children.Add(this.pollPanel);
-        this.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(room.Hide) });
+        this.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+        {
+            Breadcrumbs.Tapped("presentation.audience-hide");
+            room.Hide();
+        }) });
 
         this.SizeChanged += (_, _) => this.Resize();
         this.Loaded += (_, _) =>

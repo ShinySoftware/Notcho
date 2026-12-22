@@ -87,6 +87,17 @@ public static class Breadcrumbs
         Add(CrumbKind.Action, "ui.click", $"Pressed {NameOf(control, symbol)}");
     }
 
+    /// <summary>
+    /// Something of a feature's own was tapped (a day in the calendar, a thumbnail), by an id it names it with
+    /// (<c>calendar.day</c>), never what was tapped on.
+    /// </summary>
+    public static void Tapped(string name, params ReadOnlySpan<(string Key, string? Value)> data)
+    {
+        if (sink == null)
+            return;
+        Add(CrumbKind.Action, "ui.click", $"Pressed {name}", data);
+    }
+
     /// <summary>A switch was turned, named as <see cref="Pressed"/> names a control.</summary>
     public static void Toggled(BindableObject? control, bool on, string? symbol = null)
     {

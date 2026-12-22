@@ -190,11 +190,19 @@ public sealed class UpdatePage : ContentPage
     View Footer()
     {
         var dontShowLabel = Ui.Label(this.l.DontShowAgain, 12, color: Ui.Secondary).CenteredVertically();
-        dontShowLabel.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => this.dontShow.IsChecked = !this.dontShow.IsChecked) });
+        dontShowLabel.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+        {
+            Breadcrumbs.Tapped("update.dont-show");
+            this.dontShow.IsChecked = !this.dontShow.IsChecked;
+        }) });
 
         var gitHub = Ui.Label(this.l.ViewOnGitHub, 12, color: Ui.Blue).CenteredVertically();
         gitHub.Margin = new Thickness(14, 0, 0, 0);
-        gitHub.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => _ = Launcher.OpenAsync(this.release.Page)) });
+        gitHub.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+        {
+            Breadcrumbs.Tapped("update.github");
+            _ = Launcher.OpenAsync(this.release.Page);
+        }) });
 
         var row = new Grid
         {

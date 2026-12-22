@@ -126,7 +126,11 @@ sealed class PrompterScriptView : Grid
             WidthRequest = width
         };
         var tap = new TapGestureRecognizer();
-        tap.Tapped += (_, e) => this.OnTapped(label, e.GetPosition(label));
+        tap.Tapped += (_, e) =>
+        {
+            Breadcrumbs.Tapped("prompter.line");
+            this.OnTapped(label, e.GetPosition(label));
+        };
         label.GestureRecognizers.Add(tap);
         return label;
     }

@@ -116,7 +116,11 @@ sealed class WeatherTab : VerticalStackLayout
             // Tap the temperature to flip °C / °F; with both shown there's nothing to flip.
             if (!weather.ShowsBoth)
             {
-                temperature.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(weather.ToggleUnit) });
+                temperature.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+                {
+                    Breadcrumbs.Tapped("weather.unit");
+                    weather.ToggleUnit();
+                }) });
                 SemanticProperties.SetDescription(temperature, weather.UsesFahrenheit ? this.l.ShowCelsius : this.l.ShowFahrenheit);
             }
 
@@ -198,7 +202,12 @@ sealed class WeatherTab : VerticalStackLayout
             Content = row
         };
         if (!selected)
-            view.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => weather.Select(place)) });
+            view.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+            {
+                // Never the place: where someone is, or cares about, is theirs.
+                Breadcrumbs.Tapped("weather.place");
+                weather.Select(place);
+            }) });
         var description = report == null ? place.Name : $"{place.Name}, {WeatherService.Describe(report.Code)}, {weather.Temperature(report.Temperature)}";
         SemanticProperties.SetDescription(view, description);
         return view;

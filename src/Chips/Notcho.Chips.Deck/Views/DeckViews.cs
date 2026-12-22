@@ -3,6 +3,7 @@ using Shiny.Maui.Controls;
 using Notcho.Deck;
 using Notcho.Services.Deck;
 using Slider = Shiny.Maui.Controls.Slider;
+using Notcho.Services;
 
 namespace Notcho.Views;
 
@@ -695,7 +696,11 @@ sealed class DeckGridView : Border, IDisposable
 
     void Wire(DeckKeyView view)
     {
-        view.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => this.OnTapped(view)) });
+        view.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+        {
+            Breadcrumbs.Tapped("deck.key", ("action", view.Key?.ActionId), ("editing", this.mode == DeckGridMode.Edit ? "yes" : null));
+            this.OnTapped(view);
+        }) });
         if (this.mode == DeckGridMode.Edit && view.Key != null && view.Key.ActionId != DeckActionIds.Back)
         {
             var pan = new PanGestureRecognizer();
@@ -707,9 +712,17 @@ sealed class DeckGridView : Border, IDisposable
     void WireDial(DeckDialView view)
     {
         if (this.mode == DeckGridMode.Edit)
-            view.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => this.tapped?.Invoke(view.Slot)) });
+            view.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+            {
+                Breadcrumbs.Tapped("deck.dial", ("editing", "yes"));
+                this.tapped?.Invoke(view.Slot);
+            }) });
         else if (view.Dial != null)
-            view.Head.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => _ = this.PressDialAsync(view)) });
+            view.Head.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+            {
+                Breadcrumbs.Tapped("deck.dial");
+                _ = this.PressDialAsync(view);
+            }) });
     }
 
     async void OnTapped(DeckKeyView view)

@@ -235,7 +235,11 @@ sealed class CalendarTab : VerticalStackLayout
             BackgroundColor = Colors.Transparent,
             Children = { titleText, Ui.Symbol(month ? "chevron.up" : "chevron.down", 8, month || view == CalendarTabView.List ? Ui.Red : Ui.Secondary) }
         };
-        title.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => calendar.ShowMonth(!month)) });
+        title.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+        {
+            Breadcrumbs.Tapped(month ? "calendar.show-week" : "calendar.show-month");
+            calendar.ShowMonth(!month);
+        }) });
         ToolTipProperties.SetText(title, month ? this.l.ShowWeek : this.l.ShowMonth);
         SemanticProperties.SetDescription(title, month ? this.l.ShowWeek : this.l.ShowMonth);
 
@@ -260,7 +264,11 @@ sealed class CalendarTab : VerticalStackLayout
         {
             var back = Ui.Caption(this.l.Today, Ui.Red);
             back.Margin = new Thickness(0, 0, 6, 0);
-            back.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => Select(now.Date)) });
+            back.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+            {
+                Breadcrumbs.Tapped("calendar.today");
+                Select(now.Date);
+            }) });
             header.Children.Add(back.At(column: 1));
         }
 
@@ -313,7 +321,11 @@ sealed class CalendarTab : VerticalStackLayout
                 }
             }
         };
-        cell.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => select(date)) });
+        cell.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+        {
+            Breadcrumbs.Tapped("calendar.day");
+            select(date);
+        }) });
         return cell;
     }
 

@@ -98,7 +98,7 @@ public sealed class BreadcrumbTests : IDisposable
     {
         Breadcrumbs.Listen(null);
         Assert.False(Breadcrumbs.IsListening);
-        Breadcrumbs.Pressed(null);
+        Breadcrumbs.Pressed((BindableObject?)null);
         Breadcrumbs.Listen(_ => throw new InvalidOperationException());
         Breadcrumbs.Toggled(new Switch(), false);
     }

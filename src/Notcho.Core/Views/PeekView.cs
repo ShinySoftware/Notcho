@@ -213,7 +213,11 @@ sealed class PeekView : Grid, ILiveView, IWinged
             VerticalOptions = LayoutOptions.Center,
             Content = part
         };
-        border.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => pressed(item)) });
+        border.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+        {
+            Breadcrumbs.Tapped("notch.item", ("item", item.Id));
+            pressed(item);
+        }) });
         return border;
     }
 

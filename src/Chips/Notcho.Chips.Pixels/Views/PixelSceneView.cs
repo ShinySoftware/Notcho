@@ -1,4 +1,5 @@
 using Notcho.Pixels;
+using Notcho.Services;
 
 namespace Notcho.Views;
 
@@ -32,6 +33,7 @@ sealed class PixelSceneView : GraphicsView, IDisposable
         var tap = new TapGestureRecognizer();
         tap.Tapped += (_, e) =>
         {
+            Breadcrumbs.Tapped("pixels.poke");
             if (e.GetPosition(this) is { } at)
                 this.Poke(at);
         };

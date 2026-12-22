@@ -214,7 +214,11 @@ sealed class SportsTab : VerticalStackLayout
             }
         };
         if (day != today)
-            label.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(this.sports.GoToToday) });
+            label.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+            {
+                Breadcrumbs.Tapped("sports.today");
+                this.sports.GoToToday();
+            }) });
 
         return new Grid
         {
@@ -437,7 +441,11 @@ sealed class SportsTab : VerticalStackLayout
                     Ui.Label(side.Record ?? "", 10, bold: true, color: Ui.Tertiary).Centered()
                 }
             };
-            stack.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => this.sports.ShowTeam(team)) });
+            stack.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+            {
+                Breadcrumbs.Tapped("sports.team");
+                this.sports.ShowTeam(team);
+            }) });
             return stack;
         }
 

@@ -1,4 +1,5 @@
 using Microsoft.Maui.Layouts;
+using Notcho.Services;
 
 namespace Notcho.Views;
 
@@ -44,7 +45,11 @@ sealed class PanelArea : Layout
     public PanelArea()
     {
         var press = new TapGestureRecognizer();
-        press.Tapped += (_, _) => this.ShadePressed?.Invoke();
+        press.Tapped += (_, _) =>
+        {
+            Breadcrumbs.Tapped("panel.shade");
+            this.ShadePressed?.Invoke();
+        };
         this.shade.GestureRecognizers.Add(press);
         this.Children.Add(this.shade);
     }

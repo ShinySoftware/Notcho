@@ -3,6 +3,7 @@ using Shiny.Controls.Office.Skia;
 using SkiaSharp;
 using SkiaSharp.Views.Maui;
 using SkiaSharp.Views.Maui.Controls;
+using Notcho.Services;
 
 namespace Notcho.Views;
 
@@ -30,7 +31,11 @@ sealed class ShowSurface : ContentView
         this.Content = this.canvas;
         this.canvas.PaintSurface += this.OnPaint;
         if (onClick != null)
-            this.canvas.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(onClick) });
+            this.canvas.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
+            {
+                Breadcrumbs.Tapped("presentation.show");
+                onClick();
+            }) });
         this.show.Changed += this.OnChanged;
         this.Loaded += (_, _) => this.Kick();
         this.Unloaded += (_, _) =>

@@ -533,7 +533,11 @@ sealed class PanelView : Grid, ILiveView, IDisposable
         var pan = new PanGestureRecognizer();
         pan.PanUpdated += (_, e) => this.OnPan(e);
         zone.GestureRecognizers.Add(pan);
-        zone.GestureRecognizers.Add(new TapGestureRecognizer { NumberOfTapsRequired = 2, Command = new Command(() => this.resizing.Reset()) });
+        zone.GestureRecognizers.Add(new TapGestureRecognizer { NumberOfTapsRequired = 2, Command = new Command(() =>
+        {
+            Breadcrumbs.Tapped("panel.height-reset");
+            this.resizing.Reset();
+        }) });
         return zone;
     }
 

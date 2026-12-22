@@ -370,7 +370,8 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   data is shared (Glint puts a shared one there itself, so `Usage` adds one only when no activity was made).
 - **The shared controls say themselves what was done**: `Ui.Pressable` (so `Ui.Chip`, cards and tiles), Settings' switch,
   button, stepper, slider and choice rows, and `TabSettings`' switch and stepper. A control of a feature's own says it with
-  `Breadcrumbs.Pressed`, `Toggled`, `Picked` or `Set`.
+  `Breadcrumbs.Pressed`, `Toggled`, `Picked` or `Set`; a tap a feature wires up itself (a `TapGestureRecognizer` of its own)
+  with `Breadcrumbs.Tapped("<chip>.<what>")`, and nothing tapped on in its data (never the day, the place, the file).
 - **Named by id, never text**: a control goes by `Breadcrumbs.Named` (or `.Tour`) on it or up to three parents around it,
   then its symbol, then its kind ("a button"); never its text or `AutomationId` (`Ui.Chip` makes that its text, which may
   be a file's name). A choice by its index. Name a control whose press matters with `.Named("<chip>.<what>")`.
