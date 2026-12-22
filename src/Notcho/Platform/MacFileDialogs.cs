@@ -87,9 +87,9 @@ sealed class MacFileDialogs : IFileDialogs
     /// own with a title bar (Settings, the setup window), it's a sheet on that window: Settings is kept over the notch
     /// (one level above Status) and put back there as it becomes key, so a panel run on its own at that level went
     /// behind it, and with a modal run waiting nothing else answered, which looked like Notcho had locked up. A sheet
-    /// can't fall behind its window. Asked for from the notch's panel (borderless), it's run on its own, over Settings
-    /// too, and Notcho is brought forward first: it's an agent app with no Dock icon, so the panel would otherwise open
-    /// behind whatever app was in front.
+    /// can't fall behind its window. Asked for from the notch's panel (borderless), it's run on its own, over everything
+    /// of Notcho's that shows (the panel pinned open, Settings), and Notcho is brought forward first: it's an agent app
+    /// with no Dock icon, so the panel would otherwise open behind whatever app was in front.
     /// </summary>
     static Task<T> RunAsync<T>(NSSavePanel panel, Func<T> picked, T cancelled)
     {
@@ -97,7 +97,7 @@ sealed class MacFileDialogs : IFileDialogs
         var owner = Owner();
         if (owner == null)
         {
-            panel.Level = NSWindowLevel.Status + 2;
+            panel.Level = AboveNotcho();
             var ok = panel.RunModal() == (nint)(long)NSModalResponse.OK;
             return Task.FromResult(ok ? picked() : cancelled);
         }
@@ -108,6 +108,21 @@ sealed class MacFileDialogs : IFileDialogs
     }
 
     static Task<string?> RunAsync(NSSavePanel panel, Func<string?> picked) => RunAsync(panel, picked, null);
+
+    /// <summary>
+    /// A level over every window of Notcho's that shows: the notch's panel sits above the menu bar, so one pinned open
+    /// covered a picker at a fixed level (Status + 2) where it opens, under the notch.
+    /// </summary>
+    static NSWindowLevel AboveNotcho()
+    {
+        var highest = NSApplication.SharedApplication.DangerousWindows
+            .OfType<NSWindow>()
+            .Where(w => w.IsVisible)
+            .Select(w => (long)w.Level)
+            .DefaultIfEmpty((long)NSWindowLevel.Status)
+            .Max();
+        return (NSWindowLevel)Math.Max(highest + 1, (long)NSWindowLevel.Status + 2);
+    }
 
     /// <summary>The window of Notcho's that asked, when it's one with a title bar that a sheet can hang from.</summary>
     static NSWindow? Owner()

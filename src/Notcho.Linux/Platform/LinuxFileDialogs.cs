@@ -16,7 +16,7 @@ sealed class LinuxFileDialogs : IFileDialogs
         dialog.SetInitialName(suggestedName);
         try
         {
-            var file = await dialog.SaveAsync(null);
+            var file = await dialog.SaveAsync(Owner());
             return file?.GetPath();
         }
         catch (GLib.GException)
@@ -31,7 +31,7 @@ sealed class LinuxFileDialogs : IFileDialogs
         var dialog = Dialog(title);
         try
         {
-            var file = await dialog.OpenAsync(null);
+            var file = await dialog.OpenAsync(Owner());
             return file?.GetPath();
         }
         catch (GLib.GException)
@@ -47,7 +47,7 @@ sealed class LinuxFileDialogs : IFileDialogs
         dialog.SetModal(true);
         try
         {
-            var file = await dialog.OpenAsync(null);
+            var file = await dialog.OpenAsync(Owner());
             return file?.GetPath();
         }
         catch (GLib.GException)
@@ -64,13 +64,26 @@ sealed class LinuxFileDialogs : IFileDialogs
         dialog.SetAcceptLabel(L.Share);
         try
         {
-            var folder = await dialog.SelectFolderAsync(null);
+            var folder = await dialog.SelectFolderAsync(Owner());
             return folder?.GetPath();
         }
         catch (GLib.GException)
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// The window of Notcho's that asked (the notch's panel, Settings), so the picker opens over it: with no parent it could
+    /// open under a notch kept above everything.
+    /// </summary>
+    static Gtk.Window? Owner()
+    {
+        var toplevels = Gtk.Window.GetToplevels();
+        return Enumerable.Range(0, (int)toplevels.GetNItems())
+            .Select(i => toplevels.GetObject((uint)i))
+            .OfType<Gtk.Window>()
+            .FirstOrDefault(w => w.IsActive);
     }
 
     static Gtk.FileDialog Dialog(string title)
