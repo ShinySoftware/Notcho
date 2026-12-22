@@ -47,6 +47,20 @@ public abstract class ChipSettings
     /// </summary>
     public virtual IReadOnlySet<string> MachineKeys => None;
 
+    /// <summary>
+    /// Keys Settings sync merges rather than taking the latest: a collection changed in parts on several computers at once
+    /// (the tasks), where the latest whole would lose what the other computer did. What arrives is put together with
+    /// what's here by <see cref="Merge"/>, whichever was written last.
+    /// </summary>
+    public virtual IReadOnlySet<string> MergedKeys => None;
+
+    /// <summary>
+    /// One of <see cref="MergedKeys"/> as it is here, put together with how another computer has it. The answer has to be
+    /// the same whichever side does it and in whichever order (so both computers end up with the same value, and the
+    /// same again from merging it once more), and changes nothing else.
+    /// </summary>
+    public virtual JsonNode? Merge(string key, JsonNode? here, JsonNode? there) => there;
+
     /// <summary>Set by the host once the chip's document is loaded; before then nothing can be read.</summary>
     public void Bind(IChipSettingsBackend backend) => this.backend = backend;
 

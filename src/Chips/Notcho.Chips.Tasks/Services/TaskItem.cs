@@ -18,7 +18,17 @@ public sealed record TaskStep(string Id, string Text, bool Done = false);
 /// a list, and its <see cref="Name"/> is null until it's renamed, so it says Tasks in Notcho's language.
 /// </summary>
 /// <param name="Colour">Its place in <see cref="TaskLists.Colours"/>.</param>
-public sealed record TaskList(string Id, string? Name, int Colour = 0);
+public sealed record TaskList(string Id, string? Name, int Colour = 0)
+{
+    /// <summary>When it was added (UTC), which orders the lists the same on every computer.</summary>
+    public DateTimeOffset Created { get; init; }
+
+    /// <summary>When it was last changed (UTC): of two computers' copies, the later is kept (see <see cref="TaskMerge"/>).</summary>
+    public DateTimeOffset? Changed { get; init; }
+
+    /// <summary>Deleted, kept a while so another computer's copy doesn't bring it back.</summary>
+    public bool Deleted { get; init; }
+}
 
 /// <param name="Completed">When it was checked off (UTC), or null while it's still to do.</param>
 /// <param name="Due">The day it's due, or null for whenever.</param>
@@ -51,6 +61,16 @@ public sealed record TaskItem(string Id, string Text, DateTimeOffset Created, Da
 
     /// <summary>The reminder at <see cref="Remind"/> has been given, so it isn't given again.</summary>
     public bool Reminded { get; init; }
+
+    /// <summary>When it was last changed (UTC), or null for never since it was made: of two computers' copies, the later is kept.</summary>
+    public DateTimeOffset? Changed { get; init; }
+
+    /// <summary>Deleted, kept a while (without its words) so another computer's copy doesn't bring it back.</summary>
+    public bool Deleted { get; init; }
+
+    /// <summary>When it was last changed or made.</summary>
+    [JsonIgnore]
+    public DateTimeOffset Touched => this.Changed ?? this.Created;
 }
 
 /// <summary>Which tasks the tab shows: one of the smart lists, or one of the person's lists by its id.</summary>
@@ -89,5 +109,7 @@ public static class TaskLists
 
 [JsonSourceGenerationOptions(DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault)]
 [JsonSerializable(typeof(List<TaskItem>))]
+[JsonSerializable(typeof(TaskItem))]
+[JsonSerializable(typeof(TaskList))]
 [JsonSerializable(typeof(List<TaskList>))]
 sealed partial class TasksJson : JsonSerializerContext;

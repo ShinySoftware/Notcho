@@ -121,6 +121,31 @@ public sealed class SettingsSyncTests : IDisposable
     }
 
     [Fact]
+    public async Task AMergedSettingKeepsWhatEachComputerDidAndBothEndTheSame()
+    {
+        var (a, b) = await this.PairAsync();
+        using (a)
+        using (b)
+        {
+            a.Settings.PrefWords = "apple";
+            this.time.Now += 1_000;
+            b.Settings.PrefWords = "pear";
+
+            // The later change arrives first: merged, not taken whole, and what the sender lacks goes back to it.
+            await b.Sync.PushAsync();
+            Assert.Equal("apple,pear", a.Settings.PrefWords);
+            await a.Sync.PushAsync();
+            Assert.Equal("apple,pear", b.Settings.PrefWords);
+
+            // Now the same on both: nothing more to send either way.
+            await b.Sync.PushAsync();
+            await a.Sync.PushAsync();
+            Assert.Equal("apple,pear", a.Settings.PrefWords);
+            Assert.Equal("apple,pear", b.Settings.PrefWords);
+        }
+    }
+
+    [Fact]
     public async Task WhatsThisComputersAloneNeverLeavesIt()
     {
         var (a, b) = await this.PairAsync();
@@ -481,8 +506,28 @@ public sealed class PrefSettings : ChipSettings
     static readonly HashSet<string> Local = [nameof(PrefLocal)];
     static readonly HashSet<string> Machine = [nameof(PrefMachine)];
 
+    static readonly HashSet<string> Merged = [nameof(PrefWords)];
+
     public override IReadOnlySet<string> LocalKeys => Local;
     public override IReadOnlySet<string> MachineKeys => Machine;
+    public override IReadOnlySet<string> MergedKeys => Merged;
+
+    /// <summary>Words put together from both computers: every word either has, in order.</summary>
+    public override JsonNode? Merge(string key, JsonNode? here, JsonNode? there)
+    {
+        var words = $"{here?.GetValue<string>()},{there?.GetValue<string>()}"
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Distinct()
+            .Order(StringComparer.Ordinal);
+        return JsonValue.Create(String.Join(',', words));
+    }
+
+    /// <summary>A setting merged rather than the latest taken (see <see cref="Merge"/>).</summary>
+    public string PrefWords
+    {
+        get => this.Text(nameof(this.PrefWords)) ?? "";
+        set => this.Set(nameof(this.PrefWords), value);
+    }
 
     public string PrefColour
     {

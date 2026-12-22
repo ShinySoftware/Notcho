@@ -60,7 +60,9 @@ agents alike. The README's **How it works** has the detail of each feature; this
   sharing (`clipboard`), Notcho Drop's trust (`drop`) and Settings sync (`sync`, in Core) use it. A feature never pairs
   computers of its own.
 - **Settings sync** (`SettingsSync` in Core, over Notcho pairing) carries every chip's settings and the secrets between
-  paired computers with it on, last change winning per setting by a hybrid logical clock stamped in `ChipStorage`. Never
+  paired computers with it on, last change winning per setting by a hybrid logical clock stamped in `ChipStorage`; a
+  setting in a chip's `MergedKeys` (a collection changed in parts on each computer: the tasks) is put together by its
+  `Merge` instead, the same whichever side does it, and what the sender lacks is stamped and sent back. Never
   `LocalKeys`, `LocalSecret`s or `PairingIdentity`s; and never a chip's `MachineKeys` (backed up, not synced): anything
   that fits this computer's displays, windows, ports, devices or folders goes there when the setting is added.
 - **ContactDAV and CalendarDAV** are the Contacts and Calendar chips', each an `IDavShare` with its switch on its own
@@ -608,9 +610,13 @@ The design, so it isn't redone:
 
 - Chip `tasks`, tab and Settings page `Tasks` (group Tools, `ShowsInPanel`), notch item `Tasks`, AI tool source `tasks`
   (`list_tasks`; `add_task`, `complete_task` with writing on), usage actions `tasks.<what>` (never a task's text or a
-  list's name). The tasks and the lists are `Tasks` and `TasksLists`, JSON through `TasksJson`, `LocalKeys`: never synced
-  or backed up. A field added to `TaskItem` has a default that reads an older task right (one saved before lists is on
-  `TaskLists.Default`, which is never deleted or renamed by id).
+  list's name). The tasks and the lists are `Tasks` and `TasksLists`, JSON through `TasksJson`, backed up and synced as
+  `MergedKeys`: `TaskMerge` keeps each task and list as it was last changed on either computer (`Changed`, stamped by
+  every change in `TasksService`), saves them in one order (`TaskMerge.Order`), and a deleted one stays as a `Deleted`
+  marker without its words for `TaskMerge.KeepDeleted`, or another computer's copy brings it back. So anything that
+  changes a task goes through the service, and never removes one outright. A field added to `TaskItem` has a default
+  that reads an older task right (one saved before lists is on `TaskLists.Default`, which is never deleted or renamed by
+  id).
 - **The rules are `TaskRules`** (tested, no clock or view): which tasks a view shows (`TaskViews`: `myday`, `important`,
   `planned`, `all`, `list:<id>`; My Day is only today's), the sorts, Planned's groups, a repeat's next day (stepping past
   days already gone, its reminder moved by as many days), My Day's suggestions, the reminder times offered, and a day

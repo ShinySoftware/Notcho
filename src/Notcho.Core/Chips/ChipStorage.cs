@@ -489,21 +489,32 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
         var values = registration.Migrations.Run(incoming, version, registration.Version);
 
         var kinds = entry.SyncKinds();
+        var merged = entry.Instance.MergedKeys;
         var changed = new List<string>();
+        // Merged into something the other computer hasn't got all of: stamped now, to go back to it.
+        var answered = new List<string>();
         lock (this.gate)
         {
             var here = this.stamps.GetValueOrDefault(chipId) ?? [];
-            // Taken: a setting that may travel, holding the kind the chip keeps there, changed later than here.
+            // Taken: a setting that may travel, holding the kind the chip keeps there, changed later than here; or merged.
             var taken = values.ToList()
                 .Select(p => (p.Key, p.Value, Stamp: stampOf.TryGetValue(p.Key, out var own) ? own : latest))
                 .Where(p => Travels(entry, p.Key, kinds)
                     && (p.Value == null || ChipSettings.IsKind(p.Value, kinds[p.Key]))
-                    && (!here.TryGetValue(p.Key, out var mine) || p.Stamp > mine))
+                    && (merged.Contains(p.Key) || !here.TryGetValue(p.Key, out var mine) || p.Stamp > mine))
                 .ToList();
-            foreach (var (key, value, stamp) in taken)
+            foreach (var (key, sent, stamp) in taken)
             {
                 this.Clock.Observe(stamp);
-                this.StampLocked(chipId, key, stamp);
+                var value = sent;
+                if (merged.Contains(key))
+                {
+                    value = entry.Instance.Merge(key, entry.Json[key]?.DeepClone(), sent?.DeepClone());
+                    if (!JsonNode.DeepEquals(value, sent))
+                        answered.Add(key);
+                }
+                var later = here.TryGetValue(key, out var mine) && mine > stamp ? mine : stamp;
+                this.StampLocked(chipId, key, answered.Contains(key) ? this.Clock.Now() : later);
                 // The same value under a later stamp (made on both): only the stamp moves.
                 if (!JsonNode.DeepEquals(entry.Json[key], value))
                 {
@@ -515,6 +526,8 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
         await this.SaveAsync(entry);
         foreach (var key in changed)
             entry.Instance.RaiseChanged(key);
+        foreach (var key in answered)
+            this.Written?.Invoke(this, new SettingWritten(chipId, key));
         return new SyncApplied(changed, false);
     }
 

@@ -13,24 +13,29 @@ namespace Notcho.Services;
 /// off comes back, due the next time. What's open on the tab (the task shown in full, the folds, the search) is kept
 /// here, as the tab is built again on every change.
 /// </summary>
+/// <remarks>
+/// Settings sync merges the tasks task by task (<see cref="TaskMerge"/>), so each change is timed
+/// (<see cref="TaskItem.Changed"/>) and a deleted task or list is kept, without its words, for
+/// <see cref="TaskMerge.KeepDeleted"/>: another computer's copy would bring it back otherwise.
+/// </remarks>
 [Singleton]
 public sealed class TasksService
 {
     readonly TasksSettings settings;
     readonly TimeProvider time;
     readonly Celebrations? celebrations;
-    readonly List<TaskItem> tasks;
-    readonly List<TaskList> lists;
+    readonly List<TaskItem> tasks = [];
+    readonly List<TaskList> lists = [];
+    /// <summary>What's been deleted, kept for Settings sync.</summary>
+    readonly List<TaskItem> goneTasks = [];
+    readonly List<TaskList> goneLists = [];
 
     public TasksService(TasksSettings settings, TimeProvider time, Celebrations? celebrations = null)
     {
         this.settings = settings;
         this.time = time;
         this.celebrations = celebrations;
-        this.tasks = Load(settings.Tasks, TasksJson.Default.ListTaskItem);
-        this.lists = Load(settings.TasksLists, TasksJson.Default.ListTaskList);
-        if (!this.lists.Any(l => l.Id == TaskLists.Default))
-            this.lists.Insert(0, new TaskList(TaskLists.Default, null));
+        this.Reload();
         this.Prune();
         settings.Changed += (_, key) =>
         {
@@ -39,8 +44,40 @@ public sealed class TasksService
                 this.Prune();
                 this.Raise();
             }
+            // From another computer (a write here doesn't say so): what's shown is put together again.
+            else if (key is nameof(TasksSettings.Tasks) or nameof(TasksSettings.TasksLists))
+            {
+                this.Reload();
+                if (this.Opened != null && this.Find(this.Opened) == null)
+                    this.Opened = null;
+                this.Raise();
+            }
         };
     }
+
+    /// <summary>The tasks and lists as saved, the deleted ones apart; the first list is always there.</summary>
+    void Reload()
+    {
+        var tasks = Load(this.settings.Tasks, TasksJson.Default.ListTaskItem);
+        var lists = Load(this.settings.TasksLists, TasksJson.Default.ListTaskList);
+        Split(tasks, this.tasks, this.goneTasks, t => t.Deleted);
+        Split(lists, this.lists, this.goneLists, l => l.Deleted);
+        if (!this.lists.Any(l => l.Id == TaskLists.Default))
+            this.lists.Insert(0, new TaskList(TaskLists.Default, null));
+    }
+
+    static void Split<T>(List<T> saved, List<T> live, List<T> gone, Func<T, bool> deleted)
+    {
+        live.Clear();
+        live.AddRange(saved.Where(x => !deleted(x)));
+        gone.Clear();
+        gone.AddRange(saved.Where(deleted));
+    }
+
+    DateTimeOffset Utc => this.time.GetUtcNow();
+
+    /// <summary>A task deleted: kept for Settings sync, without its words.</summary>
+    TaskItem Gone(TaskItem task) => task with { Deleted = true, Changed = this.Utc, Text = "", Notes = null, Steps = [], Remind = null };
 
     /// <summary>A task or a list was added, changed or deleted, or what the tab has open changed.</summary>
     public event EventHandler? Changed;
@@ -248,7 +285,7 @@ public sealed class TasksService
 
         var task = this.tasks[i];
         var today = this.Today;
-        this.tasks[i] = task with { Completed = task.IsDone ? null : this.time.GetUtcNow() };
+        this.tasks[i] = task with { Completed = task.IsDone ? null : this.Utc, Changed = this.Utc };
         if (!task.IsDone)
         {
             Usage.Action("tasks.done");
@@ -265,8 +302,11 @@ public sealed class TasksService
 
     public void Delete(string id)
     {
-        if (this.tasks.RemoveAll(t => t.Id == id) == 0)
+        var i = this.tasks.FindIndex(t => t.Id == id);
+        if (i < 0)
             return;
+        this.goneTasks.Add(this.Gone(this.tasks[i]));
+        this.tasks.RemoveAt(i);
         if (this.Opened == id)
             this.Opened = null;
         this.Save();
@@ -338,18 +378,31 @@ public sealed class TasksService
         var i = this.tasks.FindIndex(t => t.Id == id);
         if (i < 0)
             return;
-        this.tasks[i] = change(this.tasks[i]);
+        this.tasks[i] = change(this.tasks[i]) with { Changed = this.Utc };
         this.Save();
     }
 
-    /// <summary>Deletes tasks checked off longer ago than Settings keeps them. Cheap; called on the notch's clock.</summary>
+    /// <summary>
+    /// Deletes tasks checked off longer ago than Settings keeps them, and forgets what was deleted longer ago than
+    /// <see cref="TaskMerge.KeepDeleted"/>. Cheap; called on the notch's clock.
+    /// </summary>
     public void Prune()
     {
+        var changed = false;
         var days = this.settings.TasksKeepDone;
-        if (days <= 0)
-            return;
-        var cutoff = this.time.GetUtcNow() - TimeSpan.FromDays(days);
-        if (this.tasks.RemoveAll(t => t.Completed < cutoff) > 0)
+        if (days > 0)
+        {
+            var cutoff = this.Utc - TimeSpan.FromDays(days);
+            var old = this.tasks.Where(t => t.Completed < cutoff).ToList();
+            this.goneTasks.AddRange(old.Select(this.Gone));
+            changed = this.tasks.RemoveAll(t => t.Completed < cutoff) > 0;
+        }
+
+        var forget = this.Utc - TaskMerge.KeepDeleted;
+        changed |= this.goneTasks.RemoveAll(t => t.Touched < forget) > 0;
+        if (this.goneLists.RemoveAll(l => (l.Changed ?? l.Created) < forget) > 0)
+            this.SaveLists();
+        if (changed)
             this.Save();
     }
 
@@ -366,7 +419,7 @@ public sealed class TasksService
         foreach (var task in due)
         {
             var i = this.tasks.FindIndex(t => t.Id == task.Id);
-            this.tasks[i] = task with { Reminded = true };
+            this.tasks[i] = task with { Reminded = true, Changed = this.Utc };
         }
         if (this.settings.TasksRemindOpen)
         {
@@ -394,7 +447,7 @@ public sealed class TasksService
         name = name.Trim();
         if (name.Length == 0)
             return;
-        var list = new TaskList(Guid.NewGuid().ToString("N"), name, this.lists.Count % TaskLists.Colours.Length);
+        var list = new TaskList(Guid.NewGuid().ToString("N"), name, this.lists.Count % TaskLists.Colours.Length) { Created = this.Utc };
         this.lists.Add(list);
         Usage.Action("tasks.list.add");
         this.SaveLists();
@@ -415,7 +468,7 @@ public sealed class TasksService
         var i = this.lists.FindIndex(l => l.Id == id);
         if (i < 0)
             return;
-        this.lists[i] = change(this.lists[i]);
+        this.lists[i] = change(this.lists[i]) with { Changed = this.Utc };
         this.SaveLists();
         this.Raise();
     }
@@ -423,8 +476,12 @@ public sealed class TasksService
     /// <summary>Deletes a list and every task on it. The first list stays.</summary>
     public void DeleteList(string id)
     {
-        if (id == TaskLists.Default || this.lists.RemoveAll(l => l.Id == id) == 0)
+        var i = this.lists.FindIndex(l => l.Id == id);
+        if (id == TaskLists.Default || i < 0)
             return;
+        this.goneLists.Add(this.lists[i] with { Deleted = true, Changed = this.Utc, Name = null });
+        this.lists.RemoveAt(i);
+        this.goneTasks.AddRange(this.tasks.Where(t => t.List == id).Select(this.Gone));
         this.tasks.RemoveAll(t => t.List == id);
         this.EditingList = false;
         this.SaveLists();
@@ -433,13 +490,14 @@ public sealed class TasksService
 
     #endregion
 
+    /// <summary>Saved in one order on every computer (see <see cref="TaskMerge.Order(IEnumerable{TaskItem})"/>), the deleted with the rest.</summary>
     void Save()
     {
-        this.settings.Tasks = JsonSerializer.Serialize(this.tasks, TasksJson.Default.ListTaskItem);
+        this.settings.Tasks = JsonSerializer.Serialize(TaskMerge.Order(this.tasks.Concat(this.goneTasks)), TasksJson.Default.ListTaskItem);
         this.Raise();
     }
 
-    void SaveLists() => this.settings.TasksLists = JsonSerializer.Serialize(this.lists, TasksJson.Default.ListTaskList);
+    void SaveLists() => this.settings.TasksLists = JsonSerializer.Serialize(TaskMerge.Order(this.lists.Concat(this.goneLists)), TasksJson.Default.ListTaskList);
 
     void Raise() => this.Changed?.Invoke(this, EventArgs.Empty);
 

@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization.Metadata;
 using Notcho.Chips;
 
 namespace Notcho.Services;
@@ -5,17 +8,51 @@ namespace Notcho.Services;
 /// <summary>Tasks's settings, under the names they always had.</summary>
 public sealed class TasksSettings : ChipSettings
 {
-    /// <summary>Never backed up: what you've made rather than chosen.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(Tasks), nameof(TasksLists)];
-
     /// <summary>Which list this computer's tab was left on.</summary>
     static readonly HashSet<string> ThisComputer = [nameof(TasksView)];
 
-    public override IReadOnlySet<string> LocalKeys => NotBackedUp;
+    /// <summary>Changed task by task on each computer, so put together rather than the latest taken whole.</summary>
+    static readonly HashSet<string> Merged = [nameof(Tasks), nameof(TasksLists)];
 
     public override IReadOnlySet<string> MachineKeys => ThisComputer;
 
-    /// <summary>The tasks, as JSON (see <see cref="TasksService"/>).</summary>
+    public override IReadOnlySet<string> MergedKeys => Merged;
+
+    /// <summary>Another computer's tasks or lists put together with these, task by task (see <see cref="TaskMerge"/>).</summary>
+    public override JsonNode? Merge(string key, JsonNode? here, JsonNode? there) => key switch
+    {
+        nameof(this.Tasks) => MergeJson(here, there, TasksJson.Default.ListTaskItem, TaskMerge.Tasks),
+        nameof(this.TasksLists) => MergeJson(here, there, TasksJson.Default.ListTaskList, TaskMerge.Lists),
+        _ => there
+    };
+
+    static JsonNode? MergeJson<T>(JsonNode? here, JsonNode? there, JsonTypeInfo<List<T>> info, Func<List<T>, List<T>, List<T>> merge)
+    {
+        var mine = Read(here, info);
+        var theirs = Read(there, info);
+        if (mine == null)
+            return there;
+        if (theirs == null)
+            return here;
+        return JsonValue.Create(JsonSerializer.Serialize(merge(mine, theirs), info));
+    }
+
+    /// <summary>The list a setting holds, or null when it's unset, empty or unreadable.</summary>
+    static List<T>? Read<T>(JsonNode? node, JsonTypeInfo<List<T>> info)
+    {
+        if (node is not JsonValue value || !value.TryGetValue<string>(out var json) || String.IsNullOrWhiteSpace(json))
+            return null;
+        try
+        {
+            return JsonSerializer.Deserialize(json, info);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The tasks, as JSON (see <see cref="TasksService"/>), the deleted ones kept a while for Settings sync.</summary>
     public string? Tasks
     {
         get => this.Text(nameof(this.Tasks));

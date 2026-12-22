@@ -105,6 +105,7 @@ public static class TaskRules
             MyDay = null,
             Remind = task.Remind?.AddDays(moved),
             Reminded = false,
+            Changed = null,
             Steps = task.Steps.Select(s => s with { Done = false }).ToList()
         };
     }

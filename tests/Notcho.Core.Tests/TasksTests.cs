@@ -310,6 +310,85 @@ public sealed class TasksTests
         Assert.Null(tasks.Search);
     }
 
+    /// <summary>What Settings sync does as one computer's tasks arrive at another: merged into what's there, the chip told.</summary>
+    static void Arrive(TasksSettings from, TasksSettings to)
+    {
+        var tasks = to.Merge(nameof(TasksSettings.Tasks), System.Text.Json.Nodes.JsonValue.Create(to.Tasks ?? ""), System.Text.Json.Nodes.JsonValue.Create(from.Tasks ?? ""));
+        var lists = to.Merge(nameof(TasksSettings.TasksLists), System.Text.Json.Nodes.JsonValue.Create(to.TasksLists ?? ""), System.Text.Json.Nodes.JsonValue.Create(from.TasksLists ?? ""));
+        to.Tasks = tasks?.GetValue<string>();
+        to.TasksLists = lists?.GetValue<string>();
+        to.RaiseChanged(nameof(TasksSettings.Tasks));
+    }
+
+    [Fact]
+    public void MergingIsTheSameEitherWayAndAgain()
+    {
+        var at = new DateTimeOffset(Now, TimeSpan.Zero);
+        List<TaskItem> here = [Task("a") with { Changed = at.AddMinutes(5), Text = "a here" }, Task("b"), Task("c") with { Deleted = true, Changed = at.AddMinutes(9) }];
+        List<TaskItem> there = [Task("a") with { Changed = at.AddMinutes(1), Text = "a there" }, Task("c") with { Changed = at.AddMinutes(2), Text = "c edited" }, Task("d", createdAgo: 30)];
+
+        var one = TaskMerge.Tasks(here, there);
+        var other = TaskMerge.Tasks(there, here);
+        Assert.Equal(one, other);
+        Assert.Equal(one, TaskMerge.Tasks(one, there));
+        Assert.Equal(["d", "a here", "b", "c"], one.Select(t => t.Text));
+        Assert.True(one.Single(t => t.Id == "c").Deleted);
+
+        // A tie is settled by what's written, the same way on both.
+        List<TaskItem> x = [Task("e") with { Text = "x" }];
+        List<TaskItem> y = [Task("e") with { Text = "y" }];
+        Assert.Equal(TaskMerge.Tasks(x, y), TaskMerge.Tasks(y, x));
+    }
+
+    [Fact]
+    public void TwoComputersKeepWhatEachDid()
+    {
+        var (a, aSettings, clock) = Service();
+        var bSettings = new TasksSettings();
+        bSettings.Bind(new DrawTests.MemorySettings());
+        var b = new TasksService(bSettings, clock);
+
+        var shared = a.Add("Shared")!;
+        var gone = a.Add("Goes")!;
+        Arrive(aSettings, bSettings);
+        Assert.Equal(2, b.Tasks.Count);
+
+        // Each changes something of its own, and B deletes one A has.
+        clock.Now = Now.AddMinutes(1);
+        a.ToggleImportant(shared.Id);
+        a.Add("From A");
+        b.Delete(gone.Id);
+        b.AddStep(shared.Id, "Hmm");
+        clock.Now = Now.AddMinutes(2);
+        b.Rename(shared.Id, "Shared, renamed on B");
+        b.AddList("From B");
+
+        Arrive(bSettings, aSettings);
+        Arrive(aSettings, bSettings);
+
+        foreach (var tasks in new[] { a, b })
+        {
+            Assert.Equivalent(new[] { "Shared, renamed on B", "From A" }, tasks.Tasks.Select(t => t.Text).ToArray());
+            Assert.Equal(["tasks", "From B"], tasks.Lists.Select(l => l.Name ?? l.Id));
+        }
+        Assert.Equal(aSettings.Tasks, bSettings.Tasks);
+        Assert.Equal(aSettings.TasksLists, bSettings.TasksLists);
+    }
+
+    [Fact]
+    public void ADeletedTaskIsForgottenLongAfter()
+    {
+        var (tasks, settings, clock) = Service();
+        var task = tasks.Add("Old")!;
+        tasks.Delete(task.Id);
+        Assert.Contains("\"Deleted\":true", settings.Tasks);
+        Assert.Empty(tasks.Tasks);
+
+        clock.Now = Now + TaskMerge.KeepDeleted + TimeSpan.FromDays(1);
+        tasks.Prune();
+        Assert.Equal("[]", settings.Tasks);
+    }
+
     sealed class Clock(DateTime now) : TimeProvider
     {
         public DateTime Now { get; set; } = now;
