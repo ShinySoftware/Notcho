@@ -100,6 +100,7 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | Notcho stream id (`INotchoStream.Id`) | On the wire between computers (`/link/v1/s/<id>`) | Lower case letters, digits and dashes, unique among streams, never renamed. |
 | AI tool source id (`IAiToolSource.Id`) | The Assistant's tool switches (`AssistantToolsOff`, `AssistantToolsWrite`) | Lower case, unique, never renamed: the chip's id (`contacts`, `calendar`). |
 | AI tool name (an `AITool`'s `Name`) | What the model calls, across every chip's tools in one turn | Unique across chips: a clash is dropped and logged, the first source (by id) keeping it. |
+| Quick tool id (`QuickTool.Id`) | Where each is put (`QuickToolsBar`, `QuickToolsNotch`) | `<source id>.<what>` (`capture.area`, `draw.pen`), unique, never renamed. |
 | Photo target id (`IPhotoTarget.Id`) | What a phone's Scan page names to send a picture to | Lower case, unique, never renamed (`assistant`). |
 | Voice input id (`IVoiceInput.Id`) | Which push-to-talk feature has the turn (`VoiceInputs.TakeAsync`), what the phone's Microphone page offers | Lower case, unique, never renamed (`dictation`, `assistant`, `captions`). |
 | Tour id, phone page id, hub module names | Stored or sent over the wire | Unique, never renamed. |
@@ -288,6 +289,18 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   the click to the view added last.
 - Nothing is added once it's on screen (AppKit never realises it): there's a row per tab and a slot per result, shown,
   hidden and restyled in place. The menu is made once each time the panel opens, and stays as tabs change.
+
+## Quick tools
+
+- **Buttons another feature offers** for the bar under every tab (beside the volume and brightness, `ControlsBar`) and the
+  closed notch's left wing (`QuickToolsItem`, first of the parts, only with `ClickToOpen`, as the music buttons are). A chip
+  says what it has with an `IQuickToolSource` (SDK, `chip.QuickTools<T>()`): `QuickTool`s that the head can do, lit
+  (`IsOn`) while going, a press then stopping it. Capture's (`CaptureQuickTools`) and Draw's (`DrawQuickTools`) so far.
+- Core knows no chip: `QuickToolsService` lists every source's tools and which are picked (`QuickToolsBar`,
+  `QuickToolsNotch`, none to start with), Settings ▸ Notch has a section per source to put each one under the tabs, on
+  the notch, both or neither. A button looks its tool up again as it's pressed, so it never acts on how it was drawn.
+  The bar is built again only when the tools picked change; a tool lighting is restyled in place (`ILiveView.Tick`).
+- `Usage.Action("quicktool")` with the tool's id and where (`bar`, `notch`).
 
 ## Scan from your phone
 

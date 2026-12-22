@@ -35,6 +35,7 @@ public sealed class CoreChip : NotchoChip
         chip.Item<BatteryItem>();
         chip.Item<ClockItem>();
         chip.Item<LaunchersItem>();
+        chip.Item<QuickToolsItem>();
 
         // Get started: what to do with Notcho, goal by goal, each step ticked when it's seen done. First on a new
         // install's strip, and opened by itself the first time Notcho runs (in place of the old first-run tour, now its

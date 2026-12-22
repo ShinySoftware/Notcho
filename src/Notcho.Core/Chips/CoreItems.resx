@@ -41,4 +41,7 @@
   <data name="PlateLaunchersNote" xml:space="preserve">
     <value>Your favourite tabs, as icons</value>
   </data>
+  <data name="ItemQuickTools" xml:space="preserve">
+    <value>Quick tools</value>
+  </data>
 </root>

@@ -340,6 +340,23 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.ShowBrightnessSlider), value);
     }
 
+    /// <summary>The quick tools in the bar under every tab, by <see cref="Notcho.Chips.QuickTool.Id"/>. None unless picked.</summary>
+    public IReadOnlyList<string> QuickToolsBar
+    {
+        get => this.List(nameof(this.QuickToolsBar)) ?? [];
+        set => this.Set(nameof(this.QuickToolsBar), value.Distinct().ToArray());
+    }
+
+    /// <summary>
+    /// The quick tools on the closed notch's left wing, by <see cref="Notcho.Chips.QuickTool.Id"/>. None unless picked, and
+    /// only shown with <see cref="ClickToOpen"/>: with hovering, the notch would open before they could be clicked.
+    /// </summary>
+    public IReadOnlyList<string> QuickToolsNotch
+    {
+        get => this.List(nameof(this.QuickToolsNotch)) ?? [];
+        set => this.Set(nameof(this.QuickToolsNotch), value.Distinct().ToArray());
+    }
+
     public bool ShowVolumeHud
     {
         get => this.Bool(nameof(this.ShowVolumeHud), true);

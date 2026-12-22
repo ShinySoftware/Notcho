@@ -37,4 +37,7 @@
   <data name="PlateLaunchersNote" xml:space="preserve">
     <value>Tus pestañas favoritas, como iconos</value>
   </data>
+  <data name="ItemQuickTools" xml:space="preserve">
+    <value>Herramientas rápidas</value>
+  </data>
 </root>

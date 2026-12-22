@@ -288,6 +288,25 @@ public static class DevFlowActions
         return await PlateState();
     }
 
+    [DevFlowAction("quick-tools", Description = "Puts the quick tools under every tab (bar) and on the closed notch (notch), by id (comma separated: capture.area,draw.pen...), as Settings ▸ Notch does (the closed notch's need Click to open on), and returns every tool offered and where it is; a place's list left out keeps it")]
+    public static async Task<string> QuickTools(string? bar = null, string? notch = null, bool? clickToOpen = null)
+    {
+        var state = await Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var settings = Services.GetRequiredService<Services.AppSettings>();
+            if (clickToOpen is { } click)
+                settings.ClickToOpen = click;
+            if (bar != null)
+                settings.QuickToolsBar = bar.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (notch != null)
+                settings.QuickToolsNotch = notch.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var quick = Services.GetRequiredService<Services.QuickToolsService>();
+            return String.Join('\n', quick.All.SelectMany(x => x.Tools).Select(t => $"{t.Id} {quick.PlaceOf(t.Id)}{(t.IsOn ? " on" : "")}"));
+        });
+        await Task.Delay(800);
+        return state;
+    }
+
     [DevFlowAction("peek-items", Description = "Sets the closed notch's items, in order, by name (comma separated: Music,Weather,Cpu,NetworkIn,Battery,KeepAwake...), as Settings ▸ Notch does, and returns what they were; empty only returns them")]
     public static async Task<string> PeekItems(string items = "")
     {

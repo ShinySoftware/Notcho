@@ -100,6 +100,8 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
                 if (this.PositionSection(this.settings, this.notches) is { } position)
                     sections.Add(position);
                 sections.Add(this.NotchSection(this.settings));
+                foreach (var quick in this.QuickToolsSections())
+                    sections.Add(quick);
                 sections.Add(this.FillSection(this.settings, closed: true));
                 sections.Add(this.FillSection(this.settings, closed: false));
                 sections.Add(this.StandInSection(this.settings));
@@ -328,6 +330,36 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
         section.Cells.Add(Switch(this.l.VolumeSlider, "speaker.wave.2.fill", Ui.Teal, settings.ShowVolumeSlider, v => settings.ShowVolumeSlider = v));
         section.Cells.Add(Switch(this.l.BrightnessSlider, "sun.max.fill", Ui.Orange, settings.ShowBrightnessSlider, v => settings.ShowBrightnessSlider = v));
         return section;
+    }
+
+    /// <summary>
+    /// The quick tools other features offer (a screenshot, a pen), a section for each feature's, each tool put under every
+    /// tab, on the closed notch, both or neither. None when no feature here offers one.
+    /// </summary>
+    IEnumerable<TableSection> QuickToolsSections()
+    {
+        var quick = this.services.GetRequiredService<QuickToolsService>();
+        List<(QuickToolPlace Value, string Text)> choices =
+        [
+            (QuickToolPlace.Off, this.l.QuickToolOff),
+            (QuickToolPlace.Bar, this.l.QuickToolBar),
+            (QuickToolPlace.Notch, this.l.QuickToolNotch),
+            (QuickToolPlace.Bar | QuickToolPlace.Notch, this.l.QuickToolBoth)
+        ];
+        var all = quick.All;
+        for (var i = 0; i < all.Count; i++)
+        {
+            var (source, tools) = all[i];
+            // The footer once, under the last.
+            var footer = i < all.Count - 1 ? null : this.settings.ClickToOpen ? this.l.QuickToolsFooter : this.l.QuickToolsHoverFooter;
+            var section = Section(this.l.QuickToolsTitleFormat(source.Name), footer);
+            foreach (var tool in tools)
+            {
+                var id = tool.Id;
+                section.Cells.Add(ChoiceCell(tool.Name, tool.Symbol, tool.Tint, choices, quick.PlaceOf(id), place => quick.SetPlace(id, place)));
+            }
+            yield return section;
+        }
     }
 
     /// <summary>

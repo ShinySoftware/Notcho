@@ -678,4 +678,25 @@
   <data name="More" xml:space="preserve">
     <value>More</value>
   </data>
+  <data name="QuickToolsTitleFormat" xml:space="preserve">
+    <value>Quick tools: {0}</value>
+  </data>
+  <data name="QuickToolsFooter" xml:space="preserve">
+    <value>Buttons for other features: in the bar under every tab, beside the volume and brightness, on the closed notch's left side, or both.</value>
+  </data>
+  <data name="QuickToolsHoverFooter" xml:space="preserve">
+    <value>Buttons for other features: in the bar under every tab, beside the volume and brightness. On the closed notch they show only with Click the notch to open it on.</value>
+  </data>
+  <data name="QuickToolOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="QuickToolBar" xml:space="preserve">
+    <value>Tabs</value>
+  </data>
+  <data name="QuickToolNotch" xml:space="preserve">
+    <value>Notch</value>
+  </data>
+  <data name="QuickToolBoth" xml:space="preserve">
+    <value>Both</value>
+  </data>
 </root>

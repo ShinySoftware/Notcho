@@ -343,6 +343,8 @@ public sealed class NotchController : INotch, IDisposable
             behaviour.Attach(this);
 
         this.On<EventHandler<string>>(h => this.settings.Changed += h, h => this.settings.Changed -= h, (_, key) => this.OnSettingChanged(key));
+        if (this.services.GetService<QuickToolsService>() is { } quickTools)
+            this.On<EventHandler>(h => quickTools.Changed += h, h => quickTools.Changed -= h, (_, _) => this.dispatcher.Dispatch(this.OnQuickToolsChanged));
 
         this.ScheduleTick();
 
@@ -1187,7 +1189,25 @@ public sealed class NotchController : INotch, IDisposable
         panel.Show(this.tab, body, controls, options?.Width?.Invoke(this.services) ?? Ui.PanelWidth, this.PanelHeight, options?.ResizeBy != null, this.pinnedByUser, this.settingsPage != null && !this.notchoSettings, this.notchoSettings);
     }
 
-    ControlsBar BuildControls(bool showPlay) => new(this.media, this.controls, showPlay, this.settings.ShowVolumeSlider, this.settings.ShowBrightnessSlider);
+    ControlsBar BuildControls(bool showPlay)
+    {
+        var quick = this.services.GetService<QuickToolsService>();
+        this.barTools = quick == null ? "" : String.Join('|', quick.Bar.Select(t => t.Id));
+        return new(this.media, this.controls, showPlay, this.settings.ShowVolumeSlider, this.settings.ShowBrightnessSlider, quick, this.FoldAway);
+    }
+
+    /// <summary>The quick tools in the bar showing, by id: it's built again only when they're others, not when one lights.</summary>
+    string barTools = "";
+
+    /// <summary>A quick tool came or went: the bar under the tab is built again with those picked.</summary>
+    void OnQuickToolsChanged()
+    {
+        if (this.mode != Mode.Panel || this.live is not PanelView open || this.services.GetService<QuickToolsService>() is not { } quick)
+            return;
+        var ids = String.Join('|', quick.Bar.Select(t => t.Id));
+        if (ids != this.barTools)
+            open.ShowControls(this.BuildControls(this.controlsShowPlay == true));
+    }
 
     // ---------------------------------------------------------------------------------------------
     // Panel height

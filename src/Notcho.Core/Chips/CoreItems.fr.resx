@@ -37,4 +37,7 @@
   <data name="PlateLaunchersNote" xml:space="preserve">
     <value>Vos onglets favoris, en icônes</value>
   </data>
+  <data name="ItemQuickTools" xml:space="preserve">
+    <value>Outils rapides</value>
+  </data>
 </root>

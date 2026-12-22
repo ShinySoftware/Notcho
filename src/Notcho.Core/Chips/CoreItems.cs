@@ -274,3 +274,57 @@ sealed class LaunchersItem : NotchItem
         return kit.Tile(this, icons, () => { });
     }
 }
+
+/// <summary>
+/// The quick tools picked for the closed notch (<see cref="QuickToolsService.Notch"/>): a button each, first on the left
+/// wing, a press starting the tool (or stopping it, lit while it's going). Only while the notch opens on a click, as the
+/// music buttons are: hovering would open it before one could be pressed.
+/// </summary>
+sealed class QuickToolsItem : NotchItem
+{
+    const double ButtonSize = 11;
+    static readonly Thickness ButtonPadding = new(5, 4);
+
+    readonly QuickToolsService tools;
+    readonly CoreItemsLocalized l;
+
+    public QuickToolsItem(QuickToolsService tools, CoreItemsLocalized l)
+    {
+        this.tools = tools;
+        this.l = l;
+        tools.Changed += (_, _) => this.RaiseChanged();
+    }
+
+    public override string Id => "QuickTools";
+    public override string Name => this.l.ItemQuickTools;
+    public override string Symbol => "bolt.fill";
+    public override Color Color => Ui.Purple;
+    public override bool AlwaysInPeek => true;
+    /// <summary>The left wing's outer edge, before everything else.</summary>
+    public override int PeekOrder => -10;
+    public override string Key => QuickToolsService.KeyOf(this.tools.Notch);
+
+    public override PeekPart? Peek(PeekKit kit)
+    {
+        var picked = this.tools.Notch;
+        if (!kit.ClickToOpen || picked.Count == 0)
+            return null;
+        var row = new HorizontalStackLayout { VerticalOptions = LayoutOptions.Center };
+        foreach (var tool in picked)
+        {
+            var id = tool.Id;
+            var button = Ui.SymbolButton(tool.Symbol, () =>
+            {
+                kit.Pressed();
+                // As it is now, not as it was when the notch was drawn: a press on a lit tool stops it.
+                if (this.tools.Notch.FirstOrDefault(t => t.Id == id) is { } current)
+                {
+                    Usage.Action("quicktool", ("tool", id), ("from", "notch"));
+                    current.Run(() => { });
+                }
+            }, ButtonSize, tool.IsOn ? tool.Tint : Ui.Text, tool.Name, tool.IsOn ? tool.Tint.WithAlpha(0.25f) : null, ButtonPadding);
+            row.Add(button);
+        }
+        return new PeekPart(row, picked.Count * (Ui.SymbolBox(ButtonSize) + ButtonPadding.HorizontalThickness));
+    }
+}
