@@ -8,35 +8,40 @@ using Notcho.Share.Server;
 namespace Notcho.Views;
 
 /// <summary>
-/// Sharing a folder, or a set of files. The controls on the left come in two states. Before sharing, a small form:
-/// the folder or the files (which folder, or how many files and adding more), read only or read and write (a set is
-/// always read only) and the access code, each a labelled row of choices, then one button to start. While sharing,
-/// what to give someone: what's shared and how, with Stop; this network's address or the public link, picked as a
-/// choice, in a field with its copy button; the code; and the whole message to copy. On the
-/// right, what's happening: files going either way with their progress, speed and time left, then every
-/// request since sharing started, with who made it (their address; through the public link, the address the tunnel
-/// saw). The log can run to thousands, so it only draws the rows in view, and can be cleared; dragging the panel
-/// taller gives it the room. While files are shared, the files sit over the activity, each with a button to take it off
-/// the share. The address can show as a QR code in the activity's place, for a phone to scan. The activity redraws in
-/// place each tick; the controls are built again when something about them changes.
+/// Sharing a folder, or a set of files, in two bands: the controls along the top, and what's happening across the whole
+/// width under them, taking the rest of the panel's height. Before sharing, the controls are a small form (the folder or
+/// the files, read only or read and write (a set is always read only), the access code, then one button to start),
+/// beside what sharing does or the files picked. While sharing, what to give someone: what's shared and how, with Stop;
+/// the address card (this network's or the public link, picked as a choice, in a field with its copy button); the
+/// invitation card (the code, the language and the whole message to send); and beside them the address as a QR code, for
+/// a phone to scan. Under them, the files shared (each with a button to take it off the share), then the activity: files
+/// going either way with their progress, speed and time left, then every request since sharing started, with who made it
+/// (their address; through the public link, the address the tunnel saw). The log can run to thousands, so it only draws
+/// the rows in view, and can be cleared. The activity redraws in place each tick; the controls are built again when
+/// something about them changes.
 /// </summary>
 sealed class ShareTab : Grid, ILiveView
 {
     const double RowHeight = 26;
     const double RowGap = 7;
-    /// <summary>Eight rows of controls.</summary>
-    const double TabHeight = 8 * RowHeight + 7 * RowGap + 10;
     /// <summary>The shared files shown before the list scrolls.</summary>
-    const int FilesShown = 3;
+    const int FilesShown = 5;
     const double FileRowHeight = 22;
     const double CodeSize = 150;
-    const double ControlsWidth = 316;
-    /// <summary>The column of the form's row names: Share, Access, Code.</summary>
-    const double LabelWidth = 46;
-    const int MaxTransfersShown = 2;
+    /// <summary>The controls' column; what's beside them (the QR code, the files picked, what sharing does) has the rest.</summary>
+    const double ControlsWidth = 392;
+    /// <summary>The column of the form's row names: Share, Access, Code, Language.</summary>
+    const double LabelWidth = 62;
+    const int MaxTransfersShown = 3;
     const double LogRowHeight = 20;
-    /// <summary>How much taller dragging can make the tab: plenty of log, without a panel taller than a screen.</summary>
-    const double MaxGrowth = 520;
+    /// <summary>The log's column for who made a request: an IPv6 address through the public link fits.</summary>
+    const double WhoWidth = 220;
+    /// <summary>What a scroll bar floating over the log covers of the end of its rows.</summary>
+    const double FloatingScrollBar = 14;
+    /// <summary>The log at the tab's own size: a few rows, and whatever height the panel has besides.</summary>
+    const double LogShortest = 4 * LogRowHeight;
+    /// <summary>How much taller than its own size the tab gets: the panel's height, without one taller than a screen.</summary>
+    const double MaxGrowth = 600;
 
     static readonly string Monospace = OperatingSystem.IsWindows() ? "Consolas" : OperatingSystem.IsLinux() ? "Monospace" : "Menlo";
 
@@ -61,11 +66,15 @@ sealed class ShareTab : Grid, ILiveView
         this.share = share;
         this.l = l;
         this.sheet = sheets.FirstOrDefault();
-        this.HeightRequest = TabHeight;
-        this.ColumnSpacing = 14;
-        this.ColumnDefinitions = [new ColumnDefinition(ControlsWidth), new ColumnDefinition(GridLength.Star)];
+        this.RowSpacing = 10;
+        this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
 
-        this.Children.Add(this.Controls().At(column: 0));
+        // Made before the controls: it's the address card's, and each tick says how long the link has left.
+        this.linkNotice = Ui.Label("", 10.5, color: Ui.Yellow);
+        this.linkNotice.LineBreakMode = LineBreakMode.WordWrap;
+        this.linkNotice.MaxLines = 3;
+        this.linkNotice.IsVisible = false;
+        this.Children.Add(this.Top().At(row: 0));
 
         this.activityTitle = Ui.Label(l.Activity, 12, bold: true);
         this.activityTitle.VerticalOptions = LayoutOptions.Center;
@@ -79,39 +88,23 @@ sealed class ShareTab : Grid, ILiveView
             Children = { this.activityTitle.At(column: 0), clear.At(column: 1) }
         };
         this.log = new RequestLog(this);
-        this.linkNotice = Ui.Label("", 11, color: Ui.Yellow);
-        this.linkNotice.LineBreakMode = LineBreakMode.WordWrap;
-        this.linkNotice.MaxLines = 3;
-        this.linkNotice.IsVisible = false;
+        this.log.View.HeightRequest = LogShortest;
         var activity = new Grid
         {
             RowSpacing = 6,
-            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)],
-            Children = { heading.At(row: 0), this.linkNotice.At(row: 1), this.transfers.At(row: 2), this.log.View.At(row: 3) }
+            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)],
+            Children = { heading.At(row: 0), this.transfers.At(row: 1), this.log.View.At(row: 2) }
         };
-        var activityCard = Ui.Card(activity, new Thickness(10, 8));
-        var right = new Grid
-        {
-            RowSpacing = 8,
-            RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)]
-        };
-        right.Children.Add(activityCard.At(row: 1));
-        if (share.ShowingCode && share.Address is { } address)
-        {
-            // The code in the activity's place; the activity goes on counting underneath, for when it's back.
-            activityCard.IsVisible = false;
-            var code = this.CodeCard(address.Url, address.IsPublic);
-            Grid.SetRowSpan(code, 2);
-            right.Children.Add(code);
-        }
-        else if (share.SharesFiles)
-            right.Children.Add(this.FilesCard().At(row: 0));
-        this.Children.Add(right.At(column: 1));
+        // While a set is shared, its files sit over the activity; before, they're beside the form.
+        if (share.IsRunning && share.SharesFiles)
+            this.Children.Add(this.FilesCard().At(row: 1));
+        this.Children.Add(Ui.Card(activity, new Thickness(10, 8)).At(row: 2));
 
-        // Dragging the panel taller gives the log the room, as far as it has rows to fill it.
-        GrowingList.Attach(this, () => Math.Min(MaxGrowth, Math.Max(0, this.share.Activity.RequestCount * LogRowHeight - this.log.View.Height)), extra =>
+        // The tab fills the panel's height: the controls keep their size, and the log takes the rest, so the panel is never
+        // half empty under a short log.
+        GrowingList.Attach(this, () => MaxGrowth, extra =>
         {
-            this.HeightRequest = TabHeight + extra;
+            this.log.View.HeightRequest = LogShortest + extra;
             return extra;
         });
 
@@ -122,7 +115,40 @@ sealed class ShareTab : Grid, ILiveView
     // The controls
     // ---------------------------------------------------------------------------------------------
 
-    View Controls() => this.share.IsRunning ? this.Sharing() : this.Setup();
+    /// <summary>
+    /// The band along the top: the controls, and beside them the address as a QR code while sharing; before, the files
+    /// picked, or what sharing does.
+    /// </summary>
+    View Top()
+    {
+        var top = new Grid { ColumnSpacing = 12, ColumnDefinitions = [new ColumnDefinition(ControlsWidth), new ColumnDefinition(GridLength.Star)] };
+        if (this.share.IsRunning)
+        {
+            top.Children.Add(this.Sharing().At(column: 0));
+            if (this.share.Address is { } address)
+                top.Children.Add(this.CodeCard(address.Url, address.IsPublic).At(column: 1));
+        }
+        else
+        {
+            top.Children.Add(this.Setup().At(column: 0));
+            top.Children.Add((this.share.SharesFiles ? this.FilesCard() : this.IntroCard()).At(column: 1));
+        }
+        return top;
+    }
+
+    /// <summary>Before sharing a folder: what sharing does, beside the form.</summary>
+    View IntroCard()
+    {
+        var note = WrappedNote(this.l.Intro);
+        note.MaxLines = 6;
+        note.TextColor = Ui.Secondary;
+        return Ui.Card(new VerticalStackLayout
+        {
+            Spacing = 8,
+            VerticalOptions = LayoutOptions.Center,
+            Children = { Ui.Symbol("folder.badge.person.crop", 22, Ui.Blue), note }
+        }, new Thickness(12, 10));
+    }
 
     /// <summary>
     /// Before sharing: what to share, who may change it and whether it takes a code, each a labelled row of choices,
@@ -201,13 +227,12 @@ sealed class ShareTab : Grid, ILiveView
     }
 
     /// <summary>
-    /// While sharing: what's shared and how, with Stop; which address to give (this network's, or the public link,
-    /// which opening is all it takes); that address with its copy button and the code; and what to send.
+    /// While sharing: what's shared and how, with Stop; then the address card (which address to give, this network's or
+    /// the public link, which opening is all it takes; that address with its copy button; the link's time left) and the
+    /// invitation card (the code, the language, and what to send).
     /// </summary>
     View Sharing()
     {
-        var rows = new VerticalStackLayout { Spacing = RowGap + 2, VerticalOptions = LayoutOptions.Start };
-
         // What's shared, and how: a dot, the name, the way it's shared under it, and Stop.
         var dot = new Ellipse { Fill = this.share.Error != null ? Ui.Orange : Ui.Green, WidthRequest = 8, HeightRequest = 8, VerticalOptions = LayoutOptions.Center };
         var name = Ui.Label(this.share.SharedName, 13, bold: true);
@@ -223,8 +248,9 @@ sealed class ShareTab : Grid, ILiveView
             stop.Opacity = 0.5;
             stop.InputTransparent = true;
         }
-        rows.Children.Add(new Grid
+        var status = new Grid
         {
+            Padding = new Thickness(4, 0, 0, 0),
             ColumnSpacing = 8,
             ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
             Children =
@@ -233,7 +259,17 @@ sealed class ShareTab : Grid, ILiveView
                 new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { name, how } }.At(column: 1),
                 stop.CenteredVertically().At(column: 2)
             }
-        });
+        };
+
+        return new VerticalStackLayout { Spacing = 10, VerticalOptions = LayoutOptions.Start, Children = { status, this.AddressCard(), this.InvitationCard() } };
+    }
+
+    /// <summary>
+    /// Which address, and the address in a field with its copy button, and how long the public link has left.
+    /// </summary>
+    View AddressCard()
+    {
+        var rows = new VerticalStackLayout { Spacing = RowGap + 1 };
 
         // Which address: this network's, or the public link (choosing it opens it; going back closes it).
         var tunnel = this.share.TunnelState;
@@ -263,24 +299,26 @@ sealed class ShareTab : Grid, ILiveView
             Padding = new Thickness(10, 0, 3, 0),
             Content = field
         });
+        rows.Children.Add(this.linkNotice);
+        return Ui.Card(rows, new Thickness(10, 10));
+    }
 
-        // The code, beside its own label, as before sharing.
-        rows.Children.Add(new Grid
+    /// <summary>The code and the language, each beside its own label as before sharing, and what to send.</summary>
+    View InvitationCard()
+    {
+        Grid Labelled(string label, View value) => new()
         {
             ColumnSpacing = 10,
             ColumnDefinitions = [new ColumnDefinition(LabelWidth), new ColumnDefinition(GridLength.Star)],
-            Children = { FormLabel(this.l.Code).At(column: 0), this.CodeRow().At(column: 1) }
-        });
+            Children = { FormLabel(label).At(column: 0), value.At(column: 1) }
+        };
 
-        rows.Children.Add(new Grid
+        var rows = new VerticalStackLayout
         {
-            ColumnSpacing = 10,
-            ColumnDefinitions = [new ColumnDefinition(LabelWidth), new ColumnDefinition(GridLength.Star)],
-            Children = { FormLabel(this.l.LanguageLabel).At(column: 0), this.LanguageRow().At(column: 1) }
-        });
-
-        rows.Children.Add(this.SendRow());
-        return rows;
+            Spacing = RowGap + 1,
+            Children = { Labelled(this.l.Code, this.CodeRow()), Labelled(this.l.LanguageLabel, this.LanguageRow()), this.SendRow() }
+        };
+        return Ui.Card(rows, new Thickness(10, 10));
     }
 
     /// <summary>
@@ -330,7 +368,7 @@ sealed class ShareTab : Grid, ILiveView
     /// <summary>
     /// What to send someone: the whole message (the public link while it's open, this network's address otherwise,
     /// and the code when there is one), copied or handed to the system's share sheet (Messages, Mail, AirDrop) where
-    /// there is one, the code alone while there is one, and the address as a QR code in the activity's place. Each says what it does when pointed at, and the copies show a tick once they have.
+    /// there is one, and the code alone while there is one. Each says what it does when pointed at, and the copies show a tick once they have.
     /// </summary>
     View SendRow()
     {
@@ -358,11 +396,6 @@ sealed class ShareTab : Grid, ILiveView
         }
         if (this.share.UseCode)
             buttons.Children.Add(this.CopySymbol("key.fill", this.l.CopyCodeHint, () => this.share.Code));
-        var showing = this.share.ShowingCode && address != null;
-        var qr = Ui.SymbolButton("qrcode", this.share.ToggleCodeShown, 11, showing ? Ui.Blue : Ui.Text, showing ? this.l.HideCodeHint : this.l.ShowCodeHint, showing ? Ui.Blue.WithAlpha(0.22f) : Ui.Raised, new Thickness(7));
-        qr.StrokeShape = new RoundRectangle { CornerRadius = 7 };
-        ToolTipProperties.SetText(qr, showing ? this.l.HideCodeHint : this.l.ShowCodeHint);
-        buttons.Children.Add(qr);
 
         return new Grid
         {
@@ -504,7 +537,7 @@ sealed class ShareTab : Grid, ILiveView
         return Ui.Card(new VerticalStackLayout { Spacing = 4, Children = { heading, body } }, new Thickness(10, 8));
     }
 
-    /// <summary>The address as a QR code for a phone's camera, with the address under it and which one it is.</summary>
+    /// <summary>The address as a QR code for a phone's camera, beside the controls while sharing, with which address it is under it.</summary>
     View CodeCard(string url, bool isPublic)
     {
         var code = new Border
@@ -514,18 +547,30 @@ sealed class ShareTab : Grid, ILiveView
             BackgroundColor = Colors.White,
             Padding = 6,
             HorizontalOptions = LayoutOptions.Center,
-            Content = new QRCodeView { Value = url, Size = (int)CodeSize, WidthRequest = CodeSize, HeightRequest = CodeSize, BackgroundColor = Colors.White }
+            Content = QrCode(url, CodeSize)
         };
         var caption = Ui.Label(isPublic ? this.l.ScanPublic : this.l.ScanLocal, 11, color: Ui.Secondary).Centered();
-        var address = UrlLabel(url);
-        address.HorizontalTextAlignment = TextAlignment.Center;
-        var close = Ui.SymbolButton("xmark", this.share.ToggleCodeShown, 10, Ui.Tertiary, this.l.HideCodeHint, padding: new Thickness(4));
-        ToolTipProperties.SetText(close, this.l.HideCodeHint);
-        close.HorizontalOptions = LayoutOptions.End;
-        close.VerticalOptions = LayoutOptions.Start;
-        var stack = new VerticalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center, Children = { code, caption, address } };
-        return Ui.Card(new Grid { Children = { stack, close } }, new Thickness(10, 8));
+        caption.HorizontalTextAlignment = TextAlignment.Center;
+        caption.LineBreakMode = LineBreakMode.WordWrap;
+        caption.MaxLines = 2;
+        var stack = new VerticalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center, Children = { code, caption } };
+        return Ui.Card(stack, new Thickness(10, 10));
     }
+
+    /// <summary>
+    /// The address as a QR code filling <paramref name="size"/> points: drawn at three times that in pixels so it's sharp
+    /// on any display, with a quiet zone of two modules (the white card round it adds the rest) rather than the renderer's
+    /// ten, which left a small code mostly margin.
+    /// </summary>
+    static QRCodeView QrCode(string url, double size) => new()
+    {
+        Value = url,
+        Size = (int)(size * 3),
+        MarginPixels = 2,
+        WidthRequest = size,
+        HeightRequest = size,
+        BackgroundColor = Colors.White
+    };
 
     static Label WrappedNote(string text)
     {
@@ -672,7 +717,8 @@ sealed class ShareTab : Grid, ILiveView
         if (version == this.versionShown)
             return;
         this.versionShown = version;
-        this.log.Show(this.share.IsRunning ? this.l.NobodyYet : this.l.Intro);
+        // What sharing does is beside the form already.
+        this.log.Show(this.share.IsRunning ? this.l.NobodyYet : this.l.NotSharing);
     }
 
     /// <summary>
@@ -718,7 +764,13 @@ sealed class ShareTab : Grid, ILiveView
             this.canvas.Children.Add(this.empty);
             this.scroll.Content = this.canvas;
             this.scroll.Scrolled += (_, _) => this.Draw();
-            this.scroll.SizeChanged += (_, _) => this.Draw();
+            this.scroll.SizeChanged += (_, _) =>
+            {
+                // Clear of the scroll bar, so who made a request, at the end of each row, isn't under it: one that's always
+                // shown takes its width, and one that floats over the rows (a Mac's) still covers their last few points.
+                this.canvas.Margin = new Thickness(0, 0, Math.Max(Ui.Platform?.ScrollBarRoom ?? 0, FloatingScrollBar), 0);
+                this.Draw();
+            };
         }
 
         public View View => this.scroll;
@@ -772,14 +824,15 @@ sealed class ShareTab : Grid, ILiveView
         what.LineBreakMode = LineBreakMode.MiddleTruncation;
         var who = Ui.Label("", 10, color: Ui.Tertiary);
         who.HorizontalTextAlignment = TextAlignment.End;
-        who.LineBreakMode = LineBreakMode.TailTruncation;
-        who.MaximumWidthRequest = 170;
+        who.LineBreakMode = LineBreakMode.MiddleTruncation;
+        // A column of its own, as wide as an address through the public link: the rows are made once and filled in as the
+        // log scrolls, so a column sized to the first text in it would cut the later ones short.
         var view = new Grid
         {
             HeightRequest = LogRowHeight,
             VerticalOptions = LayoutOptions.Start,
             ColumnSpacing = 6,
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(WhoWidth)],
             Children = { time.At(column: 0), what.At(column: 1), who.At(column: 2) }
         };
         return new LogRow(view, time, what, who);
