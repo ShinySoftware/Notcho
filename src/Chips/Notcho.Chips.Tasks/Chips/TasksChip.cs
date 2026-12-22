@@ -56,7 +56,7 @@ sealed class TasksNotch(TaskEntry entry, TasksService tasks, TasksSettings setti
         this.On(h => entry.Closed += h, h => entry.Closed -= h, () => notch.CloseSoon());
         this.On(h => tasks.TypingChanged += h, h => tasks.TypingChanged -= h, () =>
         {
-            if (tasks.TypingIn == null)
+            if (!tasks.IsTyping)
                 notch.CloseSoon();
         });
         this.On<TaskItem>(h => tasks.Reminding += h, h => tasks.Reminding -= h, _ =>
@@ -68,7 +68,7 @@ sealed class TasksNotch(TaskEntry entry, TasksService tasks, TasksSettings setti
         });
     }
 
-    public override bool HoldsOpen(INotch notch) => entry.IsOpen || tasks.TypingIn != null;
+    public override bool HoldsOpen(INotch notch) => entry.IsOpen || tasks.IsTyping;
 }
 
 /// <summary>How many tasks are left, on the closed notch and the plate (with the next one from Medium up).</summary>

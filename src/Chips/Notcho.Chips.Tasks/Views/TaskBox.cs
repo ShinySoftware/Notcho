@@ -53,7 +53,10 @@ sealed class TaskBox : Border
                 return;
             tasks.Answered(key);
             if (keepGoing)
+            {
                 this.entry.Text = "";
+                tasks.HandOver(key);
+            }
             else
             {
                 // Done with: the tab built again for what's sent mustn't give the keyboard back.
@@ -65,7 +68,7 @@ sealed class TaskBox : Border
         this.entry.Focused += (_, _) =>
         {
             this.Let(true);
-            tasks.StartTyping(key, this);
+            tasks.StartTyping(this, () => this.HasKeyboard);
         };
         this.entry.Unfocused += (_, _) =>
         {
@@ -77,7 +80,11 @@ sealed class TaskBox : Border
             });
         };
         this.entry.Loaded += (_, _) => this.TakeOver();
-        this.entry.Unloaded += (_, _) => this.Let(false);
+        this.entry.Unloaded += (_, _) =>
+        {
+            this.Let(false);
+            tasks.StopTyping(this);
+        };
 
         if (symbol == null)
             this.Content = this.entry;
@@ -97,12 +104,14 @@ sealed class TaskBox : Border
         });
     }
 
-    /// <summary>The box typed in before the tab was built again, or one just asked for: it takes the keyboard.</summary>
+    /// <summary>In the panel, focused, and allowed the keyboard: typed in now.</summary>
+    bool HasKeyboard => this.mayType && this.entry.IsFocused && this.entry.Window != null;
+
+    /// <summary>The box handed the keyboard just now (the next task after Return, a box just asked for) takes it.</summary>
     void TakeOver()
     {
-        if (this.tasks.TypingIn != this.key)
+        if (!this.tasks.TakesOver(this.key))
             return;
-        this.tasks.StartTyping(this.key, this);
         this.Let(true);
         Ui.Platform.TakeKeyboard(this.entry);
     }

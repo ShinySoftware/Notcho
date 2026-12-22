@@ -389,6 +389,41 @@ public sealed class TasksTests
         Assert.Equal("[]", settings.Tasks);
     }
 
+    [Fact]
+    public void TypingHoldsThePanelOnlyWhileABoxHasTheKeyboard()
+    {
+        var (tasks, _, _) = Service();
+        var focused = true;
+        var box = new object();
+        tasks.StartTyping(box, () => focused);
+        Assert.True(tasks.IsTyping);
+
+        // The box lost the keyboard without saying so: nothing holds the panel.
+        focused = false;
+        Assert.False(tasks.IsTyping);
+
+        // Another box saying it stopped changes nothing; this one does.
+        focused = true;
+        tasks.StopTyping(new object());
+        Assert.True(tasks.IsTyping);
+        tasks.StopTyping(box);
+        Assert.False(tasks.IsTyping);
+    }
+
+    [Fact]
+    public void TheKeyboardIsHandedOverOnceAndNotLate()
+    {
+        var (tasks, _, clock) = Service();
+        tasks.HandOver("add");
+        Assert.False(tasks.TakesOver("step:1"));
+        Assert.True(tasks.TakesOver("add"));
+        Assert.False(tasks.TakesOver("add"));
+
+        tasks.Ask("list.new");
+        clock.Now = Now.AddSeconds(5);
+        Assert.False(tasks.TakesOver("list.new"));
+    }
+
     sealed class Clock(DateTime now) : TimeProvider
     {
         public DateTime Now { get; set; } = now;

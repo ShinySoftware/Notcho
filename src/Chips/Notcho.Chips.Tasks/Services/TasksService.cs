@@ -176,11 +176,16 @@ public sealed class TasksService
     /// <summary>The list's own options (its name, colour, deleting it) are open.</summary>
     public bool EditingList { get; private set; }
 
-    /// <summary>The box typed in on the tab, by its key, or null; it holds the panel open (see <see cref="TypingChanged"/>).</summary>
-    public string? TypingIn { get; private set; }
+    /// <summary>How long a box handed the keyboard (see <see cref="HandOver"/>) waits for the tab built again to make it.</summary>
+    static readonly TimeSpan HandOverFor = TimeSpan.FromSeconds(2);
 
-    /// <summary>The box view typing in <see cref="TypingIn"/>: the tab built again makes a new one, which takes over.</summary>
+    /// <summary>The box typed in on the tab, and how to ask it whether it still has the keyboard.</summary>
     object? typingBox;
+    Func<bool>? hasKeyboard;
+
+    /// <summary>The box the tab built next takes the keyboard in, and since when.</summary>
+    string? handOver;
+    DateTimeOffset handOverAt;
 
     /// <summary>What's typed in each box and not yet sent: the tab is built again on every change, the boxes with it.</summary>
     readonly Dictionary<string, string> drafts = [];
@@ -188,26 +193,47 @@ public sealed class TasksService
     /// <summary>Typing on the tab started or stopped. Not <see cref="Changed"/>, which would build the tab again under it.</summary>
     public event EventHandler? TypingChanged;
 
+    /// <summary>
+    /// A box on the tab has the keyboard now, which holds the panel open. Asked of the box each time, never remembered:
+    /// a box can lose the keyboard without saying so (thrown away as the tab's built again, another app clicked), and a
+    /// remembered answer then held the panel open for good.
+    /// </summary>
+    public bool IsTyping => this.hasKeyboard?.Invoke() == true;
+
     /// <summary>A box shown only when asked for (a new list's name, a day typed), by its key.</summary>
     public string? Asking { get; private set; }
 
-    /// <summary>Shows a box asked for, or hides it when it's asked for again; the box shown takes the keyboard.</summary>
+    /// <summary>Shows a box asked for, which takes the keyboard, or hides it when it's asked for again.</summary>
     public void Ask(string? key)
     {
         this.Asking = this.Asking == key ? null : key;
-        this.TypingIn = this.Asking;
-        this.typingBox = null;
+        if (this.Asking != null)
+            this.HandOver(this.Asking);
         this.Raise();
     }
 
-    /// <summary>A box was clicked in, or took the keyboard back once the tab was built again.</summary>
-    public void StartTyping(string key, object box)
+    /// <summary>The box of this key in the tab built next takes the keyboard: the next task after Return, a box just asked for.</summary>
+    public void HandOver(string key)
     {
-        var started = this.TypingIn == null;
-        this.TypingIn = key;
+        this.handOver = key;
+        this.handOverAt = this.time.GetUtcNow();
+    }
+
+    /// <summary>Whether a box just made is the one handed the keyboard, lately: once only.</summary>
+    public bool TakesOver(string key)
+    {
+        if (this.handOver != key || this.time.GetUtcNow() - this.handOverAt > HandOverFor)
+            return false;
+        this.handOver = null;
+        return true;
+    }
+
+    /// <summary>A box was clicked in, or took the keyboard handed it.</summary>
+    public void StartTyping(object box, Func<bool> hasKeyboard)
+    {
         this.typingBox = box;
-        if (started)
-            this.TypingChanged?.Invoke(this, EventArgs.Empty);
+        this.hasKeyboard = hasKeyboard;
+        this.TypingChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>The box typed in lost the keyboard; only it stops the typing, not one the tab's rebuilding threw away.</summary>
@@ -215,8 +241,8 @@ public sealed class TasksService
     {
         if (this.typingBox != box)
             return;
-        this.TypingIn = null;
         this.typingBox = null;
+        this.hasKeyboard = null;
         this.drafts.Clear();
         this.TypingChanged?.Invoke(this, EventArgs.Empty);
     }
