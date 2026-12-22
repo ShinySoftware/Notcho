@@ -36,6 +36,7 @@ public sealed class SportsChip : NotchoChip
         chip.SettingsPage<SportsSettingsPage>();
         chip.Notch<SportsNotch>();
         chip.Item<SportsItem>();
+        chip.Today<SportsToday>();
         chip.Services.AddSingleton<SportsRefresh>();
         chip.Lifecycle<SportsRefresh>();
     }

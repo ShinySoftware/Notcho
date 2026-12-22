@@ -555,6 +555,10 @@ The design, so it isn't redone:
 - Currency's part is the computer's own currency (`CurrencyCodes.Home`) in US dollars (`CurrencyOnToday`, on to start
   with, none where that's the dollar), fetched as Today refreshes and kept ten minutes. With three glances the date goes
   on a line of its own over them.
+- Sports' part (`SportsToday`, only with a favourite team) is read from the favourites' schedules, fetched as Today
+  refreshes (`SportsService.RefreshFavouritesAsync`): a game on now is running, with its score; today's and tomorrow's
+  are events at their start (all day while ESPN says TBD); each team's last result of the three days before today is a
+  headline, over the news. Where each goes is `SportsToday.Arrange` (tested).
 - **Tasks' due dates** are typed at the end of a task (`TaskDue.Read`: today, tomorrow, a weekday, a time, in English,
   French and Spanish; only at the end, so "Book Friday's table" stays as typed) or picked on the tab. A time alone is
   today if it's still to come, else tomorrow.

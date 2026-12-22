@@ -319,6 +319,33 @@ public sealed class SportsService
             .ToList();
     }
 
+    /// <summary>
+    /// Every favourite's games as their schedules have them, for Today: a game is taken from today's scoreboard instead when
+    /// that was fetched since, as it has the newer score. Two favourites playing each other are one game.
+    /// </summary>
+    public IReadOnlyList<SportsGame> FavouriteGames()
+    {
+        var newer = this.boards.Values
+            .SelectMany(b => b.Games.Select(g => (Game: g, b.FetchedUtc)))
+            .GroupBy(x => GameKey(x.Game))
+            .ToDictionary(g => g.Key, g => g.MaxBy(x => x.FetchedUtc));
+        return this.Favourites
+            .Select(t => this.schedules.GetValueOrDefault(t.Key))
+            .OfType<TeamSchedule>()
+            .SelectMany(s => s.Games.Select(g => newer.TryGetValue(GameKey(g), out var b) && b.FetchedUtc > s.FetchedUtc ? b.Game : g))
+            .DistinctBy(GameKey)
+            .OrderBy(g => g.StartUtc)
+            .ToList();
+    }
+
+    /// <summary>Fetches each favourite's schedule that's gone stale (a game on, every 15 seconds), for Today.</summary>
+    public async Task RefreshFavouritesAsync()
+    {
+        var results = await Task.WhenAll(this.Favourites.Select(this.FetchScheduleAsync)).ConfigureAwait(true);
+        if (results.Any(changed => changed))
+            this.Raise();
+    }
+
     public GameDetail? OpenGameDetail => this.OpenGameKey is { } key ? this.details.GetValueOrDefault(key) : null;
 
     /// <summary>The game as a scoreboard or a schedule last had it, to show while its box score loads.</summary>
@@ -643,8 +670,10 @@ public sealed class SportsService
     async Task<bool> FetchScheduleAsync(SportsTeam team)
     {
         var old = this.schedules.GetValueOrDefault(team.Key);
-        var live = old?.Games.Any(g => g.State == GameState.Live) == true;
-        if (old != null && this.UtcNow - old.FetchedUtc < (live ? LiveStale : TablesStale))
+        var now = this.UtcNow;
+        // A game on, or one whose start has come without the schedule saying it's begun, wants its score soon.
+        var live = old?.Games.Any(g => g.State == GameState.Live || (g.State == GameState.Scheduled && g.StartUtc <= now.AddMinutes(2) && g.StartUtc >= now.AddHours(-6))) == true;
+        if (old != null && now - old.FetchedUtc < (live ? LiveStale : TablesStale))
             return false;
 
         var url = $"{Site}{team.League}/teams/{team.Id}/schedule";

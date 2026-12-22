@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Live" xml:space="preserve">
+    <value>Live</value>
+    <comment>A game that's being played now, on Today</comment>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="Win" xml:space="preserve">
+    <value>W</value>
+    <comment>A game's result for your team: win; one letter</comment>
+  </data>
+  <data name="Loss" xml:space="preserve">
+    <value>L</value>
+    <comment>A game's result for your team: loss; one letter</comment>
+  </data>
+  <data name="Draw" xml:space="preserve">
+    <value>D</value>
+    <comment>A game's result for your team: draw; one letter</comment>
+  </data>
+  <data name="Versus" xml:space="preserve">
+    <value>vs</value>
+    <comment>Between the home side and the away side of a football match still to be played</comment>
+  </data>
+</root>
