@@ -26,7 +26,7 @@
     <article class="doc">
       <p class="crumb">At a glance</p>
       <h1>System and processes</h1>
-      <p class="lede">How hard your computer is working, at a glance. The <b>System</b> tab has CPU, GPU and memory, network and disk rates, your drives' free space and an internet speed test. The <b>Processes</b> tab lists what's using the most, and can force quit it.</p>
+      <p class="lede">How hard your computer is working, at a glance. The <b>System</b> tab has CPU, GPU and memory, network and disk rates, your computer's addresses and how long it's been up, your drives' free space and an internet speed test with its history. The <b>Processes</b> tab lists what's using the most, and can force quit it.</p>
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows</li>
@@ -51,11 +51,15 @@
         <li><b>CPU · last 24 seconds</b>: a chart of how busy the processor has been.</li>
         <li><b>Network</b>: how fast data is coming in and going out, every second.</li>
         <li><b>Disk</b>: how fast data is being read and written.</li>
+        <li><b>Addresses</b> (new in 8.0): the computer's <b>host name</b>, its <b>local address</b> on your network (and how many more it has), and its <b>internet address</b>, the one websites see, over IPv4 and IPv6. Click one to copy it.</li>
+        <li><b>Up</b> (new in 8.0): how long the computer has been running, and since when.</li>
         <li><b>Drives</b>: up to six, each with its free space on a bar. A drive you plug in or eject shows up or goes straight away.</li>
       </ul>
 
       <h3>Speed test</h3>
       <p>Click <b>Test speed</b> and the gauge revs with the readings as it measures download, then upload, in megabits a second, then latency and jitter. <b>Stop</b> ends it early. The last result stays on the gauge with when it was taken.</p>
+      <p>New in 8.0: under the gauge, the <b>last twenty tests</b> as bars, download and upload, with the range of downloads, so you can see whether today's slow is usual.</p>
+      <div class="callout"><span class="callout-title">Your internet address</span><p>It's asked of Cloudflare (1.1.1.1) only while the System tab shows, again after ten minutes or when the network changes.</p></div>
       <div class="callout"><span class="callout-title">Only when you ask</span><p>The test runs against Cloudflare's speed test (speed.cloudflare.com), and only when you press Test speed. It downloads and uploads real data, so on a metered connection it uses some of your allowance.</p></div>
 
       <h2>The Processes tab</h2>
@@ -78,6 +82,6 @@
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=5"></script>
+<script src="docs.js?v=6"></script>
 </body>
 </html>

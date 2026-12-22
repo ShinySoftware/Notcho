@@ -5,6 +5,7 @@
     { title: 'Getting started', pages: [
       ['index', 'Welcome', 'What Notcho is, and where to start.'],
       ['getting-started', 'Install and first run', 'Download, open, allow, and the tours.'],
+      ['today', 'Today', 'Your day in one place: weather, events, tasks and more.'],
       ['the-notch', 'The notch and its panel', 'Peek, tabs, favourites, All tabs, Liquid Glass and every display.'],
       ['notcho-plate', 'Notcho Plate', 'Tiles along any edge of the desktop.'],
       ['settings', 'Settings, search and backups', 'Find any setting, choose your tabs, back up and restore.']
@@ -55,7 +56,7 @@
       ['world-clock', 'World Clock', 'Your cities, and a time spoken aloud.'],
       ['timer', 'Timer and focus', 'Countdowns and focus sessions.'],
       ['scores-news', 'Scores, stocks and news', 'Sports, Stocks, News and RSS.'],
-      ['system', 'System and processes', 'CPU, memory, disks, network and speed test.'],
+      ['system', 'System and processes', 'CPU, memory, disks, network, addresses and speed tests.'],
       ['uptime', 'Uptime', 'Your sites and certificates watched, the notch red when one is down.'],
       ['tidy', 'Tidy', 'Disk space back from build output, caches, temp and the Trash.'],
       ['in-use', 'In Use', 'Which programs have a file, folder or disk open, and eject it.'],
@@ -65,7 +66,8 @@
     ] },
     { title: 'Tools', pages: [
       ['calculator-units', 'Calculator, Units and Converter', 'Sums, units and file conversions.'],
-      ['tasks', 'Tasks', 'Jot it down, tick it off.'],
+      ['tasks', 'Tasks', 'Jot it down, give it a day, tick it off.'],
+      ['currency', 'Currency', 'Live and past exchange rates, and their charts.'],
       ['file-tray', 'File tray', 'A shelf for files on their way somewhere.'],
       ['passwords', 'Passwords', 'Make a strong one in a click.'],
       ['hosts', 'Hosts', 'The hosts file without a text editor.'],

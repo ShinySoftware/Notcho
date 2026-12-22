@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Today · Notcho user guide</title>
+<meta name="description" content="Your day in one place: the weather, your events and tasks, birthdays, timers, anything that's down, tomorrow and a few headlines, at the top of the notch's list.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=2">
+</head>
+<body data-page="today">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">At a glance</p>
+      <h1>Today</h1>
+      <p class="lede">Your day in one place, at the top of the open notch's list, above your favourites. The weather, your currency in US dollars, today's events, tasks and birthdays down the clock, what's running and what's wrong, then what's to do, tomorrow and a few headlines. Click anything to open it where it lives.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows</li>
+        <li class="yes">Linux</li>
+        <li class="yes">A desktop widget too</li>
+      </ul>
+
+      <h2 id="getting-started">Getting started</h2>
+      <ol class="steps">
+        <li>Open the notch. <b>Today</b> is the first row of the list, above your favourites.</li>
+        <li>Allow Notcho your calendar if it asks (<b>Allow calendar</b> on the tab), so your events show.</li>
+        <li>Add a task with a day at the end, such as <i>Call Sam tomorrow 3pm</i>, and it's on Today when it's due.</li>
+      </ol>
+
+      <h2 id="top">Along the top</h2>
+      <ul>
+        <li><b>The date</b>, and the <b>weather</b> now, with today's high and low and when rain is likely, and tomorrow's.</li>
+        <li><b>Your currency in US dollars</b>: the live rate, how it's moved today, and the rate the other way round. It's your computer's region's currency; turn it off in Settings ▸ Currency. Not shown where that's the US dollar already.</li>
+        <li>Anything <b>wrong</b>, in red: a site <a href="uptime.html">Uptime</a> watches that's down, or a certificate about to run out.</li>
+        <li>Anything <b>running</b>: a <a href="timer.html">timer</a> or a focus session, with when it ends and a button to pause it.</li>
+      </ul>
+
+      <h2 id="the-day">The day</h2>
+      <p>Down the left, birthdays and all-day events first, then today's events and tasks with a time, by the clock, with a red line at <b>Now</b>. A meeting with a link has a button to join it; a task has a circle to check it off. Under it, <b>Tomorrow</b>: its events and the tasks due then.</p>
+      <p>Down the right, <b>To do</b> (tasks due today without a time, and anything overdue, in red with the day it was due) and three <b>headlines</b> from <a href="scores-news.html">News</a>.</p>
+
+      <h2 id="where-from">Where it comes from</h2>
+      <table>
+        <tr><th>On Today</th><th>From</th></tr>
+        <tr><td>Events</td><td><a href="calendar.html">Calendar</a>, once Notcho may read your calendar</td></tr>
+        <tr><td>Tasks</td><td><a href="tasks.html">Tasks</a> due today, tomorrow or before</td></tr>
+        <tr><td>Birthdays</td><td><a href="contacts.html">Contacts</a> with a birthday, where Notcho may read them</td></tr>
+        <tr><td>Weather</td><td><a href="weather.html">Weather</a>, where you are or the first place you added</td></tr>
+        <tr><td>Your currency</td><td><a href="currency.html">Currency</a>'s live rates</td></tr>
+        <tr><td>Timers</td><td><a href="timer.html">Timer and focus</a></td></tr>
+        <tr><td>What's wrong</td><td><a href="uptime.html">Uptime</a></td></tr>
+        <tr><td>Headlines</td><td><a href="scores-news.html">News</a></td></tr>
+      </table>
+      <p>A feature you haven't set up simply isn't there. Today keeps itself up to date while it's open, and asks for the weather, the rate and the news again every few minutes.</p>
+
+      <h2 id="related">Related</h2>
+      <p><a href="the-notch.html">The notch and its panel</a>: the list, the favourites and the search. Today can go on the desktop as a widget from Settings ▸ Tabs.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=6"></script>
+</body>
+</html>
