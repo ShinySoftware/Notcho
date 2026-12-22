@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Tasks</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>to do, todo, lists, my day, reminders, repeat, completed</value>
+    <comment>Search keywords, comma separated</comment>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>The lists the Tasks tab offers, how long checked-off tasks stay, and what a reminder does.</value>
+  </data>
+  <data name="SmartTitle" xml:space="preserve">
+    <value>Smart lists</value>
+  </data>
+  <data name="SmartFooter" xml:space="preserve">
+    <value>Shown before your own lists. My Day starts empty each morning.</value>
+  </data>
+  <data name="MyDay" xml:space="preserve">
+    <value>My Day</value>
+  </data>
+  <data name="Important" xml:space="preserve">
+    <value>Important</value>
+  </data>
+  <data name="Planned" xml:space="preserve">
+    <value>Planned</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="DoneTitle" xml:space="preserve">
+    <value>Checked off</value>
+  </data>
+  <data name="DoneFooter" xml:space="preserve">
+    <value>Checked-off tasks stay under Completed for this long, then they’re deleted.</value>
+  </data>
+  <data name="KeepDone" xml:space="preserve">
+    <value>Keep them</value>
+  </data>
+  <data name="ADay" xml:space="preserve">
+    <value>A day</value>
+  </data>
+  <data name="AWeek" xml:space="preserve">
+    <value>A week</value>
+  </data>
+  <data name="AMonth" xml:space="preserve">
+    <value>A month</value>
+  </data>
+  <data name="Always" xml:space="preserve">
+    <value>Forever</value>
+  </data>
+  <data name="RemindTitle" xml:space="preserve">
+    <value>Reminders</value>
+  </data>
+  <data name="RemindFooter" xml:space="preserve">
+    <value>A task’s reminder is set on the task.</value>
+  </data>
+  <data name="RemindSound" xml:space="preserve">
+    <value>Play a sound</value>
+  </data>
+  <data name="RemindOpen" xml:space="preserve">
+    <value>Open the notch on the task</value>
+  </data>
+</root>

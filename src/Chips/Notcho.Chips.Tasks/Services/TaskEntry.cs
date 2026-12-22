@@ -6,9 +6,10 @@ using Notcho.Views;
 namespace Notcho.Services;
 
 /// <summary>
-/// Typing a new task. The notch window never takes the keyboard, so tasks are typed into Shiny's quick
-/// entry popup: a window of its own, over whatever app is in front. Return adds the task and clears the
-/// box for the next one; Escape or clicking away closes it. The popup is shared (see <see cref="EntryWindow"/>).
+/// Typing for the task lists. The notch window never takes the keyboard, so a new task, a step, a note, a list's name or
+/// a day is typed into Shiny's quick entry popup: a window of its own, over whatever app is in front. Adding tasks, Return
+/// adds one and clears the box for the next; anything else is one answer, and Return closes it. Escape or clicking away
+/// closes it. The popup is shared (see <see cref="EntryWindow"/>).
 /// </summary>
 [Singleton]
 public sealed class TaskEntry
@@ -31,21 +32,18 @@ public sealed class TaskEntry
         options.DismissOnEscape = true;
     }
 
-    View Prompt()
-    {
-        var prompt = new PromptView
+    PromptView Prompt(string placeholder, string? text, bool clear)
+        => new()
         {
-            Placeholder = this.l.Prompt,
+            Placeholder = placeholder,
+            Text = text ?? "",
             ShowMicrophone = false,
-            ClearOnSubmit = true,
+            ClearOnSubmit = clear,
             AccentColor = Ui.Blue,
             SurfaceColor = Ui.Surface,
             TextColor = Ui.Text,
             PlaceholderColor = Ui.Tertiary
         };
-        prompt.Submitted += (_, e) => this.tasks.Add(e.Text);
-        return prompt;
-    }
 
     public bool IsOpen => this.quickEntry.IsOpen;
 
@@ -56,5 +54,24 @@ public sealed class TaskEntry
         remove => this.quickEntry.Closed -= value;
     }
 
-    public void Show() => EntryWindow.Show(this.quickEntry, 520, this.Prompt);
+    /// <summary>Adding tasks to the list the tab shows, one after another.</summary>
+    public void Show() => EntryWindow.Show(this.quickEntry, 520, () =>
+    {
+        var view = this.tasks.View;
+        var prompt = this.Prompt(this.l.Prompt, null, clear: true);
+        prompt.Submitted += (_, e) => this.tasks.Add(e.Text, view);
+        return prompt;
+    });
+
+    /// <summary>One answer typed, starting from <paramref name="text"/>: Return hands it over and closes the popup.</summary>
+    public void Ask(string placeholder, string? text, Action<string> answered) => EntryWindow.Show(this.quickEntry, 520, () =>
+    {
+        var prompt = this.Prompt(placeholder, text, clear: false);
+        prompt.Submitted += (_, e) =>
+        {
+            this.quickEntry.Hide();
+            answered(e.Text);
+        };
+        return prompt;
+    });
 }

@@ -7,9 +7,6 @@
   <data name="AllDone" xml:space="preserve">
     <value>All done</value>
   </data>
-  <data name="Tasks" xml:space="preserve">
-    <value>Tasks</value>
-  </data>
   <data name="OneToDo" xml:space="preserve">
     <value>1 to do</value>
   </data>
@@ -22,8 +19,26 @@
   <data name="NothingToDo" xml:space="preserve">
     <value>Nothing to do. Add a task and check it off when it's done.</value>
   </data>
-  <data name="CheckedOffClear" xml:space="preserve">
+  <data name="EmptyMyDay" xml:space="preserve">
+    <value>Nothing on My Day yet. Add what you want to get done today.</value>
+  </data>
+  <data name="EmptyImportant" xml:space="preserve">
+    <value>Star a task to see it here.</value>
+  </data>
+  <data name="EmptyPlanned" xml:space="preserve">
+    <value>Tasks with a day show here, by when they’re due.</value>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>No task has that.</value>
+  </data>
+  <data name="CheckedOffDay" xml:space="preserve">
     <value>Checked-off tasks clear away after a day.</value>
+  </data>
+  <data name="CheckedOffWeek" xml:space="preserve">
+    <value>Checked-off tasks clear away after a week.</value>
+  </data>
+  <data name="CheckedOffMonth" xml:space="preserve">
+    <value>Checked-off tasks clear away after a month.</value>
   </data>
   <data name="NotDone" xml:space="preserve">
     <value>Not done</value>
@@ -35,6 +50,9 @@
   </data>
   <data name="Delete" xml:space="preserve">
     <value>Delete</value>
+  </data>
+  <data name="ConfirmDelete" xml:space="preserve">
+    <value>Delete it?</value>
   </data>
   <data name="Today" xml:space="preserve">
     <value>Today</value>
@@ -51,10 +69,175 @@
   <data name="AnyTime" xml:space="preserve">
     <value>Any time</value>
   </data>
-  <data name="SetDue" xml:space="preserve">
-    <value>Set when it's due</value>
-  </data>
   <data name="Due" xml:space="preserve">
     <value>Due {0}</value>
+  </data>
+  <data name="MyDay" xml:space="preserve">
+    <value>My Day</value>
+    <comment>Smart list: what the person means to do today</comment>
+  </data>
+  <data name="Important" xml:space="preserve">
+    <value>Important</value>
+    <comment>Smart list: starred tasks</comment>
+  </data>
+  <data name="Planned" xml:space="preserve">
+    <value>Planned</value>
+    <comment>Smart list: tasks with a due date</comment>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>All</value>
+    <comment>Smart list: every task</comment>
+  </data>
+  <data name="NewList" xml:space="preserve">
+    <value>New list</value>
+  </data>
+  <data name="ListPrompt" xml:space="preserve">
+    <value>Name the list, then Return.</value>
+    <comment>Placeholder; Return is the keyboard key.</comment>
+  </data>
+  <data name="RenameList" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="DeleteList" xml:space="preserve">
+    <value>Delete list</value>
+  </data>
+  <data name="ConfirmDeleteList" xml:space="preserve">
+    <value>Delete it and its {0} tasks?</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="SearchPrompt" xml:space="preserve">
+    <value>Search your tasks, then Return.</value>
+    <comment>Placeholder; Return is the keyboard key.</comment>
+  </data>
+  <data name="Found" xml:space="preserve">
+    <value>Tasks with “{0}”</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Sort" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="SortDue" xml:space="preserve">
+    <value>By due date</value>
+  </data>
+  <data name="SortImportance" xml:space="preserve">
+    <value>By importance</value>
+  </data>
+  <data name="SortAlphabetical" xml:space="preserve">
+    <value>A to Z</value>
+  </data>
+  <data name="SortCreated" xml:space="preserve">
+    <value>Newest first</value>
+  </data>
+  <data name="Completed" xml:space="preserve">
+    <value>Completed {0}</value>
+  </data>
+  <data name="Suggestions" xml:space="preserve">
+    <value>Suggestions {0}</value>
+  </data>
+  <data name="AddToMyDay" xml:space="preserve">
+    <value>Add to My Day</value>
+  </data>
+  <data name="MarkImportant" xml:space="preserve">
+    <value>Mark important</value>
+  </data>
+  <data name="NotImportant" xml:space="preserve">
+    <value>Not important</value>
+  </data>
+  <data name="Steps" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>Steps done of all a task has</comment>
+  </data>
+  <data name="AddStep" xml:space="preserve">
+    <value>Step</value>
+    <comment>Button: add a step to the task</comment>
+  </data>
+  <data name="StepPrompt" xml:space="preserve">
+    <value>Add a step, then Return.</value>
+    <comment>Placeholder; Return is the keyboard key.</comment>
+  </data>
+  <data name="Notes" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="NotesPrompt" xml:space="preserve">
+    <value>Write a note, then Return.</value>
+    <comment>Placeholder; Return is the keyboard key.</comment>
+  </data>
+  <data name="RemoveNote" xml:space="preserve">
+    <value>Remove the note</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="RenamePrompt" xml:space="preserve">
+    <value>Change the task, then Return.</value>
+    <comment>Placeholder; Return is the keyboard key.</comment>
+  </data>
+  <data name="WhenDue" xml:space="preserve">
+    <value>DUE</value>
+    <comment>Small heading over the days to pick</comment>
+  </data>
+  <data name="RemindMe" xml:space="preserve">
+    <value>REMIND ME</value>
+    <comment>Small heading over the reminder times</comment>
+  </data>
+  <data name="Repeat" xml:space="preserve">
+    <value>REPEAT</value>
+    <comment>Small heading over how often the task repeats</comment>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>LIST</value>
+    <comment>Small heading over the lists the task can move to</comment>
+  </data>
+  <data name="OtherDay" xml:space="preserve">
+    <value>Other…</value>
+  </data>
+  <data name="WhenPrompt" xml:space="preserve">
+    <value>Type a day, and a time if you like, then Return: “Friday 3pm”, “Jan 5”.</value>
+    <comment>Placeholder; Return is the keyboard key.</comment>
+  </data>
+  <data name="NoReminder" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="LaterToday" xml:space="preserve">
+    <value>Later, {0}</value>
+    <comment>A reminder a few hours from now; {0} is its time</comment>
+  </data>
+  <data name="NextWeek" xml:space="preserve">
+    <value>Next week</value>
+  </data>
+  <data name="WhenItsDue" xml:space="preserve">
+    <value>When it's due</value>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="Daily" xml:space="preserve">
+    <value>Daily</value>
+  </data>
+  <data name="Weekdays" xml:space="preserve">
+    <value>Weekdays</value>
+  </data>
+  <data name="Weekly" xml:space="preserve">
+    <value>Weekly</value>
+  </data>
+  <data name="Monthly" xml:space="preserve">
+    <value>Monthly</value>
+  </data>
+  <data name="Yearly" xml:space="preserve">
+    <value>Yearly</value>
+  </data>
+  <data name="Earlier" xml:space="preserve">
+    <value>Earlier</value>
+    <comment>Planned: tasks whose day has gone</comment>
+  </data>
+  <data name="ThisWeek" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="Later" xml:space="preserve">
+    <value>Later</value>
   </data>
 </root>

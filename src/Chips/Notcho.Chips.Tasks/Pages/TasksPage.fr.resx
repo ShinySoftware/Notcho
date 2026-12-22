@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Tâches</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>à faire, listes, ma journée, rappels, répéter, terminées</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Les listes que propose l'onglet Tâches, combien de temps restent les tâches cochées, et ce que fait un rappel.</value>
+  </data>
+  <data name="SmartTitle" xml:space="preserve">
+    <value>Listes intelligentes</value>
+  </data>
+  <data name="SmartFooter" xml:space="preserve">
+    <value>Affichées avant vos propres listes. Ma journée repart à zéro chaque matin.</value>
+  </data>
+  <data name="MyDay" xml:space="preserve">
+    <value>Ma journée</value>
+  </data>
+  <data name="Important" xml:space="preserve">
+    <value>Important</value>
+  </data>
+  <data name="Planned" xml:space="preserve">
+    <value>Planifié</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>Tout</value>
+  </data>
+  <data name="DoneTitle" xml:space="preserve">
+    <value>Tâches cochées</value>
+  </data>
+  <data name="DoneFooter" xml:space="preserve">
+    <value>Les tâches cochées restent sous Terminées pendant ce temps, puis elles sont supprimées.</value>
+  </data>
+  <data name="KeepDone" xml:space="preserve">
+    <value>Les garder</value>
+  </data>
+  <data name="ADay" xml:space="preserve">
+    <value>Un jour</value>
+  </data>
+  <data name="AWeek" xml:space="preserve">
+    <value>Une semaine</value>
+  </data>
+  <data name="AMonth" xml:space="preserve">
+    <value>Un mois</value>
+  </data>
+  <data name="Always" xml:space="preserve">
+    <value>Pour toujours</value>
+  </data>
+  <data name="RemindTitle" xml:space="preserve">
+    <value>Rappels</value>
+  </data>
+  <data name="RemindFooter" xml:space="preserve">
+    <value>Le rappel d'une tâche se règle sur la tâche.</value>
+  </data>
+  <data name="RemindSound" xml:space="preserve">
+    <value>Jouer un son</value>
+  </data>
+  <data name="RemindOpen" xml:space="preserve">
+    <value>Ouvrir l’encoche sur la tâche</value>
+  </data>
+</root>

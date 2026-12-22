@@ -1,11 +1,15 @@
+using Notcho.Pages;
+using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Views;
 
 namespace Notcho.Chips;
 
 /// <summary>
-/// Tasks: the list, typed in the quick entry popup; how many are left on the closed notch and the plate. Other chips put
-/// things on it through <see cref="ITaskSink"/> (Meeting minutes' action items).
+/// Tasks: the person's lists and the smart ones over them (My Day, Important, Planned, All), typed in the quick entry popup;
+/// steps, notes, due days, reminders and repeats; how many are left on the closed notch and the plate. Other chips put
+/// things on it through <see cref="ITaskSink"/> (Meeting minutes' action items), and the Assistant reads and adds through
+/// its tools.
 /// </summary>
 public sealed class TasksChip : NotchoChip
 {
@@ -16,7 +20,7 @@ public sealed class TasksChip : NotchoChip
         chip.Services.AddTasksChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<TasksSettings>();
-        chip.Tab((sp, _) => new TasksTab(sp.GetRequiredService<TasksService>(), sp.GetRequiredService<TaskEntry>().Show, sp.GetRequiredService<TasksTabLocalized>(), sp.GetRequiredService<TimeProvider>()), t =>
+        chip.Tab((sp, _) => new TasksTab(sp.GetRequiredService<TasksService>(), sp.GetRequiredService<TaskEntry>(), sp.GetRequiredService<TasksTabLocalized>(), sp.GetRequiredService<TasksChipLocalized>().Tasks, sp.GetRequiredService<TimeProvider>()), t =>
         {
             t.Id = "Tasks";
             t.Symbol = "checklist";
@@ -27,20 +31,37 @@ public sealed class TasksChip : NotchoChip
             t.GroupOrder = 4;
             t.RebuildOn<TasksService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
         });
+        chip.SettingsPage<TasksPage>();
         chip.Notch<TasksNotch>();
         chip.Item<TasksItem>();
         chip.Today<TasksToday>();
-        // Checked-off tasks clear away a day later; the minute is plenty for that.
-        chip.Services.AddSingleton<TasksPrune>();
-        chip.Refresh<TasksPrune>(TimeSpan.FromMinutes(1));
+        chip.AiTools<TasksAiTools>();
+        // Reminders come on the minute, and checked-off tasks clear away on it.
+        chip.Services.AddSingleton<TasksClock>();
+        chip.Refresh<TasksClock>(TimeSpan.FromMinutes(1));
     }
 }
 
-/// <summary>Typing a task holds the panel open behind the popup; done typing, it closes as usual.</summary>
-sealed class TasksNotch(TaskEntry entry) : NotchBehaviour
+/// <summary>
+/// Typing a task holds the panel open behind the popup; done typing, it closes as usual. A reminder plays the alert and
+/// pops the notch open on the task, as Settings says.
+/// </summary>
+sealed class TasksNotch(TaskEntry entry, TasksService tasks, TasksSettings settings, IPlatformShell shell) : NotchBehaviour
 {
+    /// <summary>How long a reminder holds the notch open.</summary>
+    static readonly TimeSpan ReminderHold = TimeSpan.FromSeconds(10);
+
     public override void Attach(INotch notch)
-        => this.On(h => entry.Closed += h, h => entry.Closed -= h, () => notch.CloseSoon());
+    {
+        this.On(h => entry.Closed += h, h => entry.Closed -= h, () => notch.CloseSoon());
+        this.On<TaskItem>(h => tasks.Reminding += h, h => tasks.Reminding -= h, _ =>
+        {
+            if (settings.TasksRemindSound)
+                shell.PlayAlert();
+            if (settings.TasksRemindOpen)
+                notch.PopOpen("Tasks", ReminderHold);
+        });
+    }
 
     public override bool HoldsOpen(INotch notch) => entry.IsOpen;
 }
@@ -87,12 +108,13 @@ sealed class TasksItem : NotchItem
     }
 }
 
-/// <summary>The minute's clean-up of checked-off tasks.</summary>
-sealed class TasksPrune(TasksService tasks) : IRefreshable
+/// <summary>The minute's reminders, and clean-up of checked-off tasks.</summary>
+sealed class TasksClock(TasksService tasks) : IRefreshable
 {
     public Task RefreshAsync(CancellationToken ct)
     {
         tasks.Prune();
+        tasks.RemindDue();
         return Task.CompletedTask;
     }
 }

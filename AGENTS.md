@@ -604,6 +604,23 @@ The design, so it isn't redone:
   French and Spanish; only at the end, so "Book Friday's table" stays as typed) or picked on the tab. A time alone is
   today if it's still to come, else tomorrow.
 
+## Tasks
+
+- Chip `tasks`, tab and Settings page `Tasks` (group Tools, `ShowsInPanel`), notch item `Tasks`, AI tool source `tasks`
+  (`list_tasks`; `add_task`, `complete_task` with writing on), usage actions `tasks.<what>` (never a task's text or a
+  list's name). The tasks and the lists are `Tasks` and `TasksLists`, JSON through `TasksJson`, `LocalKeys`: never synced
+  or backed up. A field added to `TaskItem` has a default that reads an older task right (one saved before lists is on
+  `TaskLists.Default`, which is never deleted or renamed by id).
+- **The rules are `TaskRules`** (tested, no clock or view): which tasks a view shows (`TaskViews`: `myday`, `important`,
+  `planned`, `all`, `list:<id>`; My Day is only today's), the sorts, Planned's groups, a repeat's next day (stepping past
+  days already gone, its reminder moved by as many days), My Day's suggestions, the reminder times offered, and a day
+  typed to pick (`ReadWhen`, over `TaskDue.Read`).
+- What the tab has open (the task opened, the folds, the search, a Delete waiting for its second press) is kept in
+  `TasksService`, as the tab is built again on every `Changed`. Text is typed in the quick entry popup (`TaskEntry.Show`
+  to add, `Ask` for one answer), never on the tab. Chips in `ChipRows` are given their width (`TasksTab.Chip`).
+- Reminders are given on the minute's clock (`TasksClock`, with the clean-up of checked-off tasks), once each
+  (`Reminded`); `TasksNotch` plays the alert and pops the notch open on the task, as Settings says.
+
 ## Currency (exchange rates)
 
 - Chip `currency`, tab and Settings page `Currency` (group Tools, `ShowsInPanel`: no boxes), usage actions `currency.from`,

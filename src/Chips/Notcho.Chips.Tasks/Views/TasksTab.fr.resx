@@ -7,9 +7,6 @@
   <data name="AllDone" xml:space="preserve">
     <value>Tout est fait</value>
   </data>
-  <data name="Tasks" xml:space="preserve">
-    <value>Tâches</value>
-  </data>
   <data name="OneToDo" xml:space="preserve">
     <value>1 à faire</value>
   </data>
@@ -22,8 +19,26 @@
   <data name="NothingToDo" xml:space="preserve">
     <value>Rien à faire. Ajoutez une tâche et cochez-la une fois faite.</value>
   </data>
-  <data name="CheckedOffClear" xml:space="preserve">
+  <data name="EmptyMyDay" xml:space="preserve">
+    <value>Rien dans Ma journée pour l'instant. Ajoutez ce que vous voulez faire aujourd'hui.</value>
+  </data>
+  <data name="EmptyImportant" xml:space="preserve">
+    <value>Mettez une étoile à une tâche pour la voir ici.</value>
+  </data>
+  <data name="EmptyPlanned" xml:space="preserve">
+    <value>Les tâches avec une date apparaissent ici, par échéance.</value>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>Aucune tâche ne contient ça.</value>
+  </data>
+  <data name="CheckedOffDay" xml:space="preserve">
     <value>Les tâches cochées disparaissent après un jour.</value>
+  </data>
+  <data name="CheckedOffWeek" xml:space="preserve">
+    <value>Les tâches cochées disparaissent après une semaine.</value>
+  </data>
+  <data name="CheckedOffMonth" xml:space="preserve">
+    <value>Les tâches cochées disparaissent après un mois.</value>
   </data>
   <data name="NotDone" xml:space="preserve">
     <value>Pas faite</value>
@@ -33,6 +48,9 @@
   </data>
   <data name="Delete" xml:space="preserve">
     <value>Supprimer</value>
+  </data>
+  <data name="ConfirmDelete" xml:space="preserve">
+    <value>La supprimer ?</value>
   </data>
   <data name="Today" xml:space="preserve">
     <value>Aujourd'hui</value>
@@ -49,10 +67,157 @@
   <data name="AnyTime" xml:space="preserve">
     <value>N'importe quand</value>
   </data>
-  <data name="SetDue" xml:space="preserve">
-    <value>Choisir l'échéance</value>
-  </data>
   <data name="Due" xml:space="preserve">
     <value>Échéance : {0}</value>
+  </data>
+  <data name="MyDay" xml:space="preserve">
+    <value>Ma journée</value>
+  </data>
+  <data name="Important" xml:space="preserve">
+    <value>Important</value>
+  </data>
+  <data name="Planned" xml:space="preserve">
+    <value>Planifié</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>Tout</value>
+  </data>
+  <data name="NewList" xml:space="preserve">
+    <value>Nouvelle liste</value>
+  </data>
+  <data name="ListPrompt" xml:space="preserve">
+    <value>Nommez la liste, puis Entrée.</value>
+  </data>
+  <data name="RenameList" xml:space="preserve">
+    <value>Renommer</value>
+  </data>
+  <data name="DeleteList" xml:space="preserve">
+    <value>Supprimer la liste</value>
+  </data>
+  <data name="ConfirmDeleteList" xml:space="preserve">
+    <value>La supprimer avec ses {0} tâches ?</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Recherche</value>
+  </data>
+  <data name="SearchPrompt" xml:space="preserve">
+    <value>Cherchez dans vos tâches, puis Entrée.</value>
+  </data>
+  <data name="Found" xml:space="preserve">
+    <value>Tâches avec « {0} »</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Effacer</value>
+  </data>
+  <data name="Sort" xml:space="preserve">
+    <value>Trier</value>
+  </data>
+  <data name="SortDue" xml:space="preserve">
+    <value>Par échéance</value>
+  </data>
+  <data name="SortImportance" xml:space="preserve">
+    <value>Par importance</value>
+  </data>
+  <data name="SortAlphabetical" xml:space="preserve">
+    <value>De A à Z</value>
+  </data>
+  <data name="SortCreated" xml:space="preserve">
+    <value>Les plus récentes</value>
+  </data>
+  <data name="Completed" xml:space="preserve">
+    <value>Terminées {0}</value>
+  </data>
+  <data name="Suggestions" xml:space="preserve">
+    <value>Suggestions {0}</value>
+  </data>
+  <data name="AddToMyDay" xml:space="preserve">
+    <value>Ajouter à Ma journée</value>
+  </data>
+  <data name="MarkImportant" xml:space="preserve">
+    <value>Marquer comme importante</value>
+  </data>
+  <data name="NotImportant" xml:space="preserve">
+    <value>Pas importante</value>
+  </data>
+  <data name="Steps" xml:space="preserve">
+    <value>{0} sur {1}</value>
+  </data>
+  <data name="AddStep" xml:space="preserve">
+    <value>Étape</value>
+  </data>
+  <data name="StepPrompt" xml:space="preserve">
+    <value>Ajoutez une étape, puis Entrée.</value>
+  </data>
+  <data name="Notes" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="NotesPrompt" xml:space="preserve">
+    <value>Écrivez une note, puis Entrée.</value>
+  </data>
+  <data name="RemoveNote" xml:space="preserve">
+    <value>Retirer la note</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Renommer</value>
+  </data>
+  <data name="RenamePrompt" xml:space="preserve">
+    <value>Modifiez la tâche, puis Entrée.</value>
+  </data>
+  <data name="WhenDue" xml:space="preserve">
+    <value>ÉCHÉANCE</value>
+  </data>
+  <data name="RemindMe" xml:space="preserve">
+    <value>ME RAPPELER</value>
+  </data>
+  <data name="Repeat" xml:space="preserve">
+    <value>RÉPÉTER</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>LISTE</value>
+  </data>
+  <data name="OtherDay" xml:space="preserve">
+    <value>Autre…</value>
+  </data>
+  <data name="WhenPrompt" xml:space="preserve">
+    <value>Tapez un jour, et une heure si vous voulez, puis Entrée : « vendredi 15h », « 5 janv. ».</value>
+  </data>
+  <data name="NoReminder" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
+  <data name="LaterToday" xml:space="preserve">
+    <value>Plus tard, {0}</value>
+  </data>
+  <data name="NextWeek" xml:space="preserve">
+    <value>La semaine prochaine</value>
+  </data>
+  <data name="WhenItsDue" xml:space="preserve">
+    <value>À l'échéance</value>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>Jamais</value>
+  </data>
+  <data name="Daily" xml:space="preserve">
+    <value>Chaque jour</value>
+  </data>
+  <data name="Weekdays" xml:space="preserve">
+    <value>En semaine</value>
+  </data>
+  <data name="Weekly" xml:space="preserve">
+    <value>Chaque semaine</value>
+  </data>
+  <data name="Monthly" xml:space="preserve">
+    <value>Chaque mois</value>
+  </data>
+  <data name="Yearly" xml:space="preserve">
+    <value>Chaque année</value>
+  </data>
+  <data name="Earlier" xml:space="preserve">
+    <value>En retard</value>
+  </data>
+  <data name="ThisWeek" xml:space="preserve">
+    <value>Cette semaine</value>
+  </data>
+  <data name="Later" xml:space="preserve">
+    <value>Plus tard</value>
   </data>
 </root>
