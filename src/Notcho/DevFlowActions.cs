@@ -1038,6 +1038,36 @@ public static class DevFlowActions
                 $"showInput={draw.ShowInputOn} keysShown={draw.IsShowingKeys} canMagnify={draw.CanMagnify}";
         });
 
+    /// <summary>The speed test history put aside by <c>speed-history fake</c>, for <c>restore</c>.</summary>
+    static (string[]? History, string? Last)? keptSpeedTests;
+
+    [DevFlowAction("speed-history", Description = "The System tab's speed test history: 'fake' puts twelve made-up tests in its place (yours kept aside), 'restore' puts yours back")]
+    public static Task<string> SpeedHistory(string mode = "fake")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var settings = Services.GetRequiredService<Notcho.Services.StatsSettings>();
+            if (mode == "restore")
+            {
+                if (keptSpeedTests is { } kept)
+                {
+                    settings.SpeedTestHistory = kept.History;
+                    settings.SpeedTestLast = kept.Last;
+                    keptSpeedTests = null;
+                }
+            }
+            else
+            {
+                keptSpeedTests ??= (settings.SpeedTestHistory, settings.SpeedTestLast);
+                var now = DateTimeOffset.Now;
+                double[] downs = [412, 438, 445, 391, 420, 452, 160, 401, 433, 447, 428, 440];
+                var fake = downs.Select((d, i) => new Notcho.Services.SpeedTestResult(d, d * 0.42, 30 + i % 4, 4, now.AddDays(i - downs.Length))).ToList();
+                settings.SpeedTestHistory = fake.Select(r => r.Serialize()).ToArray();
+                settings.SpeedTestLast = fake[^1].Serialize();
+            }
+            Services.GetRequiredService<Notches>().OpenPinned("Stats");
+            return $"{mode}: {settings.SpeedTestHistory?.Length ?? 0} kept";
+        });
+
     [DevFlowAction("currency", Description = "Sets the Currency tab, each part left as it is when empty: days back (0 for live), the chart's range (Day, Week, Month, Year, FiveYears, All), the currency charted, keys typed (space between), and the picker (None, From, List); opens the tab and says what's set")]
     public static Task<string> Currency(string daysBack = "", string range = "", string charted = "", string keys = "", string picking = "")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>

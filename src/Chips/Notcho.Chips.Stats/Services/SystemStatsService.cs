@@ -48,6 +48,9 @@ public sealed class SystemStatsService
     /// <summary>The System tab's speed test, which runs only when its button is pressed.</summary>
     public SpeedTestService SpeedTest { get; }
 
+    /// <summary>When the computer last started, for the tab's uptime; null where the head can't say.</summary>
+    public DateTimeOffset? BootTime() => this.counters.BootTime();
+
     // ---------------------------------------------------------------------------------------------
     // Drives
     // ---------------------------------------------------------------------------------------------

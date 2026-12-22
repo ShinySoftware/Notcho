@@ -538,6 +538,13 @@ sealed class LinuxSystemCounters : ISystemCounters
 
     static ulong Number(string text) => UInt64.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : 0;
 
+    /// <summary>When it started: the <c>btime</c> line of /proc/stat, in seconds since 1970.</summary>
+    public DateTimeOffset? BootTime()
+    {
+        var line = ReadLines("/proc/stat").FirstOrDefault(l => l.StartsWith("btime ", StringComparison.Ordinal));
+        return line != null && Int64.TryParse(line[6..].Trim(), out var seconds) && seconds > 0 ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
+    }
+
     static IEnumerable<string> ReadLines(string path)
     {
         try

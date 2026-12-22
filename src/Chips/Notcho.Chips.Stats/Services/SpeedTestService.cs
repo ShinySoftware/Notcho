@@ -32,6 +32,9 @@ public sealed class SpeedTestService
     /// <summary>The last test that finished, from Settings, so it survives a restart.</summary>
     public SpeedTestResult? Last => SpeedTestResult.Parse(this.settings.SpeedTestLast);
 
+    /// <summary>The tests kept, oldest first, the last among them: at most <see cref="SpeedTestLog.Keep"/>.</summary>
+    public IReadOnlyList<SpeedTestResult> History => SpeedTestLog.Read(this.settings.SpeedTestHistory, this.Last);
+
     /// <summary>Why the last test didn't finish, when it failed or was stopped; cleared when the next starts.</summary>
     public string? Problem { get; private set; }
 
@@ -67,6 +70,7 @@ public sealed class SpeedTestService
         try
         {
             var result = await new SpeedTester(this.http, this.time).RunAsync(progress, test.Token).ConfigureAwait(true);
+            this.settings.SpeedTestHistory = SpeedTestLog.Add(this.settings.SpeedTestHistory, this.Last, result);
             this.settings.SpeedTestLast = result.Serialize();
         }
         catch (OperationCanceledException)

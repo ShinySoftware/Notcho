@@ -142,6 +142,9 @@ sealed partial class WindowsSystemCounters : ISystemCounters
     /// Every drive letter through DriveInfo, as Explorer's This PC lists them. Available is the space free
     /// to this user, which a disk quota can make less than the drive's free space.
     /// </summary>
+    /// <summary>When Windows started: now less <c>GetTickCount64</c>, which counts sleep and hibernation, as Task Manager's Up time does.</summary>
+    public DateTimeOffset? BootTime() => DateTimeOffset.UtcNow - TimeSpan.FromMilliseconds(Environment.TickCount64);
+
     public IReadOnlyList<VolumeReading> Volumes()
         => DriveFilter.Windows(DriveInfo.GetDrives().Select(ReadDrive));
 

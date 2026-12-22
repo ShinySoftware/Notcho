@@ -305,6 +305,22 @@ static unsafe class SystemCounters
     [DllImport(LibSystem)]
     static extern int sysctlbyname(string name, out ulong value, ref nuint size, IntPtr newValue, nuint newSize);
 
+    [DllImport(LibSystem, EntryPoint = "sysctlbyname")]
+    static extern int sysctlbyname(string name, long* value, ref nuint size, IntPtr newValue, nuint newSize);
+
+    /// <summary>
+    /// When the Mac started: <c>kern.boottime</c>, a <c>timeval</c> (seconds, then microseconds, each eight bytes with
+    /// padding). The kernel moves it as the clock is corrected, so the time since it includes sleep, as <c>uptime</c> says.
+    /// </summary>
+    public static DateTimeOffset? BootTime()
+    {
+        var value = stackalloc long[2];
+        nuint size = 2 * sizeof(long);
+        return sysctlbyname("kern.boottime", value, ref size, IntPtr.Zero, 0) == 0 && value[0] > 0
+            ? DateTimeOffset.FromUnixTimeSeconds(value[0])
+            : null;
+    }
+
     [DllImport(LibSystem)]
     static extern int getifaddrs(out IntPtr addresses);
 

@@ -8,8 +8,9 @@ namespace Notcho.Views;
 /// <summary>
 /// System: CPU, GPU and memory as rings, recent CPU as a chart, then network and disk rates. Sampled once
 /// a second, and only while this tab is the one on screen. Then who the computer is on the network: its host name,
-/// its local address and the one the internet sees, each copied by a click. Under them, side by side, the space on each
-/// drive and the speed test, whose gauge shows the last result and revs with the readings while a test runs.
+/// its local address and the one the internet sees, each copied by a click, and how long it's been up. Under them, side by
+/// side, the space on each drive and the speed test, whose gauge shows the last result and revs with the readings while a
+/// test runs, with the tests before it as bars under it.
 /// </summary>
 /// <remarks>
 /// The panel gives a tab at least the height it needs and can be dragged taller, so the last row takes
@@ -32,7 +33,7 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
     readonly SpeedTestService speedTest;
     readonly NetworkIdentity identity;
     readonly IClipboardWatcher clipboard;
-    readonly AddressCell host, local, internet;
+    readonly AddressCell host, local, internet, uptime;
     readonly StatsTabLocalized l;
     readonly RingCard cpu, gpu, memory;
     readonly SparkDrawable spark = new() { Stroke = Ui.Teal };
@@ -51,6 +52,10 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
     readonly Label download, upload, latency, jitter, speedStatus;
     readonly CapsuleDrawable progress = new() { Fill = Ui.Teal, Track = Ui.Raised };
     readonly GraphicsView progressView;
+    readonly SpeedHistoryDrawable history = new();
+    readonly GraphicsView historyView;
+    readonly Label historyCaption;
+    readonly View historyBlock;
     readonly View startButton, stopButton;
     bool wasRunning;
     bool subscribed;
@@ -153,13 +158,15 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
         this.host = this.NewAddress(l.HostName, "desktopcomputer", Ui.Teal);
         this.local = this.NewAddress(l.LocalNetwork, "network", Ui.Green);
         this.internet = this.NewAddress(l.Internet, "globe", Ui.Blue);
+        this.uptime = this.NewAddress(l.Uptime, "clock", Ui.Orange, copies: false);
         this.Children.Add(Ui.Card(new Grid
         {
             ColumnSpacing = 12,
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
-            Children = { this.host.View.At(column: 0), this.local.View.At(column: 1), this.internet.View.At(column: 2) }
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(0.8, GridUnitType.Star))],
+            Children = { this.host.View.At(column: 0), this.local.View.At(column: 1), this.internet.View.At(column: 2), this.uptime.View.At(column: 3) }
         }, new Thickness(12, 8)).At(row: 3));
         this.ShowAddresses();
+        this.ShowUptime();
 
         // The drives on the left, the speed test on the right.
         stats.RefreshDrives();
@@ -176,6 +183,11 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
         this.speedStatus = TabParts.Wrapped(Ui.Label("", 10, color: Ui.Secondary), lines: 2);
         this.progressView = Drawing.View(this.progress, HalfWidth, 3);
         this.progressView.HorizontalOptions = LayoutOptions.Fill;
+        this.historyView = Drawing.View(this.history, HalfWidth, 30);
+        this.historyView.HorizontalOptions = LayoutOptions.Fill;
+        this.historyCaption = Ui.Label("", 10, color: Ui.Tertiary);
+        this.historyCaption.LineBreakMode = LineBreakMode.TailTruncation;
+        this.historyBlock = new VerticalStackLayout { Spacing = 3, Margin = new Thickness(0, 4, 0, 0), Children = { this.historyView, this.historyCaption } };
         this.startButton = Ui.Chip(l.TestSpeed, this.speedTest.Toggle, tint: Ui.Teal, symbol: "speedometer");
         this.stopButton = Ui.Chip(l.Stop, this.speedTest.Toggle, symbol: "stop.fill");
         this.wasRunning = this.speedTest.IsRunning;
@@ -205,6 +217,7 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
         this.Show(this.stats.Sample());
         this.TickDrives();
         this.identity.Tick();
+        this.ShowUptime();
         // "Tested 2 minutes ago" keeps up with the clock. A test under way updates as it reports.
         if (!this.speedTest.IsRunning)
             this.ShowSpeed();
@@ -238,7 +251,7 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
     // Addresses
     // ---------------------------------------------------------------------------------------------
 
-    AddressCell NewAddress(string caption, string symbol, Color color)
+    AddressCell NewAddress(string caption, string symbol, Color color, bool copies = true)
     {
         var value = Ui.Label("—", 13, bold: true);
         value.LineBreakMode = LineBreakMode.MiddleTruncation;
@@ -257,7 +270,8 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
             }
         };
         AddressCell? cell = null;
-        var view = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, Content = stack }.Pressable(() => this.Copy(cell!));
+        var border = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, Content = stack };
+        var view = copies ? border.Pressable(() => this.Copy(cell!)) : border;
         cell = new AddressCell(view, value, detail);
         return cell;
     }
@@ -289,6 +303,30 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
             cell.Detail.Text = under;
             ToolTipProperties.SetText(cell.View, tip == null ? "" : this.l.ClickToCopyFormat(tip));
         }
+    }
+
+    /// <summary>How long since the computer started, and when that was: a day and time within the week, else the date.</summary>
+    void ShowUptime()
+    {
+        if (this.stats.BootTime() is not { } boot)
+        {
+            this.uptime.Value.Text = "—";
+            this.uptime.Detail.Text = "";
+            return;
+        }
+        var now = DateTimeOffset.Now;
+        var up = Services.Uptime.Since(boot, now);
+        this.uptime.Value.Text = up.Say(
+            (d, h) => this.l.UptimeDaysFormat(d, h),
+            (h, m) => this.l.UptimeHoursFormat(h, m),
+            m => this.l.UptimeMinutesFormat(m));
+        var local = boot.ToLocalTime();
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var when = now - boot < TimeSpan.FromDays(6)
+            ? local.ToString("ddd " + culture.DateTimeFormat.ShortTimePattern, culture)
+            : local.ToString(culture.DateTimeFormat.MonthDayPattern, culture);
+        this.uptime.Detail.Text = this.l.SinceFormat(when);
+        ToolTipProperties.SetText(this.uptime.View, local.ToString("f", culture));
     }
 
     /// <summary>Copies the address shown, and says so under it for a moment.</summary>
@@ -480,7 +518,7 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
             Children = { this.gauge.At(column: 0), figures.At(column: 1) }
         };
 
-        return new VerticalStackLayout { Spacing = 6, Children = { header, body, this.progressView, this.speedStatus } };
+        return new VerticalStackLayout { Spacing = 6, Children = { header, body, this.progressView, this.speedStatus, this.historyBlock } };
     }
 
     /// <summary>Fits the dial to <paramref name="maximum"/>: five labelled steps, and a decimal in the readout on the smallest dial.</summary>
@@ -559,6 +597,7 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
         this.progressView.Opacity = running ? 1 : 0;
 
         var last = this.speedTest.Last;
+        this.ShowHistory();
         if (this.speedTest.Progress is { } progress)
             this.ShowRunning(progress, last);
         else
@@ -618,6 +657,20 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
         this.speedStatus.Text = this.speedTest.Problem is { } p ? this.l.WithProblemFormat(p, status) : status;
     }
 
+    /// <summary>The tests kept as bars, download and upload, with the range of downloads under them; hidden until there are two.</summary>
+    void ShowHistory()
+    {
+        var all = this.speedTest.History;
+        this.historyBlock.IsVisible = all.Count >= 2;
+        if (all.Count < 2)
+            return;
+        this.history.Results = all;
+        this.historyView.Invalidate();
+        this.historyCaption.Text = this.l.HistoryFormat(all.Count, SpeedTestMath.Format(all.Min(r => r.DownloadMbps)), SpeedTestMath.Format(all.Max(r => r.DownloadMbps)));
+        ToolTipProperties.SetText(this.historyView, String.Join("\n", all.Reverse().Select(r =>
+            this.l.HistoryLineFormat(r.When.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture), SpeedTestMath.Format(r.DownloadMbps), SpeedTestMath.Format(r.UploadMbps)))));
+    }
+
     /// <summary>A figure measured now, in white; else the one from before, dimmed; else a dash.</summary>
     static void Figure(Label label, string? now, string? before)
     {
@@ -629,4 +682,35 @@ sealed class StatsTab : Grid, ILiveView, IDisposable
     string Ms(double ms) => this.l.MillisecondsFormat(ms.ToString("0"));
 
     static string Ago(SpeedTestResult result) => SpeedTestMath.Ago(DateTimeOffset.UtcNow - result.When);
+}
+
+/// <summary>
+/// The speed tests kept, oldest on the left: a pair of bars each, download in blue and upload in pink, on one scale so
+/// the two can be compared, the newest pair brighter.
+/// </summary>
+sealed class SpeedHistoryDrawable : IDrawable
+{
+    public IReadOnlyList<SpeedTestResult> Results { get; set; } = [];
+
+    public void Draw(ICanvas canvas, RectF rect)
+    {
+        var results = this.Results;
+        if (results.Count == 0)
+            return;
+        var top = Math.Max(1, results.Max(r => Math.Max(r.DownloadMbps, r.UploadMbps)));
+        var slot = rect.Width / SpeedTestLog.Keep;
+        var bar = Math.Max(1.5f, slot * 0.32f);
+        // Right-aligned, so the newest is always in the same place and the bars fill in from the right.
+        var start = rect.Right - slot * results.Count;
+        foreach (var (result, i) in results.Select((r, i) => (r, i)))
+        {
+            var newest = i == results.Count - 1;
+            var x = start + i * slot + (slot - 2 * bar - 1) / 2;
+            float Height(double mbps) => Math.Max(1.5f, (float)(mbps / top) * rect.Height);
+            canvas.FillColor = Ui.Blue.WithAlpha(newest ? 1f : 0.55f);
+            canvas.FillRoundedRectangle(x, rect.Bottom - Height(result.DownloadMbps), bar, Height(result.DownloadMbps), 1);
+            canvas.FillColor = Ui.Pink.WithAlpha(newest ? 1f : 0.55f);
+            canvas.FillRoundedRectangle(x + bar + 1, rect.Bottom - Height(result.UploadMbps), bar, Height(result.UploadMbps), 1);
+        }
+    }
 }

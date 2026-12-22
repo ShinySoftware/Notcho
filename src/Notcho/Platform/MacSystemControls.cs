@@ -57,6 +57,8 @@ sealed class MacSystemCounters : ISystemCounters
 
     public (ulong In, ulong Out) NetworkBytes() => SystemCounters.NetworkBytes();
 
+    public DateTimeOffset? BootTime() => SystemCounters.BootTime();
+
     static readonly NSString[] VolumeKeys =
     [
         NSUrl.VolumeNameKey, NSUrl.VolumeTotalCapacityKey, NSUrl.VolumeAvailableCapacityKey,

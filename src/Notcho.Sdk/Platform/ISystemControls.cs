@@ -59,6 +59,9 @@ public interface ISystemCounters
     /// network drive that has gone away), so it's called off the main thread and not every second.
     /// </summary>
     IReadOnlyList<VolumeReading> Volumes();
+
+    /// <summary>When the computer last started, sleep included in the time since; null when it can't be read.</summary>
+    DateTimeOffset? BootTime();
 }
 
 /// <summary>What kind of drive a volume is, for its icon and its order in the list.</summary>

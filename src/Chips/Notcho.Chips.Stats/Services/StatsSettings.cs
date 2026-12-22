@@ -7,7 +7,7 @@ namespace Notcho.Services;
 public sealed class StatsSettings : ChipSettings
 {
     /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(SpeedTestLast)];
+    static readonly HashSet<string> NotBackedUp = [nameof(SpeedTestLast), nameof(SpeedTestHistory)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
@@ -19,5 +19,15 @@ public sealed class StatsSettings : ChipSettings
     {
         get => this.Text(nameof(this.SpeedTestLast));
         set => this.Set(nameof(this.SpeedTestLast), value ?? "", notify: false);
+    }
+
+    /// <summary>
+    /// The tests before it and it, oldest first, each as <see cref="SpeedTestResult.Serialize"/> writes it, at most
+    /// <see cref="SpeedTestLog.Keep"/>. Null until a test finishes with it there; not backed up either.
+    /// </summary>
+    public string[]? SpeedTestHistory
+    {
+        get => this.List(nameof(this.SpeedTestHistory));
+        set => this.Set(nameof(this.SpeedTestHistory), value ?? [], notify: false);
     }
 }

@@ -46,6 +46,8 @@ public class SystemStatsTests
 
         public double? GpuUtilisation() => null;
 
+        public DateTimeOffset? BootTime() => null;
+
         public (ulong Read, ulong Written) DiskBytes() => (0, 0);
 
         public (ulong In, ulong Out) NetworkBytes()

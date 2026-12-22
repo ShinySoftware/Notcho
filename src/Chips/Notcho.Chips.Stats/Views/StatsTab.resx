@@ -125,4 +125,25 @@
     <value>{0}
 Click to copy</value>
   </data>
+  <data name="Uptime" xml:space="preserve">
+    <value>Uptime</value>
+  </data>
+  <data name="UptimeDays" xml:space="preserve">
+    <value>{0} d {1} h</value>
+  </data>
+  <data name="UptimeHours" xml:space="preserve">
+    <value>{0} h {1} min</value>
+  </data>
+  <data name="UptimeMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Since" xml:space="preserve">
+    <value>since {0}</value>
+  </data>
+  <data name="History" xml:space="preserve">
+    <value>Last {0} tests · download {1} to {2}</value>
+  </data>
+  <data name="HistoryLine" xml:space="preserve">
+    <value>{0}: ↓ {1} ↑ {2}</value>
+  </data>
 </root>
