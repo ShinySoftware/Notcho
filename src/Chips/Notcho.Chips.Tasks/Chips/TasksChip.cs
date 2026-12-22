@@ -43,7 +43,7 @@ public sealed class TasksChip : NotchoChip
 }
 
 /// <summary>
-/// Typing a task holds the panel open behind the popup; done typing, it closes as usual. A reminder plays the alert and
+/// Typing a task, on the tab or in the popup, holds the panel open; done typing, it closes as usual. A reminder plays the alert and
 /// pops the notch open on the task, as Settings says.
 /// </summary>
 sealed class TasksNotch(TaskEntry entry, TasksService tasks, TasksSettings settings, IPlatformShell shell) : NotchBehaviour
@@ -54,6 +54,11 @@ sealed class TasksNotch(TaskEntry entry, TasksService tasks, TasksSettings setti
     public override void Attach(INotch notch)
     {
         this.On(h => entry.Closed += h, h => entry.Closed -= h, () => notch.CloseSoon());
+        this.On(h => tasks.TypingChanged += h, h => tasks.TypingChanged -= h, () =>
+        {
+            if (tasks.TypingIn == null)
+                notch.CloseSoon();
+        });
         this.On<TaskItem>(h => tasks.Reminding += h, h => tasks.Reminding -= h, _ =>
         {
             if (settings.TasksRemindSound)
@@ -63,7 +68,7 @@ sealed class TasksNotch(TaskEntry entry, TasksService tasks, TasksSettings setti
         });
     }
 
-    public override bool HoldsOpen(INotch notch) => entry.IsOpen;
+    public override bool HoldsOpen(INotch notch) => entry.IsOpen || tasks.TypingIn != null;
 }
 
 /// <summary>How many tasks are left, on the closed notch and the plate (with the next one from Medium up).</summary>

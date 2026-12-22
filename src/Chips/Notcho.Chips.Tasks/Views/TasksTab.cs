@@ -5,12 +5,13 @@ using Notcho.Services;
 namespace Notcho.Views;
 
 /// <summary>
-/// The task lists. Along the top, what's shown and how many are left, then search, sort and Add (which opens the quick
-/// entry popup: the notch itself never takes the keyboard); under them the lists to pick from, the smart ones (My Day,
-/// Important, Planned, All) first, then the person's own and a button for a new one. Each task has a circle to check it
-/// off, its star, and when it's due (a pill, red once it's overdue); a line under its text says what else it has. A click
-/// on it opens it in full: its steps, its note, My Day, when it's due, a reminder, a repeat, its list, renaming and
-/// deleting. My Day suggests what's due or left from before; what's checked off folds away under Completed.
+/// The task lists. Along the top, what's shown and how many are left, then search and sort; under them the lists to pick
+/// from, the smart ones (My Day, Important, Planned, All) first, then the person's own and a button for a new one; then a
+/// box to add a task. Each task has a circle to check it off, its star, and when it's due (a pill, red once it's overdue);
+/// a line under its text says what else it has. A click on it opens it in full: its name to change, its steps, its note,
+/// My Day, when it's due, a reminder, a repeat, its list and deleting. My Day suggests what's due or left from before;
+/// what's checked off folds away under Completed. Text is typed in boxes on the tab (<see cref="TaskBox"/>); where the
+/// panel can't take the keyboard (Windows, Linux) an Add button and the chips open the quick entry popup instead.
 /// </summary>
 sealed class TasksTab : VerticalStackLayout
 {
@@ -24,6 +25,14 @@ sealed class TasksTab : VerticalStackLayout
 
     /// <summary>The times offered once a task has a day: the morning, midday, the afternoon, the end of the day, the evening.</summary>
     static readonly TimeOnly[] Times = [new(9, 0), new(12, 0), new(15, 0), new(17, 0), new(20, 0)];
+
+    const string AddKey = "add";
+    const string SearchKey = "search";
+    const string NewListKey = "list.new";
+    const string RenameListKey = "list.rename";
+
+    /// <summary>Text is typed on the tab (a Mac); elsewhere the panel can't take the keyboard, and the popup asks.</summary>
+    static bool Inline => Ui.Platform.CanTypeInPanel;
 
     readonly TasksService tasks;
     readonly TaskEntry entry;
@@ -52,9 +61,18 @@ sealed class TasksTab : VerticalStackLayout
         this.Children.Add(this.Header(toDo.Count, done.Count));
         if (tasks.ShowingSort)
             this.Children.Add(this.SortChoices());
-        this.Children.Add(searching ? this.SearchBar(tasks.Search!) : this.ViewChips());
+        if (Inline && (searching || tasks.Asking == SearchKey))
+            this.Children.Add(this.SearchBox());
+        else if (searching)
+            this.Children.Add(this.SearchBar(tasks.Search!));
+        else
+            this.Children.Add(this.ViewChips());
+        if (!searching && tasks.Asking == NewListKey)
+            this.Children.Add(new TaskBox(tasks, NewListKey, l.ListPrompt, null, tasks.AddList, symbol: "list.bullet"));
         if (!searching && tasks.EditingList && TaskViews.ListOf(this.view) is { } listId && tasks.ListNamed(listId) is { } list)
             this.Children.Add(this.ListOptions(list));
+        if (Inline && !searching)
+            this.Children.Add(new TaskBox(tasks, AddKey, l.AddPrompt, null, typed => tasks.Add(typed, this.view), keepGoing: true, symbol: "plus"));
 
         var rows = new VerticalStackLayout { Spacing = 0 };
         var count = 0;
@@ -116,12 +134,30 @@ sealed class TasksTab : VerticalStackLayout
             Children =
             {
                 Ui.Caption(said == null ? title : title + " · " + said).CenteredVertically().At(column: 0),
-                Ui.SymbolButton("magnifyingglass", () => this.entry.Ask(this.l.SearchPrompt, this.tasks.Search, this.tasks.SetSearch), 12, Ui.Secondary, this.l.Search, padding: new Thickness(6)).Named("tasks.search").CenteredVertically().At(column: 1),
+                Ui.SymbolButton("magnifyingglass", () => this.Type(SearchKey, this.l.SearchPrompt, this.tasks.Search, this.tasks.SetSearch), 12, this.tasks.Asking == SearchKey ? Ui.Blue : Ui.Secondary, this.l.Search, padding: new Thickness(6)).Named("tasks.search").CenteredVertically().At(column: 1),
                 Ui.SymbolButton("line.3.horizontal", this.tasks.ShowSort, 12, this.tasks.ShowingSort ? Ui.Blue : Ui.Secondary, this.l.Sort, padding: new Thickness(6)).Named("tasks.sort").CenteredVertically().At(column: 2),
-                Chip(this.l.Add, this.entry.Show, selected: true, tint: Ui.Blue, symbol: "plus").Named("tasks.add").At(column: 3)
+                // Where the panel takes typing, the box under the lists adds them.
+                Inline ? new ContentView() : Chip(this.l.Add, this.entry.Show, selected: true, tint: Ui.Blue, symbol: "plus").Named("tasks.add").At(column: 3)
             }
         };
     }
+
+    /// <summary>The search typed on the tab: Return finds, Clear goes back to the lists.</summary>
+    View SearchBox()
+        => new Grid
+        {
+            ColumnSpacing = 6,
+            ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto)],
+            Children =
+            {
+                new TaskBox(this.tasks, SearchKey, this.l.SearchPrompt, this.tasks.Search, this.tasks.SetSearch, symbol: "magnifyingglass").At(column: 0),
+                Chip(this.l.ClearSearch, () =>
+                {
+                    this.tasks.Ask(null);
+                    this.tasks.SetSearch(null);
+                }, symbol: "xmark").Named("tasks.search.clear").At(column: 1)
+            }
+        };
 
     View SortChoices()
     {
@@ -155,7 +191,7 @@ sealed class TasksTab : VerticalStackLayout
         }
         foreach (var list in this.tasks.Lists)
             chips.Add(this.ViewChip(TaskViews.Of(list.Id), this.tasks.NameOf(list, this.firstListName), "list.bullet", TaskLists.ColourOf(list)));
-        chips.Add(Sized(Ui.SymbolButton("plus", () => this.entry.Ask(this.l.ListPrompt, null, this.tasks.AddList), 11, Ui.Secondary, this.l.NewList, background: Ui.Raised, padding: new Thickness(8, 7)), 11, 8).Named("tasks.list.new"));
+        chips.Add(Sized(Ui.SymbolButton("plus", () => this.Type(NewListKey, this.l.ListPrompt, null, this.tasks.AddList), 11, this.tasks.Asking == NewListKey ? Ui.Blue : Ui.Secondary, this.l.NewList, background: Ui.Raised, padding: new Thickness(8, 7)), 11, 8).Named("tasks.list.new"));
         return SettingsKit.ChipRows(chips, Ui.ContentWidth);
     }
 
@@ -174,7 +210,7 @@ sealed class TasksTab : VerticalStackLayout
     {
         var chips = new List<View>
         {
-            Chip(this.l.RenameList, () => this.entry.Ask(this.l.ListPrompt, this.tasks.NameOf(list, this.firstListName), name => this.tasks.RenameList(list.Id, name)), symbol: "pencil").Named("tasks.list.rename")
+            Chip(this.l.RenameList, () => this.Type(RenameListKey, this.l.ListPrompt, this.tasks.NameOf(list, this.firstListName), name => this.tasks.RenameList(list.Id, name)), selected: this.tasks.Asking == RenameListKey, tint: Ui.Blue, symbol: "pencil").Named("tasks.list.rename")
         };
         for (var i = 0; i < TaskLists.Colours.Length; i++)
         {
@@ -192,7 +228,10 @@ sealed class TasksTab : VerticalStackLayout
                     this.tasks.DeleteList(list.Id);
             }, selected: confirming, tint: Ui.Red, symbol: "trash").Named("tasks.list.delete"));
         }
-        return Ui.Card(SettingsKit.ChipRows(chips, Ui.ContentWidth - 20), new Thickness(10, 8));
+        var options = new VerticalStackLayout { Spacing = 8, Children = { SettingsKit.ChipRows(chips, Ui.ContentWidth - 20) } };
+        if (this.tasks.Asking == RenameListKey)
+            options.Children.Add(new TaskBox(this.tasks, RenameListKey, this.l.ListPrompt, this.tasks.NameOf(list, this.firstListName), name => this.tasks.RenameList(list.Id, name), symbol: "pencil"));
+        return Ui.Card(options, new Thickness(10, 8));
     }
 
     #endregion
@@ -353,25 +392,47 @@ sealed class TasksTab : VerticalStackLayout
     View Details(TaskItem task)
     {
         var details = new VerticalStackLayout { Spacing = 6, Padding = new Thickness(Indent, 4, 4, 10) };
+        // Where the panel takes typing, its name is a box: Return renames it.
+        if (Inline)
+            details.Children.Add(new TaskBox(this.tasks, "rename:" + task.Id, this.l.RenamePrompt, task.Text, t => this.tasks.Rename(task.Id, t), symbol: "pencil"));
 
         var confirming = this.tasks.Confirming == task.Id;
-        details.Children.Add(SettingsKit.ChipRows(
-        [
-            Chip(this.l.MyDay, () => this.tasks.ToggleMyDay(task.Id), selected: task.MyDay == this.today, tint: Ui.Yellow, symbol: "sun.max.fill").Named("tasks.myday"),
-            Chip(this.l.AddStep, () => this.entry.Ask(this.l.StepPrompt, null, s => this.tasks.AddStep(task.Id, s)), symbol: "plus").Named("tasks.step.add"),
-            Chip(this.l.Notes, () => this.entry.Ask(this.l.NotesPrompt, task.Notes, n => this.tasks.SetNotes(task.Id, n)), symbol: "text.alignleft").Named("tasks.notes"),
-            Chip(this.l.Rename, () => this.entry.Ask(this.l.RenamePrompt, task.Text, t => this.tasks.Rename(task.Id, t)), symbol: "pencil").Named("tasks.rename"),
-            Chip(confirming ? this.l.ConfirmDelete : this.l.Delete, () =>
-            {
-                if (this.tasks.Confirm(task.Id))
-                    this.tasks.Delete(task.Id);
-            }, selected: confirming, tint: Ui.Red, symbol: "trash").Named("tasks.delete")
-        ], ChipWidth));
+        var actions = new List<View>
+        {
+            Chip(this.l.MyDay, () => this.tasks.ToggleMyDay(task.Id), selected: task.MyDay == this.today, tint: Ui.Yellow, symbol: "sun.max.fill").Named("tasks.myday")
+        };
+        if (!Inline)
+        {
+            actions.Add(Chip(this.l.AddStep, () => this.entry.Ask(this.l.StepPrompt, null, s => this.tasks.AddStep(task.Id, s)), symbol: "plus").Named("tasks.step.add"));
+            actions.Add(Chip(this.l.Notes, () => this.entry.Ask(this.l.NotesPrompt, task.Notes, n => this.tasks.SetNotes(task.Id, n)), symbol: "text.alignleft").Named("tasks.notes"));
+            actions.Add(Chip(this.l.Rename, () => this.entry.Ask(this.l.RenamePrompt, task.Text, t => this.tasks.Rename(task.Id, t)), symbol: "pencil").Named("tasks.rename"));
+        }
+        actions.Add(Chip(confirming ? this.l.ConfirmDelete : this.l.Delete, () =>
+        {
+            if (this.tasks.Confirm(task.Id))
+                this.tasks.Delete(task.Id);
+        }, selected: confirming, tint: Ui.Red, symbol: "trash").Named("tasks.delete"));
+        details.Children.Add(SettingsKit.ChipRows(actions, ChipWidth));
 
         foreach (var step in task.Steps)
             details.Children.Add(this.Step(task, step));
-
-        if (task.Notes is { } notes)
+        if (Inline)
+        {
+            details.Children.Add(new TaskBox(this.tasks, "step:" + task.Id, this.l.StepPrompt, null, s => this.tasks.AddStep(task.Id, s), keepGoing: true, symbol: "plus", size: 12));
+            details.Children.Add(new Grid
+            {
+                ColumnSpacing = 2,
+                ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto)],
+                Children =
+                {
+                    new TaskBox(this.tasks, "notes:" + task.Id, this.l.NotesPrompt, task.Notes, n => this.tasks.SetNotes(task.Id, n), symbol: "text.alignleft", size: 12).At(column: 0),
+                    task.Notes == null
+                        ? new ContentView()
+                        : Ui.SymbolButton("xmark", () => this.tasks.SetNotes(task.Id, null), 8, Ui.Tertiary, this.l.RemoveNote, padding: new Thickness(5)).Named("tasks.notes.remove").CenteredVertically().At(column: 1)
+                }
+            });
+        }
+        else if (task.Notes is { } notes)
         {
             var note = Ui.Label(notes, 11, color: Ui.Secondary);
             note.MaxLines = 4;
@@ -452,12 +513,14 @@ sealed class TasksTab : VerticalStackLayout
         }
         // A day further off, shown with the rest once it's picked.
         var other = task.Due is { } due && (due < this.today || due > this.today.AddDays(6));
-        days.Add(Chip(other ? this.When(task.Due!.Value, null) : this.l.OtherDay, () => this.entry.Ask(this.l.WhenPrompt, null, typed =>
+        var key = "due:" + task.Id;
+        void Typed(string typed)
         {
             if (TaskRules.ReadWhen(typed, this.now, this.culture) is { } when)
                 this.tasks.SetDue(task.Id, when.Day, when.At ?? task.At);
-        }), selected: other, tint: Ui.Blue, symbol: "calendar", id: "tasks.due.other").Named("tasks.due.other"));
-        return SettingsKit.ChipRows(days, ChipWidth);
+        }
+        days.Add(Chip(other ? this.When(task.Due!.Value, null) : this.l.OtherDay, () => this.Type(key, this.l.WhenPrompt, null, Typed), selected: other || this.tasks.Asking == key, tint: Ui.Blue, symbol: "calendar", id: "tasks.due.other").Named("tasks.due.other"));
+        return this.WithBox(SettingsKit.ChipRows(days, ChipWidth), key, Typed);
     }
 
     /// <summary>None, a few hours from now, tomorrow and next week in the morning, when it's due, and any other typed.</summary>
@@ -476,12 +539,14 @@ sealed class TasksTab : VerticalStackLayout
         chips.AddRange(choices.Select(c => Chip(c.Text, () => this.tasks.SetRemind(task.Id, c.At), selected: task.Remind == c.At, tint: Ui.Pink, id: "tasks.remind").Named("tasks.remind")));
 
         var other = task.Remind is { } remind && !choices.Any(c => c.At == remind);
-        chips.Add(Chip(other ? this.When(DateOnly.FromDateTime(task.Remind!.Value), TimeOnly.FromDateTime(task.Remind.Value)) : this.l.OtherDay, () => this.entry.Ask(this.l.WhenPrompt, null, typed =>
+        var key = "remind:" + task.Id;
+        void Typed(string typed)
         {
             if (TaskRules.ReadWhen(typed, this.now, this.culture) is { } when)
                 this.tasks.SetRemind(task.Id, when.Day.ToDateTime(when.At ?? TaskRules.Morning));
-        }), selected: other, tint: Ui.Pink, symbol: "bell.fill", id: "tasks.remind.other").Named("tasks.remind.other"));
-        return SettingsKit.ChipRows(chips, ChipWidth);
+        }
+        chips.Add(Chip(other ? this.When(DateOnly.FromDateTime(task.Remind!.Value), TimeOnly.FromDateTime(task.Remind.Value)) : this.l.OtherDay, () => this.Type(key, this.l.WhenPrompt, null, Typed), selected: other || this.tasks.Asking == key, tint: Ui.Pink, symbol: "bell.fill", id: "tasks.remind.other").Named("tasks.remind.other"));
+        return this.WithBox(SettingsKit.ChipRows(chips, ChipWidth), key, Typed);
     }
 
     /// <summary>
@@ -500,6 +565,21 @@ sealed class TasksTab : VerticalStackLayout
     {
         button.WidthRequest = Ui.SymbolBox(size) + 2 * padding;
         return button;
+    }
+
+    /// <summary>Where the panel takes typing, the box a day is typed in, under the chips while it's asked for.</summary>
+    View WithBox(View chips, string key, Action<string> typed)
+        => this.tasks.Asking == key
+            ? new VerticalStackLayout { Spacing = 6, Children = { chips, new TaskBox(this.tasks, key, this.l.WhenPrompt, null, typed, symbol: "calendar", size: 12) } }
+            : chips;
+
+    /// <summary>Typing asked for: a box on the tab where the panel takes typing, else the quick entry popup.</summary>
+    void Type(string key, string placeholder, string? text, Action<string> sent)
+    {
+        if (Inline)
+            this.tasks.Ask(key);
+        else
+            this.entry.Ask(placeholder, text, sent);
     }
 
     View Caption(string text) => Ui.Label(text, 10, bold: true, color: Ui.Tertiary);

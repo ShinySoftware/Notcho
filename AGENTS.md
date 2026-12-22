@@ -622,8 +622,12 @@ The design, so it isn't redone:
   days already gone, its reminder moved by as many days), My Day's suggestions, the reminder times offered, and a day
   typed to pick (`ReadWhen`, over `TaskDue.Read`).
 - What the tab has open (the task opened, the folds, the search, a Delete waiting for its second press) is kept in
-  `TasksService`, as the tab is built again on every `Changed`. Text is typed in the quick entry popup (`TaskEntry.Show`
-  to add, `Ask` for one answer), never on the tab. Chips in `ChipRows` are given their width (`TasksTab.Chip`).
+  `TasksService`, as the tab is built again on every `Changed`. Text is typed on the tab where the panel can be
+  (`CanTypeInPanel`) in a `TaskBox`, which lets the panel take the keyboard only while the pointer is on it or it's typed
+  in; which box is typed in and what's in it (`TypingIn`, the drafts) are the service's, so the box the rebuilt tab makes
+  takes the keyboard back, and typing holds the panel open (`TypingChanged`, never `Changed`, which would rebuild under
+  it). Elsewhere the quick entry popup asks (`TaskEntry.Show` to add, `Ask` for one answer). Chips in `ChipRows` are
+  given their width (`TasksTab.Chip`).
 - Reminders are given on the minute's clock (`TasksClock`, with the clean-up of checked-off tasks), once each
   (`Reminded`); `TasksNotch` plays the alert and pops the notch open on the task, as Settings says.
 

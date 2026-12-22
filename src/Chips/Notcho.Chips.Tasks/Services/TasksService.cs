@@ -176,6 +176,63 @@ public sealed class TasksService
     /// <summary>The list's own options (its name, colour, deleting it) are open.</summary>
     public bool EditingList { get; private set; }
 
+    /// <summary>The box typed in on the tab, by its key, or null; it holds the panel open (see <see cref="TypingChanged"/>).</summary>
+    public string? TypingIn { get; private set; }
+
+    /// <summary>The box view typing in <see cref="TypingIn"/>: the tab built again makes a new one, which takes over.</summary>
+    object? typingBox;
+
+    /// <summary>What's typed in each box and not yet sent: the tab is built again on every change, the boxes with it.</summary>
+    readonly Dictionary<string, string> drafts = [];
+
+    /// <summary>Typing on the tab started or stopped. Not <see cref="Changed"/>, which would build the tab again under it.</summary>
+    public event EventHandler? TypingChanged;
+
+    /// <summary>A box shown only when asked for (a new list's name, a day typed), by its key.</summary>
+    public string? Asking { get; private set; }
+
+    /// <summary>Shows a box asked for, or hides it when it's asked for again; the box shown takes the keyboard.</summary>
+    public void Ask(string? key)
+    {
+        this.Asking = this.Asking == key ? null : key;
+        this.TypingIn = this.Asking;
+        this.typingBox = null;
+        this.Raise();
+    }
+
+    /// <summary>A box was clicked in, or took the keyboard back once the tab was built again.</summary>
+    public void StartTyping(string key, object box)
+    {
+        var started = this.TypingIn == null;
+        this.TypingIn = key;
+        this.typingBox = box;
+        if (started)
+            this.TypingChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The box typed in lost the keyboard; only it stops the typing, not one the tab's rebuilding threw away.</summary>
+    public void StopTyping(object box)
+    {
+        if (this.typingBox != box)
+            return;
+        this.TypingIn = null;
+        this.typingBox = null;
+        this.drafts.Clear();
+        this.TypingChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public string? Draft(string key) => this.drafts.GetValueOrDefault(key);
+
+    public void SetDraft(string key, string text) => this.drafts[key] = text;
+
+    /// <summary>A box's answer sent: what was typed in it is gone, and a box shown only when asked goes.</summary>
+    public void Answered(string key)
+    {
+        this.drafts.Remove(key);
+        if (this.Asking == key)
+            this.Asking = null;
+    }
+
     public void SetView(string view)
     {
         this.settings.TasksView = view;
@@ -183,6 +240,7 @@ public sealed class TasksService
         this.Opened = null;
         this.Confirming = null;
         this.EditingList = false;
+        this.Asking = null;
         this.Raise();
     }
 
@@ -191,6 +249,7 @@ public sealed class TasksService
     {
         this.Opened = this.Opened == id ? null : id;
         this.Confirming = null;
+        this.Asking = null;
         this.Raise();
     }
 

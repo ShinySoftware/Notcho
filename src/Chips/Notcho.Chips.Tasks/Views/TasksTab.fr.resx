@@ -220,4 +220,7 @@
   <data name="Later" xml:space="preserve">
     <value>Plus tard</value>
   </data>
+  <data name="AddPrompt" xml:space="preserve">
+    <value>Ajoutez une tâche, puis Entrée. Finissez par un jour ou une heure : « demain 15h ».</value>
+  </data>
 </root>

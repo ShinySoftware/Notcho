@@ -240,4 +240,7 @@
   <data name="Later" xml:space="preserve">
     <value>Later</value>
   </data>
+  <data name="AddPrompt" xml:space="preserve">
+    <value>Add a task, then Return. End it with a day or time: “tomorrow 3pm”.</value>
+  </data>
 </root>
