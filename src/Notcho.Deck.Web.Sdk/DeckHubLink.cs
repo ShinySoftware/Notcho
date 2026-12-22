@@ -23,7 +23,8 @@ public static class DeckLinkStatus
 /// <summary>
 /// A page's line to a hub module (Shiny.UniversalHubs over HTTP, at the module's route on the computer the page came
 /// from): connects with the phone's token in the handshake (a browser can't put it in a WebSocket's headers), joins, and
-/// says where it stands. A short drop resumes on its own (the hub replays what was missed); a longer one is tried again,
+/// says where it stands. A short drop resumes on its own (the hub replays what was missed, and the page joins again for the
+/// newest state, which isn't kept while it's away); a longer one is tried again,
 /// waiting longer each time and at once when the phone wakes. Being turned away stops it: unpaired for good, gone until
 /// the phone next wakes. One line per client at a time.
 /// </summary>
@@ -39,6 +40,8 @@ public sealed class DeckHubLink<T>(IUniversalHubClient<T> client, DeckSession se
     bool started;
     /// <summary>The connection now has joined: only then does a resume count as live again.</summary>
     bool joined;
+    /// <summary>The joined connection dropped and is coming back: it joins again once it has.</summary>
+    bool resuming;
 
     public string Status { get; private set; } = DeckLinkStatus.Connecting;
 
@@ -96,6 +99,7 @@ public sealed class DeckHubLink<T>(IUniversalHubClient<T> client, DeckSession se
             // A line left over from the page shown before (its disconnect not finished yet) would refuse the connect.
             if (client.Status != HubClientStatus.Disconnected)
                 await client.Disconnect();
+            this.resuming = false;
             this.ended = new TaskCompletionSource<HubDisconnect>(TaskCreationOptions.RunContinuationsAsynchronously);
             var options = new HubConnectOptions("Notcho Deck", Properties: new() { [DeckHubs.Token] = token });
             await client.Connect(HttpHubHost.FromUrl(baseAddress, DeckHubs.BasePath), options, this.life.Token);
@@ -174,9 +178,37 @@ public sealed class DeckHubLink<T>(IUniversalHubClient<T> client, DeckSession se
         if (!this.joined)
             return;
         if (client.Status == HubClientStatus.Reconnecting)
+        {
+            this.resuming = true;
             this.SetStatus(DeckLinkStatus.Connecting);
-        else if (client.Status == HubClientStatus.Connected)
+        }
+        else if (client.Status == HubClientStatus.Connected && this.resuming)
+        {
+            this.resuming = false;
+            _ = this.RejoinAsync();
+        }
+    }
+
+    /// <summary>
+    /// Back on the same connection after a drop: the pushes it missed are replayed, but not the ones that carry only the
+    /// newest state (<c>HubDelivery.Latest</c>), which aren't kept for a phone that's away. Joining again has the module
+    /// send where everything stands now, so nothing shown is left from before the drop. Live once it has.
+    /// </summary>
+    async Task RejoinAsync()
+    {
+        try
+        {
+            await join(client.Hub);
             this.SetStatus(DeckLinkStatus.Live);
+        }
+        catch (Exception) when (!this.life.IsCancellationRequested)
+        {
+            // Dropped again under it: the status follows the client, and the next resume (or connection) joins again.
+        }
+        catch (Exception)
+        {
+            // The page is going.
+        }
     }
 
     void OnDisconnected(object? sender, HubDisconnect disconnect) => this.ended?.TrySetResult(disconnect);

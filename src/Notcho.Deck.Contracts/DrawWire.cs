@@ -12,8 +12,8 @@ namespace Notcho.Deck;
 /// <summary>
 /// The Draw page at <c>/api/p/draw</c> (<see cref="DrawRoutes.Module"/>). The phone joins once connected and is told
 /// <see cref="Told"/> where it stands (<see cref="DrawMessages.Ready"/> or <see cref="DrawMessages.Denied"/>), then what's on
-/// the display drawn on as it changes. It sends its touches with <see cref="Send"/>, several at once when they piled up
-/// while the last call was on its way, in the order they happened.
+/// the display drawn on as it changes. It sends its strokes and picks with <see cref="Send"/>, every one, in order, and
+/// where its pointer is with <see cref="Point"/>, only the newest; neither waits for an answer.
 /// </summary>
 [UniversalHubContract]
 public interface IDrawHub
@@ -21,8 +21,19 @@ public interface IDrawHub
     /// <summary>Start drawing: the tools, the displays and what's on the one drawn on come at once, as <see cref="Told"/>.</summary>
     Task Join();
 
-    /// <summary>The phone's frames, oldest first; at most <see cref="DrawFrame.MaxBatch"/> are taken from one call.</summary>
-    Task Send(DrawFrame[] frames);
+    /// <summary>
+    /// A frame from the phone that has to arrive (a stroke's down, move and up, a tool or display picked, clear): sent
+    /// without waiting for an answer, every one, and run in the order sent.
+    /// </summary>
+    void Send(DrawFrame frame);
+
+    /// <summary>
+    /// Where the phone's pointer is (<see cref="DrawMessages.Point"/>, <see cref="DrawMessages.Magnify"/>) or that it's
+    /// gone (<see cref="DrawMessages.Hide"/>): sent without waiting for an answer, and only the newest, so on a slow line
+    /// the laser or the loupe jumps to the finger rather than following where it was.
+    /// </summary>
+    [HubDelivery(HubDelivery.Latest)]
+    void Point(DrawFrame frame);
 
     /// <summary>A frame for the phone.</summary>
     event Action<DrawFrame> Told;
@@ -59,8 +70,11 @@ public sealed record DrawFrame(
     double? Lens = null,
     DrawMagnifierView? Magnifier = null)
 {
-    /// <summary>The most frames taken from one <see cref="IDrawHub.Send"/>: a second's worth of moves and then some.</summary>
+    /// <summary>The most frames the module takes at once: a second's worth of moves and then some.</summary>
     public const int MaxBatch = 256;
+
+    /// <summary>A frame that says where the pointer is, or that it's gone: only the newest of these matters (<see cref="IDrawHub.Point"/>).</summary>
+    public bool IsPointer => this.T is DrawMessages.Point or DrawMessages.Hide or DrawMessages.Magnify;
 }
 
 /// <summary>A drawing tool as the phone shows it.</summary>

@@ -83,9 +83,6 @@
     DotNetObjectReference<DrawPad>? self;
     IJSObjectReference? module;
     DeckHubLink<IDrawHub>? link;
-    /// <summary>Frames draw.js gave while a call was on its way, oldest first, for the next call. Only on the page's thread.</summary>
-    readonly List<DrawFrame> outgoing = [];
-    bool sending;
     bool disposed;
     string state = "connecting";
     string? message;
@@ -156,12 +153,7 @@
         if (this.link is not { } link)
             return;
         var status = link.Status;
-        _ = InvokeAsync(async () =>
-        {
-            if (status != DeckLinkStatus.Live)
-                this.outgoing.Clear();
-            await this.CallAsync("link", status);
-        });
+        _ = InvokeAsync(() => this.CallAsync("link", status));
     }
 
     /// <summary>A frame from the computer, handed to draw.js as JSON (it parses its own).</summary>
@@ -186,9 +178,8 @@
     }
 
     /// <summary>
-    /// A frame from draw.js for the computer. Sent at once when nothing is on its way; otherwise kept, and everything kept
-    /// goes as one call when the last comes back, in order, so a slow line (server-sent events, a weak network) takes
-    /// fewer, bigger calls rather than falling behind.
+    /// A frame from draw.js for the computer, sent at once without waiting for an answer: a stroke or a pick to arrive in
+    /// order, every one; where the pointer is as the newest only, which the hub sends ahead of a slow line's backlog.
     /// </summary>
     [JSInvokable]
     public void Send(string json)
@@ -202,36 +193,18 @@
         {
             return;
         }
-        if (frame == null || this.link is not { Status: DeckLinkStatus.Live })
+        if (frame == null || this.link is not { Status: DeckLinkStatus.Live } link)
             return;
-        this.outgoing.Add(frame);
-        if (!this.sending)
-            _ = this.PumpAsync();
-    }
-
-    async Task PumpAsync()
-    {
-        this.sending = true;
         try
         {
-            while (this.outgoing.Count > 0 && this.link is { Status: DeckLinkStatus.Live } link)
-            {
-                var batch = this.outgoing.Take(DrawFrame.MaxBatch).ToArray();
-                this.outgoing.RemoveRange(0, batch.Length);
-                try
-                {
-                    await link.Hub.Send(batch);
-                }
-                catch (Exception)
-                {
-                    // The line dropped under it: the status says so, and drawing starts over on the line that comes back.
-                    this.outgoing.Clear();
-                }
-            }
+            if (frame.IsPointer)
+                link.Hub.Point(frame);
+            else
+                link.Hub.Send(frame);
         }
-        finally
+        catch (Exception)
         {
-            this.sending = false;
+            // The line dropped under it: the status says so, and drawing starts over on the line that comes back.
         }
     }
 

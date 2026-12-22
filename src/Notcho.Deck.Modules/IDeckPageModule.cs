@@ -68,8 +68,12 @@ public interface IDeckHubModule : IDeckPageModule
 public abstract class DeckHub
 {
     /// <param name="services">What <typeparamref name="THub"/> needs that the hub server doesn't have: the module, usually.</param>
-    public static DeckHub For<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THub>(Action<IServiceCollection> services) where THub : class
-        => new Typed<THub>(services);
+    /// <param name="hub">
+    /// What this hub needs beyond the server's own setup: its calls run one at a time in order (<c>CallsInOrder</c>), the
+    /// largest file it takes (<c>Files</c>).
+    /// </param>
+    public static DeckHub For<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THub>(Action<IServiceCollection> services, Action<UniversalHubBuilder>? hub = null) where THub : class
+        => new Typed<THub>(services, hub);
 
     /// <summary>Adds the hub as <paramref name="name"/>, served as the server says (<paramref name="serve"/>: HTTP, its checks).</summary>
     public abstract void Add(IServiceCollection services, UniversalServerBuilder server, string name, Action<UniversalHubBuilder> serve);
@@ -83,12 +87,16 @@ public abstract class DeckHub
     /// <summary>Hears every connection made and ended, until the hub server goes.</summary>
     public abstract void Watch(IServiceProvider hubs, EventHandler<HubConnectedClient> connected, EventHandler<HubClientDisconnectedEventArgs> disconnected);
 
-    sealed class Typed<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THub>(Action<IServiceCollection> needs) : DeckHub where THub : class
+    sealed class Typed<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THub>(Action<IServiceCollection> needs, Action<UniversalHubBuilder>? own) : DeckHub where THub : class
     {
         public override void Add(IServiceCollection services, UniversalServerBuilder server, string name, Action<UniversalHubBuilder> serve)
         {
             needs(services);
-            server.AddHub<THub>(name, serve);
+            server.AddHub<THub>(name, hub =>
+            {
+                serve(hub);
+                own?.Invoke(hub);
+            });
         }
 
         public override Task<int> DisconnectAsync(IServiceProvider hubs, Func<HubConnectedClient, bool> which, string reason)

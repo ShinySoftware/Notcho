@@ -23,7 +23,17 @@ public interface ILightsHub
     /// <summary>A command from the phone; one that doesn't check out (<see cref="LightsCommand.Checked"/>) is ignored.</summary>
     Task Do(LightsCommand command);
 
-    /// <summary>Everything a phone shows.</summary>
+    /// <summary>
+    /// A strip's value as it's dragged (<see cref="LightsAction.Brightness"/>, <see cref="LightsAction.White"/> or
+    /// <see cref="LightsAction.Colour"/>): sent without waiting for an answer, and only the newest of each strip, by
+    /// <paramref name="strip"/>, so a slow line jumps to where the finger is.
+    /// </summary>
+    /// <param name="strip">Which strip: its light and what it sets, as the page names it.</param>
+    [HubDelivery(HubDelivery.Latest, Key = 0)]
+    void Slide(string strip, LightsCommand command);
+
+    /// <summary>Everything a phone shows. Only the newest matters: one still waiting for a slow phone is replaced by the next.</summary>
+    [HubDelivery(HubDelivery.Latest)]
     event Action<LightsView> Changed;
 }
 

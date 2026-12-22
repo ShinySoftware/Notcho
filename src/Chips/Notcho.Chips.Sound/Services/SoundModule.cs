@@ -249,6 +249,13 @@ sealed class SoundHub(SoundModule module, IHubContext<SoundHub> context) : Unive
         return Task.CompletedTask;
     }
 
+    /// <summary>A slider dragged: a level and nothing else, whatever else the command says.</summary>
+    public void Slide(string slider, SoundCommand command)
+    {
+        if (command.Action == SoundAction.SetVolume)
+            module.Do(command);
+    }
+
     public override Task OnDisconnectedAsync(HubConnection connection, HubDisconnect disconnect)
     {
         module.Leave(connection.Id);

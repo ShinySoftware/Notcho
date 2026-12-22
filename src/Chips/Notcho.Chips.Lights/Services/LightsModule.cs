@@ -424,6 +424,13 @@ sealed class LightsHub(LightsModule module, IHubContext<LightsHub> context) : Un
         return Task.CompletedTask;
     }
 
+    /// <summary>A strip dragged: its brightness, white or colour, and nothing else whatever else the command says.</summary>
+    public void Slide(string strip, LightsCommand command)
+    {
+        if (command.Action is LightsAction.Brightness or LightsAction.White or LightsAction.Colour)
+            module.Do(command);
+    }
+
     public override Task OnDisconnectedAsync(HubConnection connection, HubDisconnect disconnect)
     {
         module.Leave(connection.Id);

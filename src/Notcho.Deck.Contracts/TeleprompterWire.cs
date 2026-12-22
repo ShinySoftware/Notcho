@@ -28,10 +28,12 @@ public interface ITeleprompterHub
     /// </summary>
     Task<bool> Edit(string script);
 
-    /// <summary>Everything, the script included.</summary>
+    /// <summary>Everything, the script included. Only the newest matters: one still waiting for a slow phone is replaced by the next.</summary>
+    [HubDelivery(HubDelivery.Latest)]
     event Action<TeleprompterView> Changed;
 
-    /// <summary>Just where it is now, and the word.</summary>
+    /// <summary>Just where it is now, and the word. Only the newest matters: one still waiting for a slow phone is replaced by the next.</summary>
+    [HubDelivery(HubDelivery.Latest)]
     event Action<TeleprompterPlace> Moved;
 }
 

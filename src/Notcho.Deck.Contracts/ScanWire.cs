@@ -28,7 +28,8 @@ public interface IScanHub
     /// <summary>The phone won't take the photo the computer asked for: the ask goes, everywhere.</summary>
     Task Decline();
 
-    /// <summary>What the computer offers now.</summary>
+    /// <summary>What the computer offers now. Only the newest matters: one still waiting for a slow phone is replaced by the next.</summary>
+    [HubDelivery(HubDelivery.Latest)]
     event Action<ScanView> Changed;
 
     /// <summary>What became of one of this phone's pictures, by its upload's id.</summary>

@@ -21,7 +21,8 @@ public interface IMusicHub
     /// <summary>A command from the phone; one that doesn't check out (<see cref="MusicCommand.Checked"/>) is ignored.</summary>
     Task Do(MusicCommand command);
 
-    /// <summary>Everything a phone shows.</summary>
+    /// <summary>Everything a phone shows. Only the newest matters: one still waiting for a slow phone is replaced by the next.</summary>
+    [HubDelivery(HubDelivery.Latest)]
     event Action<MusicView> Changed;
 }
 

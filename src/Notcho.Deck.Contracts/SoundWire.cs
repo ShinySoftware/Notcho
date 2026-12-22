@@ -21,7 +21,17 @@ public interface ISoundHub
     /// <summary>A command from the phone; one that doesn't check out (<see cref="SoundCommand.Checked"/>) is ignored.</summary>
     Task Do(SoundCommand command);
 
-    /// <summary>Everything a phone shows.</summary>
+    /// <summary>
+    /// A slider's level as it's dragged (<see cref="SoundAction.SetVolume"/>): sent without waiting for an answer, and only
+    /// the newest of each slider, by <paramref name="slider"/>, so a slow line jumps to where the finger is rather than
+    /// working through where it was.
+    /// </summary>
+    /// <param name="slider">Which slider: its direction and device, as the page names it.</param>
+    [HubDelivery(HubDelivery.Latest, Key = 0)]
+    void Slide(string slider, SoundCommand command);
+
+    /// <summary>Everything a phone shows. Only the newest matters: one still waiting for a slow phone is replaced by the next.</summary>
+    [HubDelivery(HubDelivery.Latest)]
     event Action<SoundView> Changed;
 }
 

@@ -9,7 +9,7 @@
    saturation strip, and swatches), its white (a strip across the light's own range, and the usual whites) and, for a
    room, the Hue app's scenes for it. This holds the line to the lights hub (DeckHubLink) and draws what the computer last
    said; a finger on a strip keeps its own value until a moment after it lets go, so the computer's views don't pull the
-   thumb back mid-drag, and a drag is sent at most every SendEvery, the last value always. Its look is LightsPad.razor.css,
+   thumb back mid-drag, and a drag is sent at most every SendEvery, the last value always, as fast as the lights take them, without waiting for the computer's answer. Its look is LightsPad.razor.css,
    apart from the status pill it shares with the other pages (app.css). *@
 <div class="lights-page">
     <div class="lights-top">
@@ -298,7 +298,10 @@
         }
     }
 
-    /// <summary>A strip's command, sent once the one before has gone and <see cref="SendEvery"/> has passed: only the latest of each waits.</summary>
+    /// <summary>
+    /// A strip's command: the newest of each strip goes every <see cref="SendEvery"/> at most, as fast as the lights take
+    /// them, without waiting for an answer. On a slow line the hub sends only the newest of each strip still waiting.
+    /// </summary>
     void Send(string slot, LightsCommand command)
     {
         this.unsent[slot] = command;
@@ -313,18 +316,32 @@
         {
             while (this.unsent.Count > 0)
             {
-                var (slot, command) = this.unsent.First();
-                this.unsent.Remove(slot);
-                var started = DateTime.UtcNow;
-                await this.SendAsync(command);
-                var left = SendEvery - (DateTime.UtcNow - started);
-                if (left > TimeSpan.Zero)
-                    await Task.Delay(left);
+                foreach (var (slot, command) in this.unsent.ToList())
+                {
+                    this.unsent.Remove(slot);
+                    this.Slide(slot, command);
+                }
+                await Task.Delay(SendEvery);
             }
         }
         finally
         {
             this.sending = false;
+        }
+    }
+
+    void Slide(string slot, LightsCommand command)
+    {
+        // Nothing to send to until the line is up.
+        if (this.link is not { Status: DeckLinkStatus.Live } link)
+            return;
+        try
+        {
+            link.Hub.Slide(slot, command);
+        }
+        catch (Exception)
+        {
+            // The line dropped under it: the status says so, and the next move goes on the line that comes back.
         }
     }
 

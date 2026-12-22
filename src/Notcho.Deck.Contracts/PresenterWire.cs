@@ -22,13 +22,16 @@ public interface IPresenterHub
     /// <summary>A command from the phone, checked for shape (<see cref="PresenterCommand.Checked"/>) and against the computer.</summary>
     Task Do(PresenterCommand command);
 
-    /// <summary>The running show, or that none runs (and the deck that's open).</summary>
+    /// <summary>The running show, or that none runs (and the deck that's open). Only the newest matters: one still waiting for a slow phone is replaced by the next.</summary>
+    [HubDelivery(HubDelivery.Latest)]
     event Action<PresenterStage> StageChanged;
 
-    /// <summary>The recent decks, and whether the computer takes decks from phones.</summary>
+    /// <summary>The recent decks, and whether the computer takes decks from phones. Only the newest matters: one still waiting for a slow phone is replaced by the next.</summary>
+    [HubDelivery(HubDelivery.Latest)]
     event Action<PresenterRecents> RecentsChanged;
 
-    /// <summary>Full screen, the slides' displays and the presenter's, and the displays.</summary>
+    /// <summary>Full screen, the slides' displays and the presenter's, and the displays. Only the newest matters: one still waiting for a slow phone is replaced by the next.</summary>
+    [HubDelivery(HubDelivery.Latest)]
     event Action<PresenterScreenView> ScreenChanged;
 
     /// <summary>What became of one of this phone's uploads.</summary>

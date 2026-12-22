@@ -69,7 +69,8 @@ public sealed class DrawModule : IDeckHubModule
         this.logger = logger;
         this.l = l;
         // The hub reaches this module through the hub server's DI.
-        this.Hub = DeckHub.For<DrawHub>(services => services.AddSingleton(this));
+        // One call at a time, in the order the phone made them: a stroke's moves are drawn as they were made.
+        this.Hub = DeckHub.For<DrawHub>(services => services.AddSingleton(this), hub => hub.CallsInOrder());
 
         this.OnMain(this.ReadDisplays);
         if (this.windows != null)
@@ -141,8 +142,8 @@ public sealed class DrawModule : IDeckHubModule
     }
 
     /// <summary>
-    /// A phone's frames, oldest first, from one call: drawn in order. A phone that hasn't joined (or has left) draws nothing,
-    /// and only the first <see cref="DrawFrame.MaxBatch"/> of a call are taken.
+    /// A phone's frames, oldest first: drawn in order. A phone that hasn't joined (or has left) draws nothing, and only the
+    /// first <see cref="DrawFrame.MaxBatch"/> are taken.
     /// </summary>
     internal void Send(string id, IReadOnlyList<DrawFrame>? frames)
     {
@@ -596,10 +597,16 @@ sealed class DrawHub(DrawModule module, IHubContext<DrawHub> context) : Universa
         return Task.CompletedTask;
     }
 
-    public Task Send(DrawFrame[] frames)
+    public void Send(DrawFrame frame)
     {
-        module.Send(this.Context.ConnectionId, frames);
-        return Task.CompletedTask;
+        if (frame is { IsPointer: false })
+            module.Send(this.Context.ConnectionId, [frame]);
+    }
+
+    public void Point(DrawFrame frame)
+    {
+        if (frame is { IsPointer: true })
+            module.Send(this.Context.ConnectionId, [frame]);
     }
 
     public override Task OnDisconnectedAsync(HubConnection connection, HubDisconnect disconnect)

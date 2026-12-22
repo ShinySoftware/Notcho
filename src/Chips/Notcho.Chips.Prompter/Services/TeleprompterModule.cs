@@ -11,7 +11,7 @@ namespace Notcho.Services;
 /// <summary>
 /// The Prompter page's Script mode on the server: a hub (<see cref="ITeleprompterHub"/>, at <c>/api/p/teleprompter</c>)
 /// for a paired phone reading the notch's script in step with it, and driving it. Each phone gets the whole state on
-/// joining and on every change, and the place, coalesced to one push per <see cref="PositionEvery"/>, as it moves. Shown
+/// joining and on every change, and the place, coalesced to one push per <see cref="PositionEvery"/>, as it moves (and only the newest of either sent to a phone that's behind: the contract's <c>HubDelivery.Latest</c>). Shown
 /// whenever the Prompter chip runs: an empty script is the phone's to explain.
 /// </summary>
 public sealed class TeleprompterModule : IDeckHubModule

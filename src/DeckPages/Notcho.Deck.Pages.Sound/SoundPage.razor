@@ -54,8 +54,6 @@
     /// <summary>The levels fingers hold, by device (<see cref="Key"/>), 0..100, until a moment after they let go.</summary>
     readonly Dictionary<string, double> held = [];
     /// <summary>Each slider's latest level not yet sent, by device: a drag sends as fast as the line takes it, never a queue.</summary>
-    readonly Dictionary<string, SoundCommand> unsent = [];
-    bool sending;
 
     string StatusText => this.state switch
     {
@@ -205,29 +203,22 @@
         }
     }
 
-    /// <summary>A slider's level, sent as soon as the one before it is done: only the latest of each waits.</summary>
+    /// <summary>
+    /// A slider's level, sent at once without waiting for an answer: the hub sends only the newest of each slider, so a slow
+    /// line jumps to where the finger is.
+    /// </summary>
     void Send(string key, SoundCommand command)
     {
-        this.unsent[key] = command;
-        if (!this.sending)
-            _ = this.PumpAsync();
-    }
-
-    async Task PumpAsync()
-    {
-        this.sending = true;
+        // Nothing to send to until the line is up.
+        if (this.link is not { Status: DeckLinkStatus.Live } link)
+            return;
         try
         {
-            while (this.unsent.Count > 0)
-            {
-                var (key, command) = this.unsent.First();
-                this.unsent.Remove(key);
-                await this.SendAsync(command);
-            }
+            link.Hub.Slide(key, command);
         }
-        finally
+        catch (Exception)
         {
-            this.sending = false;
+            // The line dropped under it: the status says so, and the next move goes on the line that comes back.
         }
     }
 
