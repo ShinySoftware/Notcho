@@ -1,3 +1,4 @@
+using Notcho.Services;
 namespace Notcho.Views;
 
 /// <summary>
@@ -27,7 +28,11 @@ public static class TabSettings
     {
         var on = new Switch { IsToggled = value, OnColor = Ui.Blue, VerticalOptions = LayoutOptions.Center, AutomationId = $"tab-setting-{title}" };
         SemanticProperties.SetDescription(on, title);
-        on.Toggled += (_, e) => changed(e.Value);
+        on.Toggled += (_, e) =>
+        {
+            Breadcrumbs.Toggled(on, e.Value, symbol);
+            changed(e.Value);
+        };
         return Row(title, symbol, tint, on);
     }
 
@@ -42,6 +47,7 @@ public static class TabSettings
         stepper.ValueChanged += (_, e) =>
         {
             shown.Text = $"{e.NewValue:0} {unit}";
+            Breadcrumbs.Set(stepper, e.NewValue, symbol);
             changed(e.NewValue);
         };
         return Row(title, symbol, tint, new HorizontalStackLayout { Spacing = 10, Children = { shown, stepper } });

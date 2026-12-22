@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Notcho.Pages;
 using Notcho.Platform;
 using Notcho.Services;
@@ -9,7 +10,8 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// Feedback, crash reports and usage data, sent to Glint by its client (<see cref="GlintClient"/>, from lib/): Settings ▸
-/// Feedback to write to Shiny Software, errors and crashes as they happen, always (there's no switch), and what Notcho's
+/// Feedback to write to Shiny Software, errors and crashes as they happen, always (there's no switch), with the trail of
+/// what led to them (<see cref="GlintBreadcrumbs"/>), and what Notcho's
 /// <see cref="Usage"/> source says (screens, actions and timings) while Share usage data is on. The client works out the
 /// session (one per run of Notcho), the app and the computer itself; this chip says where to send, and starts and ends the
 /// session. No tab; Settings ▸ General ▸ About opens its page.
@@ -40,11 +42,15 @@ public sealed class FeedbackLibrary : NotchoChip
             var settings = new Lazy<FeedbackSettings>(sp.GetRequiredService<FeedbackSettings>);
             o.ActivitySources.Add(Usage.SourceName);
             o.IsUsageEnabled = () => settings.Value.FeedbackShareUsage;
+            // The trail sent with an error or a crash, kept to what crash reports promise (GlintBreadcrumbs).
+            GlintBreadcrumbs.Configure(o);
         });
+        chip.Services.AddSingleton<ILoggerProvider, LogTemplates>();
         chip.Settings<FeedbackSettings>();
         chip.SettingsPage<FeedbackPage>();
         // Early: crashes are heard from as soon as possible, and the last run's goes before anything else starts.
         chip.Lifecycle<FeedbackLifecycle>(StartPhase.Early);
+        chip.Lifecycle<BreadcrumbWatch>(StartPhase.Early);
         chip.Lifecycle<UsageWatch>();
     }
 

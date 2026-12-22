@@ -948,6 +948,8 @@ public sealed class NotchController : INotch, IDisposable
         var popped = this.popping || this.tabBeforePop != null;
         if (this.settings.NotchSounds && !popped && (next == Mode.Panel) != (this.mode == Mode.Panel))
             this.PlaySound(next == Mode.Panel ? OpenSound : CloseSound);
+        if ((next == Mode.Panel) != (this.mode == Mode.Panel))
+            Breadcrumbs.Add(CrumbKind.Lifecycle, "notch", next == Mode.Panel ? "Panel opened" : "Panel folded away", ("tab", this.tab), ("popped", popped ? "yes" : null));
 
         // A pop-open folding away hands the user's own tab back.
         if (next != Mode.Panel && this.tabBeforePop is { } restore)

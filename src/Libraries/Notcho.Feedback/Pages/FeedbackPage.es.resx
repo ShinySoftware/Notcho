@@ -17,7 +17,7 @@
     <value>Enviar comentarios</value>
   </data>
   <data name="SendFeedbackFooter" xml:space="preserve">
-    <value>Se envía a Shiny Software con la versión de Notcho y el sistema de tu ordenador y su versión. Tu nombre y tu correo solo se envían si los escribes, para poder responderte. Notcho también envía por su cuenta informes de fallos y errores: en qué parte de Notcho falló y en qué sistema, nunca tus archivos, lo que escribes ni lo que hay en pantalla.</value>
+    <value>Se envía a Shiny Software con la versión de Notcho y el sistema de tu ordenador y su versión. Tu nombre y tu correo solo se envían si los escribes, para poder responderte. Notcho también envía por su cuenta informes de fallos y errores: en qué parte de Notcho falló, qué acababa de hacer (las pestañas y páginas de ajustes abiertas, lo que se pulsó y los sitios consultados, solo por su nombre) y en qué sistema, nunca tus archivos, lo que escribes ni lo que hay en pantalla.</value>
   </data>
   <data name="Message" xml:space="preserve">
     <value>Mensaje</value>

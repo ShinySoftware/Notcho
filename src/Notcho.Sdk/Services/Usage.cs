@@ -6,7 +6,8 @@ namespace Notcho.Services;
 /// What Notcho is used for, said through .NET's own <see cref="ActivitySource"/> so no feature knows where it goes: a screen
 /// shown (a tab, a Settings page), something done (a Deck key, a global key, a Get started step) and how long the slower
 /// work takes (<see cref="Time"/>). The feedback library listens, and sends it to Glint while Settings ▸ Feedback ▸ Share
-/// usage data is on; with nobody listening, or the switch off, every call is next to free and nothing is made.
+/// usage data is on; with nobody listening, or the switch off, every call is next to free and nothing is made but a
+/// breadcrumb (<see cref="Breadcrumbs"/>), kept for the next error or crash report.
 /// </summary>
 /// <remarks>
 /// Names are ids, never words a person reads or what they worked on: a tab's id, a page's id, a Deck action's id, a key's
@@ -39,11 +40,13 @@ public static class Usage
 
     static void Mark(string kind, string name, ReadOnlySpan<(string Key, string? Value)> properties)
     {
-        if (!Source.HasListeners())
-            return;
-        using var activity = Source.StartActivity(name);
+        using var activity = Source.HasListeners() ? Source.StartActivity(name) : null;
         if (activity == null)
+        {
+            // Not shared (usage data off): still on the trail sent with an error, as Glint puts a shared one there itself.
+            Breadcrumbs.Add(kind == "screen" ? CrumbKind.Navigation : CrumbKind.Action, kind, name, properties);
             return;
+        }
         activity.SetTag(KindTag, kind);
         foreach (var (key, value) in properties)
             activity.SetTag(key, value);

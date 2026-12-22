@@ -17,7 +17,7 @@
     <value>Envoyer un avis</value>
   </data>
   <data name="SendFeedbackFooter" xml:space="preserve">
-    <value>Envoyé à Shiny Software avec la version de Notcho et le système de votre ordinateur et sa version. Votre nom et votre adresse ne sont envoyés que si vous les donnez, pour qu'on puisse vous répondre. Notcho envoie aussi de lui-même les rapports de plantage et d'erreur : où l'erreur s'est produite dans Notcho et sur quel système, jamais vos fichiers, ce que vous tapez ni ce qui est à l'écran.</value>
+    <value>Envoyé à Shiny Software avec la version de Notcho et le système de votre ordinateur et sa version. Votre nom et votre adresse ne sont envoyés que si vous les donnez, pour qu'on puisse vous répondre. Notcho envoie aussi de lui-même les rapports de plantage et d'erreur : où l'erreur s'est produite dans Notcho, ce qu'il venait de faire (les onglets et pages des réglages ouverts, ce qui a été appuyé et les sites interrogés, par leur nom seulement) et sur quel système, jamais vos fichiers, ce que vous tapez ni ce qui est à l'écran.</value>
   </data>
   <data name="Message" xml:space="preserve">
     <value>Message</value>

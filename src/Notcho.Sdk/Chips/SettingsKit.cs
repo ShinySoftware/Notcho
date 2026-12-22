@@ -1,3 +1,4 @@
+using Notcho.Services;
 using Notcho.Views;
 using ButtonCell = Shiny.Maui.Controls.Cells.ButtonCell;
 using CellBase = Shiny.Maui.Controls.Cells.CellBase;
@@ -213,8 +214,10 @@ public static class SettingsKit
         var cell = NewSwitchCell(title, Ui.SymbolSource(symbol, 16, tint), value);
         cell.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == SwitchCell.OnProperty.PropertyName)
-                changed(cell.On);
+            if (e.PropertyName != SwitchCell.OnProperty.PropertyName)
+                return;
+            Breadcrumbs.Toggled(cell, cell.On, symbol);
+            changed(cell.On);
         };
         return cell;
     }
@@ -245,7 +248,15 @@ public static class SettingsKit
     }
 
     public static ButtonCell Button(string title, Action tapped)
-        => new() { Title = title, ButtonTextColor = Ui.Blue, Command = new Command(tapped) };
+    {
+        var cell = new ButtonCell { Title = title, ButtonTextColor = Ui.Blue };
+        cell.Command = new Command(() =>
+        {
+            Breadcrumbs.Pressed(cell);
+            tapped();
+        });
+        return cell;
+    }
 
     /// <summary>Whole points only, and only on a change: every save re-renders the notch, and a drag sends many.</summary>
     public static CustomCell SliderCell(string title, string symbol, Color tint, double value, double max, List<Slider> sliders, Action<double> changed, double min = 0)
@@ -261,6 +272,7 @@ public static class SettingsKit
                 return;
             last = rounded;
             shown.Text = $"{rounded:0} pt";
+            Breadcrumbs.Set(slider, rounded, symbol);
             changed(rounded);
         };
         sliders.Add(slider);
@@ -281,6 +293,7 @@ public static class SettingsKit
         stepper.ValueChanged += (_, e) =>
         {
             shown.Text = $"{e.NewValue:0} {unit}";
+            Breadcrumbs.Set(stepper, e.NewValue, symbol);
             changed(e.NewValue);
         };
 
@@ -364,7 +377,7 @@ public static class SettingsKit
         });
 
         var row = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
-        foreach (var (choice, text) in choices)
+        foreach (var (index, (choice, text)) in choices.Index())
         {
             var label = new Label { Text = text, FontSize = 12, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.NoWrap };
             var pill = new Border
@@ -380,6 +393,8 @@ public static class SettingsKit
                 Command = new Command(() =>
                 {
                     Mark(choice);
+                    // By its place: a choice's words may be the person's (a calendar's name).
+                    Breadcrumbs.Picked(pill, index);
                     picked(choice);
                 })
             });

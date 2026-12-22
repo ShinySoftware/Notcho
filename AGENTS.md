@@ -363,6 +363,22 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 - **Sent** by the feedback library: Glint's client listens to the source (`GlintOptions.ActivitySources`) while
   `FeedbackShareUsage` is on (a `MachineKey`: never synced), and sends it with the session's batches.
 
+## Breadcrumbs (the trail with a crash)
+
+- **One channel**: `Breadcrumbs` in the SDK, a sink the feedback library sets (`BreadcrumbWatch`), Glint's trail sent only
+  with an error or a crash. Never a reference to Glint. `Usage.Screen` and `Usage.Action` are on it whether or not usage
+  data is shared (Glint puts a shared one there itself, so `Usage` adds one only when no activity was made).
+- **The shared controls say themselves what was done**: `Ui.Pressable` (so `Ui.Chip`, cards and tiles), Settings' switch,
+  button, stepper, slider and choice rows, and `TabSettings`' switch and stepper. A control of a feature's own says it with
+  `Breadcrumbs.Pressed`, `Toggled`, `Picked` or `Set`.
+- **Named by id, never text**: a control goes by `Breadcrumbs.Named` (or `.Tour`) on it or up to three parents around it,
+  then its symbol, then its kind ("a button"); never its text or `AutomationId` (`Ui.Chip` makes that its text, which may
+  be a file's name). A choice by its index. Name a control whose press matters with `.Named("<chip>.<what>")`.
+- **Glint's own monitors are kept to the Feedback page's promise** (`GlintBreadcrumbs`): logs by their template only
+  (`LogTemplates`: Notcho's from Information, others' from Warning), never the values filled in; a request by its method,
+  host, status and time, never its path. Lifecycle: the panel opening and folding, presentation mode, the displays.
+  `BreadcrumbTests` pins all of it.
+
 ## Setup and Get started
 
 - **What it's for**: helping someone set Notcho up for what they'll actually use, not showing its parts (that's tours). Two

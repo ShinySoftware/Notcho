@@ -1,5 +1,6 @@
 using Microsoft.Maui.Controls.Shapes;
 using Notcho.Platform;
+using Notcho.Services;
 
 namespace Notcho.Views;
 
@@ -157,6 +158,8 @@ public static class Ui
             Padding = new Thickness(12, 0),
             Content = row
         };
+        if (symbol != null)
+            chip.SetValue(Breadcrumbs.SymbolProperty, symbol);
         return chip.Pressable(tapped);
     }
 
@@ -196,6 +199,7 @@ public static class Ui
             {
                 button.Opacity = 0.55;
                 button.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(130), () => button.Opacity = 1);
+                Breadcrumbs.Pressed(button);
                 tapped();
             })
         });
