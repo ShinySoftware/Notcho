@@ -1,8 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
-using System.Net.WebSockets;
-using System.Text;
-using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Notcho.Deck.Server;
@@ -178,18 +174,111 @@ sealed class FakePad(FakeGamepads owner, int player) : IDeckGamepad
     }
 }
 
-public sealed class GamepadSocketTests : IAsyncLifetime
+/// <summary>A phone on the Gamepad page with no server: what the module told it, in order.</summary>
+sealed class GamepadListener(string id = "connection-1", string deviceId = "phone-1") : IGamepadListener
+{
+    readonly List<GamepadFrame> told = [];
+
+    public string Id => id;
+
+    public string DeviceId => deviceId;
+
+    public Task TellAsync(GamepadFrame frame)
+    {
+        lock (this.told)
+            this.told.Add(frame);
+        return Task.CompletedTask;
+    }
+
+    public IReadOnlyList<GamepadFrame> Told
+    {
+        get
+        {
+            lock (this.told)
+                return this.told.ToList();
+        }
+    }
+}
+
+/// <summary>The module's rules on their own: the buttons and sticks put together, and nothing left held by a phone gone quiet.</summary>
+public sealed class GamepadModuleTests
+{
+    readonly FakeGamepads pads = new();
+    readonly FakeTimeProvider time = new(DateTimeOffset.Parse("2026-12-06T12:00:00Z"));
+    readonly GamepadListener phone = new();
+    readonly GamepadModule module;
+
+    public GamepadModuleTests() => this.module = new GamepadModule(this.pads, NullLogger.Instance, this.time);
+
+    [Fact]
+    public void ButtonsAndSticksComeApartAndArePutTogether()
+    {
+        this.module.Join(this.phone);
+        var pad = this.pads.Pads.Single();
+        this.module.Press(this.phone.Id, 1u << GamepadButtons.A);
+        this.module.Move(this.phone.Id, [0.25, -1, 0, 0, 0, 0.5]);
+        Assert.True(pad.Last().Held(GamepadButtons.A));
+        Assert.Equal(-1, pad.Last().LeftY);
+
+        // A button let go keeps the sticks where they are.
+        this.module.Press(this.phone.Id, 0);
+        Assert.False(pad.Last().Held(GamepadButtons.A));
+        Assert.Equal(0.25, pad.Last().LeftX);
+        Assert.Equal(0.5, pad.Last().RightTrigger);
+    }
+
+    [Fact]
+    public void APhoneGoneQuietWhileHoldingSomethingLetsGoOfIt()
+    {
+        this.module.Join(this.phone);
+        var pad = this.pads.Pads.Single();
+        this.module.Press(this.phone.Id, 1u << GamepadButtons.B);
+
+        // Said again in time: still held.
+        this.time.Advance(GamepadRoutes.HoldEvery);
+        this.module.Press(this.phone.Id, 1u << GamepadButtons.B);
+        this.time.Advance(GamepadRoutes.HoldEvery);
+        Assert.True(pad.Last().Held(GamepadButtons.B));
+
+        // Then nothing: everything let go, though the phone keeps its seat for its line to come back.
+        this.time.Advance(GamepadRoutes.LetGoAfter);
+        Assert.Equal(GamepadState.Idle, pad.Last());
+        Assert.False(pad.Disposed);
+        Assert.Contains(("phone-1", 1), this.module.Players);
+    }
+
+    [Fact]
+    public void NothingHeldIsNeverLetGoOfAgain()
+    {
+        this.module.Join(this.phone);
+        var pad = this.pads.Pads.Single();
+        this.module.Press(this.phone.Id, 0);
+        var count = pad.Count();
+        this.time.Advance(TimeSpan.FromSeconds(5));
+        Assert.Equal(count, pad.Count());
+    }
+
+    [Fact]
+    public void JoiningAgainOnlySaysItAgain()
+    {
+        this.module.Join(this.phone);
+        this.module.Join(this.phone);
+        Assert.Single(this.pads.Pads);
+        Assert.Equal([GamepadMessages.Ready, GamepadMessages.Ready], this.phone.Told.Select(f => f.T));
+    }
+}
+
+/// <summary>A phone on the Gamepad page through the real Deck server and its gamepad hub.</summary>
+public sealed class GamepadHubTests : IAsyncLifetime
 {
     readonly FakeHost host = new();
     readonly FakeGamepads pads = new();
     readonly GamepadModule module;
     readonly MemoryDeviceStore store = new();
-    readonly FakeTimeProvider time = new(DateTimeOffset.Parse("2026-12-06T12:00:00Z"));
     DeckServer server = null!;
     HttpClient http = null!;
-    string origin = "";
 
-    public GamepadSocketTests() => this.module = new GamepadModule(this.pads, NullLogger.Instance);
+    public GamepadHubTests() => this.module = new GamepadModule(this.pads, NullLogger.Instance);
 
     public async ValueTask InitializeAsync()
     {
@@ -198,13 +287,11 @@ public sealed class GamepadSocketTests : IAsyncLifetime
             Port = 0,
             Address = IPAddress.Loopback,
             ComputerName = "Test",
-            Time = this.time,
             PairAttemptsPerMinute = 50,
             Pages = [this.module]
         });
         await this.server.StartAsync();
-        this.origin = $"http://127.0.0.1:{this.server.Port}";
-        this.http = new HttpClient { BaseAddress = new Uri(this.origin + "/") };
+        this.http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{this.server.Port}/") };
     }
 
     public async ValueTask DisposeAsync()
@@ -213,115 +300,96 @@ public sealed class GamepadSocketTests : IAsyncLifetime
         await this.server.DisposeAsync();
     }
 
-    async Task<(string Token, string DeviceId)> PairAsync(string name = "Phone")
+    /// <summary>A paired phone on the page, joined, with what it's told gathered up.</summary>
+    async Task<(HubPhone<IGamepadHub> Phone, List<GamepadFrame> Told, List<GamepadFrame> Rumbles, string DeviceId)> JoinAsync(bool sse = false, string name = "Phone")
     {
-        var response = await this.http.PostAsJsonAsync(DeckRoutes.Pair, new PairRequest(this.server.Pairing.Code!, name), DeckJson.Default.PairRequest);
-        response.EnsureSuccessStatusCode();
-        var paired = (await response.Content.ReadFromJsonAsync(DeckJson.Default.PairResponse))!;
-        return (paired.Token, paired.DeviceId);
+        var (token, deviceId) = await this.server.PairAsync(this.http, name);
+        var phone = HubPhone<IGamepadHub>.For(GamepadRoutes.Module, this.server, sse: sse);
+        var told = new List<GamepadFrame>();
+        var rumbles = new List<GamepadFrame>();
+        phone.Hub.Told += frame =>
+        {
+            lock (told)
+                told.Add(frame);
+        };
+        phone.Hub.Rumbled += frame =>
+        {
+            lock (rumbles)
+                rumbles.Add(frame);
+        };
+        await phone.ConnectAsync(this.server, token);
+        await phone.Hub.Join();
+        return (phone, told, rumbles, deviceId);
     }
 
-    async Task<ClientWebSocket> ConnectAsync(string? origin)
+    static GamepadFrame? Last(List<GamepadFrame> frames)
     {
-        var socket = new ClientWebSocket();
-        if (origin != null)
-            socket.Options.SetRequestHeader("Origin", origin);
-        await socket.ConnectAsync(new Uri($"ws://127.0.0.1:{this.server.Port}{GamepadRoutes.Socket}"), TestContext.Current.CancellationToken);
-        return socket;
+        lock (frames)
+            return frames.LastOrDefault();
     }
 
-    static Task SendAsync(ClientWebSocket socket, GamepadFrame frame)
-        => socket.SendAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(frame, GamepadJson.Default.GamepadFrame)), WebSocketMessageType.Text, true, CancellationToken.None);
-
-    static async Task<GamepadFrame?> ReceiveAsync(ClientWebSocket socket)
+    static int Count(List<GamepadFrame> frames)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        var buffer = new byte[4096];
-        var result = await socket.ReceiveAsync(buffer, timeout.Token);
-        return result.MessageType == WebSocketMessageType.Close ? null : JsonSerializer.Deserialize(Encoding.UTF8.GetString(buffer, 0, result.Count), GamepadJson.Default.GamepadFrame);
+        lock (frames)
+            return frames.Count;
     }
 
-    async Task<ClientWebSocket> AuthedAsync(string token)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APairedPhoneIsAPlayerAndItsControllerGoesThrough(bool sse)
     {
-        var socket = await this.ConnectAsync(this.origin);
-        await SendAsync(socket, new GamepadFrame(GamepadMessages.Auth, Token: token));
-        return socket;
-    }
-
-    static async Task WaitFor(Func<bool> condition)
-    {
-        for (var i = 0; i < 100 && !condition(); i++)
-            await Task.Delay(20);
-        Assert.True(condition());
-    }
-
-    [Fact]
-    public async Task RefusesAnUpgradeFromAnotherPageOrWithoutAToken()
-    {
-        await Assert.ThrowsAnyAsync<WebSocketException>(() => this.ConnectAsync("http://evil.example"));
-        using var socket = await this.ConnectAsync(this.origin);
-        await SendAsync(socket, new GamepadFrame(GamepadMessages.Auth, Token: "not-a-token"));
-        Assert.Null(await ReceiveAsync(socket));
-        Assert.Empty(this.pads.Pads);
-    }
-
-    [Fact]
-    public async Task APairedPhoneIsAPlayerAndItsControllerGoesThrough()
-    {
-        var (token, deviceId) = await this.PairAsync();
-        using var socket = await this.AuthedAsync(token);
-        var ready = await ReceiveAsync(socket);
+        var (phone, told, rumbles, deviceId) = await this.JoinAsync(sse);
+        await using var _ = phone;
+        await TestPairing.WaitFor(() => Count(told) == 1);
+        var ready = Last(told);
         Assert.Equal(GamepadMessages.Ready, ready?.T);
         Assert.Equal(1, ready?.Player);
         Assert.True(ready?.Rumble);
 
-        await SendAsync(socket, new GamepadFrame(GamepadMessages.Pad, B: 1u << GamepadButtons.A, A: [0.25, -1, 0, 0, 0, 0.5]));
+        phone.Hub.Press(1u << GamepadButtons.A);
+        phone.Hub.Move([0.25, -1, 0, 0, 0, 0.5]);
         var pad = this.pads.Pads.Single();
-        await WaitFor(() => pad.Count() == 1);
-        Assert.True(pad.Last().Held(GamepadButtons.A));
+        await TestPairing.WaitFor(() => pad.Last().Held(GamepadButtons.A) && pad.Last().RightTrigger == 0.5);
         Assert.Equal(-1, pad.Last().LeftY);
-        Assert.Equal(0.5, pad.Last().RightTrigger);
         Assert.Contains((deviceId, 1), this.module.Players);
 
         // A game's rumble comes back to the phone.
         pad.Shake(0.75, 0.25);
-        var rumble = await ReceiveAsync(socket);
-        Assert.Equal(GamepadMessages.Rumble, rumble?.T);
-        Assert.Equal(0.75, rumble?.Strong);
-        Assert.Equal(0.25, rumble?.Weak);
+        await TestPairing.WaitFor(() => Count(rumbles) == 1);
+        Assert.Equal(0.75, Last(rumbles)?.Strong);
+        Assert.Equal(0.25, Last(rumbles)?.Weak);
     }
 
     [Fact]
-    public async Task ThePhoneDroppingUnplugsItsController()
+    public async Task ThePhoneLeavingUnplugsItsController()
     {
-        var (token, _) = await this.PairAsync();
-        var socket = await this.AuthedAsync(token);
-        await ReceiveAsync(socket);
-        socket.Abort();
-        socket.Dispose();
-        await WaitFor(() => this.pads.Pads.Single().Disposed);
-        await WaitFor(() => this.module.Players.Count == 0);
+        var (phone, told, _, _) = await this.JoinAsync();
+        await TestPairing.WaitFor(() => Count(told) == 1);
+        await phone.DisposeAsync();
+        await TestPairing.WaitFor(() => this.pads.Pads.Single().Disposed);
+        await TestPairing.WaitFor(() => this.module.Players.Count == 0);
     }
 
     [Fact]
     public async Task SaysWhyItsRefusedAndPlugsInWhenAllowed()
     {
         this.pads.Current = GamepadAccess.Off;
-        var (token, _) = await this.PairAsync();
-        using var socket = await this.AuthedAsync(token);
-        var denied = await ReceiveAsync(socket);
+        var (phone, told, _, _) = await this.JoinAsync();
+        await using var _ = phone;
+        await TestPairing.WaitFor(() => Count(told) == 1);
+        var denied = Last(told);
         Assert.Equal(GamepadMessages.Denied, denied?.T);
         Assert.Equal(GamepadDenials.Off, denied?.Why);
         Assert.Equal("Because Off.", denied?.Message);
         Assert.Empty(this.pads.Pads);
 
         this.pads.Set(GamepadAccess.Allowed);
-        var ready = await ReceiveAsync(socket);
-        Assert.Equal(GamepadMessages.Ready, ready?.T);
+        await TestPairing.WaitFor(() => Last(told)?.T == GamepadMessages.Ready);
 
         // Turned off mid-game: the controller is unplugged, so nothing stays held.
         this.pads.Set(GamepadAccess.Off);
-        Assert.Equal(GamepadMessages.Denied, (await ReceiveAsync(socket))?.T);
+        await TestPairing.WaitFor(() => Last(told)?.T == GamepadMessages.Denied);
         Assert.True(this.pads.Pads.Single().Disposed);
     }
 
@@ -329,33 +397,30 @@ public sealed class GamepadSocketTests : IAsyncLifetime
     public async Task AFifthPhoneWaitsForASeat()
     {
         this.pads.Max = 1;
-        var (first, _) = await this.PairAsync("One");
-        var (second, _) = await this.PairAsync("Two");
-        var one = await this.AuthedAsync(first);
-        Assert.Equal(1, (await ReceiveAsync(one))?.Player);
+        var (one, toldOne, _, _) = await this.JoinAsync(name: "One");
+        await TestPairing.WaitFor(() => Count(toldOne) == 1);
+        Assert.Equal(1, Last(toldOne)?.Player);
 
-        using var two = await this.AuthedAsync(second);
-        var full = await ReceiveAsync(two);
-        Assert.Equal(GamepadDenials.Full, full?.Why);
-        Assert.Equal("Four are playing.", full?.Message);
+        var (two, toldTwo, _, _) = await this.JoinAsync(name: "Two");
+        await using var _ = two;
+        await TestPairing.WaitFor(() => Count(toldTwo) == 1);
+        Assert.Equal(GamepadDenials.Full, Last(toldTwo)?.Why);
+        Assert.Equal("Four are playing.", Last(toldTwo)?.Message);
 
         // The first leaves: the second is let in, as player 1.
-        await one.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
-        one.Dispose();
-        var ready = await ReceiveAsync(two);
-        Assert.Equal(GamepadMessages.Ready, ready?.T);
-        Assert.Equal(1, ready?.Player);
+        await one.DisposeAsync();
+        await TestPairing.WaitFor(() => Last(toldTwo)?.T == GamepadMessages.Ready);
+        Assert.Equal(1, Last(toldTwo)?.Player);
     }
 
     [Fact]
     public async Task ARevokedPhoneIsClosed()
     {
-        var (token, deviceId) = await this.PairAsync();
-        using var socket = await this.AuthedAsync(token);
-        await ReceiveAsync(socket);
+        var (phone, told, _, deviceId) = await this.JoinAsync();
+        await using var _ = phone;
+        await TestPairing.WaitFor(() => Count(told) == 1);
         this.server.Revoke(deviceId);
-        // Torn down, as the input socket is: no close handshake for a phone that isn't paired any more.
-        await WaitFor(() => this.pads.Pads.Single().Disposed);
-        await WaitFor(() => this.module.Players.Count == 0);
+        await TestPairing.WaitFor(() => this.pads.Pads.Single().Disposed);
+        await TestPairing.WaitFor(() => this.module.Players.Count == 0);
     }
 }

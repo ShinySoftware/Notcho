@@ -125,6 +125,30 @@ public sealed class DeckSession(DeckClient client, IJSRuntime js, IEnumerable<ID
         this.Woke?.Invoke();
     }
 
+    /// <summary>
+    /// A page's hub refused this app for speaking an older protocol than the computer's (the computer was updated while the
+    /// page was open): loaded again, which brings the computer's own app. Once in a few minutes at most, so an app the
+    /// reload can't fix doesn't go round forever; it shows offline instead.
+    /// </summary>
+    public async Task ReloadForNewerComputerAsync()
+    {
+        const string Key = "notcho.deck.reloadedForProtocol";
+        try
+        {
+            var last = await js.InvokeAsync<string?>("sessionStorage.getItem", Key);
+            var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var recently = long.TryParse(last, out var then) && now - then < 300;
+            if (recently)
+                return;
+            await js.InvokeVoidAsync("sessionStorage.setItem", Key, now.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            await js.InvokeVoidAsync("location.reload");
+        }
+        catch (JSException)
+        {
+            // No storage (a private window that refuses it): not reloaded, so it can never loop.
+        }
+    }
+
     void Apply(DeckView fresh)
     {
         this.Deck = fresh;

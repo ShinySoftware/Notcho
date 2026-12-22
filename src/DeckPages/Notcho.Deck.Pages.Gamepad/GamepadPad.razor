@@ -4,10 +4,14 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject GamepadPadLocalized L
+@inject IUniversalHubClient<IGamepadHub> Client
+@inject DeckSession Session
+@inject NavigationManager Navigation
 
 @* The Gamepad page: Shiny's on-screen controller, which the computer turns into a controller of its own (an Xbox pad on
-   Windows and Linux, key presses on a Mac), player 1 to 4. gamepad.js owns the socket and plays the rumble; this draws
-   the controller and passes each state it reports on. Its look is GamepadPad.razor.css, apart from the status pill it
+   Windows and Linux, key presses on a Mac), player 1 to 4. This holds the line to the gamepad hub (DeckHubLink), draws
+   the controller and sends what it reports: the buttons every time, the sticks the newest only. gamepad.js plays the
+   rumble, keeps the screen on and says when the page is hidden, so nothing stays held. Its look is GamepadPad.razor.css, apart from the status pill it
    shares with Remote (app.css). *@
 <div class="gamepad-page">
     <div class="remote-status @this.StatusClass">@this.StatusText</div>
@@ -46,14 +50,22 @@
     /// <summary>The page's own script, an ES module: imported the first time the page shows, so index.html names no page.</summary>
     const string Script = "./_content/Notcho.Deck.Pages.Gamepad/gamepad.js";
 
+    static readonly double[] Rest = [0, 0, 0, 0, 0, 0];
+
+    DeckHubLink<IGamepadHub>? link;
     DotNetObjectReference<GamepadPad>? self;
     IJSObjectReference? module;
+    System.Threading.Timer? holding;
     bool disposed;
     string state = "connecting";
     string? message;
     string? kind;
     int player;
     bool rumble;
+    /// <summary>Whether the computer has made this phone a controller: only then is anything sent.</summary>
+    bool ready;
+    uint buttons;
+    double[] axes = Rest;
 
     string StatusText => this.state switch
     {
@@ -72,10 +84,22 @@
 
     string StatusClass => this.state == "ready" ? "on" : this.state == "connecting" ? "wait" : "off";
 
+    /// <summary>Anything held: a button, or a stick or trigger off its rest.</summary>
+    bool Holding => this.buttons != 0 || this.axes.Any(a => a != 0);
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender)
             return;
+        var link = new DeckHubLink<IGamepadHub>(Client, Session, new Uri(Navigation.BaseUri), hub => hub.Join());
+        link.Hub.Told += this.OnTold;
+        link.Hub.Rumbled += this.OnRumbled;
+        link.StatusChanged += this.OnLink;
+        this.link = link;
+        link.Start();
+        // What's held is said again while it's held, so the computer knows the phone is still there.
+        this.holding = new System.Threading.Timer(_ => _ = InvokeAsync(this.SayHeld), null, GamepadRoutes.HoldEvery, GamepadRoutes.HoldEvery);
+
         this.self = DotNetObjectReference.Create(this);
         var module = await JS.InvokeAsync<IJSObjectReference>("import", Script);
         // Left before the script came: nothing to start, and nothing to leave running.
@@ -88,37 +112,144 @@
         await module.InvokeVoidAsync("start", this.self);
     }
 
-    [JSInvokable]
-    public void OnStatus(string state, int player, string? message, string? kind, bool rumble)
+    /// <summary>Where the line stands. Anything but live: not a controller until the computer says so again.</summary>
+    void OnLink()
     {
-        this.state = state;
-        this.player = player;
-        this.message = message;
-        this.kind = kind ?? this.kind;
-        this.rumble = rumble;
-        StateHasChanged();
-    }
-
-    // A press goes at once; a stick's or trigger's movement once a frame.
-    Task OnButton(GamepadButtonChangedEventArgs e) => this.SendAsync(e.State, now: true);
-
-    Task OnAxis(GamepadAxisChangedEventArgs e) => this.SendAsync(e.State, now: false);
-
-    async Task SendAsync(Shiny.Gamepad.GamepadState pad, bool now)
-    {
-        // No socket before the script is in, so nothing to send to (as before it started).
-        if (this.module == null)
+        if (this.link is not { } link)
             return;
-        uint bits = 0;
-        foreach (var (button, bit) in Bits.Where(b => pad.IsPressed(b.Button)))
-            bits |= 1u << bit;
-        // Shiny's sticks are up positive; the wire's, like the W3C gamepad's, are down positive.
-        await this.module.InvokeVoidAsync("state", bits, pad.LeftStick.X, -pad.LeftStick.Y, pad.RightStick.X, -pad.RightStick.Y, pad.LeftTrigger, pad.RightTrigger, now);
+        var status = link.Status;
+        _ = InvokeAsync(async () =>
+        {
+            if (status == DeckLinkStatus.Live)
+                return;
+            this.ready = false;
+            this.state = status switch
+            {
+                DeckLinkStatus.Unpaired => "unpaired",
+                DeckLinkStatus.Connecting => "connecting",
+                _ => "offline"
+            };
+            this.message = null;
+            await this.RumbleAsync(0, 0);
+            StateHasChanged();
+        });
     }
+
+    /// <summary>Where the phone stands: a player, or refused and why.</summary>
+    void OnTold(GamepadFrame frame)
+    {
+        _ = InvokeAsync(() =>
+        {
+            this.ready = frame.T == GamepadMessages.Ready;
+            this.kind = frame.Kind ?? this.kind;
+            if (this.ready)
+            {
+                this.state = "ready";
+                this.player = frame.Player;
+                this.message = null;
+                this.rumble = frame.Rumble;
+                // Whatever is held now, so a reconnect mid-game picks up where the thumbs are.
+                this.Send(this.buttons);
+                this.Send(this.axes);
+            }
+            else
+            {
+                this.state = frame.Why == GamepadDenials.Full ? "full" : "denied";
+                this.player = 0;
+                this.message = frame.Message;
+                this.rumble = false;
+            }
+            StateHasChanged();
+        });
+    }
+
+    void OnRumbled(GamepadFrame frame) => _ = InvokeAsync(() => this.RumbleAsync(frame.Strong, frame.Weak));
+
+    async Task RumbleAsync(double strong, double weak)
+    {
+        if (this.module is not { } module)
+            return;
+        try
+        {
+            await module.InvokeVoidAsync("rumble", strong, weak);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away anyway.
+        }
+    }
+
+    // A press goes at once, every one; a stick's or trigger's movement as the newest only.
+    void OnButton(GamepadButtonChangedEventArgs e)
+    {
+        uint bits = 0;
+        foreach (var (button, bit) in Bits.Where(b => e.State.IsPressed(b.Button)))
+            bits |= 1u << bit;
+        this.buttons = bits;
+        this.Send(bits);
+    }
+
+    void OnAxis(GamepadAxisChangedEventArgs e)
+    {
+        var pad = e.State;
+        // Shiny's sticks are up positive; the wire's, like the W3C gamepad's, are down positive.
+        this.axes = [Round(pad.LeftStick.X), Round(-pad.LeftStick.Y), Round(pad.RightStick.X), Round(-pad.RightStick.Y), Round(pad.LeftTrigger), Round(pad.RightTrigger)];
+        this.Send(this.axes);
+    }
+
+    /// <summary>Asleep, in the background or closing: nothing should stay held on the computer.</summary>
+    [JSInvokable]
+    public async Task OnHidden()
+    {
+        this.buttons = 0;
+        this.axes = Rest;
+        this.Send(0u);
+        this.Send(Rest);
+        await this.RumbleAsync(0, 0);
+    }
+
+    void SayHeld()
+    {
+        if (!this.Holding)
+            return;
+        this.Send(this.buttons);
+        this.Send(this.axes);
+    }
+
+    void Send(uint bits)
+    {
+        if (this.Hub() is { } hub)
+            Try(() => hub.Press(bits));
+    }
+
+    void Send(double[] values)
+    {
+        if (this.Hub() is { } hub)
+            Try(() => hub.Move(values));
+    }
+
+    /// <summary>The hub, while the computer has made this phone a controller on a live line; else nothing is sent.</summary>
+    IGamepadHub? Hub() => this.ready && this.link is { Status: DeckLinkStatus.Live } link ? link.Hub : null;
+
+    static void Try(Action send)
+    {
+        try
+        {
+            send();
+        }
+        catch (Exception)
+        {
+            // The line dropped under it: the status says so, and what's held is sent again once the computer says ready.
+        }
+    }
+
+    static double Round(double value) => Double.IsFinite(value) ? Math.Round(value, 3) : 0;
 
     public async ValueTask DisposeAsync()
     {
         this.disposed = true;
+        this.holding?.Dispose();
+        await this.OnHidden();
         try
         {
             if (this.module != null)
@@ -132,5 +263,13 @@
             // The page is going away anyway.
         }
         this.self?.Dispose();
+        if (this.link is { } link)
+        {
+            this.link = null;
+            link.Hub.Told -= this.OnTold;
+            link.Hub.Rumbled -= this.OnRumbled;
+            link.StatusChanged -= this.OnLink;
+            await link.DisposeAsync();
+        }
     }
 }

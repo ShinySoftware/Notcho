@@ -1,15 +1,49 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
+using Shiny.UniversalHubs;
 
 namespace Notcho.Deck;
 
-// The gamepad socket: a paired phone's on-screen controller (Shiny's GamepadView on the phone app's Gamepad page)
-// becoming a controller on the computer, and the games' rumble coming back. JSON text frames, one object each, "t"
-// first, like the input socket.
+// The gamepad module's hub: a paired phone's on-screen controller (Shiny's GamepadView on the phone app's Gamepad page)
+// becoming a controller on the computer, and the games' rumble coming back.
 
-/// <summary>A frame on the gamepad socket, either way. Which fields mean anything depends on <see cref="T"/>.</summary>
+/// <summary>
+/// The Gamepad page's line to the computer, at <c>/api/p/gamepad</c> (<see cref="GamepadRoutes.Module"/>). The phone joins
+/// once connected and hears <see cref="Told"/> where it stands (a player, or refused and why) at once and whenever that
+/// changes; from then it sends its buttons and its sticks as they change, and hears a game's rumble.
+/// </summary>
+[UniversalHubContract]
+public interface IGamepadHub
+{
+    /// <summary>Start: where the phone stands comes at once, as <see cref="Told"/>. Joining again only says it again.</summary>
+    Task Join();
+
+    /// <summary>
+    /// The buttons held (<see cref="GamepadFrame.B"/>'s bits), whenever one changes: sent without waiting for an answer,
+    /// every one, in order, so a tap shorter than a frame is never lost. Said again every
+    /// <see cref="GamepadRoutes.HoldEvery"/> while anything is held, as the computer lets go of everything after
+    /// <see cref="GamepadRoutes.LetGoAfter"/> without hearing from the phone.
+    /// </summary>
+    void Press(uint buttons);
+
+    /// <summary>
+    /// Where the sticks and triggers are (<see cref="GamepadFrame.A"/>), as they move: sent without waiting for an answer,
+    /// and only the newest, so on a slow line the controller jumps to where the thumbs are.
+    /// </summary>
+    [HubDelivery(HubDelivery.Latest)]
+    void Move(double[] axes);
+
+    /// <summary>Where the phone stands: <see cref="GamepadMessages.Ready"/> or <see cref="GamepadMessages.Denied"/>. Only the newest matters.</summary>
+    [HubDelivery(HubDelivery.Latest)]
+    event Action<GamepadFrame> Told;
+
+    /// <summary>A game wants the controller to rumble (<see cref="GamepadMessages.Rumble"/>; both 0: stop). Only the newest matters.</summary>
+    [HubDelivery(HubDelivery.Latest)]
+    event Action<GamepadFrame> Rumbled;
+}
+
+/// <summary>Something said about a controller, either way. Which fields mean anything depends on <see cref="T"/>.</summary>
 /// <param name="T">What it is: one of <see cref="GamepadMessages"/>.</param>
-/// <param name="Token">The device token, in <see cref="GamepadMessages.Auth"/>.</param>
 /// <param name="B">The buttons held, in <see cref="GamepadMessages.Pad"/>: bit n is the W3C standard gamepad's button n (<see cref="GamepadButtons"/>).</param>
 /// <param name="A">The sticks and triggers, in <see cref="GamepadMessages.Pad"/>: left x, left y, right x, right y (-1 to 1, down positive), left trigger, right trigger (0 to 1).</param>
 /// <param name="Player">Which player the phone is, 1 to 4, in <see cref="GamepadMessages.Ready"/>.</param>
@@ -21,7 +55,6 @@ namespace Notcho.Deck;
 /// <param name="Message">A sentence for the phone to show with a refusal.</param>
 public sealed record GamepadFrame(
     string T,
-    string? Token = null,
     uint B = 0,
     IReadOnlyList<double>? A = null,
     int Player = 0,
@@ -34,15 +67,14 @@ public sealed record GamepadFrame(
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault)]
 [JsonSerializable(typeof(GamepadFrame))]
+[JsonSerializable(typeof(double[]))]
+[JsonSerializable(typeof(uint))]
 public sealed partial class GamepadJson : JsonSerializerContext;
 
-/// <summary>The kinds of frame on the gamepad socket.</summary>
+/// <summary>The kinds of <see cref="GamepadFrame"/>.</summary>
 public static class GamepadMessages
 {
-    /// <summary>Phone to computer, first: the device token.</summary>
-    public const string Auth = DeckSockets.Auth;
-
-    /// <summary>Phone to computer: the whole controller, every time anything on it changes.</summary>
+    /// <summary>The whole controller: what the module makes of a phone's buttons and sticks together.</summary>
     public const string Pad = "pad";
 
     /// <summary>Computer to phone: it's a controller now, and which player.</summary>
@@ -76,8 +108,14 @@ public static class GamepadRoutes
     /// <summary>The gamepad module's id: the Gamepad page's.</summary>
     public const string Module = "gamepad";
 
-    /// <summary>The gamepad socket: a WebSocket on the Deck's port, the module's route.</summary>
-    public const string Socket = DeckRoutes.ModulePrefix + Module;
+    /// <summary>How often the phone says again what it holds, while it holds anything (<see cref="IGamepadHub.Press"/>).</summary>
+    public static readonly TimeSpan HoldEvery = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>
+    /// How long the computer goes without hearing from a phone that holds something before it lets go of everything: the
+    /// phone's line dropped, and a held button shouldn't stay held while the hub waits for it to come back.
+    /// </summary>
+    public static readonly TimeSpan LetGoAfter = TimeSpan.FromSeconds(1);
 
     /// <summary>At most four players, as an Xbox has.</summary>
     public const int MaxPlayers = 4;

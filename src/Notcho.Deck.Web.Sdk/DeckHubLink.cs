@@ -147,11 +147,19 @@ public sealed class DeckHubLink<T>(IUniversalHubClient<T> client, DeckSession se
         }
     }
 
-    /// <summary>The computer's reason, refusing or disconnecting: unpaired, gone, denied, or (anything else) just offline.</summary>
-    static string Why(string? message)
+    /// <summary>
+    /// The computer's reason, refusing or disconnecting: unpaired, gone, denied, or (anything else) just offline. A refusal
+    /// for an older protocol than the computer's has the page loaded again (<see cref="DeckSession.ReloadForNewerComputerAsync"/>).
+    /// </summary>
+    string Why(string? message)
     {
         if (message == null)
             return DeckLinkStatus.Offline;
+        if (message.Contains("protocol version", StringComparison.OrdinalIgnoreCase))
+        {
+            _ = session.ReloadForNewerComputerAsync();
+            return DeckLinkStatus.Offline;
+        }
         if (message.EndsWith(DeckHubs.Unpaired, StringComparison.Ordinal))
             return DeckLinkStatus.Unpaired;
         if (message.EndsWith(DeckHubs.Denied, StringComparison.Ordinal))

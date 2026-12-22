@@ -16,9 +16,19 @@ agents alike. The README's **How it works** has the detail of each feature; this
   its csproj). Shared services that several chips use are under `src/Libraries`.
 - **NotchoDeck**: `Notcho.Deck.Contracts`, `.Server`, `.Modules`, `.Web` (the phone app, Blazor WebAssembly) and
   `src/DeckPages` (its pages). A page reaches its module through a hub (`IDeckHubModule`, the client registered with
-  `UseDeckHttp()`) or the shared `deck-socket.js` (`IDeckSocketModule`), never a WebSocket of its own: iOS won't open a
-  WebSocket to the Deck's certificate until it's trusted, and both fall back to plain HTTP on their own (the hub's
-  Server-Sent Events at `/api/p/{id}/sse`, the socket's `/open`, `/stream` and `/send`). A new page prefers a hub.
+  `UseDeckHttp()`) or the shared `deck-socket.js` (`IDeckSocketModule`: only Remote's input and the Microphone), never a
+  WebSocket of its own: iOS won't open a WebSocket to the Deck's certificate until it's trusted, and both fall back to
+  plain HTTP on their own (the hub's Server-Sent Events at `/api/p/{id}/sse`, the socket's `/open`, `/stream` and
+  `/send`). A new page prefers a hub.
+- **Hub delivery** (Shiny.UniversalHubs 4): an event that's the whole of what a page shows is
+  `[HubDelivery(HubDelivery.Latest)]`, so a slow phone jumps to now; such pushes aren't kept for a phone whose line
+  dropped, so `DeckHubLink` joins again after a resume, and every module's `Join` may be called again. What the phone
+  sends many times a second is a one-way call (a `void` contract method): every one, in order, where each counts (Draw's
+  strokes, the Gamepad's buttons; `CallsInOrder()` when they must run one at a time), `Latest` where only the newest does
+  (a slider by its key, Draw's pointer, the Gamepad's sticks). A file is a `HubFile` on the call it belongs to, with
+  `hub.Files(max)` (Scan's pictures); the Presenter's decks stay on tus (`IDeckUploads`), as they're big enough to need
+  resuming after the page is reloaded. Only a `HubException`'s message reaches the phone. A refusal for an older protocol
+  has the page reloaded once (`DeckSession.ReloadForNewerComputerAsync`).
 - **Deck page layout**: every page lays out by the room it's given, never the screen's. `App.razor` puts each page in a
   `.deck-page`, a size container named `page`, so a page uses `@container page (...)` and `cqw`/`cqh`, never `@media`,
   `vw`/`dvh` or the screen's orientation: the same page is then right on a phone, a tablet, a monitor, half of split view
