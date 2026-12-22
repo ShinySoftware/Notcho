@@ -538,6 +538,22 @@ The design, so it isn't redone:
 - `Usage` names are `uptime.check` (timed), `uptime.check-now`, `uptime.add`, `uptime.wrong`, `uptime.right`: never an
   address or a watch's name.
 
+## Currency (exchange rates)
+
+- Chip `currency`, tab and Settings page `Currency` (group Tools, `ShowsInPanel`: no boxes), usage actions `currency.from`,
+  `currency.day`, `currency.copy`; never an amount. `CurrencyFrom` and `CurrencyList` sync; the amount, the currency
+  charted and the range are `MachineKeys`. The currencies offered are `CurrencyCodes.All` (a name for each in
+  `CurrencyNames.resx`, tested in every language), the ECB's flagged.
+- **Rates** are `CurrencyRates`: Yahoo Finance's chart answer for every pair (`<FROM><TO>=X`, a browser user agent), the
+  ECB's reference rates through Frankfurter when Yahoo won't answer and both currencies are the ECB's. Every answer is read
+  by `RateAnswers` (no network, tested with canned replies): a daily bar is the day it starts in London (UTC + 2 h), a
+  past day is its close or the last trading day's before it, and a chart is thinned to `MostPoints`.
+- **`CurrencyService`** fetches only while the tab shows (`RefreshWhileShown`, and as it opens), one refresh at a time:
+  live rates after a minute, a failure after a minute, a chart by its range, a past day's rate never again. It raises
+  `Changed` only when something shown changed; typing raises `AmountChanged`, and the tab redraws its numbers in place.
+- The amount is typed on the tab's own keys (`AmountInput`), as the panel can't be typed in everywhere. A day not before
+  today is live.
+
 ## Pixel Pals (8-bit scenes)
 
 - Chip `pixels`, tab `Pixels` (`CanBeWidget = false`: it goes on the desktop its own way). The scenes are plain C# in
