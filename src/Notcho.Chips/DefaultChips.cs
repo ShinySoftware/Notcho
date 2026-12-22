@@ -40,6 +40,7 @@ public static class DefaultChips
         builder.AddNotchoChip<ContactsChip>();
         builder.AddNotchoChip<CalculatorChip>();
         builder.AddNotchoChip<UnitsChip>();
+        builder.AddNotchoChip<CurrencyChip>();
         builder.AddNotchoChip<ConverterChip>();
         builder.AddNotchoChip<PasswordsChip>();
         builder.AddNotchoChip<PrompterChip>();

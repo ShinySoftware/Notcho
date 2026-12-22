@@ -1038,6 +1038,25 @@ public static class DevFlowActions
                 $"showInput={draw.ShowInputOn} keysShown={draw.IsShowingKeys} canMagnify={draw.CanMagnify}";
         });
 
+    [DevFlowAction("currency", Description = "Sets the Currency tab, each part left as it is when empty: days back (0 for live), the chart's range (Day, Week, Month, Year, FiveYears, All), the currency charted, keys typed (space between), and the picker (None, From, List); opens the tab and says what's set")]
+    public static Task<string> Currency(string daysBack = "", string range = "", string charted = "", string keys = "", string picking = "")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var currency = Services.GetRequiredService<Notcho.Services.CurrencyService>();
+            Services.GetRequiredService<Notches>().OpenPinned(Notcho.Services.CurrencyService.TabId);
+            if (Int32.TryParse(daysBack, out var back))
+                currency.On(back == 0 ? null : currency.Today.AddDays(-back));
+            if (Enum.TryParse<Notcho.Services.ChartRange>(range, out var chartRange))
+                currency.ChartOver(chartRange);
+            if (charted.Length > 0)
+                currency.ChartOf(charted);
+            foreach (var key in keys.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                currency.Press(key);
+            if (Enum.TryParse<Notcho.Services.CurrencyPicking>(picking, out var pick))
+                currency.Pick(pick);
+            return $"from={currency.From} listed={String.Join(",", currency.Listed)} day={currency.Day} range={currency.Range} charted={currency.Charted} amount={currency.Input} picking={currency.Picking}";
+        });
+
     [DevFlowAction("pixels-tell", Description = "Has a Pixel Pal in each scene mention something: Timer, NewYear, Song, BatteryLow, PluggedIn, Trouble or TroubleOver")]
     public static Task<bool> PixelsTell(string news = "Timer")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.PixelWorlds>().Tell(news));

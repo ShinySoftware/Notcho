@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Currency</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>currency, currencies, exchange rate, forex, convert from, home currency, list, order, yahoo, ecb, frankfurter</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>What you convert from, the currencies you convert into, and where the rates come from.</value>
+  </data>
+  <data name="FromTitle" xml:space="preserve">
+    <value>Your currency</value>
+  </data>
+  <data name="FromFooter" xml:space="preserve">
+    <value>The amount on the tab is in this currency. It starts as your region's.</value>
+  </data>
+  <data name="ConvertFrom" xml:space="preserve">
+    <value>Convert from</value>
+  </data>
+  <data name="ListTitle" xml:space="preserve">
+    <value>Convert into</value>
+  </data>
+  <data name="ListFooter" xml:space="preserve">
+    <value>Listed on the tab in this order, each with its rate and how it's moved today. Click one on the tab to chart it.</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="SourceTitle" xml:space="preserve">
+    <value>Where rates come from</value>
+  </data>
+  <data name="SourceFooter" xml:space="preserve">
+    <value>Rates are fetched only while the tab shows, live ones every minute. A past day's rate is that day's close, or the last trading day's before it. Nothing is sent but the two currencies and the day.</value>
+  </data>
+  <data name="Yahoo" xml:space="preserve">
+    <value>Yahoo Finance</value>
+  </data>
+  <data name="YahooNote" xml:space="preserve">
+    <value>Live rates for every pair, and charts back to 2003</value>
+  </data>
+  <data name="Ecb" xml:space="preserve">
+    <value>European Central Bank</value>
+  </data>
+  <data name="EcbNote" xml:space="preserve">
+    <value>Daily reference rates back to 1999, used when Yahoo doesn't answer, for 30 of the currencies</value>
+  </data>
+</root>

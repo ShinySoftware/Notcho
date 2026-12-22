@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="USD" xml:space="preserve">
+    <value>US dollar</value>
+  </data>
+  <data name="EUR" xml:space="preserve">
+    <value>Euro</value>
+  </data>
+  <data name="GBP" xml:space="preserve">
+    <value>British pound</value>
+  </data>
+  <data name="JPY" xml:space="preserve">
+    <value>Japanese yen</value>
+  </data>
+  <data name="CAD" xml:space="preserve">
+    <value>Canadian dollar</value>
+  </data>
+  <data name="AUD" xml:space="preserve">
+    <value>Australian dollar</value>
+  </data>
+  <data name="CHF" xml:space="preserve">
+    <value>Swiss franc</value>
+  </data>
+  <data name="CNY" xml:space="preserve">
+    <value>Chinese yuan</value>
+  </data>
+  <data name="HKD" xml:space="preserve">
+    <value>Hong Kong dollar</value>
+  </data>
+  <data name="NZD" xml:space="preserve">
+    <value>New Zealand dollar</value>
+  </data>
+  <data name="SEK" xml:space="preserve">
+    <value>Swedish krona</value>
+  </data>
+  <data name="NOK" xml:space="preserve">
+    <value>Norwegian krone</value>
+  </data>
+  <data name="DKK" xml:space="preserve">
+    <value>Danish krone</value>
+  </data>
+  <data name="SGD" xml:space="preserve">
+    <value>Singapore dollar</value>
+  </data>
+  <data name="KRW" xml:space="preserve">
+    <value>South Korean won</value>
+  </data>
+  <data name="INR" xml:space="preserve">
+    <value>Indian rupee</value>
+  </data>
+  <data name="MXN" xml:space="preserve">
+    <value>Mexican peso</value>
+  </data>
+  <data name="BRL" xml:space="preserve">
+    <value>Brazilian real</value>
+  </data>
+  <data name="ZAR" xml:space="preserve">
+    <value>South African rand</value>
+  </data>
+  <data name="TRY" xml:space="preserve">
+    <value>Turkish lira</value>
+  </data>
+  <data name="PLN" xml:space="preserve">
+    <value>Polish złoty</value>
+  </data>
+  <data name="CZK" xml:space="preserve">
+    <value>Czech koruna</value>
+  </data>
+  <data name="HUF" xml:space="preserve">
+    <value>Hungarian forint</value>
+  </data>
+  <data name="RON" xml:space="preserve">
+    <value>Romanian leu</value>
+  </data>
+  <data name="ISK" xml:space="preserve">
+    <value>Icelandic króna</value>
+  </data>
+  <data name="ILS" xml:space="preserve">
+    <value>Israeli shekel</value>
+  </data>
+  <data name="IDR" xml:space="preserve">
+    <value>Indonesian rupiah</value>
+  </data>
+  <data name="MYR" xml:space="preserve">
+    <value>Malaysian ringgit</value>
+  </data>
+  <data name="PHP" xml:space="preserve">
+    <value>Philippine peso</value>
+  </data>
+  <data name="THB" xml:space="preserve">
+    <value>Thai baht</value>
+  </data>
+  <data name="TWD" xml:space="preserve">
+    <value>New Taiwan dollar</value>
+  </data>
+  <data name="VND" xml:space="preserve">
+    <value>Vietnamese đồng</value>
+  </data>
+  <data name="AED" xml:space="preserve">
+    <value>UAE dirham</value>
+  </data>
+  <data name="SAR" xml:space="preserve">
+    <value>Saudi riyal</value>
+  </data>
+  <data name="QAR" xml:space="preserve">
+    <value>Qatari riyal</value>
+  </data>
+  <data name="EGP" xml:space="preserve">
+    <value>Egyptian pound</value>
+  </data>
+  <data name="NGN" xml:space="preserve">
+    <value>Nigerian naira</value>
+  </data>
+  <data name="KES" xml:space="preserve">
+    <value>Kenyan shilling</value>
+  </data>
+  <data name="PKR" xml:space="preserve">
+    <value>Pakistani rupee</value>
+  </data>
+  <data name="ARS" xml:space="preserve">
+    <value>Argentine peso</value>
+  </data>
+  <data name="CLP" xml:space="preserve">
+    <value>Chilean peso</value>
+  </data>
+  <data name="COP" xml:space="preserve">
+    <value>Colombian peso</value>
+  </data>
+</root>

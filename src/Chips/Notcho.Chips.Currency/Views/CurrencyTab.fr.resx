@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Live" xml:space="preserve">
+    <value>En direct</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Hier</value>
+  </data>
+  <data name="WeekAgo" xml:space="preserve">
+    <value>1 semaine</value>
+  </data>
+  <data name="MonthAgo" xml:space="preserve">
+    <value>1 mois</value>
+  </data>
+  <data name="YearAgo" xml:space="preserve">
+    <value>1 an</value>
+  </data>
+  <data name="LiveRatesFormat" xml:space="preserve">
+    <value>Taux en direct de {0}</value>
+  </data>
+  <data name="ClosingRatesFormat" xml:space="preserve">
+    <value>Taux de clôture du {0}, de {1}</value>
+  </data>
+  <data name="FromYahoo" xml:space="preserve">
+    <value>Yahoo Finance</value>
+  </data>
+  <data name="FromEcb" xml:space="preserve">
+    <value>la BCE</value>
+  </data>
+  <data name="EarlierDay" xml:space="preserve">
+    <value>Un jour plus tôt</value>
+  </data>
+  <data name="LaterDay" xml:space="preserve">
+    <value>Un jour plus tard</value>
+  </data>
+  <data name="RateFormat" xml:space="preserve">
+    <value>1 {0} = {1} {2}</value>
+  </data>
+  <data name="GettingRates" xml:space="preserve">
+    <value>Obtention du taux…</value>
+  </data>
+  <data name="NoRate" xml:space="preserve">
+    <value>Pas de taux : nouvel essai dans une minute</value>
+  </data>
+  <data name="EmptyList" xml:space="preserve">
+    <value>Choisissez les devises vers lesquelles convertir.</value>
+  </data>
+  <data name="AddOrRemove" xml:space="preserve">
+    <value>Ajouter ou retirer</value>
+  </data>
+  <data name="ConvertFrom" xml:space="preserve">
+    <value>Convertir depuis</value>
+  </data>
+  <data name="ConvertInto" xml:space="preserve">
+    <value>Convertir en</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="RowDescriptionFormat" xml:space="preserve">
+    <value>{0}, {1} : voir son graphique</value>
+  </data>
+  <data name="Chart" xml:space="preserve">
+    <value>Graphique</value>
+  </data>
+  <data name="PairFormat" xml:space="preserve">
+    <value>1 {0} en {1}</value>
+  </data>
+  <data name="HighLowFormat" xml:space="preserve">
+    <value>Haut {0} · Bas {1}</value>
+  </data>
+  <data name="GettingChart" xml:space="preserve">
+    <value>Obtention du graphique…</value>
+  </data>
+  <data name="NoChart" xml:space="preserve">
+    <value>Pas de graphique pour cette paire pour l'instant</value>
+  </data>
+  <data name="RangeDay" xml:space="preserve">
+    <value>1J</value>
+  </data>
+  <data name="RangeWeek" xml:space="preserve">
+    <value>1S</value>
+  </data>
+  <data name="RangeMonth" xml:space="preserve">
+    <value>1M</value>
+  </data>
+  <data name="RangeYear" xml:space="preserve">
+    <value>1A</value>
+  </data>
+  <data name="RangeFiveYears" xml:space="preserve">
+    <value>5A</value>
+  </data>
+  <data name="RangeAll" xml:space="preserve">
+    <value>Tout</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Effacer</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Tout effacer</value>
+  </data>
+  <data name="Swap" xml:space="preserve">
+    <value>Inverser : convertir depuis la devise du graphique</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copier le montant du graphique</value>
+  </data>
+</root>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Divisas</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>divisa, divisas, moneda, tipo de cambio, forex, convertir desde, moneda local, lista, orden, yahoo, bce, frankfurter</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Desde qué conviertes, a qué divisas y de dónde vienen los tipos.</value>
+  </data>
+  <data name="FromTitle" xml:space="preserve">
+    <value>Tu divisa</value>
+  </data>
+  <data name="FromFooter" xml:space="preserve">
+    <value>El importe de la pestaña está en esta divisa. Al principio, la de tu región.</value>
+  </data>
+  <data name="ConvertFrom" xml:space="preserve">
+    <value>Convertir desde</value>
+  </data>
+  <data name="ListTitle" xml:space="preserve">
+    <value>Convertir a</value>
+  </data>
+  <data name="ListFooter" xml:space="preserve">
+    <value>Aparecen en la pestaña en este orden, cada una con su tipo y su variación de hoy. Haz clic en una en la pestaña para ver su gráfico.</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Subir</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Bajar</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Añadir</value>
+  </data>
+  <data name="SourceTitle" xml:space="preserve">
+    <value>De dónde vienen los tipos</value>
+  </data>
+  <data name="SourceFooter" xml:space="preserve">
+    <value>Los tipos solo se obtienen mientras se ve la pestaña, los en vivo cada minuto. El tipo de un día pasado es su cierre, o el del último día hábil anterior. Solo se envían las dos divisas y el día.</value>
+  </data>
+  <data name="Yahoo" xml:space="preserve">
+    <value>Yahoo Finance</value>
+  </data>
+  <data name="YahooNote" xml:space="preserve">
+    <value>Tipos en vivo para todos los pares, y gráficos desde 2003</value>
+  </data>
+  <data name="Ecb" xml:space="preserve">
+    <value>Banco Central Europeo</value>
+  </data>
+  <data name="EcbNote" xml:space="preserve">
+    <value>Tipos de referencia diarios desde 1999, usados cuando Yahoo no responde, para 30 de las divisas</value>
+  </data>
+</root>

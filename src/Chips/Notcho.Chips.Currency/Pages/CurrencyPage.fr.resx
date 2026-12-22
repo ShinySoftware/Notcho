@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Devises</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>devise, devises, taux de change, forex, convertir depuis, devise locale, liste, ordre, yahoo, bce, frankfurter</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Ce que vous convertissez, les devises vers lesquelles vous convertissez et l'origine des taux.</value>
+  </data>
+  <data name="FromTitle" xml:space="preserve">
+    <value>Votre devise</value>
+  </data>
+  <data name="FromFooter" xml:space="preserve">
+    <value>Le montant de l'onglet est dans cette devise. Au départ, celle de votre région.</value>
+  </data>
+  <data name="ConvertFrom" xml:space="preserve">
+    <value>Convertir depuis</value>
+  </data>
+  <data name="ListTitle" xml:space="preserve">
+    <value>Convertir en</value>
+  </data>
+  <data name="ListFooter" xml:space="preserve">
+    <value>Listées dans l'onglet dans cet ordre, chacune avec son taux et son évolution du jour. Cliquez-en une dans l'onglet pour voir son graphique.</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Monter</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Descendre</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Ajouter</value>
+  </data>
+  <data name="SourceTitle" xml:space="preserve">
+    <value>Origine des taux</value>
+  </data>
+  <data name="SourceFooter" xml:space="preserve">
+    <value>Les taux ne sont récupérés que lorsque l'onglet est affiché, ceux en direct chaque minute. Le taux d'un jour passé est sa clôture, ou celle du dernier jour de cotation avant. Rien n'est envoyé que les deux devises et le jour.</value>
+  </data>
+  <data name="Yahoo" xml:space="preserve">
+    <value>Yahoo Finance</value>
+  </data>
+  <data name="YahooNote" xml:space="preserve">
+    <value>Taux en direct pour toutes les paires, et graphiques depuis 2003</value>
+  </data>
+  <data name="Ecb" xml:space="preserve">
+    <value>Banque centrale européenne</value>
+  </data>
+  <data name="EcbNote" xml:space="preserve">
+    <value>Taux de référence quotidiens depuis 1999, utilisés quand Yahoo ne répond pas, pour 30 des devises</value>
+  </data>
+</root>
