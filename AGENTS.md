@@ -306,10 +306,11 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 
 - Chip `scan`, no tab; phone page, module, hub and web grant all `scan` (the grant on for a new phone: a scan only adds a
   picture for the person, never reads or drives the computer). The page is `src/DeckPages/Notcho.Deck.Pages.Scan`
-  (`ScanPad`, `scan.js`), the wire `ScanWire.cs` in the contracts, the module `ScanModule` (a hub plus `IDeckUploads`).
+  (`ScanPad`, `scan.js`), the wire `ScanWire.cs` in the contracts, the module `ScanModule` (a hub only).
 - **The picture** is made upright and at most 3200 pixels a side on the phone (`scan.js`, `createImageBitmap` with its
-  EXIF orientation), so no head has to turn one. It goes up over tus, one at a time; just before each, the page calls
-  `SendTo` with where it goes, which the module reads when its last byte is in. The module believes its first bytes,
+  EXIF orientation), so no head has to turn one. It goes on the hub as a `HubFile`, one at a time, on the call that says
+  where it goes (`IScanHub.Send`, with the page's own key for its news), carrying on after a dropped link within the
+  hub's resume window; the hub refuses one over `MaxUpload` (`hub.Files`) before any of it moves. The module believes its first bytes,
   never its name (`ScanFiles.ExtensionOf`), and moves it to Pictures/Notcho (`ScanFiles.PathFor`, one name for the
   picture and its text).
 - **Where it goes**, in `ScanModule.RouteAsync` (tested): `asked`, the photo another feature is waiting for through

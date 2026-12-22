@@ -5,8 +5,8 @@ namespace Notcho.Deck;
 
 // The scan module's hub: the phone app's Scan page, whose camera takes a picture of a page or a whiteboard and sends it to
 // the computer, where it goes into the File Tray with the text read out of it, to a photo another feature asked for (the
-// Assistant's), or to a feature that takes photos unasked. The picture itself goes up beside the hub, resumably
-// (IDeckUploads at /api/p/scan/u); the hub carries where it goes and what became of it.
+// Assistant's), or to a feature that takes photos unasked. The picture goes as a file on the hub's own call (a HubFile,
+// which carries on from where it was after a dropped link), with where it goes; what became of it comes back after.
 
 /// <summary>
 /// The Scan page's line to the computer, at <c>/api/p/scan</c> (<see cref="ScanRoutes.Module"/>). The phone joins once
@@ -20,10 +20,14 @@ public interface IScanHub
     Task Join();
 
     /// <summary>
-    /// Where this phone's next pictures go: <see cref="ScanRoutes.Tray"/>, <see cref="ScanRoutes.Asked"/> (the photo the
-    /// computer is waiting for) or a place's id from the view. Said before each upload; anything else means the tray.
+    /// A picture, and where it goes: <see cref="ScanRoutes.Tray"/>, <see cref="ScanRoutes.Asked"/> (the photo the
+    /// computer is waiting for) or a place's id from the view; anything else means the tray. Done once every byte is in;
+    /// what became of it comes after as <see cref="Scanned"/>, by <paramref name="id"/>. One bigger than the view's
+    /// <see cref="ScanView.MaxUpload"/> is refused before any of it is sent, as is a name that isn't one
+    /// (<see cref="ScanRoutes.BadId"/>).
     /// </summary>
-    Task SendTo(string destination);
+    /// <param name="id">The phone's name for this picture, for its news: <see cref="ScanRoutes.MaxIdLength"/> letters, digits or dashes at most.</param>
+    Task Send(HubFile picture, string id, string destination);
 
     /// <summary>The phone won't take the photo the computer asked for: the ask goes, everywhere.</summary>
     Task Decline();
@@ -47,12 +51,12 @@ public sealed record ScanView(bool ReadsText, string? PhotoFor, ScanPlace[] Plac
 }
 
 /// <summary>A feature a picture can be sent to.</summary>
-/// <param name="Id">What <see cref="IScanHub.SendTo"/> names it by: lower case, never renamed (<c>assistant</c>).</param>
+/// <param name="Id">What <see cref="IScanHub.Send"/> names it by: lower case, never renamed (<c>assistant</c>).</param>
 /// <param name="Name">Its name in the computer's language, for a place the phone has no words of its own for.</param>
 public sealed record ScanPlace(string Id, string Name);
 
 /// <summary>What became of a picture.</summary>
-/// <param name="Id">The tus upload's id: the last part of the address the phone uploaded to.</param>
+/// <param name="Id">The phone's name for the picture, as it sent it (<see cref="IScanHub.Send"/>).</param>
 /// <param name="State">One of <see cref="ScanStates"/>.</param>
 /// <param name="Place">Where it went: the place's id for <see cref="ScanStates.Sent"/>, who asked for <see cref="ScanStates.Delivered"/>.</param>
 /// <param name="Text">For <see cref="ScanStates.Tray"/>: text was found in it, and is beside it in the tray.</param>
@@ -87,6 +91,12 @@ public static class ScanRoutes
 
     /// <summary>The longest destination taken from a phone; a place's id is far shorter.</summary>
     public const int MaxDestinationLength = 64;
+
+    /// <summary>The longest name a phone may give a picture (<see cref="IScanHub.Send"/>).</summary>
+    public const int MaxIdLength = 64;
+
+    /// <summary>Why a picture was turned away before it was sent: its name isn't one the computer takes.</summary>
+    public const string BadId = "badId";
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault)]

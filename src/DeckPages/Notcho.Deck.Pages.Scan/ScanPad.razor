@@ -99,7 +99,6 @@
         public string Destination => destination;
         public ShotState State { get; set; } = ShotState.Waiting;
         public double Progress { get; set; }
-        public string? UploadId { get; set; }
         public ScanNews? News { get; set; }
         public string? Failure { get; set; }
 
@@ -121,8 +120,6 @@
     /// <summary>Where pictures go when nobody's waiting for one: the tray, or a place the person picked.</summary>
     string target = ScanRoutes.Tray;
     readonly List<Shot> shots = [];
-    /// <summary>The computer's news of pictures, by upload id: it can come before the upload's last answer here.</summary>
-    readonly Dictionary<string, ScanNews> news = [];
     bool disposed;
 
     /// <summary>Where a picture taken now goes: to the photo asked for while there is one, else the place picked (while it's there).</summary>
@@ -217,13 +214,12 @@
         });
     }
 
-    /// <summary>What became of a picture: kept by id, since it can beat the upload's last answer here.</summary>
+    /// <summary>What became of a picture, by the key it was sent with: it can come before the send's own answer here.</summary>
     void OnScanned(ScanNews news)
     {
         _ = InvokeAsync(() =>
         {
-            this.news[news.Id] = news;
-            if (this.shots.FirstOrDefault(s => s.UploadId == news.Id) is { } shot)
+            if (this.Find(news.Id) is { } shot)
                 Apply(shot, news);
             StateHasChanged();
         });
@@ -271,46 +267,55 @@
         StateHasChanged();
     }
 
-    /// <summary>A picture is about to go up: the computer is told where it goes first, which it reads once it's all in.</summary>
+    /// <summary>
+    /// A picture's turn: sent on the hub as a file with where it goes, its progress shown as it goes. Answers once every
+    /// byte is in or it failed, so scan.js sends the next only then. A dropped link carries on where it was, when it's
+    /// back within the hub's resume window; past that, the picture says it wasn't sent.
+    /// </summary>
     [JSInvokable]
-    public async Task OnShotStarting(string key)
+    public async Task SendShot(string key, byte[] bytes, string contentType)
     {
-        if (this.Find(key) is not { } shot || this.link is not { Status: DeckLinkStatus.Live } link)
+        if (this.Find(key) is not { } shot)
             return;
+        if (this.link is not { Status: DeckLinkStatus.Live } link)
+        {
+            Fail(shot, "offline");
+            return;
+        }
         shot.State = ShotState.Sending;
         StateHasChanged();
+        // A stream that can seek, so the file can carry on after a dropped link.
+        var picture = HubFile.FromStream(new MemoryStream(bytes, writable: false), "Scan", bytes.Length, String.IsNullOrEmpty(contentType) ? null : contentType);
+        picture.Progress += (_, progress) => _ = InvokeAsync(() =>
+        {
+            if (shot.State != ShotState.Sending)
+                return;
+            shot.Progress = progress.Fraction ?? 0;
+            StateHasChanged();
+        });
         try
         {
-            await link.Hub.SendTo(shot.Destination);
+            await link.Hub.Send(picture, key, shot.Destination);
+            shot.Progress = 1;
+            // The computer's news may have come first.
+            if (shot.State == ShotState.Sending)
+                shot.State = ShotState.Checking;
         }
         catch (Exception)
         {
-            // The line dropped: the picture still goes up, and lands in the tray.
+            Fail(shot, "offline");
         }
-    }
-
-    [JSInvokable]
-    public void OnShotProgress(string key, double sent, double total)
-    {
-        if (this.Find(key) is not { } shot)
-            return;
-        shot.State = ShotState.Sending;
-        shot.Progress = total > 0 ? sent / total : 0;
+        finally
+        {
+            await picture.DisposeAsync();
+        }
         StateHasChanged();
     }
 
-    /// <summary>Every byte is in: the computer's news of it comes on the hub by this id.</summary>
-    [JSInvokable]
-    public void OnShotSent(string key, string id)
+    static void Fail(Shot shot, string reason)
     {
-        if (this.Find(key) is not { } shot)
-            return;
-        shot.UploadId = id;
-        shot.Progress = 1;
-        shot.State = ShotState.Checking;
-        if (this.news.TryGetValue(id, out var known))
-            Apply(shot, known);
-        StateHasChanged();
+        shot.State = ShotState.Failed;
+        shot.Failure = reason;
     }
 
     [JSInvokable]

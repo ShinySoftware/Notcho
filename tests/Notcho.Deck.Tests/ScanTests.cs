@@ -1,6 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -9,6 +7,7 @@ using Notcho.Deck.Pages.Scan;
 using Notcho.Deck.Server;
 using Notcho.Deck.Web;
 using Notcho.Services;
+using Shiny.UniversalHubs;
 
 namespace Notcho.Deck.Tests;
 
@@ -189,17 +188,9 @@ public sealed class ScanModuleTests : IDisposable
             Directory.Delete(folder, true);
     }
 
-    string Uploaded(byte[] bytes)
+    async Task<IReadOnlyList<ScanNews>> UploadAsync(string id, byte[] bytes, string destination = ScanRoutes.Tray, string deviceId = "phone-1")
     {
-        var path = Path.Combine(this.uploads, Guid.NewGuid().ToString("N"));
-        File.WriteAllBytes(path, bytes);
-        return path;
-    }
-
-    async Task<IReadOnlyList<ScanNews>> UploadAsync(string id, byte[] bytes, string deviceId = "phone-1")
-    {
-        var path = this.Uploaded(bytes);
-        await this.module.UploadedAsync(new DeckUpload(deviceId, id, "IMG_0001.JPG", path, bytes.Length), CancellationToken.None);
+        await this.module.ReceiveAsync(deviceId, id, destination, path => File.WriteAllBytesAsync(path, bytes));
         await this.module.LastScan;
         await TestPairing.WaitFor(() => this.phone.Of<ScanNews>().Count(n => n.Id == id) == 2);
         return this.phone.Of<ScanNews>().Where(n => n.Id == id).ToList();
@@ -212,8 +203,7 @@ public sealed class ScanModuleTests : IDisposable
         Assert.True(this.module.IsShown);
         Assert.Equal("scan", this.module.Grant);
         Assert.Equal("doc.viewfinder", this.module.Info.Symbol);
-        Assert.Equal(50L * 1024 * 1024, this.module.MaxUploadBytes);
-        Assert.True(this.module.AcceptsUploads("phone-1"));
+        Assert.Equal(50L * 1024 * 1024, ScanModule.MaxUpload);
         Assert.Equal(this.uploads, this.module.UploadFolder);
         Assert.True(Directory.Exists(this.uploads));
     }
@@ -278,13 +268,12 @@ public sealed class ScanModuleTests : IDisposable
     {
         this.module.Join(this.phone);
         this.desk.Ask("the Assistant");
-        this.module.SendTo("phone-1", ScanRoutes.Asked);
 
-        var news = await this.UploadAsync("up1", ScanBytes.Png);
+        var news = await this.UploadAsync("up1", ScanBytes.Png, ScanRoutes.Asked);
         Assert.Equal(new ScanNews("up1", ScanStates.Delivered, "the Assistant"), news[1]);
 
         // The ask was answered: the next picture taken for it lands in the tray rather than nowhere.
-        news = await this.UploadAsync("up2", ScanBytes.Jpeg);
+        news = await this.UploadAsync("up2", ScanBytes.Jpeg, ScanRoutes.Asked);
         Assert.Equal(ScanStates.Tray, news[1].State);
         Assert.Equal(["asked", "tray"], this.desk.Taken.Select(t => t.How));
     }
@@ -293,18 +282,16 @@ public sealed class ScanModuleTests : IDisposable
     public async Task APictureGoesToAPlaceWhileItsReady()
     {
         this.module.Join(this.phone);
-        this.module.SendTo("phone-1", "assistant");
-        var news = await this.UploadAsync("up1", ScanBytes.Jpeg);
+        var news = await this.UploadAsync("up1", ScanBytes.Jpeg, "assistant");
         Assert.Equal(new ScanNews("up1", ScanStates.Sent, "assistant"), news[1]);
 
         // A place that went (the Assistant's service removed): the tray.
         this.desk.PlaceList.Clear();
-        news = await this.UploadAsync("up2", ScanBytes.Jpeg);
+        news = await this.UploadAsync("up2", ScanBytes.Jpeg, "assistant");
         Assert.Equal(ScanStates.Tray, news[1].State);
 
         // A place that was never there is the tray from the start.
-        this.module.SendTo("phone-1", "elsewhere");
-        news = await this.UploadAsync("up3", ScanBytes.Jpeg);
+        news = await this.UploadAsync("up3", ScanBytes.Jpeg, "elsewhere");
         Assert.Equal(ScanStates.Tray, news[1].State);
         Assert.Equal(["assistant", "tray", "tray"], this.desk.Taken.Select(t => t.How));
     }
@@ -320,12 +307,37 @@ public sealed class ScanModuleTests : IDisposable
     }
 
     [Fact]
+    public async Task APictureThatNeverAllCameIsNeverKeptOrHeardOf()
+    {
+        this.module.Join(this.phone);
+        await TestPairing.WaitFor(() => this.phone.Of<ScanView>().Count == 1);
+        await Assert.ThrowsAsync<IOException>(() => this.module.ReceiveAsync("phone-1", "up1", ScanRoutes.Tray, async path =>
+        {
+            await File.WriteAllBytesAsync(path, ScanBytes.Jpeg[..4]);
+            throw new IOException("The link went");
+        }));
+        Assert.Empty(this.phone.Of<ScanNews>());
+        Assert.Empty(this.desk.Taken);
+        Assert.Empty(Directory.EnumerateFiles(this.uploads));
+    }
+
+    [Fact]
+    public void APicturesNameIsOnlyEverAName()
+    {
+        Assert.True(ScanModule.IsId("shot-m4x2k-1"));
+        Assert.False(ScanModule.IsId(null));
+        Assert.False(ScanModule.IsId(""));
+        Assert.False(ScanModule.IsId("../shot"));
+        Assert.False(ScanModule.IsId("shot 1"));
+        Assert.False(ScanModule.IsId(new string('a', ScanRoutes.MaxIdLength + 1)));
+    }
+
+    [Fact]
     public async Task OnlyThePhoneThatSentAPictureHearsOfItAndEachPhoneSaysWhereItsGo()
     {
         var other = new ScanListener("connection-2", "phone-2");
         this.module.Join(this.phone);
         this.module.Join(other);
-        this.module.SendTo("phone-2", "assistant");
 
         await this.UploadAsync("up1", ScanBytes.Jpeg);
         Assert.Equal("tray", this.desk.Taken[0].How);
@@ -346,7 +358,7 @@ public sealed class ScanModuleTests : IDisposable
     }
 }
 
-/// <summary>A phone on the Scan page through the real Deck server: the hub, its grant, and a picture over tus.</summary>
+/// <summary>A phone on the Scan page through the real Deck server: the hub, its grant, and a picture sent on it as a file.</summary>
 public sealed class ScanHubTests : IAsyncLifetime
 {
     readonly FakeHost host = new();
@@ -381,11 +393,13 @@ public sealed class ScanHubTests : IAsyncLifetime
             Directory.Delete(folder, true);
     }
 
-    [Fact]
-    public async Task APairedPhoneSendsAPictureForThePhotoAskedFor()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APairedPhoneSendsAPictureForThePhotoAskedFor(bool sse)
     {
         var (token, _) = await this.server.PairAsync(this.http);
-        await using var phone = HubPhone<IScanHub>.For(ScanRoutes.Module, this.server);
+        await using var phone = HubPhone<IScanHub>.For(ScanRoutes.Module, this.server, sse: sse);
         var views = new List<ScanView>();
         var news = new List<ScanNews>();
         phone.Hub.Changed += view =>
@@ -406,40 +420,31 @@ public sealed class ScanHubTests : IAsyncLifetime
         await TestPairing.WaitFor(() => Count(views) == 2);
         Assert.Equal("the Assistant", views[1].PhotoFor);
 
-        await phone.Hub.SendTo(ScanRoutes.Asked);
-        Assert.Equal(HttpStatusCode.NoContent, await this.UploadAsync(token, ScanBytes.Jpeg));
+        await phone.Hub.Send(Picture(ScanBytes.Jpeg), "shot-1", ScanRoutes.Asked);
+        await this.module.LastScan;
         await TestPairing.WaitFor(() => Count(news) == 2);
         Assert.Equal([ScanStates.Checking, ScanStates.Delivered], news.Select(n => n.State));
+        Assert.All(news, n => Assert.Equal("shot-1", n.Id));
         Assert.Equal("asked", Assert.Single(this.desk.Taken).How);
     }
 
     [Fact]
-    public async Task AnUnpairedPhoneCantSendAPicture()
-        => Assert.Equal(HttpStatusCode.Unauthorized, await this.UploadAsync("not-a-token", ScanBytes.Jpeg));
-
-    /// <summary>A whole picture sent through tus in one piece; the status of its last request.</summary>
-    async Task<HttpStatusCode> UploadAsync(string token, byte[] bytes)
+    public async Task APictureTooBigOrBadlyNamedIsTurnedAwayBeforeItsSent()
     {
-        var create = new HttpRequestMessage(HttpMethod.Post, DeckRoutes.Uploads(ScanRoutes.Module));
-        create.Headers.Add("Tus-Resumable", "1.0.0");
-        create.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        create.Headers.Add("Upload-Length", bytes.Length.ToString());
-        create.Headers.Add("Upload-Metadata", "filename " + Convert.ToBase64String(Encoding.UTF8.GetBytes("IMG_0001.jpg")));
-        create.Content = new ByteArrayContent([]);
-        var created = await this.http.SendAsync(create);
-        if (created.StatusCode != HttpStatusCode.Created)
-            return created.StatusCode;
+        var (token, _) = await this.server.PairAsync(this.http);
+        await using var phone = HubPhone<IScanHub>.For(ScanRoutes.Module, this.server);
+        await phone.ConnectAsync(this.server, token);
 
-        var patch = new HttpRequestMessage(HttpMethod.Patch, created.Headers.Location);
-        patch.Headers.Add("Tus-Resumable", "1.0.0");
-        patch.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        patch.Headers.Add("Upload-Offset", "0");
-        patch.Content = new ByteArrayContent(bytes);
-        patch.Content.Headers.ContentType = new MediaTypeHeaderValue("application/offset+octet-stream");
-        var response = await this.http.SendAsync(patch);
-        await this.module.LastScan;
-        return response.StatusCode;
+        // Said to be bigger than the computer takes: the hub refuses it on what it says, so none of it moves.
+        var big = HubFile.FromStream(new MemoryStream(ScanBytes.Jpeg), "Scan", ScanModule.MaxUpload + 1, "image/jpeg");
+        await Assert.ThrowsAnyAsync<HubException>(() => phone.Hub.Send(big, "shot-1", ScanRoutes.Tray));
+
+        var badId = await Assert.ThrowsAnyAsync<HubException>(() => phone.Hub.Send(Picture(ScanBytes.Jpeg), "../shot", ScanRoutes.Tray));
+        Assert.Equal(ScanRoutes.BadId, badId.Message);
+        Assert.Empty(this.desk.Taken);
     }
+
+    static HubFile Picture(byte[] bytes) => HubFile.FromStream(new MemoryStream(bytes), "Scan", bytes.Length, "image/jpeg");
 
     static int Count<T>(List<T> list)
     {

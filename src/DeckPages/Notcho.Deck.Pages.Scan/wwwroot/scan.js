@@ -1,10 +1,6 @@
 // The Scan page's pictures: each one the camera (or the photo library) gives is made an upright JPEG no bigger than the
-// computer needs to read it, shown as a thumbnail, and sent to the scan module one at a time over the resumable upload
-// (deck-upload.js), progress, the upload's id and failures going to .NET (ScanPad). An ES module, which the page imports
-// when it first shows.
-import { DeckUpload } from '../Notcho.Deck.Web.Sdk/deck-upload.js';
-
-const Module = 'scan';
+// computer needs to read it, shown as a thumbnail, and handed to .NET (ScanPad) one at a time, which sends it on the scan
+// hub as a file and says how it went. An ES module, which the page imports when it first shows.
 // The longest side sent: plenty for text to be read, and a quarter of a phone camera's pixels or less.
 const MaxSide = 3200;
 const Quality = 0.9;
@@ -16,6 +12,8 @@ function Scans(dotnet) {
     this.urls = [];
     this.stopped = false;
     this.next = 0;
+    // Each page's keys are its own, so a picture's news never finds another page's.
+    this.page = Date.now().toString(36);
 }
 
 Scans.prototype.call = function (name) {
@@ -33,7 +31,7 @@ Scans.prototype.take = function (input, maxBytes, destination) {
     if (input) input.value = '';
     var self = this;
     files.forEach(function (file) {
-        var key = 'shot-' + (++self.next);
+        var key = 'shot-' + self.page + '-' + (++self.next);
         self.queue.push(prepare(file).then(function (prepared) {
             var url = URL.createObjectURL(prepared);
             self.urls.push(url);
@@ -59,29 +57,22 @@ Scans.prototype.pump = function () {
             self.pump();
             return;
         }
-        // .NET tells the computer where this one goes first: the computer reads it when the last byte is in, and only
-        // one picture is ever on its way, so each goes where it was taken for.
-        self.dotnet.invokeMethodAsync('OnShotStarting', shot.key).catch(function () { }).then(function () {
-            if (self.stopped) return;
-            var upload = new DeckUpload(Module, shot.file, {
-                progress: function (sent, total) { self.call('OnShotProgress', shot.key, sent, total); },
-                done: function (id) { self.finished(upload); self.call('OnShotSent', shot.key, id); },
-                failed: function (reason) { self.finished(upload); self.call('OnShotFailed', shot.key, reason); }
-            });
-            self.upload = upload;
-            upload.start();
+        // .NET sends it on the hub with where it goes, and answers once every byte is in (or it failed): one picture is
+        // only ever on its way at a time.
+        shot.file.arrayBuffer().then(function (buffer) {
+            if (self.stopped) return null;
+            return self.dotnet.invokeMethodAsync('SendShot', shot.key, new Uint8Array(buffer), shot.file.type || '');
+        }).catch(function () {
+            self.call('OnShotFailed', shot.key, 'offline');
+        }).then(function () {
+            self.upload = null;
+            self.pump();
         });
     });
 };
 
-Scans.prototype.finished = function (upload) {
-    if (this.upload === upload) this.upload = null;
-    this.pump();
-};
-
 Scans.prototype.stop = function () {
     this.stopped = true;
-    if (this.upload && this.upload !== 'preparing') this.upload.cancel();
     this.upload = null;
     this.queue = [];
     this.urls.forEach(function (url) { URL.revokeObjectURL(url); });

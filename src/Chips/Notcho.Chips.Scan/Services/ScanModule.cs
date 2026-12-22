@@ -44,12 +44,12 @@ interface IScanDesk
 
 /// <summary>
 /// The Scan page on the server: a hub (<see cref="IScanHub"/>, at <c>/api/p/scan</c>) telling a paired phone what the
-/// computer offers (the tray, a photo it's waiting for, the features that take one), and the pictures themselves over
-/// resumable uploads beside it (<see cref="IDeckUploads"/>). Before each upload the phone says where it goes
-/// (<see cref="SendTo"/>); once it's in, it's checked to be a picture by its first bytes, kept with the scans, and sent
-/// there in the background, the phone hearing what became of it. Behind the <c>scan</c> grant (<see cref="ScanGrant"/>).
+/// computer offers (the tray, a photo it's waiting for, the features that take one), and taking the pictures, each a file
+/// on a call that says where it goes (<see cref="IScanHub.Send"/>). Once one is in, it's checked to be a picture by its
+/// first bytes, kept with the scans, and sent there in the background, the phone hearing what became of it. Behind the
+/// <c>scan</c> grant (<see cref="ScanGrant"/>).
 /// </summary>
-public sealed class ScanModule : IDeckHubModule, IDeckUploads
+public sealed class ScanModule : IDeckHubModule
 {
     /// <summary>The largest picture a phone may send: a full-size photo is a few megabytes, a phone's raw one far less than this.</summary>
     public const long MaxUpload = 50L * 1024 * 1024;
@@ -61,8 +61,6 @@ public sealed class ScanModule : IDeckHubModule, IDeckUploads
     readonly string pageName;
     readonly ILogger logger;
     readonly ConcurrentDictionary<string, Connection> connections = new();
-    /// <summary>Where each phone's next pictures go, by device, as it last said.</summary>
-    readonly ConcurrentDictionary<string, string> destinations = new();
 
     public ScanModule(ScanService desk, ScanModuleLocalized l, ILogger<ScanModule> logger) : this(desk, l.Scan, DefaultUploadFolder, logger)
     {
@@ -77,8 +75,8 @@ public sealed class ScanModule : IDeckHubModule, IDeckUploads
         this.UploadFolder = uploadFolder;
         Directory.CreateDirectory(uploadFolder);
         desk.Changed += (_, _) => this.Refresh();
-        // The hub reaches this module through the hub server's DI.
-        this.Hub = DeckHub.For<ScanHub>(services => services.AddSingleton(this));
+        // The hub reaches this module through the hub server's DI, and takes pictures up to the largest a phone may send.
+        this.Hub = DeckHub.For<ScanHub>(services => services.AddSingleton(this), hub => hub.Files(MaxUpload));
     }
 
     public string Id => ScanRoutes.Module;
@@ -121,10 +119,6 @@ public sealed class ScanModule : IDeckHubModule, IDeckUploads
             connection.Close();
     }
 
-    /// <summary>Where a phone's next pictures go, checked: the tray for anything that isn't a destination there is.</summary>
-    internal void SendTo(string deviceId, string? destination)
-        => this.destinations[deviceId] = Checked(destination, this.desk.Places);
-
     /// <summary>
     /// A destination as a phone named it, kept to what there is: the tray, the photo asked for, or a place ready now; the
     /// tray for anything else.
@@ -155,55 +149,66 @@ public sealed class ScanModule : IDeckHubModule, IDeckUploads
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Uploads
+    // Pictures
     // ---------------------------------------------------------------------------------------------
 
-    public long MaxUploadBytes => MaxUpload;
-
+    /// <summary>Where phones' pictures land as they come in, before they're kept: only Notcho reads it.</summary>
     public string UploadFolder { get; }
 
-    /// <summary>Any phone the grant lets on the page: a picture only ever adds a file.</summary>
-    public bool AcceptsUploads(string deviceId) => true;
+    /// <summary>A name a phone may give a picture: short, letters, digits and dashes, so it's only ever a name.</summary>
+    internal static bool IsId(string? id)
+        => !String.IsNullOrEmpty(id) && id.Length <= ScanRoutes.MaxIdLength && id.All(c => Char.IsAsciiLetterOrDigit(c) || c == '-');
 
     /// <summary>
-    /// A phone's picture is in: the phone hears it's being checked, then, in the background (the upload's last request
-    /// shouldn't wait on text being read), where it went, or that it wasn't a picture and was deleted.
+    /// A phone's picture coming in, to where it said (checked: the tray for anything that isn't a destination there is).
+    /// <paramref name="save"/> writes it to the path it's given, once every byte is in; the phone hears it's being checked
+    /// then, and, in the background (the call shouldn't wait on text being read), where it went, or that it wasn't a
+    /// picture and was deleted. A picture that doesn't all come is never kept.
     /// </summary>
-    public Task UploadedAsync(DeckUpload upload, CancellationToken ct)
+    internal async Task ReceiveAsync(string deviceId, string id, string? destination, Func<string, Task> save)
     {
-        var destination = this.destinations.GetValueOrDefault(upload.DeviceId, ScanRoutes.Tray);
-        this.Tell(upload.DeviceId, new ScanNews(upload.Id, ScanStates.Checking));
-        this.LastScan = Task.Run(() => this.TakeAsync(upload, destination), CancellationToken.None);
-        return Task.CompletedTask;
+        var path = Path.Combine(this.UploadFolder, Guid.NewGuid().ToString("N"));
+        try
+        {
+            await save(path).ConfigureAwait(false);
+        }
+        catch
+        {
+            TryDelete(path);
+            throw;
+        }
+        var checkedDestination = Checked(destination, this.desk.Places);
+        this.Tell(deviceId, new ScanNews(id, ScanStates.Checking));
+        this.LastScan = Task.Run(() => this.TakeAsync(deviceId, id, path, checkedDestination), CancellationToken.None);
     }
 
     /// <summary>The last picture's keeping and sending, for the tests to wait on.</summary>
     internal Task LastScan { get; private set; } = Task.CompletedTask;
 
-    async Task TakeAsync(DeckUpload upload, string destination)
+    async Task TakeAsync(string deviceId, string id, string path, string destination)
     {
         ScanNews news;
         try
         {
-            if (ScanFiles.ExtensionOf(upload.Path) is { } extension)
+            if (ScanFiles.ExtensionOf(path) is { } extension)
             {
-                var kept = await this.desk.KeepAsync(upload.Path, extension).ConfigureAwait(false);
-                news = await this.RouteAsync(upload.Id, kept, destination).ConfigureAwait(false);
+                var kept = await this.desk.KeepAsync(path, extension).ConfigureAwait(false);
+                news = await this.RouteAsync(id, kept, destination).ConfigureAwait(false);
             }
             else
             {
                 this.logger.LogInformation("A phone's scan wasn't a picture, and was deleted");
-                TryDelete(upload.Path);
-                news = new ScanNews(upload.Id, ScanStates.Refused);
+                TryDelete(path);
+                news = new ScanNews(id, ScanStates.Refused);
             }
         }
         catch (Exception ex)
         {
             this.logger.LogWarning(ex, "A phone's scan couldn't be kept");
-            TryDelete(upload.Path);
-            news = new ScanNews(upload.Id, ScanStates.Refused);
+            TryDelete(path);
+            news = new ScanNews(id, ScanStates.Refused);
         }
-        this.Tell(upload.DeviceId, news);
+        this.Tell(deviceId, news);
     }
 
     /// <summary>
@@ -303,10 +308,16 @@ sealed class ScanHub(ScanModule module, IHubContext<ScanHub> context) : Universa
         return Task.CompletedTask;
     }
 
-    public Task SendTo(string destination)
+    /// <summary>
+    /// A picture: turned away before any of it is sent when its name isn't one (one bigger than
+    /// <see cref="ScanModule.MaxUpload"/> the hub refuses before it gets here), else written into the module's folder as
+    /// it comes and handed over once it's all in.
+    /// </summary>
+    public async Task Send(HubFile picture, string id, string destination)
     {
-        module.SendTo(this.Context.UserId ?? "", destination);
-        return Task.CompletedTask;
+        if (!ScanModule.IsId(id))
+            throw new HubException(ScanRoutes.BadId);
+        await module.ReceiveAsync(this.Context.UserId ?? "", id, destination, path => picture.SaveTo(path));
     }
 
     public Task Decline()
