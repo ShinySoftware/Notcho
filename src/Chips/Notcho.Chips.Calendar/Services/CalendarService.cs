@@ -97,7 +97,15 @@ public sealed class CalendarService
         get
         {
             var now = this.time.GetLocalNow().DateTime;
-            return this.fetched.Where(e => e.End > now).ToList();
+            if (this.samples.Count == 0)
+                return this.fetched.Where(e => e.End > now).ToList();
+            // Automation's made-up events, beside the real ones here too, in the same order.
+            return this.fetched
+                .Concat(this.samples.Where(e => e.Start < now.Date.AddDays(2)))
+                .Where(e => e.End > now)
+                .OrderBy(e => e.AllDay ? 0 : 1)
+                .ThenBy(e => e.Start)
+                .ToList();
         }
     }
 

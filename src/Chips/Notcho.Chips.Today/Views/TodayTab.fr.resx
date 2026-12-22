@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Today" xml:space="preserve">
+    <value>Aujourd'hui</value>
+  </data>
+  <data name="Tomorrow" xml:space="preserve">
+    <value>Demain</value>
+  </data>
+  <data name="ToDo" xml:space="preserve">
+    <value>À faire</value>
+  </data>
+  <data name="Headlines" xml:space="preserve">
+    <value>À la une</value>
+  </data>
+  <data name="AllDay" xml:space="preserve">
+    <value>Journée</value>
+  </data>
+  <data name="Now" xml:space="preserve">
+    <value>Maintenant · {0}</value>
+  </data>
+  <data name="NothingToday" xml:space="preserve">
+    <value>Rien d'autre aujourd'hui.</value>
+  </data>
+  <data name="NothingOnButTasks" xml:space="preserve">
+    <value>Pas d'événement aujourd'hui : seulement les tâches.</value>
+  </data>
+  <data name="NothingTomorrow" xml:space="preserve">
+    <value>Rien pour l'instant.</value>
+  </data>
+  <data name="AllowCalendar" xml:space="preserve">
+    <value>Vos événements s'affichent ici dès que Notcho peut lire votre calendrier.</value>
+  </data>
+  <data name="OpenCalendar" xml:space="preserve">
+    <value>Ouvrir Calendrier</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>{0} de plus</value>
+  </data>
+</root>

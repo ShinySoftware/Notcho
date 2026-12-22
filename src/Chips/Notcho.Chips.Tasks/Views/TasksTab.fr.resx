@@ -34,4 +34,25 @@
   <data name="Delete" xml:space="preserve">
     <value>Supprimer</value>
   </data>
+  <data name="Today" xml:space="preserve">
+    <value>Aujourd'hui</value>
+  </data>
+  <data name="Tomorrow" xml:space="preserve">
+    <value>Demain</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Hier</value>
+  </data>
+  <data name="NoDate" xml:space="preserve">
+    <value>Sans date</value>
+  </data>
+  <data name="AnyTime" xml:space="preserve">
+    <value>N'importe quand</value>
+  </data>
+  <data name="SetDue" xml:space="preserve">
+    <value>Choisir l'échéance</value>
+  </data>
+  <data name="Due" xml:space="preserve">
+    <value>Échéance : {0}</value>
+  </data>
 </root>

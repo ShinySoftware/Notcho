@@ -8,7 +8,8 @@ namespace Notcho.Chips;
 /// Kept in settings (the strip, the last tab, deck keys) and found by UI automation: never renamed. The built-in tabs keep
 /// the names they always had ("Media", "Rss").
 /// </param>
-public sealed record NotchTabInfo(string Id, string Symbol, string Name, TabGroup Group, int GroupOrder = 0)
+/// <param name="AboveFavourites">Its own row at the top of the panel's list, above the favourites and never one of them (see <see cref="TabOptions.AboveFavourites"/>).</param>
+public sealed record NotchTabInfo(string Id, string Symbol, string Name, TabGroup Group, int GroupOrder = 0, bool AboveFavourites = false)
 {
     /// <summary>All tabs' launcher at the end of the strip: Notcho's own, not a chip's.</summary>
     public const string AllTabsId = "AllTabs";

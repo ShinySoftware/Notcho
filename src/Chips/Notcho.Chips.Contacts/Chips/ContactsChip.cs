@@ -45,6 +45,7 @@ public sealed class ContactsChip : NotchoChip
         // Everything Shiny.Contacts' tools can do; Settings ▸ Assistant decides whether the writing ones are given.
         chip.Services.AddContactsAITools(t => t.AddContacts(ContactAICapabilities.ReadWrite));
         chip.AiTools<ContactsAiTools>();
+        chip.Today<ContactsToday>();
     }
 }
 

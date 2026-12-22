@@ -18,6 +18,7 @@
     <Project Path="src/Chips/Notcho.Chips.Calculator/Notcho.Chips.Calculator.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Units/Notcho.Chips.Units.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Currency/Notcho.Chips.Currency.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Today/Notcho.Chips.Today.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Passwords/Notcho.Chips.Passwords.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Tasks/Notcho.Chips.Tasks.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Calendar/Notcho.Chips.Calendar.csproj" />

@@ -67,7 +67,7 @@ public sealed class ChipRegistry : IChipHost
     public IReadOnlyList<NotchTabInfo> AvailableTabs()
         => this.Tabs
             .Where(t => t.Options.IsAvailable(this.services))
-            .Select(t => new NotchTabInfo(t.Id, t.Options.Symbol, t.Options.Name(this.services), t.Options.Group, t.Options.GroupOrder))
+            .Select(t => new NotchTabInfo(t.Id, t.Options.Symbol, t.Options.Name(this.services), t.Options.Group, t.Options.GroupOrder, t.Options.AboveFavourites))
             .ToList();
 
     /// <summary>A new install's strip: every tab that asks to be on it, in the places they ask for.</summary>

@@ -238,7 +238,7 @@ sealed class PanelMenu
         get
         {
             var shown = this.Favourites().Count;
-            var lines = (shown > 0 ? shown + 1 : 0) + this.groups.Count(g => this.In(g.Group).Any());
+            var lines = this.Top().Count + (shown > 0 ? shown + 1 : 0) + this.groups.Count(g => this.In(g.Group).Any());
             return Math.Clamp(lines * RowHeight + (shown > 0 ? DividerHeight : 0) + (this.keepList.IsVisible ? RowHeight + 8 : 0) + RowHeight + 4, MinSideHeight, this.TallestSide);
         }
     }
@@ -327,13 +327,23 @@ sealed class PanelMenu
 
     /// <summary>The open tab's group, and only that: none for a favourite, so a group looked through folds away once done with.</summary>
     void OpenGroupOf(string tab)
-        => this.openGroup = this.favourites.Contains(tab) ? null : this.rows.FirstOrDefault(r => r.Tab.Info.Id == tab)?.Tab.Info.Group;
+        => this.openGroup = this.favourites.Contains(tab) || this.Top().Any(r => r.Tab.Info.Id == tab) ? null : this.rows.FirstOrDefault(r => r.Tab.Info.Id == tab)?.Tab.Info.Group;
 
-    List<TabRow> Favourites() => this.favourites.Select(id => this.rows.FirstOrDefault(r => r.Tab.Info.Id == id)).OfType<TabRow>().ToList();
+    /// <summary>The tabs with a row of their own at the top, above the favourites (Today).</summary>
+    List<TabRow> Top() => this.rows.Where(r => r.Tab.Info.AboveFavourites).OrderBy(r => r.Tab.Info.GroupOrder).ToList();
 
-    /// <summary>A group's tabs in their order, less the favourites, which are above.</summary>
+    /// <summary>The favourites in their order, less a tab at the top, which is above them whether starred once or not.</summary>
+    List<TabRow> Favourites() => this.favourites
+        .Select(id => this.rows.FirstOrDefault(r => r.Tab.Info.Id == id))
+        .OfType<TabRow>()
+        .Where(r => !r.Tab.Info.AboveFavourites)
+        .ToList();
+
+    /// <summary>A group's tabs in their order, less the favourites and the tabs at the top, which are above.</summary>
     IEnumerable<TabRow> In(TabGroup group)
-        => this.rows.Where(r => r.Tab.Info.Group == group && !this.favourites.Contains(r.Tab.Info.Id)).OrderBy(r => r.Tab.Info.GroupOrder);
+        => this.rows
+            .Where(r => r.Tab.Info.Group == group && !r.Tab.Info.AboveFavourites && !this.favourites.Contains(r.Tab.Info.Id))
+            .OrderBy(r => r.Tab.Info.GroupOrder);
 
     /// <summary>Puts every row where it goes now, and hides the rest.</summary>
     void Arrange()
@@ -346,6 +356,7 @@ sealed class PanelMenu
             if (open)
                 shown.AddRange(tabs.Select(r => ((View)r.Row, RowHeight)));
         }
+        shown.AddRange(this.Top().Select(r => ((View)r.Row, RowHeight)));
         var favourite = this.Favourites();
         if (favourite.Count > 0)
         {
@@ -381,7 +392,8 @@ sealed class PanelMenu
         }
 
         var tab = this.rows.FirstOrDefault(r => r.Tab.Info.Id == this.selected)?.Tab;
-        this.star.IsVisible = tab != null && !this.notchoSettings;
+        // A tab at the top is always there: there's nothing to star.
+        this.star.IsVisible = tab != null && !tab.Info.AboveFavourites && !this.notchoSettings;
         if (tab != null)
         {
             var isFavourite = this.favourites.Contains(tab.Info.Id);

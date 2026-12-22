@@ -31,6 +31,12 @@ public sealed class TabOptions
     /// <summary>Its place within its group in All tabs.</summary>
     public int GroupOrder { get; set; } = 100;
 
+    /// <summary>
+    /// Its own row at the top of the panel's list, above the favourites, for everyone: never a favourite and never in its
+    /// group's list. For the one tab that's where a day starts (Today); a tab that merely matters is a favourite.
+    /// </summary>
+    public bool AboveFavourites { get; set; }
+
     /// <summary>Its place on a new install's strip; null to start in All tabs.</summary>
     public int? StripByDefault { get; set; }
 

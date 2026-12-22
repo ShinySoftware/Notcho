@@ -38,6 +38,7 @@ public sealed class TimerChip : NotchoChip
         chip.DeckActions<TimerDeckActions>();
         chip.Notch<TimerNotch>();
         chip.Item<TimerItem>();
+        chip.Today<TimerToday>();
     }
 }
 

@@ -250,6 +250,8 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 - **Every tab says what it's for**: `TabOptions.About`, one short line in each language (an `...About` key beside its
   `...Keywords`), what it does for the person, never its settings: a row's hint, and under its name in the search.
   `ChipTabIdsTests` fails on a tab without one.
+- **Above the favourites** is Today alone (`TabOptions.AboveFavourites`): its own row at the top, never starred, never in its
+  group. It's where the day starts, not a tab that matters more; anything else that matters is a favourite.
 - **Favourites** (`StripTabs`, named for the strip they were on) have no limit, and their order is the person's, never
   changed by what they use.
 - **The list is quiet**: one thing stands out, the open tab (its row lit, its symbol in its group's colour). Everything
@@ -537,6 +539,22 @@ The design, so it isn't redone:
   stays wrong, never news; a feature keeps it off while `IPresentationMode.IsOn`. The words go in a `NotchItem` of its own.
 - `Usage` names are `uptime.check` (timed), `uptime.check-now`, `uptime.add`, `uptime.wrong`, `uptime.right`: never an
   address or a watch's name.
+
+## Today
+
+- Chip `today`, tab `Today` (above the favourites, a widget too), no Settings page. It shows only what other chips offer
+  through `ITodaySource` (SDK, `chip.Today<T>()`): `TodayEntry`s (an event, a task, a birthday, something running, something
+  wrong, a headline; a day, maybe a time, maybe an action) and `TodayGlance`s (the weather along the top). Today knows no
+  chip: a feature that wants to be on it adds a source, its `Order` placing it among the others.
+- A source is registered by `chip.Today` only, never `[Singleton]` as well (it would show twice; `ChipTabIdsTests` checks).
+  It answers from what its chip already has, quickly and on the UI thread; fetching is `RefreshAsync`, which Today calls
+  as the tab opens and every five minutes while it shows. `Changed` says it has something new.
+- Where each thing goes is `TodayPlan.Arrange` (tested): all day, then by the clock with the line at now; to do is tasks
+  due before today or today without a time; tomorrow; what's running, what's wrong and headlines by kind. `TodayService`
+  rebuilds the tab only when the plan's `Key` changes, and ticks once a minute only while someone's listening.
+- **Tasks' due dates** are typed at the end of a task (`TaskDue.Read`: today, tomorrow, a weekday, a time, in English,
+  French and Spanish; only at the end, so "Book Friday's table" stays as typed) or picked on the tab. A time alone is
+  today if it's still to come, else tomorrow.
 
 ## Currency (exchange rates)
 

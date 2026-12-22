@@ -589,7 +589,8 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
         _ => "—"
     };
 
-    public static string Degrees(double t) => $"{Math.Round(t):0}°";
+    /// <summary>A temperature in whole degrees; a little under nothing is "0°", never "-0°".</summary>
+    public static string Degrees(double t) => Math.Round(t) is var whole && whole == 0 ? "0°" : $"{whole:0}°";
 
     Task IRefreshable.RefreshAsync(CancellationToken ct) => this.RefreshAsync();
 

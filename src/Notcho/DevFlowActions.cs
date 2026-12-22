@@ -1068,6 +1068,16 @@ public static class DevFlowActions
             return $"{mode}: {settings.SpeedTestHistory?.Length ?? 0} kept";
         });
 
+    [DevFlowAction("today-samples", Description = "Puts made-up tasks (overdue, due today at a time and at none, tomorrow), a running timer and a site that's down on Today, for this session and never in the real lists; 'clear' takes them away. Calendar's own made-up events are calendar-samples")]
+    public static Task<string> TodaySamples(string mode = "")
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var samples = Services.GetServices<Notcho.Chips.ITodaySource>().OfType<TodaySampleSource>().Single();
+            samples.Show(mode != "clear");
+            Services.GetRequiredService<Notches>().OpenPinned("Today");
+            return mode == "clear" ? "cleared" : "shown";
+        });
+
     [DevFlowAction("currency", Description = "Sets the Currency tab, each part left as it is when empty: days back (0 for live), the chart's range (Day, Week, Month, Year, FiveYears, All), the currency charted, keys typed (space between), and the picker (None, From, List); opens the tab and says what's set")]
     public static Task<string> Currency(string daysBack = "", string range = "", string charted = "", string keys = "", string picking = "")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
@@ -1249,6 +1259,45 @@ public static class DevFlowActions
         var playing = !last.Celebration.IsOver(seconds);
         var screens = AppKit.NSScreen.Screens.Select(s => $"{s.LocalizedName}:{last.Celebration.CountFor(s.Frame.Width, s.Frame.Height)}");
         return $"{head} last={last.Kind} playing={playing} at={seconds:0.0}s of {last.Celebration.Length.TotalSeconds:0}s still={last.Celebration.Still} fps={last.Celebration.FramesPerSecond} piecesPerScreen={String.Join(",", screens)}";
+    }
+}
+
+/// <summary>
+/// Made-up things for Today, from the <c>today-samples</c> action: what the real chips would offer, so automation can see a
+/// full day without adding to anyone's tasks (which sync) or starting their timer.
+/// </summary>
+sealed class TodaySampleSource : Notcho.Chips.ITodaySource
+{
+    bool shown;
+
+    public string Id => "samples";
+
+    public int Order => 25;
+
+    public event EventHandler? Changed;
+
+    public void Show(bool on)
+    {
+        this.shown = on;
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public IEnumerable<Notcho.Chips.TodayEntry> Entries(DateOnly today, DateTime now)
+    {
+        if (!this.shown)
+            return [];
+        Notcho.Chips.TodayAction Done() => new("Check off", "circle", () => { });
+        var tomorrow = today.AddDays(1);
+        return
+        [
+            new("s:taxes", Notcho.Chips.TodayKind.Task, "Send the VAT return", today.AddDays(-2), "checklist", Ui.Orange) { Urgent = true, Action = Done(), Tab = "Tasks" },
+            new("s:deck", Notcho.Chips.TodayKind.Task, "Finish the Q1 deck", today, "checklist", Ui.Orange) { Action = Done(), Tab = "Tasks" },
+            new("s:call", Notcho.Chips.TodayKind.Task, "Call the landlord", today, "checklist", Ui.Orange) { Start = today.ToDateTime(new TimeOnly(16, 30)), Action = Done(), Tab = "Tasks" },
+            new("s:pack", Notcho.Chips.TodayKind.Task, "Pack for the trip", tomorrow, "checklist", Ui.Orange) { Action = Done(), Tab = "Tasks" },
+            new("s:sam", Notcho.Chips.TodayKind.Birthday, "Sam Taylor's birthday", today, "gift.fill", Ui.Pink) { Detail = "Turns 40", Tab = "Contacts" },
+            new("s:timer", Notcho.Chips.TodayKind.Running, "Timer", today, "timer", Ui.Orange) { End = now.AddMinutes(18), Detail = "Ends at " + now.AddMinutes(18).ToShortTimeString(), Action = new("Pause", "pause.fill", () => { }), Tab = "Timer" },
+            new("s:down", Notcho.Chips.TodayKind.Alert, "status.example.com down", today, "exclamationmark.triangle.fill", Ui.Red) { Urgent = true, Tab = "Uptime" }
+        ];
     }
 }
 #endif

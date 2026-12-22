@@ -51,6 +51,7 @@ public sealed class NewsChip : NotchoChip
             t.OnOpen = sp => _ = sp.GetRequiredService<RssService>().RefreshAsync();
             t.RefreshWhileShown<RssRefresh>();
         });
+        chip.Today<NewsToday>();
         chip.SettingsPage<NewsPage>();
     }
 }
@@ -63,4 +64,31 @@ sealed class NewsRefresh(NewsService news) : IRefreshable
 sealed class RssRefresh(RssService rss) : IRefreshable
 {
     public Task RefreshAsync(CancellationToken ct) => rss.RefreshAsync();
+}
+
+/// <summary>The newest few stories from what the News tab shows, for the foot of Today: a click opens the story.</summary>
+sealed class NewsToday(NewsService news) : ITodaySource
+{
+    /// <summary>Enough to see what's happening; the rest are a click away on News.</summary>
+    const int Headlines = 3;
+
+    public string Id => "news";
+
+    public int Order => 60;
+
+    public event EventHandler? Changed
+    {
+        add => news.Changed += value;
+        remove => news.Changed -= value;
+    }
+
+    public IEnumerable<TodayEntry> Entries(DateOnly today, DateTime now)
+        => news.Items(out _, out _).Take(Headlines).Select(x => new TodayEntry("news:" + x.Item.Link, TodayKind.Headline, x.Item.Title, today, "newspaper.fill", Ui.Red)
+        {
+            Detail = x.Source.Name,
+            Url = x.Item.Link,
+            Tab = "News"
+        });
+
+    public Task RefreshAsync(CancellationToken ct) => news.RefreshAsync();
 }

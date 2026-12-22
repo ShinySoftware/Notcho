@@ -16,7 +16,7 @@ public sealed class ChipTabIdsTests
         "Capture", "Mirror", "Notes", "Tasks", "Clipboard", "Calendar", "Contacts", "Timer", "Awake", "Calculator", "Units",
         "Converter", "Passwords", "Share", "Prompter", "Translation", "Post", "Display", "AirPlay",
         // Since chips.
-        "Presentation", "MenuBar", "Draw", "WorldClock", "Clean", "Snap", "Tidy", "InUse", "Hosts", "Assistant", "Pixels", "Decor", "Guide", "Episode", "Ports", "Uptime", "Minutes", "Currency"
+        "Presentation", "MenuBar", "Draw", "WorldClock", "Clean", "Snap", "Tidy", "InUse", "Hosts", "Assistant", "Pixels", "Decor", "Guide", "Episode", "Ports", "Uptime", "Minutes", "Currency", "Today"
     ];
 
     [Fact]
@@ -127,5 +127,23 @@ public sealed class ChipTabIdsTests
             .ToList();
 
         Assert.Empty(missing);
+    }
+
+    /// <summary>
+    /// Each chip's part of Today is offered once: <c>chip.Today</c> registers it, so a <c>[Singleton]</c> on it as well
+    /// would register it a second time, and everything it offers would show twice.
+    /// </summary>
+    [Fact]
+    public void EveryPartOfTodayIsOfferedOnce()
+    {
+        var builder = MauiApp.CreateBuilder(useDefaults: false);
+        builder.AddNotchoDefaultChips();
+
+        var parts = builder.Services.Where(s => s.ServiceType == typeof(ITodaySource)).ToList();
+
+        // chip.Today registers by the class; the generator, for a [Singleton], by a factory of its own.
+        Assert.Empty(parts.Where(s => s.ImplementationType == null).Select(s => s.ImplementationFactory?.Method.Name));
+        Assert.Empty(parts.GroupBy(s => s.ImplementationType).Where(g => g.Count() > 1).Select(g => g.Key!.Name));
+        Assert.True(parts.Count >= 7);
     }
 }

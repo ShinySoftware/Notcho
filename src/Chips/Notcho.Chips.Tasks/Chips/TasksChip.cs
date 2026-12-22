@@ -16,7 +16,7 @@ public sealed class TasksChip : NotchoChip
         chip.Services.AddTasksChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<TasksSettings>();
-        chip.Tab((sp, _) => new TasksTab(sp.GetRequiredService<TasksService>(), sp.GetRequiredService<TaskEntry>().Show, sp.GetRequiredService<TasksTabLocalized>()), t =>
+        chip.Tab((sp, _) => new TasksTab(sp.GetRequiredService<TasksService>(), sp.GetRequiredService<TaskEntry>().Show, sp.GetRequiredService<TasksTabLocalized>(), sp.GetRequiredService<TimeProvider>()), t =>
         {
             t.Id = "Tasks";
             t.Symbol = "checklist";
@@ -29,6 +29,7 @@ public sealed class TasksChip : NotchoChip
         });
         chip.Notch<TasksNotch>();
         chip.Item<TasksItem>();
+        chip.Today<TasksToday>();
         // Checked-off tasks clear away a day later; the minute is plenty for that.
         chip.Services.AddSingleton<TasksPrune>();
         chip.Refresh<TasksPrune>(TimeSpan.FromMinutes(1));

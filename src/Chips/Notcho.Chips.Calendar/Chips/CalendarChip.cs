@@ -59,6 +59,7 @@ public sealed class CalendarChip : NotchoChip
         // Everything Shiny.Calendar's tools can do; Settings ▸ Assistant decides whether the writing ones are given.
         chip.Services.AddCalendarAITools(t => t.AddCalendar(CalendarAICapabilities.All));
         chip.AiTools<CalendarAiTools>();
+        chip.Today<CalendarToday>();
     }
 }
 

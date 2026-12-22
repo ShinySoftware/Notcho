@@ -5,6 +5,6 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Prompt" xml:space="preserve">
-    <value>Agrega una tarea y pulsa Intro. Esc cuando termines.</value>
+    <value>Agrega una tarea y pulsa Intro. Termínala con un día o una hora para su vencimiento: «mañana 15:00».</value>
   </data>
 </root>

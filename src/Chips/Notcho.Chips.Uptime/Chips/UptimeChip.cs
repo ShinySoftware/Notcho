@@ -35,6 +35,7 @@ public sealed class UptimeChip : NotchoChip
         });
         chip.SettingsPage<UptimePage>();
         chip.Item<UptimeItem>();
+        chip.Today<UptimeToday>();
         chip.DeckActions<UptimeDeckActions>();
         chip.Lifecycle<UptimeService>();
     }
@@ -150,4 +151,25 @@ sealed class UptimeDeckActions : IDeckActionSource
         var took = id != null && worst.Assessment.Last?.Took is { } t ? $"{t.TotalMilliseconds.ToString("0", CultureInfo.CurrentCulture)} ms" : null;
         return new DeckActionState(worst.Assessment.IsWrong, label, took);
     }
+}
+
+/// <summary>Every watch that's wrong, for the top of Today, in red and in the same words as the notch: a click opens Uptime.</summary>
+sealed class UptimeToday(UptimeService uptime, UptimeChipLocalized l) : ITodaySource
+{
+    public string Id => "uptime";
+
+    public int Order => 50;
+
+    public event EventHandler? Changed
+    {
+        add => uptime.Changed += value;
+        remove => uptime.Changed -= value;
+    }
+
+    public IEnumerable<TodayEntry> Entries(DateOnly today, DateTime now)
+        => uptime.Wrong().Select(w => new TodayEntry("uptime:" + w.Watch.Id, TodayKind.Alert, UptimeWords.Say(l, w.Watch, w.Assessment), today, "exclamationmark.triangle.fill", Ui.Red)
+        {
+            Tab = UptimeService.TabId,
+            Urgent = w.Assessment.Health >= UptimeHealth.Certificate
+        });
 }

@@ -177,6 +177,10 @@ static class SymbolGlyphs
         // Currency: the tab's symbol (Segoe's PaymentCard, the nearest to money it has) and the keypad's delete (Backspace).
         ["dollarsign.circle"] = "\uE8C7",
         ["delete.left"] = "\uE750",
+        // Today: a birthday. Segoe has no present, so a filled star (FavoriteStarFill).
+        ["gift.fill"] = "\uE735",
+        // Today: the sun on the horizon, as the sun.
+        ["sun.horizon.fill"] = Sun,
         ["scalemass.fill"] = "\uE7C1",
         ["drop.fill"] = "\uEB42",
         ["square.dashed"] = "\uE7A8",
