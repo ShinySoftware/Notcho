@@ -552,6 +552,9 @@ The design, so it isn't redone:
 - Where each thing goes is `TodayPlan.Arrange` (tested): all day, then by the clock with the line at now; to do is tasks
   due before today or today without a time; tomorrow; what's running, what's wrong and headlines by kind. `TodayService`
   rebuilds the tab only when the plan's `Key` changes, and ticks once a minute only while someone's listening.
+- Currency's part is the computer's own currency (`CurrencyCodes.Home`) in US dollars (`CurrencyOnToday`, on to start
+  with, none where that's the dollar), fetched as Today refreshes and kept ten minutes. With three glances the date goes
+  on a line of its own over them.
 - **Tasks' due dates** are typed at the end of a task (`TaskDue.Read`: today, tomorrow, a weekday, a time, in English,
   French and Spanish; only at the end, so "Book Friday's table" stays as typed) or picked on the tab. A time alone is
   today if it's still to come, else tomorrow.

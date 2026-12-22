@@ -76,10 +76,30 @@ sealed class TodayTab : VerticalStackLayout
     }
 
     /// <summary>The weekday big and the date under it, then each figure (the weather now, tomorrow's) beside them.</summary>
+    /// <summary>
+    /// The date and the glances: beside it, two at most, or with three, the date on a line of its own over three cards
+    /// that each have their value above their words.
+    /// </summary>
     View Header(IReadOnlyList<TodayGlance> glances)
     {
         var weekday = this.now.ToString("dddd", this.culture);
         weekday = weekday.Length > 0 ? Char.ToUpper(weekday[0], this.culture) + weekday[1..] : weekday;
+        var monthDay = this.now.ToString(this.culture.DateTimeFormat.MonthDayPattern, this.culture);
+        if (glances.Count > 2)
+        {
+            var line = new HorizontalStackLayout
+            {
+                Spacing = 8,
+                Children = { Ui.Label(weekday, 24, bold: true), Ui.Label(monthDay, 13, color: Ui.Secondary).CenteredVertically() }
+            };
+            var cards = new Grid { ColumnSpacing = 10 };
+            foreach (var (glance, i) in glances.Take(3).Select((g, i) => (g, i)))
+            {
+                cards.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+                cards.Children.Add(this.Glance(glance, stacked: true).At(column: i));
+            }
+            return new VerticalStackLayout { Spacing = 8, Children = { line, cards } };
+        }
         var date = new VerticalStackLayout
         {
             Spacing = 0,
@@ -87,7 +107,7 @@ sealed class TodayTab : VerticalStackLayout
             Children =
             {
                 Ui.Label(weekday, 24, bold: true),
-                Ui.Label(this.now.ToString(this.culture.DateTimeFormat.MonthDayPattern, this.culture), 13, color: Ui.Secondary)
+                Ui.Label(monthDay, 13, color: Ui.Secondary)
             }
         };
 
@@ -100,7 +120,8 @@ sealed class TodayTab : VerticalStackLayout
         return header;
     }
 
-    View Glance(TodayGlance glance)
+    /// <param name="stacked">Its symbol and value on a line over its words, for a narrower card.</param>
+    View Glance(TodayGlance glance, bool stacked = false)
     {
         var title = Ui.Label(glance.Title, 11, bold: true);
         title.LineBreakMode = LineBreakMode.TailTruncation;
@@ -108,17 +129,32 @@ sealed class TodayTab : VerticalStackLayout
         var detail = Ui.Label(glance.Detail ?? "", 10, color: Ui.Secondary);
         detail.LineBreakMode = LineBreakMode.TailTruncation;
         detail.MaxLines = 2;
-        var body = new Grid
-        {
-            ColumnSpacing = 8,
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
-            Children =
+        View body = stacked
+            ? new VerticalStackLayout
             {
-                Ui.Symbol(glance.Symbol, 22, glance.Tint).CenteredVertically().At(column: 0),
-                Ui.Label(glance.Value, 22, bold: true).CenteredVertically().At(column: 1),
-                new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { title, detail } }.At(column: 2)
+                Spacing = 2,
+                Children =
+                {
+                    new HorizontalStackLayout
+                    {
+                        Spacing = 8,
+                        Children = { Ui.Symbol(glance.Symbol, 20, glance.Tint).CenteredVertically(), Ui.Label(glance.Value, 20, bold: true).CenteredVertically() }
+                    },
+                    title,
+                    detail
+                }
             }
-        };
+            : new Grid
+            {
+                ColumnSpacing = 8,
+                ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
+                Children =
+                {
+                    Ui.Symbol(glance.Symbol, 22, glance.Tint).CenteredVertically().At(column: 0),
+                    Ui.Label(glance.Value, 22, bold: true).CenteredVertically().At(column: 1),
+                    new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { title, detail } }.At(column: 2)
+                }
+            };
         var card = Ui.Card(body, new Thickness(10, 8));
         return glance.Tab is { } tab ? Pressable(card, () => this.host.OpenTab(tab)) : card;
     }

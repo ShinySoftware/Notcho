@@ -17,11 +17,13 @@ sealed class CurrencyPage : ChipSettingsPage
 {
     readonly CurrencyService currency;
     readonly CurrencyPageLocalized l;
+    readonly CurrencySettings settings;
     SettingsPageHost page = null!;
 
-    public CurrencyPage(CurrencyService currency, CurrencyPageLocalized l)
+    public CurrencyPage(CurrencyService currency, CurrencySettings settings, CurrencyPageLocalized l)
     {
         this.currency = currency;
+        this.settings = settings;
         this.l = l;
     }
 
@@ -39,6 +41,7 @@ sealed class CurrencyPage : ChipSettingsPage
         this.page = page;
         sections.Add(this.FromSection());
         sections.Add(this.ListSection());
+        sections.Add(this.TodaySection());
         sections.Add(this.SourceSection());
     }
 
@@ -90,6 +93,17 @@ sealed class CurrencyPage : ChipSettingsPage
     }
 
     /// <summary>Where the rates come from, with a link to each.</summary>
+    /// <summary>Whether Today shows the computer's own currency against the US dollar.</summary>
+    TableSection TodaySection()
+    {
+        var home = CurrencyCodes.Home();
+        var dollar = home == CurrencyToday.Dollar;
+        var section = Section(this.l.TodayTitle, dollar ? this.l.TodayFooterDollar : this.l.TodayFooterFormat(CurrencyCodes.NameOf(home)));
+        if (!dollar)
+            section.Cells.Add(Switch(this.l.TodayOn, "sun.horizon.fill", Ui.Orange, this.settings.CurrencyOnToday, v => this.settings.CurrencyOnToday = v));
+        return section;
+    }
+
     TableSection SourceSection()
     {
         var section = Section(this.l.SourceTitle, this.l.SourceFooter);

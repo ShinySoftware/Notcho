@@ -31,6 +31,13 @@ public sealed class CurrencySettings : ChipSettings
         set => this.Set(nameof(this.CurrencyList), value.Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
     }
 
+    /// <summary>The computer's own currency against the US dollar on Today, from Currency's live rate.</summary>
+    public bool CurrencyOnToday
+    {
+        get => this.Bool(nameof(this.CurrencyOnToday), true);
+        set => this.Set(nameof(this.CurrencyOnToday), value);
+    }
+
     /// <summary>The amount as typed on the tab's keys.</summary>
     public string CurrencyAmount
     {

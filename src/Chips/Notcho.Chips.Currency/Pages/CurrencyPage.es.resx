@@ -58,4 +58,16 @@
   <data name="EcbNote" xml:space="preserve">
     <value>Tipos de referencia diarios desde 1999, usados cuando Yahoo no responde, para 30 de las divisas</value>
   </data>
+  <data name="TodayTitle" xml:space="preserve">
+    <value>Hoy</value>
+  </data>
+  <data name="TodayOn" xml:space="preserve">
+    <value>Tu moneda en dólares estadounidenses</value>
+  </data>
+  <data name="TodayFooter" xml:space="preserve">
+    <value>Hoy muestra {0} frente al dólar estadounidense, al tipo en directo, con lo que se ha movido hoy.</value>
+  </data>
+  <data name="TodayFooterDollar" xml:space="preserve">
+    <value>La moneda de tu ordenador es el dólar estadounidense, así que no hay nada que mostrar en Hoy.</value>
+  </data>
 </root>

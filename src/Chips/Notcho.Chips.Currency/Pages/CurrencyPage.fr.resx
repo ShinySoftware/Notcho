@@ -58,4 +58,16 @@
   <data name="EcbNote" xml:space="preserve">
     <value>Taux de référence quotidiens depuis 1999, utilisés quand Yahoo ne répond pas, pour 30 des devises</value>
   </data>
+  <data name="TodayTitle" xml:space="preserve">
+    <value>Aujourd'hui</value>
+  </data>
+  <data name="TodayOn" xml:space="preserve">
+    <value>Votre devise en dollars américains</value>
+  </data>
+  <data name="TodayFooter" xml:space="preserve">
+    <value>Aujourd'hui affiche {0} face au dollar américain, au cours en direct, avec son évolution du jour.</value>
+  </data>
+  <data name="TodayFooterDollar" xml:space="preserve">
+    <value>La devise de votre ordinateur est le dollar américain : rien à afficher dans Aujourd'hui.</value>
+  </data>
 </root>

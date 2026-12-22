@@ -58,4 +58,16 @@
   <data name="EcbNote" xml:space="preserve">
     <value>Daily reference rates back to 1999, used when Yahoo doesn't answer, for 30 of the currencies</value>
   </data>
+  <data name="TodayTitle" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="TodayOn" xml:space="preserve">
+    <value>Your currency in US dollars</value>
+  </data>
+  <data name="TodayFooter" xml:space="preserve">
+    <value>Today shows {0} against the US dollar, at the live rate, with how it's moved today.</value>
+  </data>
+  <data name="TodayFooterDollar" xml:space="preserve">
+    <value>Your computer's currency is the US dollar, so there's nothing to show on Today.</value>
+  </data>
 </root>

@@ -33,6 +33,7 @@ public sealed class CurrencyChip : NotchoChip
             t.RefreshWhileShown<CurrencyRefresh>();
         });
         chip.SettingsPage<CurrencyPage>();
+        chip.Today<CurrencyToday>();
     }
 }
 
