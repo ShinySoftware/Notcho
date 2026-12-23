@@ -3,7 +3,7 @@
     <PropertyGroup>
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
         <!-- Shiny.UniversalHubs and .Http, together (see their PackageVersions below). -->
-        <ShinyHubsVersion>4.0.0</ShinyHubsVersion>
+        <ShinyHubsVersion>4.1.0</ShinyHubsVersion>
         <!-- Shiny.Speech, .Audio and Shiny.AiConversation come from one repo (shinyorg/speech) and move together: the
              Assistant's voice (Shiny.AiConversation.Voice) is built against this Shiny.Speech. -->
         <ShinySpeechVersion>4.1.0</ShinySpeechVersion>
@@ -69,7 +69,7 @@
         <PackageVersion Include="SkiaSharp.Views.Maui.Controls" Version="4.159.0" />
         <!-- Whisper model downloads: resumable, persisted across restarts. -->
         <PackageVersion Include="Shiny.Net.Http" Version="7.3.2" />
-        <PackageVersion Include="Shiny.Net.HttpServer" Version="3.3.0" />
+        <PackageVersion Include="Shiny.Net.HttpServer" Version="4.0.0" />
         <!-- The Deck's hub modules (the Prompter page's Script and Slides modes) and the phone's hub clients, over HTTP only.
              Built against the local shinyorg/hubs checkout when it's there (Directory.Build.props). 3.2.0 is the first with
              what the Deck needs: HttpHostTransport.AcceptAsync, HttpTransportOptions.ExternalServer, HostProperties,
@@ -77,10 +77,10 @@
         <PackageVersion Include="Shiny.UniversalHubs" Version="$(ShinyHubsVersion)" />
         <PackageVersion Include="Shiny.UniversalHubs.Http" Version="$(ShinyHubsVersion)" />
         <!-- ContactDAV and CalendarDAV: the device's contacts and calendars served to phones' own apps. -->
-        <PackageVersion Include="Shiny.Net.HttpServer.CalDav" Version="3.3.0" />
-        <PackageVersion Include="Shiny.Net.HttpServer.Ssh" Version="3.3.0" />
-        <PackageVersion Include="Shiny.Net.HttpServer.Testing" Version="3.3.0" />
-        <PackageVersion Include="Shiny.Net.HttpServer.Tus" Version="3.3.0" />
+        <PackageVersion Include="Shiny.Net.HttpServer.CalDav" Version="4.0.0" />
+        <PackageVersion Include="Shiny.Net.HttpServer.Ssh" Version="4.0.0" />
+        <PackageVersion Include="Shiny.Net.HttpServer.Testing" Version="4.0.0" />
+        <PackageVersion Include="Shiny.Net.HttpServer.Tus" Version="4.0.0" />
         <!-- The Capture tab's recordings on Windows and Linux (macOS goes to ScreenCaptureKit itself). -->
         <PackageVersion Include="Shiny.ScreenRecorder" Version="7.3.2" />
         <PackageVersion Include="Shiny.ScreenRecorder.Linux" Version="7.3.2" />
