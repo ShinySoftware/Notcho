@@ -66,7 +66,7 @@
     ] },
     { title: 'Tools', pages: [
       ['calculator-units', 'Calculator, Units and Converter', 'Sums, units and file conversions.'],
-      ['tasks', 'Tasks', 'Jot it down, give it a day, tick it off.'],
+      ['tasks', 'Tasks', 'Lists, My Day, reminders and repeats, on every computer.'],
       ['currency', 'Currency', 'Live and past exchange rates, and their charts.'],
       ['file-tray', 'File tray', 'A shelf for files on their way somewhere.'],
       ['passwords', 'Passwords', 'Make a strong one in a click.'],

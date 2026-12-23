@@ -26,7 +26,11 @@ public static class DevFlowActions
         });
 
     /// <summary>What the sample tasks start with, so <see cref="TasksSampleRemove"/> takes away only them.</summary>
-    const string TasksSample = "Sample: ";
+    /// <summary>The sample tasks' ids, so only they are taken away again, whatever they're called.</summary>
+    static readonly HashSet<string> TasksSample = [];
+
+    /// <summary>The sample list's view, so only it is taken away again.</summary>
+    static string? TasksSampleList;
 
     [DevFlowAction("tasks-sample", Description = "Adds sample tasks (steps, a note, a star, days, a reminder, a repeat, My Day) and a sample list, to see the Tasks tab")]
     public static Task TasksSampleAdd()
@@ -34,21 +38,28 @@ public static class DevFlowActions
         {
             var tasks = Services.GetRequiredService<Notcho.Services.TasksService>();
             var view = tasks.View;
-            var report = tasks.Add(TasksSample + "Send the report tomorrow 3pm", Notcho.Services.TaskViews.MyDay)!;
-            tasks.AddStep(report.Id, "Figures");
+            Notcho.Services.TaskItem Sample(string text, string? view = null)
+            {
+                var task = tasks.Add(text, view)!;
+                TasksSample.Add(task.Id);
+                return task;
+            }
+            var report = Sample("Send the quarterly report tomorrow 3pm", Notcho.Services.TaskViews.MyDay);
+            tasks.AddStep(report.Id, "Figures from finance");
             tasks.AddStep(report.Id, "Summary");
             tasks.ToggleStep(report.Id, tasks.Find(report.Id)!.Steps[0].Id);
             tasks.SetNotes(report.Id, "The numbers are in the shared folder.");
             tasks.ToggleImportant(report.Id);
             tasks.SetRemind(report.Id, DateTime.Now.Date.AddDays(1).AddHours(9));
-            var bins = tasks.Add(TasksSample + "Bins out", Notcho.Services.TaskViews.Planned)!;
+            var bins = Sample("Bins out", Notcho.Services.TaskViews.MyDay);
             tasks.SetRepeat(bins.Id, Notcho.Services.TaskRepeat.Weekly);
-            tasks.SetDue(bins.Id, DateOnly.FromDateTime(DateTime.Now).AddDays(-1), null);
-            tasks.Add(TasksSample + "Water the plants Friday");
-            var done = tasks.Add(TasksSample + "Book the dentist")!;
+            Sample("Call Sam back 4pm", Notcho.Services.TaskViews.MyDay);
+            Sample("Water the plants Friday");
+            var done = Sample("Book the dentist", Notcho.Services.TaskViews.MyDay);
             tasks.Toggle(done.Id);
-            tasks.AddList("Sample list");
-            tasks.Add(TasksSample + "Milk", tasks.View);
+            tasks.AddList("Groceries");
+            TasksSampleList = tasks.View;
+            Sample("Milk", tasks.View);
             tasks.SetView(view);
             tasks.Open(report.Id);
         });
@@ -58,10 +69,12 @@ public static class DevFlowActions
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
         {
             var tasks = Services.GetRequiredService<Notcho.Services.TasksService>();
-            foreach (var task in tasks.Tasks.Where(t => t.Text.StartsWith(TasksSample, StringComparison.Ordinal)).ToList())
-                tasks.Delete(task.Id);
-            foreach (var list in tasks.Lists.Where(l => l.Name == "Sample list").ToList())
+            foreach (var id in TasksSample)
+                tasks.Delete(id);
+            TasksSample.Clear();
+            foreach (var list in tasks.Lists.Where(l => Notcho.Services.TaskViews.Of(l.Id) == TasksSampleList).ToList())
                 tasks.DeleteList(list.Id);
+            TasksSampleList = null;
         });
 
     [DevFlowAction("tasks-view", Description = "Shows a view on the Tasks tab: myday, important, planned, all, or list:<id>")]

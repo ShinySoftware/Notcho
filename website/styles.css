@@ -2525,6 +2525,56 @@ section h2 { font-size: clamp(36px, 5.2vw, 62px); line-height: 1.02; }
 @keyframes wcp-say { 0%, 8% { clip-path: inset(0 100% 0 0); } 70%, 92% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 100% 0 0); } }
 @media (prefers-reduced-motion: reduce) { .wn-kvm *, .wn-mins *, .wn-cap * { animation: none !important; } .wk-cur { left: 68%; } .wm-line, .wm-todo { opacity: 1; } .wcp-line span { clip-path: none; } }
 
+/* 8.1: Tasks. Lists of your own (the list chips along the top, the tasks under them, one checked off), a reminder
+   (the closed notch ringing and opening on the task, its repeat brought round) and tasks on every computer (a task
+   added on one screen showing up on the other). */
+.wn-lists { background: radial-gradient(120% 100% at 30% 0%, #bf5af2 0%, #5e1f86 52%, #1f0830 100%); }
+.wl-panel { position: absolute; left: 16px; right: 16px; top: 14px; bottom: 12px; padding: 9px 10px; border-radius: 10px; background: #1c1c20; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 10px 20px rgba(0, 0, 0, .4); }
+.wl-chips { display: flex; gap: 4px; }
+.wl-chips b { padding: 3px 7px; border-radius: 9px; font: 700 8px/1 var(--body); white-space: nowrap; background: rgba(255, 255, 255, .08); color: var(--c); }
+.wl-chips b.on { background: #ffd60a; color: #1c1c20; }
+.wl-add { height: 13px; border-radius: 4px; background: rgba(255, 255, 255, .06); font: 500 7.5px/13px var(--body); color: rgba(255, 255, 255, .4); padding-left: 6px; overflow: hidden; white-space: nowrap; }
+.wl-row { display: flex; align-items: center; gap: 6px; font: 500 9px/1.2 var(--body); color: #e8e3d9; white-space: nowrap; }
+.wl-row i { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .55); }
+.wl-row em { margin-left: auto; padding: 2px 5px; border-radius: 4px; font: 700 7.5px/1 var(--mono); font-style: normal; color: #64d2ff; background: rgba(10, 132, 255, .22); }
+.wl-row.today em { color: #ffb340; background: rgba(255, 159, 10, .2); }
+.wl-row.done i { animation: wl-tick 6s steps(1) infinite; }
+.wl-row.done span { animation: wl-strike 6s steps(1) infinite; }
+.wl-row.new { animation: wl-in 6s var(--ease) infinite; }
+@keyframes wl-tick { 0%, 55% { background: transparent; border-color: rgba(255, 255, 255, .55); } 56%, 100% { background: #30d158; border-color: #30d158; } }
+@keyframes wl-strike { 0%, 55% { text-decoration: none; opacity: 1; } 56%, 100% { text-decoration: line-through; opacity: .45; } }
+@keyframes wl-in { 0%, 18% { opacity: 0; transform: translateY(-4px); } 26%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+.wn-remind { background: radial-gradient(120% 100% at 60% 0%, #ff375f 0%, #8a1430 52%, #2b0610 100%); }
+.wr-notch { position: absolute; left: 50%; top: 0; width: 120px; margin-left: -60px; height: 24px; border-radius: 0 0 12px 12px; background: #000; display: flex; align-items: center; justify-content: center; gap: 6px; color: #fff; font: 700 9.5px/1 var(--mono); }
+.wr-notch svg { width: 11px; height: 11px; stroke: #ff375f; fill: none; stroke-width: 2.4; transform-origin: 50% 10%; animation: wr-ring 6s ease-in-out infinite; }
+.wr-card { position: absolute; left: 22px; right: 22px; top: 38px; padding: 9px 11px; border-radius: 10px; background: #1c1c20; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 10px 20px rgba(0, 0, 0, .4); animation: wr-open 6s var(--ease) infinite; }
+.wr-task { display: flex; align-items: center; gap: 7px; font: 700 10px/1.2 var(--body); color: #fff; white-space: nowrap; }
+.wr-task i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #ffd60a; }
+.wr-meta { display: flex; gap: 5px; flex-wrap: wrap; }
+.wr-meta b { padding: 3px 6px; border-radius: 5px; font: 700 7.5px/1 var(--body); white-space: nowrap; background: rgba(255, 55, 95, .9); color: #fff; }
+.wr-meta b + b { background: rgba(255, 255, 255, .1); color: #e8e3d9; }
+.wr-meta b + b + b { background: rgba(48, 209, 88, .2); color: #30d158; }
+@keyframes wr-ring { 0%, 8%, 30%, 100% { transform: none; } 12%, 20% { transform: rotate(16deg); } 16%, 24% { transform: rotate(-16deg); } }
+@keyframes wr-open { 0%, 24% { opacity: 0; transform: translateY(-10px) scale(.96); } 34%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+.wn-tsync { background: radial-gradient(120% 100% at 40% 0%, #30d158 0%, #126b2c 52%, #04260e 100%); }
+.ws-scr { position: absolute; top: 22px; width: 40%; height: 100px; padding: 12px 8px 8px; border-radius: 7px; border: 3px solid #1c1c20; background: #15151b; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 8px 18px rgba(0, 0, 0, .4); }
+.ws-scr::before { content: ""; position: absolute; left: 50%; top: 0; width: 34px; margin-left: -17px; height: 6px; border-radius: 0 0 4px 4px; background: #000; }
+.ws-a { left: 6%; }
+.ws-b { right: 6%; }
+.ws-scr i { display: flex; align-items: center; gap: 4px; height: 8px; font-style: normal; }
+.ws-scr i::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; border: 1.3px solid rgba(255, 255, 255, .5); }
+.ws-scr i::after { content: ""; flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .32); }
+.ws-scr i.short::after { flex: .6; }
+.ws-a i.new { animation: ws-in 6s var(--ease) infinite; }
+.ws-b i.new { animation: ws-in 6s var(--ease) infinite; animation-delay: .9s; }
+.ws-scr i.new::after { background: #30d158; }
+.ws-beam { position: absolute; left: 46%; right: 46%; top: 70px; height: 3px; border-radius: 2px; background: #30d158; box-shadow: 0 0 10px #30d158; opacity: 0; animation: ws-beam 6s var(--ease) infinite; }
+@keyframes ws-in { 0%, 14% { opacity: 0; transform: translateX(-4px); } 22%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes ws-beam { 0%, 18% { opacity: 0; } 24%, 32% { opacity: 1; } 40%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wn-lists *, .wn-remind *, .wn-tsync * { animation: none !important; } .wl-row.new, .wr-card, .ws-scr i.new { opacity: 1; } }
+
 /* Window snapping: a window dragged to the left edge, the preview, and it snaps to the half */
 .wn-snap { background: radial-gradient(120% 100% at 50% 0%, #0a84ff 0%, #1d3f8a 50%, #081230 100%); }
 .wsn-screen { position: absolute; left: 16px; right: 16px; top: 14px; bottom: 42px; border-radius: 8px; overflow: hidden; border: 2px solid #1d1d24; background: radial-gradient(90% 120% at 80% 100%, #ff9f1c 0%, #b4451f 40%, #3a1a4a 100%); }

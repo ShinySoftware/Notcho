@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tasks · Notcho user guide</title>
-<meta name="description" content="The Tasks tab: a to-do list in the notch, added to from a quick box over whatever app you're in, and cleared away a day after you tick a task off.">
+<meta name="description" content="The Tasks tab: lists of your own, My Day, Important and Planned; steps, notes, days, reminders and repeats; typed right on the tab and the same on all your computers.">
 <meta name="theme-color" content="#140a05">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,7 +26,7 @@
     <article class="doc">
       <p class="crumb">Tools</p>
       <h1>Tasks</h1>
-      <p class="lede">A to-do list that's always a hover away. Jot a task down without leaving the app you're in, tick it off when it's done, and Notcho tidies it away the next day.</p>
+      <p class="lede">Your to-do lists, always a hover away. Lists of your own, My Day for what you mean to get done today, reminders that open the notch on the task, repeats that come round again, and the same tasks on all your computers.</p>
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows</li>
@@ -34,44 +34,85 @@
       </ul>
 
       <figure class="shot">
-        <img src="../assets/docs/tasks-tab.png" alt="The Tasks tab, empty: an Add button and Nothing to do. Add a task and check it off when it's done." loading="lazy">
-        <figcaption>An empty list, ready for the first task.</figcaption>
+        <img src="../assets/docs/tasks-tab.png" alt="The Tasks tab on My Day, 3 to do: the lists along the top (My Day 3, Important 1, Planned 4, All 5, Tasks 4, Groceries 1), the box to add a task, then Bins out due today with its repeat, Send the quarterly report starred and due tomorrow at 3:00 PM with 1 of 2 steps, a note and a reminder at 9:00 AM, Call Sam back due tomorrow at 4:00 PM, and Completed 1 folded." loading="lazy">
+        <figcaption>My Day, with the lists along the top and the box to add a task under them.</figcaption>
       </figure>
 
       <h2>Getting started</h2>
       <ol class="steps">
         <li>Open the notch and pick <b>Tasks</b>.</li>
-        <li>Click <b>Add</b>. A small box opens over the app you're in.</li>
-        <li>Type a task and press Return. The box clears for the next one; press Esc when you're done.</li>
+        <li>Click in the box under the lists, type a task and press Return. The box stays ready for the next one.</li>
+        <li>Click the circle beside a task when it's done.</li>
       </ol>
 
-      <h2>On the tab</h2>
-      <ul>
-        <li>The heading counts what's left ("3 to do"), or says <b>All done</b>.</li>
-        <li>Click the circle beside a task to mark it <b>Done</b>: it's struck through, and cleared away on its own a day later. Click again to mark it <b>Not done</b>.</li>
-        <li>The cross at the end of a row deletes a task straight away.</li>
-      </ul>
+      <h2 id="views">The lists</h2>
+      <p>New in 8.1. Along the top are the smart lists, then your own, each with how many are left in it.</p>
+      <table>
+        <tr><th>List</th><th>What's on it</th></tr>
+        <tr><td><b>My Day</b></td><td>What you mean to get done today. It starts empty each morning; <b>Suggestions</b> under it offers what's due today or was left from before, a click adding one.</td></tr>
+        <tr><td><b>Important</b></td><td>The tasks you've starred, with the star at the end of every row.</td></tr>
+        <tr><td><b>Planned</b></td><td>Every task with a day, grouped into Earlier, Today, Tomorrow, This week and Later.</td></tr>
+        <tr><td><b>All</b></td><td>Every task that isn't checked off, from every list.</td></tr>
+        <tr><td>Your own</td><td><b>Tasks</b> to start with; <b>+</b> adds another, named as you like and given the next colour.</td></tr>
+      </table>
+      <p>Click the list you're on again to rename it, change its colour or delete it with its tasks (Notcho asks first, saying how many). The first list, Tasks, can be renamed but not deleted. Settings ▸ Tasks turns each smart list on or off.</p>
+
+      <h2 id="adding">Adding tasks</h2>
+      <p>On a Mac you type right on the tab, in the box under the lists: Return adds the task and leaves the box ready for the next, so a list goes in one after another. What you add goes on the list you're on: on My Day it's on My Day, on Important it's starred, on Planned it's due today.</p>
+      <div class="callout"><span class="callout-title">Your app keeps the keyboard</span><p>The notch takes the keyboard only while the pointer is on a box or you're typing in it. Checking off a task, starring one or picking a day never takes it from the app you're in, so you can carry on typing there.</p></div>
+      <p>On Windows and Linux, whose notch can't be typed in, <b>Add</b> opens a small box over the app you're in instead; the same box asks for a step, a note, a name or a day.</p>
 
       <h2 id="due">When it's due</h2>
-      <p>New in 8.0. End a task with a day or a time and it's due then: <i>Pay rent Friday</i>, <i>Call Sam tomorrow 3pm</i>, <i>Ship it at 17:00</i>. Today, tomorrow, a day of the week and a time are understood in English, French and Spanish (<i>demain à 15h</i>, <i>mañana a las 15:00</i>), and only at the end, so <i>Book Friday's table</i> stays as you typed it. A time alone is today if it's still to come, else tomorrow.</p>
+      <p>End a task with a day or a time and it's due then: <i>Pay rent Friday</i>, <i>Call Sam tomorrow 3pm</i>, <i>Ship it at 17:00</i>. Today, tomorrow, a day of the week and a time are understood in English, French and Spanish (<i>demain à 15h</i>, <i>mañana a las 15:00</i>), and only at the end, so <i>Book Friday's table</i> stays as you typed it. A time alone is today if it's still to come, else tomorrow.</p>
       <ul>
-        <li>The calendar button on a task picks its day and time instead: Today, Tomorrow or a day this week, and a time or <b>Any time</b>.</li>
-        <li>Tasks with a day come first, soonest at the top, with the day on a pill: orange today, red once it's gone.</li>
-        <li>What's due today, tomorrow or before shows on <a href="today.html">Today</a>, with its circle to check it off.</li>
+        <li>The day shows on a pill at the end of the row: orange today, red once it's gone.</li>
+        <li>What's due today, tomorrow or before, and what's on My Day, shows on <a href="today.html">Today</a>, with its circle to check it off.</li>
       </ul>
-      <div class="callout"><span class="callout-title">Why a box over your app?</span><p>The notch never takes the keyboard, so whatever you're typing in stays where it was. New tasks are typed into the quick entry box instead, which goes away with Esc.</p></div>
+
+      <h2 id="opened">A task opened</h2>
+      <p>New in 8.1. Click a task to open it under its row; click it again to close it.</p>
+      <figure class="shot">
+        <img src="../assets/docs/tasks-opened.png" alt="A task opened: its name in a box, My Day and Delete, the steps Figures from finance (checked) and Summary, a box to add a step, the note The numbers are in the shared folder, then Due with No date, Today, Tomorrow (picked), the days of the week and Other…, the times with 3:00 PM picked, and Remind me with Tomorrow 9:00 AM picked." loading="lazy">
+        <figcaption>Steps, a note, when it's due and its reminder.</figcaption>
+      </figure>
+      <ul>
+        <li><b>Its name</b> is a box: change it and press Return.</li>
+        <li><b>Steps</b>, each with its own circle, and a box to add the next. The row says how many are done ("1 of 2").</li>
+        <li><b>A note</b>, with × to remove it.</li>
+        <li><b>My Day</b> puts it on today's list or takes it off; <b>Delete</b> asks once more before it goes.</li>
+        <li><b>Due</b>: No date, Today, Tomorrow or a day this week, or <b>Other…</b> to type any day ("Jan 5", "Friday 3pm"); then a time, or Any time.</li>
+        <li><b>Remind me</b> and <b>Repeat</b>, below.</li>
+        <li><b>List</b>: move it to another of your lists.</li>
+      </ul>
+
+      <h2 id="remind">Reminders and repeats</h2>
+      <p>New in 8.1. A reminder is later today, tomorrow morning, next week, when it's due, or <b>Other…</b> for any day and time. When it comes, a sound plays and the notch opens on the task; Settings ▸ Tasks turns either off. Each reminder comes once.</p>
+      <p>A repeat is daily, weekdays, weekly, monthly or yearly. Check off a task that repeats and the next one is there at once, due the next time (past any days already gone), with its reminder moved along by as many days.</p>
+
+      <h2 id="search">Search, sort and what's done</h2>
+      <ul>
+        <li>The magnifier at the top searches through every task's name, steps and note.</li>
+        <li>The menu beside it sorts: by due date, by importance, A to Z, or newest first.</li>
+        <li>Checked-off tasks fold away under <b>Completed</b>, struck through, and are deleted after a day, a week or a month, or kept: Settings ▸ Tasks ▸ <b>Keep them</b>. Click one's circle again to bring it back.</li>
+      </ul>
+
+      <h2 id="sync">On all your computers</h2>
+      <p>New in 8.1. With <a href="settings-sync.html">Settings sync</a> on between your computers, your tasks and lists are the same on each. Every task is put together from what was done to it on either, so a task added on one and another checked off on the other are both kept, and a task deleted on one isn't brought back by a computer that hadn't heard about it yet. Your tasks are in <a href="settings.html#backup">backups</a> too.</p>
+
+      <h2 id="assistant">With the Assistant</h2>
+      <p>The <a href="assistant.html">Assistant</a> can read your lists ("what's on my list today?"), and add and check off tasks with <b>Allow changes</b> on for Tasks in Settings ▸ Assistant ▸ <b>Tools</b>. <a href="meeting-minutes.html">Meeting minutes</a> puts a meeting's action items on your list.</p>
 
       <h2>Elsewhere in Notcho</h2>
       <ul>
         <li><b><a href="notcho-plate.html">Notcho Plate</a></b> can show a <b>Tasks left</b> tile.</li>
+        <li>Check off the last of My Day with <a href="decorations.html">decorations</a> up, and there's a celebration.</li>
         <li>For spoken notes, recorded and written out as you talk, see <a href="voice-notes.html">Voice notes</a>.</li>
-        <li>For text you paste again and again, see the snippets in <a href="clipboard.html">Clipboard and snippets</a>.</li>
       </ul>
     </article>
     <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=6"></script>
+<script src="docs.js?v=7"></script>
 </body>
 </html>
