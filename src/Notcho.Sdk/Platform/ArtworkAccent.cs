@@ -44,4 +44,47 @@ public static class ArtworkAccent
         Color.FromRgb(r / total, g / total, b / total).ToHsl(out var h, out var s, out var l);
         return Color.FromHsla(h, Math.Min(1, s * 1.15), Math.Clamp(l, 0.6, 0.75));
     }
+    /// <summary>
+    /// A few colours of the artwork for lights to show, the most present first: its pixels sorted by hue into twelve
+    /// buckets, each weighted by how vivid its pixels are, and the strongest buckets' average colours, made fully
+    /// saturated and bright (a light shows a colour, not a shade). Empty for artwork that's grey all over.
+    /// </summary>
+    /// <param name="rgba">RGBA, 8 bits a channel, in any order of pixels.</param>
+    public static IReadOnlyList<ScreenColour> Palette(byte[] rgba, int count = 4)
+    {
+        const int buckets = 12;
+        var weight = new double[buckets];
+        var hues = new double[buckets];
+        var saturations = new double[buckets];
+        double total = 0;
+        for (var i = 0; i + 3 < rgba.Length; i += 4)
+        {
+            var colour = new ScreenColour(rgba[i], rgba[i + 1], rgba[i + 2]);
+            var (h, sat, light) = colour.Hsl;
+            // Near grey, near black and near white say nothing about the artwork's colours.
+            if (sat < 20 || light < 12 || light > 92)
+                continue;
+            var w = sat / 100.0 * (1 - Math.Abs(light - 50) / 50.0);
+            var b = h * buckets / 360 % buckets;
+            weight[b] += w;
+            hues[b] += h * w;
+            saturations[b] += sat * w;
+            total += w;
+        }
+        if (total <= 0)
+            return [];
+        return Enumerable.Range(0, buckets)
+            .Where(b => weight[b] > total * 0.04)
+            .OrderByDescending(b => weight[b])
+            .Take(count)
+            .Select(b => Vivid(hues[b] / weight[b], saturations[b] / weight[b]))
+            .ToList();
+    }
+
+    /// <summary>A hue at a light's brightness: saturated, at half lightness.</summary>
+    static ScreenColour Vivid(double hue, double saturation)
+    {
+        Color.FromHsla(hue / 360, Math.Clamp(saturation / 100 * 1.3, 0.75, 1), 0.5).ToRgb(out var r, out var g, out var b);
+        return new ScreenColour(r, g, b);
+    }
 }

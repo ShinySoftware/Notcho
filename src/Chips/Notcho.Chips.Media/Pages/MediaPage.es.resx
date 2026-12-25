@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Reproduciendo</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>música, visualizador, espectro, forma de onda, onda, barras, sonido, audio, ecualizador</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Cómo muestra el reproductor lo que suena</value>
+  </data>
+  <data name="VisualizerTitle" xml:space="preserve">
+    <value>Visualizador</value>
+  </data>
+  <data name="VisualizerFooter" xml:space="preserve">
+    <value>La pestaña escucha lo que reproduce el ordenador solo mientras se muestra y algo suena, y no se graba nada. En un Mac, oír el ordenador necesita la grabación de pantalla.</value>
+  </data>
+  <data name="ShowMusic" xml:space="preserve">
+    <value>Mostrar la música mientras suena</value>
+  </data>
+  <data name="Look" xml:space="preserve">
+    <value>Aspecto</value>
+  </data>
+  <data name="Bars" xml:space="preserve">
+    <value>Barras</value>
+  </data>
+  <data name="Wave" xml:space="preserve">
+    <value>Onda</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Permitir que Notcho oiga el ordenador</value>
+  </data>
+  <data name="OpenSettings" xml:space="preserve">
+    <value>Permitir en Ajustes del Sistema</value>
+  </data>
+  <data name="Allowed" xml:space="preserve">
+    <value>Notcho puede oír el ordenador</value>
+  </data>
+</root>

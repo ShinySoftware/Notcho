@@ -23,4 +23,12 @@
     <value>LIVE</value>
     <comment>Shown instead of the time left for a live stream, in capitals; very short</comment>
   </data>
+  <data name="AllowSound" xml:space="preserve">
+    <value>Tap to see the music as it plays: Notcho needs to hear the computer</value>
+    <comment>Under the player when hearing the computer is not allowed yet; a tap asks</comment>
+  </data>
+  <data name="AllowSoundInSettings" xml:space="preserve">
+    <value>To see the music as it plays, allow Notcho to hear the computer in System Settings</value>
+    <comment>Under the player when hearing the computer was refused; a tap opens System Settings</comment>
+  </data>
 </root>

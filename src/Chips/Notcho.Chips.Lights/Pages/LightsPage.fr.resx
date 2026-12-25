@@ -127,4 +127,25 @@
   <data name="LightsFooter" xml:space="preserve">
     <value>Ajoutez-les au Deck dans Réglages ▸ Deck : des touches pour allumer ou éteindre une lumière, une pièce ou toutes les lumières, les mettre de n'importe quelle couleur ou de n'importe quel blanc, des ambiances lumineuses et les scènes Hue, et pour chacune une molette de luminosité, de chaleur et de couleur. Sur un téléphone jumelé, la page Lumières du Deck règle chaque lumière à la main.</value>
   </data>
+  <data name="MusicTitle" xml:space="preserve">
+    <value>Musique</value>
+  </data>
+  <data name="MusicFooter" xml:space="preserve">
+    <value>Les lumières battent avec ce que joue l'ordinateur et prennent les couleurs de la pochette, une nouvelle à chaque temps ; une lumière seulement blanche ne fait que battre. Chacune est remise comme elle était à l'arrêt, et le mode présentation l'arrête. Lancez-le ici, depuis une touche du Deck ou depuis la barre sous les onglets (Réglages ▸ Encoche). Sur un Mac, entendre l'ordinateur demande l'enregistrement de l'écran.</value>
+  </data>
+  <data name="StartMusic" xml:space="preserve">
+    <value>Suivre la musique</value>
+  </data>
+  <data name="StopMusic" xml:space="preserve">
+    <value>Arrêter de suivre la musique</value>
+  </data>
+  <data name="MusicLights" xml:space="preserve">
+    <value>Quelles lumières</value>
+  </data>
+  <data name="MusicAllLights" xml:space="preserve">
+    <value>Toutes les lumières</value>
+  </data>
+  <data name="Intensity" xml:space="preserve">
+    <value>Intensité</value>
+  </data>
 </root>

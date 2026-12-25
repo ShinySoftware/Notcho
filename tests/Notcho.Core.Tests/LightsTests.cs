@@ -448,8 +448,8 @@ public class LightsTests
     [Fact]
     public void ALightSceneKeySetsItsLookAtItsBrightnessFadedTo()
     {
-        var (service, _) = NewService(new FakeHid());
-        var actions = new LightsDeckActions(service, new LightsDeckActionsLocalized(Strings.For<LightsDeckActions>()));
+        var (service, settings) = NewService(new FakeHid());
+        var actions = new LightsDeckActions(service, NewMusic(service, settings, new ComputerSound([], TimeProvider.System, NullLogger<ComputerSound>.Instance)), new LightsDeckActionsLocalized(Strings.For<LightsDeckActions>()));
 
         Assert.Equal(LightCommand.White(4000, 1), actions.SceneCommand(KeyWith()));
         Assert.Equal(LightCommand.White(3000, 0.4, TimeSpan.FromSeconds(5)), actions.SceneCommand(KeyWith(("kelvin", "3000"), ("brightness", "40"), ("fade", "5"))));
@@ -540,6 +540,10 @@ public class LightsTests
             new LightsServiceLocalized(Strings.For<LightsService>()));
         return (service, settings);
     }
+
+    /// <summary>The lights following the music, over <paramref name="sound"/>, with no player and no presentation mode.</summary>
+    internal static LightsMusicSync NewMusic(LightsService service, LightsSettings settings, ComputerSound sound)
+        => new(service, settings, sound, [], [], new Inline(), NullLogger<LightsMusicSync>.Instance, new LightsMusicSyncLocalized(Strings.For<LightsMusicSync>()));
 
     /// <summary>USB HID devices plugged in and out by the test, every write kept.</summary>
     internal sealed class FakeHid : IHidDevices

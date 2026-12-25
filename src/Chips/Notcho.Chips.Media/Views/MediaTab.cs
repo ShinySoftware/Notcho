@@ -6,7 +6,8 @@ namespace Notcho.Views;
 
 /// <summary>
 /// Now Playing: the artwork, the track and a scrubber on a card washed in the artwork's colour, the
-/// transport under it. Volume and brightness are in the <see cref="ControlsBar"/> under every tab.
+/// transport under it, and the music drawn as it plays across the bottom (<see cref="SoundView"/>, unless it's turned
+/// off; in the panel only). Volume and brightness are in the <see cref="ControlsBar"/> under every tab.
 /// </summary>
 sealed class MediaTab : VerticalStackLayout, ILiveView
 {
@@ -30,7 +31,7 @@ sealed class MediaTab : VerticalStackLayout, ILiveView
     /// </summary>
     const long ScrubLetGoMs = 4000;
 
-    public MediaTab(INowPlayingService media, MediaTabLocalized l)
+    public MediaTab(INowPlayingService media, ComputerSound sound, MediaSettings settings, ChipTabHost host, MediaTabLocalized l)
     {
         this.media = media;
         this.l = l;
@@ -116,8 +117,13 @@ sealed class MediaTab : VerticalStackLayout, ILiveView
                 Children = { Ui.Artwork(media.Artwork, ArtSize, 12).At(column: 0), info.At(column: 1) }
             };
 
+            var content = new VerticalStackLayout { Spacing = 10, Children = { body } };
+            // Only in the panel: a widget on the desktop would keep the computer heard all the while music plays.
+            if (host.InPanel && Visualizer(sound, settings, l, now, tint) is { } visualizer)
+                content.Children.Add(visualizer);
+
             // The artwork's colour bleeds into the card from the corner, as in the Music app's player.
-            this.Children.Add(Ui.Card(body, new Thickness(12), wash: tint.WithAlpha(0.3f)));
+            this.Children.Add(Ui.Card(content, new Thickness(12), wash: tint.WithAlpha(0.3f)));
         }
         else
         {
@@ -142,6 +148,29 @@ sealed class MediaTab : VerticalStackLayout, ILiveView
         }
 
         this.Tick();
+    }
+
+    /// <summary>
+    /// The music drawn as it plays, when it's on and this computer can hear what it plays; where hearing it isn't allowed
+    /// yet, a quiet link that asks. Nothing at all where the computer can't hear itself, or with it turned off.
+    /// </summary>
+    static View? Visualizer(ComputerSound sound, MediaSettings settings, MediaTabLocalized l, NowPlaying now, Color tint)
+    {
+        if (!settings.MediaVisualizer || !sound.IsSupported)
+            return null;
+        if (sound.CanHear)
+            return new SoundView(sound, now.IsPlaying, settings.MediaVisualizerStyle, tint);
+        var ask = Ui.Label(sound.Denied ? l.AllowSoundInSettings : l.AllowSound, 11, color: Ui.Secondary);
+        ask.HorizontalTextAlignment = TextAlignment.Center;
+        ask.HorizontalOptions = LayoutOptions.Center;
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += (_, _) =>
+        {
+            Breadcrumbs.Tapped("media.allow-sound");
+            _ = sound.RequestAsync();
+        };
+        ask.GestureRecognizers.Add(tap);
+        return ask;
     }
 
     public void Tick()

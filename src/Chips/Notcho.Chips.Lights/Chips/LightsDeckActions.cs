@@ -33,6 +33,7 @@ sealed class LightsDeckActions : IDeckActionSource
     internal const string LookOff = "off";
 
     readonly LightsService lights;
+    readonly LightsMusicSync music;
     readonly LightsDeckActionsLocalized l;
     readonly IReadOnlyList<DeckAction> actions;
     (IReadOnlyList<Light> For, IReadOnlyList<DeckDialAction> Dials) dials = ([], []);
@@ -41,12 +42,14 @@ sealed class LightsDeckActions : IDeckActionSource
     /// <summary>The hue each colour dial last set, for when its lights are on a white (or off) and don't say.</summary>
     readonly Dictionary<string, double> hueSet = [];
 
-    public LightsDeckActions(LightsService lights, LightsDeckActionsLocalized l)
+    public LightsDeckActions(LightsService lights, LightsMusicSync music, LightsDeckActionsLocalized l)
     {
         this.lights = lights;
+        this.music = music;
         this.l = l;
         this.actions = this.Build().ToList();
         lights.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
+        music.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>After the deck's own and the live keys, before Presentation's.</summary>
@@ -159,6 +162,22 @@ sealed class LightsDeckActions : IDeckActionSource
             Run = (k, _) => this.lights.StepAsync(this.TargetOf(k), -this.Number(k, "lights.dimmer", "step") / 100),
             Describe = _ => this.l.Dimmer
         };
+        yield return new DeckAction
+        {
+            Id = "lights.music", Name = this.l.LightsMusic, Group = group, Look = Look("music", "music", "#FF375F", stateful: true),
+            Parameters = [this.Target()], Available = () => this.music.CanSync,
+            Run = (k, _) => this.ToggleMusicAsync(this.TargetOf(k)),
+            State = _ => new DeckActionState(this.music.IsOn),
+            Describe = k => this.l.MusicFormat(this.Describe(k))
+        };
+    }
+
+    /// <summary>The lights following the music started or stopped; what kept it from starting is the key's error.</summary>
+    async Task ToggleMusicAsync(string target)
+    {
+        await this.music.ToggleAsync(target);
+        if (!this.music.IsOn && this.music.Problem is { } problem)
+            throw new InvalidOperationException(problem);
     }
 
     /// <summary>Any colour, with the eight named ones as swatches; keys saved with one of them before keep it.</summary>

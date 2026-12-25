@@ -547,6 +547,29 @@ The design, so it isn't redone:
   leaves the listening once the phrase is shown with the phone as the source, and with the computer as the source they
   carry on hearing its microphone once the module lets the phone go (their `IsListening` is the phone talking to them).
 
+## Hearing the computer (Now Playing's visualizer, the lights' music)
+
+- **One capture for everyone**: `ComputerSound` (SDK, `[Singleton]`) over the head's `IComputerSound`: what the computer
+  plays, never the microphone. The first `ListenAsync` starts it, the last leaving stops it after `ComputerSound.Linger`
+  (3 s, so a tab built again for a new song doesn't restart it), and one `SoundAnalyser` (SDK, no clock, tested) turns
+  it into `Latest`, a `SoundFrame` (bands, a wave, the level, the low end, a beat count) that readers poll at their own
+  pace. Never `IComputerSound` directly, and never a capture of a feature's own.
+- **Heads**: `MacComputerSound` (a ScreenCaptureKit stream with sound and a 2×2 picture thrown away, as Meeting minutes
+  hears a call; Screen Recording, asked and remembered by Capture's key), `WindowsComputerSound` (WASAPI loopback of the
+  default output, source-generated COM in `CoreAudio`), `LinuxComputerSound` (libpulse-simple on `@DEFAULT_MONITOR@`,
+  PulseAudio or pipewire-pulse). Each hands over mono floats on a thread of its own.
+- **It listens only while something shows or does it**: the visualizer (`SoundView`, on the Now Playing tab in the
+  panel, never its widget, with `MediaVisualizer`, bars or a wave by `MediaVisualizerStyle`, Settings ▸ Now Playing)
+  joins only while it's on screen and a track plays; without permission it's a quiet line that asks. Nothing records or
+  keeps the sound.
+- **The lights following the music** (`LightsMusicSync`, Lights chip): started only by a press (the deck key
+  `lights.music`, the quick tool `lights.music`, Settings ▸ Lights ▸ Music), never by itself, and whether it's on is never a
+  setting. What each light was doing is written first (`LightsMusicRestore`, never backed up) and put back when it stops,
+  at quit, or at the next launch. What each light is sent is `LightsMusicPlan` (tested): a pulse with the low end, the
+  artwork's colours (`ArtworkAccent.Palette`) moving on at each beat, neighbours a colour apart; white-only lights only
+  pulse. Sent through `LightsSender` with each light's spacing, the latest only, by `LightsService.SetQuietlyAsync` (so
+  Settings and the keys aren't rebuilt ten times a second). Presentation mode starting stops it.
+
 ## Keyboard and Mouse (the KVM)
 
 - Chip `kvm`, no tab; Settings page `Kvm` (group Computers), feature, stream and channel all `kvm`, deck keys

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="CantHear" xml:space="preserve">
+    <value>This computer can't hear what it plays</value>
+  </data>
+  <data name="AllowFirst" xml:space="preserve">
+    <value>Allow Notcho to hear the computer, then start again</value>
+  </data>
+  <data name="AllowInSettings" xml:space="preserve">
+    <value>Allow Notcho to hear the computer in System Settings, then start again</value>
+  </data>
+  <data name="NoLights" xml:space="preserve">
+    <value>No lights to follow the music</value>
+  </data>
+  <data name="StoppedHearing" xml:space="preserve">
+    <value>Stopped: Notcho could no longer hear the computer</value>
+  </data>
+</root>

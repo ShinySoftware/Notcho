@@ -134,4 +134,25 @@
   <data name="LightsFooter" xml:space="preserve">
     <value>Put them on the Deck in Settings ▸ Deck: keys to turn a light, a room or every light on, off, any colour or any white, light scenes and Hue scenes, and a brightness, a warmth and a colour dial for each. On a paired phone, the Deck's Lights page sets every light by hand.</value>
   </data>
+  <data name="MusicTitle" xml:space="preserve">
+    <value>Music</value>
+  </data>
+  <data name="MusicFooter" xml:space="preserve">
+    <value>The lights pulse with what the computer plays and take the colours of the song's artwork, a new one at each beat; a light with only a white just pulses. Each is put back as it was when it stops, and presentation mode stops it. Start it here, from a Deck key or from the bar under the tabs (Settings ▸ Notch). On a Mac, hearing the computer needs Screen Recording.</value>
+  </data>
+  <data name="StartMusic" xml:space="preserve">
+    <value>Follow the music</value>
+  </data>
+  <data name="StopMusic" xml:space="preserve">
+    <value>Stop following the music</value>
+  </data>
+  <data name="MusicLights" xml:space="preserve">
+    <value>Which lights</value>
+  </data>
+  <data name="MusicAllLights" xml:space="preserve">
+    <value>All lights</value>
+  </data>
+  <data name="Intensity" xml:space="preserve">
+    <value>Intensity</value>
+  </data>
 </root>

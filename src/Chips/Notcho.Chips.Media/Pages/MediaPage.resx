@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Now Playing</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>music, visualizer, visualiser, spectrum, waveform, wave, bars, sound, audio, equalizer</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>How the player shows what's playing</value>
+  </data>
+  <data name="VisualizerTitle" xml:space="preserve">
+    <value>Visualizer</value>
+  </data>
+  <data name="VisualizerFooter" xml:space="preserve">
+    <value>The tab listens to what the computer plays only while it shows and something is playing, and nothing is recorded. On a Mac, hearing the computer needs Screen Recording.</value>
+  </data>
+  <data name="ShowMusic" xml:space="preserve">
+    <value>Show the music as it plays</value>
+  </data>
+  <data name="Look" xml:space="preserve">
+    <value>Look</value>
+  </data>
+  <data name="Bars" xml:space="preserve">
+    <value>Bars</value>
+  </data>
+  <data name="Wave" xml:space="preserve">
+    <value>Wave</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Allow Notcho to hear the computer</value>
+  </data>
+  <data name="OpenSettings" xml:space="preserve">
+    <value>Allow in System Settings</value>
+  </data>
+  <data name="Allowed" xml:space="preserve">
+    <value>Notcho can hear the computer</value>
+  </data>
+</root>

@@ -13,8 +13,8 @@ using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 namespace Notcho.Pages;
 
 /// <summary>
-/// Settings ▸ Lights: pairing the Hue bridge, Govee and Elgato on the network, Logitech Litra on USB, and the lights
-/// found, each with a switch to try it.
+/// Settings ▸ Lights: pairing the Hue bridge, Govee and Elgato on the network, Logitech Litra on USB, the lights
+/// found, each with a switch to try it, and the lights following the music.
 /// The Deck's keys and dials for them are picked in Settings ▸ Deck.
 /// </summary>
 sealed class LightsPage : ChipSettingsPage
@@ -27,14 +27,16 @@ sealed class LightsPage : ChipSettingsPage
 
     readonly LightsService lights;
     readonly LightsSettings settings;
+    readonly LightsMusicSync music;
     readonly LightsPageLocalized l;
     SettingsPageHost page = null!;
     string shown = "";
 
-    public LightsPage(LightsService lights, LightsSettings settings, LightsPageLocalized l)
+    public LightsPage(LightsService lights, LightsSettings settings, LightsMusicSync music, LightsPageLocalized l)
     {
         this.lights = lights;
         this.settings = settings;
+        this.music = music;
         this.l = l;
     }
 
@@ -57,11 +59,21 @@ sealed class LightsPage : ChipSettingsPage
         if (this.lights.CanUseLitra)
             sections.Add(this.LitraSection());
         sections.Add(this.LightsSection());
+        if (this.music.CanSync)
+            sections.Add(this.MusicSection());
     }
 
-    public override void Appearing(SettingsPageHost page) => this.lights.Changed += this.OnChanged;
+    public override void Appearing(SettingsPageHost page)
+    {
+        this.lights.Changed += this.OnChanged;
+        this.music.Changed += this.OnChanged;
+    }
 
-    public override void Disappearing() => this.lights.Changed -= this.OnChanged;
+    public override void Disappearing()
+    {
+        this.lights.Changed -= this.OnChanged;
+        this.music.Changed -= this.OnChanged;
+    }
 
     /// <summary>Built again only when what the page shows changed: not for a setting typed into one of its own boxes.</summary>
     void OnChanged(object? sender, EventArgs e)
@@ -72,9 +84,32 @@ sealed class LightsPage : ChipSettingsPage
 
     string Signature() => String.Join(';',
         this.lights.IsSearching, this.lights.HueBridge, this.lights.HueProblem, this.lights.GoveeProblem, this.lights.ElgatoProblem, this.lights.LitraProblem,
-        this.settings.LightsGoveeOn, this.settings.LightsElgatoOn, this.settings.LightsLitraOn,
+        this.settings.LightsGoveeOn, this.settings.LightsElgatoOn, this.settings.LightsLitraOn, this.music.IsOn, this.music.Problem,
         String.Join(',', this.lights.GoveeMissing),
         String.Join(',', this.lights.Lights.Select(x => x.Key + "=" + this.lights.StateOf(x)?.On)));
+
+    /// <summary>The lights following the music: started and stopped here, on which lights, and how hard.</summary>
+    TableSection MusicSection()
+    {
+        var section = Section(this.l.MusicTitle, this.l.MusicFooter);
+        var start = Button(this.music.IsOn ? this.l.StopMusic : this.l.StartMusic, () => _ = this.music.ToggleAsync());
+        start.IconSource = Ui.SymbolSource("music.note", 16, Ui.Pink);
+        section.Cells.Add(start);
+        if (this.music.Problem is { } problem)
+            section.Cells.Add(new LabelCell { Title = problem, IsSelectable = false, TitleColor = Ui.Orange });
+
+        var targets = this.lights.Targets(this.l.MusicAllLights);
+        var chosen = this.settings.LightsMusicTarget;
+        var chips = targets.Select(t => Chip(t.Name, () =>
+        {
+            this.settings.LightsMusicTarget = t.Key;
+            this.page.RebuildPage();
+        }, t.Key == chosen, Ui.Pink)).ToList();
+        section.Cells.Add(Captioned(this.l.MusicLights, ChipRows(chips)));
+        section.Cells.Add(StepperCell(this.l.Intensity, "waveform", Ui.Pink, Math.Round(this.settings.LightsMusicIntensity * 100),
+            LightsMusicPlan.MinimumIntensity * 100, 100, 10, "%", v => this.settings.LightsMusicIntensity = v / 100));
+        return section;
+    }
 
     TableSection HueSection()
     {

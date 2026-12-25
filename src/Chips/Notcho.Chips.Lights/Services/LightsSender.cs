@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Notcho.Lighting;
 
@@ -10,7 +11,11 @@ namespace Notcho.Services;
 /// bridge) is never sent a queue of stale steps, and the last value the finger left is always the one sent.
 /// </summary>
 /// <param name="send">Sends a command to a target: <see cref="LightsService.SetAsync"/>, or the tests' recorder.</param>
-sealed class LightsSender(Func<string, LightCommand, Task> send, ILogger logger)
+/// <param name="spacing">
+/// The least time between the starts of two commands to one target (the music's lights, sent many a second), or null for
+/// none: a slider sends no faster than a finger moves.
+/// </param>
+sealed class LightsSender(Func<string, LightCommand, Task> send, ILogger logger, Func<string, TimeSpan>? spacing = null)
 {
     readonly Lock gate = new();
     readonly Dictionary<string, LightCommand> waiting = [];
@@ -42,6 +47,7 @@ sealed class LightsSender(Func<string, LightCommand, Task> send, ILogger logger)
     {
         while (this.Next(target) is { } command)
         {
+            var started = Stopwatch.GetTimestamp();
             try
             {
                 await send(target, command).ConfigureAwait(false);
@@ -49,8 +55,11 @@ sealed class LightsSender(Func<string, LightCommand, Task> send, ILogger logger)
             catch (Exception ex)
             {
                 // Said once here; the lights' next read puts the phone right.
-                logger.LogInformation(ex, "Couldn't change the lights {Target} from a phone", target);
+                logger.LogInformation(ex, "Couldn't change the lights {Target}", target);
             }
+            var wait = (spacing?.Invoke(target) ?? TimeSpan.Zero) - Stopwatch.GetElapsedTime(started);
+            if (wait > TimeSpan.Zero)
+                await Task.Delay(wait).ConfigureAwait(false);
         }
     }
 

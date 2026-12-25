@@ -16,6 +16,8 @@ static partial class CoreAudio
     public static readonly Guid PolicyConfigClientClass = new("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9");
     public static readonly Guid PolicyConfigId = new("F8679F50-850A-41CF-9C72-430F290290C8");
     public static readonly Guid AudioEndpointVolumeId = new("5CDF2C82-841E-4546-9722-0CF74078229A");
+    public static readonly Guid AudioClientId = new("1CB9AD4C-DBFA-4C32-B178-C2F568A703B2");
+    public static readonly Guid AudioCaptureClientId = new("C8ADBD64-E71E-48A0-A4DE-185C395CD317");
 
     /// <summary>A new device enumerator, to be let go of with <see cref="ComInterop.Release"/>.</summary>
     public static IMMDeviceEnumerator NewEnumerator() => ComInterop.Create<IMMDeviceEnumerator>(MMDeviceEnumeratorClass, MMDeviceEnumeratorId);
@@ -260,5 +262,65 @@ static partial class CoreAudio
 
         [PreserveSig]
         int SetEndpointVisibility(string deviceId, int visible);
+    }
+    /// <summary>
+    /// A stream to or from an endpoint: for <see cref="WindowsComputerSound"/>, a loopback capture of what the default
+    /// output plays. Every method is declared, in order, as the capture uses the last of them.
+    /// </summary>
+    [GeneratedComInterface]
+    [Guid("1CB9AD4C-DBFA-4C32-B178-C2F568A703B2")]
+    internal partial interface IAudioClient
+    {
+        [PreserveSig]
+        int Initialize(int shareMode, int streamFlags, long bufferDuration, long periodicity, IntPtr format, IntPtr audioSessionGuid);
+
+        [PreserveSig]
+        int GetBufferSize(out uint frames);
+
+        [PreserveSig]
+        int GetStreamLatency(out long latency);
+
+        [PreserveSig]
+        int GetCurrentPadding(out uint frames);
+
+        [PreserveSig]
+        int IsFormatSupported(int shareMode, IntPtr format, out IntPtr closestMatch);
+
+        /// <summary>The engine's own format, a WAVEFORMATEX(TENSIBLE) to free with CoTaskMemFree.</summary>
+        [PreserveSig]
+        int GetMixFormat(out IntPtr format);
+
+        [PreserveSig]
+        int GetDevicePeriod(out long defaultPeriod, out long minimumPeriod);
+
+        [PreserveSig]
+        int Start();
+
+        [PreserveSig]
+        int Stop();
+
+        [PreserveSig]
+        int Reset();
+
+        [PreserveSig]
+        int SetEventHandle(IntPtr eventHandle);
+
+        /// <summary>A service of the stream, as a pointer this side owns: wrap it with <see cref="ComInterop.Take{T}"/>.</summary>
+        [PreserveSig]
+        int GetService(ref Guid iid, out IntPtr service);
+    }
+
+    [GeneratedComInterface]
+    [Guid("C8ADBD64-E71E-48A0-A4DE-185C395CD317")]
+    internal partial interface IAudioCaptureClient
+    {
+        [PreserveSig]
+        int GetBuffer(out IntPtr data, out uint frames, out uint flags, out ulong devicePosition, out ulong performanceCounterPosition);
+
+        [PreserveSig]
+        int ReleaseBuffer(uint frames);
+
+        [PreserveSig]
+        int GetNextPacketSize(out uint frames);
     }
 }

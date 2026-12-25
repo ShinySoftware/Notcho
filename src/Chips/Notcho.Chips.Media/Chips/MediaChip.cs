@@ -1,3 +1,4 @@
+using Notcho.Pages;
 using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Services.Deck;
@@ -7,8 +8,9 @@ using static Notcho.Services.Deck.DeckKit;
 namespace Notcho.Chips;
 
 /// <summary>
-/// What's playing: its tab, the artwork and bars on the closed notch (with its buttons, when the notch opens on a click),
-/// its tile on the plate, its keys and dial, its page on the phone, and the panel opening on a new song.
+/// What's playing: its tab (with the music drawn as it plays, Settings ▸ Now Playing), the artwork and bars on the closed
+/// notch (with its buttons, when the notch opens on a click), its tile on the plate, its keys and dial, its page on the
+/// phone, and the panel opening on a new song.
 /// </summary>
 public sealed class MediaChip : NotchoChip
 {
@@ -17,6 +19,8 @@ public sealed class MediaChip : NotchoChip
     public override void Configure(ChipBuilder chip)
     {
         chip.Services.AddStronglyTypedLocalizations();
+        chip.Settings<MediaSettings>();
+        chip.SettingsPage<MediaPage>();
         chip.Tab<MediaTab>(t =>
         {
             t.Id = "Media";
@@ -29,6 +33,7 @@ public sealed class MediaChip : NotchoChip
             t.StripByDefault = 0;
             t.HasOwnPlayButton = true;
             t.RebuildOn<INowPlayingService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+            t.RebuildOn<MediaSettings>((s, h) => s.VisualizerChanged += h, (s, h) => s.VisualizerChanged -= h);
             // The position is carried forward between readings; opening the player is the moment to take one.
             t.OnOpen = sp => sp.GetRequiredService<INowPlayingService>().Refresh();
         });

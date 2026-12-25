@@ -15,7 +15,7 @@ public sealed class LightsSettings : ChipSettings
     public override IReadOnlySet<string> MachineKeys => NotSynced;
 
     /// <summary>Never backed up: what presentation mode has to put back, this computer's bookkeeping.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(LightsPresentRestore)];
+    static readonly HashSet<string> NotBackedUp = [nameof(LightsPresentRestore), nameof(LightsMusicRestore)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
@@ -121,6 +121,34 @@ public sealed class LightsSettings : ChipSettings
     {
         get => this.List(nameof(this.LightsPresentRestore)) ?? [];
         set => this.Set(nameof(this.LightsPresentRestore), value, notify: false);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Following the music
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>Which lights follow the music: every light, a room ("room:&lt;name&gt;") or one light's key.</summary>
+    public string LightsMusicTarget
+    {
+        get => this.Text(nameof(this.LightsMusicTarget)) is { Length: > 0 } target ? target : LightsService.All;
+        set => this.Set(nameof(this.LightsMusicTarget), value);
+    }
+
+    /// <summary>How hard they follow it, 0.2 (gentle, never far from bright) to 1 (near dark between beats).</summary>
+    public double LightsMusicIntensity
+    {
+        get => Math.Clamp(this.Double(nameof(this.LightsMusicIntensity), LightsMusicPlan.DefaultIntensity), LightsMusicPlan.MinimumIntensity, 1);
+        set => this.Set(nameof(this.LightsMusicIntensity), Math.Clamp(value, LightsMusicPlan.MinimumIntensity, 1));
+    }
+
+    /// <summary>
+    /// What each light following the music was doing before, one line each (see <see cref="LightsPresentPlan"/>), written
+    /// before it started: put back when it stops, or at the next launch after a quit while it was on.
+    /// </summary>
+    public string[] LightsMusicRestore
+    {
+        get => this.List(nameof(this.LightsMusicRestore)) ?? [];
+        set => this.Set(nameof(this.LightsMusicRestore), value, notify: false);
     }
 
     internal static string Format(Light light) => String.Join('|',

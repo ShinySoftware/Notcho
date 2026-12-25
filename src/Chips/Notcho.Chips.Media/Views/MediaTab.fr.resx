@@ -22,4 +22,10 @@
   <data name="Live" xml:space="preserve">
     <value>DIRECT</value>
   </data>
+  <data name="AllowSound" xml:space="preserve">
+    <value>Touchez pour voir la musique en direct : Notcho doit entendre l'ordinateur</value>
+  </data>
+  <data name="AllowSoundInSettings" xml:space="preserve">
+    <value>Pour voir la musique en direct, autorisez Notcho à entendre l'ordinateur dans Réglages Système</value>
+  </data>
 </root>

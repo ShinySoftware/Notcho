@@ -145,4 +145,12 @@
     <value>Colour: {0}</value>
     <comment>A dial's name; {0} is a light, a room or All lights</comment>
   </data>
+  <data name="LightsMusic" xml:space="preserve">
+    <value>Lights follow the music</value>
+    <comment>Deck action and quick tool: the lights pulse and change colour with what the computer plays</comment>
+  </data>
+  <data name="MusicFormat" xml:space="preserve">
+    <value>{0} to the music</value>
+    <comment>Key label: {0} is the lights' name (a room, a light)</comment>
+  </data>
 </root>

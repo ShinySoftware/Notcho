@@ -130,4 +130,10 @@
   <data name="ColourFormat" xml:space="preserve">
     <value>Couleur : {0}</value>
   </data>
+  <data name="LightsMusic" xml:space="preserve">
+    <value>Lumières au rythme de la musique</value>
+  </data>
+  <data name="MusicFormat" xml:space="preserve">
+    <value>{0} en musique</value>
+  </data>
 </root>

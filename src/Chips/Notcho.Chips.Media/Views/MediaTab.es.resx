@@ -22,4 +22,10 @@
   <data name="Live" xml:space="preserve">
     <value>EN VIVO</value>
   </data>
+  <data name="AllowSound" xml:space="preserve">
+    <value>Toca para ver la música mientras suena: Notcho necesita oír el ordenador</value>
+  </data>
+  <data name="AllowSoundInSettings" xml:space="preserve">
+    <value>Para ver la música mientras suena, permite que Notcho oiga el ordenador en Ajustes del Sistema</value>
+  </data>
 </root>

@@ -127,4 +127,25 @@
   <data name="LightsFooter" xml:space="preserve">
     <value>Añádelas al Deck en Ajustes ▸ Deck: teclas para encender o apagar una luz, una habitación o todas las luces, ponerlas de cualquier color o cualquier blanco, ambientes de luz y escenas de Hue, y para cada una un dial de brillo, de calidez y de color. En un teléfono emparejado, la página Luces del Deck ajusta cada luz a mano.</value>
   </data>
+  <data name="MusicTitle" xml:space="preserve">
+    <value>Música</value>
+  </data>
+  <data name="MusicFooter" xml:space="preserve">
+    <value>Las luces laten con lo que reproduce el ordenador y toman los colores de la carátula, uno nuevo en cada tiempo; una luz solo blanca solo late. Cada una vuelve a como estaba al parar, y el modo presentación lo para. Empiézalo aquí, desde una tecla del Deck o desde la barra bajo las pestañas (Ajustes ▸ Muesca). En un Mac, oír el ordenador necesita la grabación de pantalla.</value>
+  </data>
+  <data name="StartMusic" xml:space="preserve">
+    <value>Seguir la música</value>
+  </data>
+  <data name="StopMusic" xml:space="preserve">
+    <value>Dejar de seguir la música</value>
+  </data>
+  <data name="MusicLights" xml:space="preserve">
+    <value>Qué luces</value>
+  </data>
+  <data name="MusicAllLights" xml:space="preserve">
+    <value>Todas las luces</value>
+  </data>
+  <data name="Intensity" xml:space="preserve">
+    <value>Intensidad</value>
+  </data>
 </root>

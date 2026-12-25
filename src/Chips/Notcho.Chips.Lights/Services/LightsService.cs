@@ -196,6 +196,12 @@ public sealed class LightsService : IChipLifecycle, IRefreshable, IDisposable, I
             throw new InvalidOperationException(results.First());
     }
 
+    /// <summary>
+    /// Sends one light a command without saying the lights changed: for the music's lights, which send many a second,
+    /// where every <see cref="Changed"/> would build Settings and the keys again. The reason it failed, or null.
+    /// </summary>
+    public Task<string?> SetQuietlyAsync(Light light, LightCommand command) => this.SendAsync(light, command);
+
     /// <summary>Turns the target off when any of it is on, and on otherwise.</summary>
     public Task ToggleAsync(string? target) => this.SetAsync(target, new LightCommand { On = this.IsOn(target) != true });
 
