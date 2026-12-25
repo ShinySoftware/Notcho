@@ -17,7 +17,7 @@
     <value>Écrivez vos sondages avant une présentation dans l'éditeur de sondages, donnez-leur si vous voulez une durée ou une bonne réponse, puis posez-les à la salle depuis la carte Sondages de l'onglet Présentation, une touche du Deck ou la diapositive où ils s'ouvrent.</value>
   </data>
   <data name="PollsFooter" xml:space="preserve">
-    <value>Dans l'ordre où ils sont posés. Ils s'écrivent dans l'éditeur de sondages, leur propre fenêtre, et se posent depuis la carte Sondages de l'onglet Présentation, une touche du Deck ou la diapositive où chacun s'ouvre.</value>
+    <value>Dans l'ordre où ils sont posés. Ils s'écrivent dans l'éditeur de sondages, sur l'onglet Présentation, et se posent depuis la carte Sondages de cet onglet, une touche du Deck ou la diapositive où chacun s'ouvre.</value>
   </data>
   <data name="PollsTitle" xml:space="preserve">
     <value>Vos sondages</value>

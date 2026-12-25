@@ -21,7 +21,7 @@
     <comment>Footer when there are no saved polls yet.</comment>
   </data>
   <data name="PollsFooter" xml:space="preserve">
-    <value>In the order they're asked. They're written in the poll editor, their own window, and asked from the Polls card on the Presentation tab, a deck key, or the slide each opens on.</value>
+    <value>In the order they're asked. They're written in the poll editor, on the Presentation tab, and asked from the Polls card there, a deck key, or the slide each opens on.</value>
     <comment>Footer of the section listing saved polls.</comment>
   </data>
   <data name="PollsTitle" xml:space="preserve">

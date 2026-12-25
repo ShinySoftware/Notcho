@@ -17,7 +17,7 @@
     <value>Escribe encuestas antes de una charla en el editor de encuestas, dales si quieres un tiempo límite o una respuesta correcta, y plantéalas al público desde la tarjeta Encuestas de la pestaña Presentación, una tecla del Deck o la diapositiva en la que se abren.</value>
   </data>
   <data name="PollsFooter" xml:space="preserve">
-    <value>En el orden en que se plantean. Se escriben en el editor de encuestas, su propia ventana, y se plantean desde la tarjeta Encuestas de la pestaña Presentación, una tecla del Deck o la diapositiva en la que se abre cada una.</value>
+    <value>En el orden en que se plantean. Se escriben en el editor de encuestas, en la pestaña Presentación, y se plantean desde la tarjeta Encuestas de esa pestaña, una tecla del Deck o la diapositiva en la que se abre cada una.</value>
   </data>
   <data name="PollsTitle" xml:space="preserve">
     <value>Tus encuestas</value>
