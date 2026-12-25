@@ -234,8 +234,24 @@ public sealed class SportsService
         this.Raise();
     }
 
+    /// <summary>
+    /// Whose players the game's box score shows: the side picked, else one of your teams, else the away side (on
+    /// the left, as everything on the page is).
+    /// </summary>
+    public bool PlayersHome(SportsGame game)
+        => this.playersHome ?? (!this.IsFavourite(game.Away.Team) && this.IsFavourite(game.Home.Team));
+
+    bool? playersHome;
+
+    public void ShowPlayers(bool home)
+    {
+        this.playersHome = home;
+        this.Raise();
+    }
+
     public void OpenGame(SportsGame game)
     {
+        this.playersHome = null;
         this.history.Push((this.Page, this.OpenGameKey, this.OpenTeam));
         this.Page = SportsPage.Game;
         this.OpenGameKey = $"{game.League}|{game.Id}";
@@ -651,7 +667,7 @@ public sealed class SportsService
             return true;
         }
 
-        return old == null || old.Game.Signature != detail.Game.Signature || old.Stats.Count != detail.Stats.Count || !old.Stats.Zip(detail.Stats).All(p => p.First.Away == p.Second.Away && p.First.Home == p.Second.Home);
+        return old == null || old.Game.Signature != detail.Game.Signature || old.PlayersSignature != detail.PlayersSignature || old.Stats.Count != detail.Stats.Count || !old.Stats.Zip(detail.Stats).All(p => p.First.Away == p.Second.Away && p.First.Home == p.Second.Home);
     }
 
     async Task<bool> FetchStandingsAsync(string league)
@@ -1041,11 +1057,14 @@ public sealed class SportsService
             }
         }
 
+        var players = SportsBoxScore.Read(root, SportsLeague.Find(league)?.Sport ?? "", game.Away.Team.Id, game.Home.Team.Id);
         return new GameDetail(
             game,
             stats,
             order.Take(3).Select(c => new GameLeader(c, leaders[c].Away, leaders[c].AwayValue, leaders[c].Home, leaders[c].HomeValue)).ToList(),
-            this.UtcNow
+            this.UtcNow,
+            players.Away,
+            players.Home
         );
     }
 

@@ -5,9 +5,9 @@ using Notcho.Services;
 namespace Notcho.Views;
 
 /// <summary>
-/// Apple Sports, in a notch. League chips across the top (your teams first), then the day's games as
+/// Scores, in a notch. League chips across the top (your teams first), then the day's games as
 /// cards: the logos either side, the scores, and between them the clock or the start time. A card opens
-/// the game - its line score, the team stats side by side on split bars, and each side's leaders. Standings
+/// the game - its line score, the team stats side by side on split bars, each side's leaders, and every player's figures a side at a time. Standings
 /// show a league's table, your teams picked out; a team opens its schedule, where the star makes it a favourite.
 /// </summary>
 sealed class SportsTab : VerticalStackLayout
@@ -417,9 +417,11 @@ sealed class SportsTab : VerticalStackLayout
             more.Children.Add(Ui.Card(this.TeamStats(game, detail.Stats), new Thickness(12, 10)));
         if (detail?.Leaders.Count > 0)
             more.Children.Add(Ui.Card(this.Leaders(game, detail.Leaders), new Thickness(12, 10)));
+        if (detail?.HasPlayers == true)
+            more.Children.Add(Ui.Card(this.Players(game, detail), new Thickness(12, 10)));
 
         // The box score scrolls under the header; until there is one, there's nothing to scroll.
-        page.Children.Add(detail?.Stats.Count > 0 ? GrowingList.Attach(this, more, 250) : more);
+        page.Children.Add(detail?.Stats.Count > 0 || detail?.HasPlayers == true ? GrowingList.Attach(this, more, 250) : more);
         return page;
     }
 
@@ -494,7 +496,7 @@ sealed class SportsTab : VerticalStackLayout
             content.Children.Add(line);
         }
 
-        // Washed in the home side's colour, as Apple Sports tints a game.
+        // Washed in the home side's colour.
         return Ui.Card(content, new Thickness(14, 10), wash: TeamColor(game.Home.Team).WithAlpha(0.45f));
     }
 
@@ -536,7 +538,7 @@ sealed class SportsTab : VerticalStackLayout
 
     /// <summary>
     /// Each figure with the away side's on the left and the home side's on the right, over a bar split
-    /// between them in their colours - the larger share bright, as Apple Sports compares a box score.
+    /// between them in their colours - the larger share bright.
     /// </summary>
     View TeamStats(SportsGame game, IReadOnlyList<StatComparison> stats)
     {
@@ -629,6 +631,168 @@ sealed class SportsTab : VerticalStackLayout
         }
         return list;
     }
+
+    /// <summary>
+    /// Every player's figures for one side at a time, the two teams as tabs across the top: a table for each of
+    /// the side's groups (starters and bench, forwards and goalies, passing and rushing), its totals last.
+    /// </summary>
+    View Players(SportsGame game, GameDetail detail)
+    {
+        var home = this.sports.PlayersHome(game);
+        var list = new VerticalStackLayout { Spacing = 12 };
+        list.Children.Add(new Grid
+        {
+            ColumnSpacing = 6,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
+            Children =
+            {
+                this.SideTab(game.Away.Team, !home, () => this.sports.ShowPlayers(false)).At(column: 0),
+                this.SideTab(game.Home.Team, home, () => this.sports.ShowPlayers(true)).At(column: 1)
+            }
+        });
+
+        var groups = detail.PlayersOf(home);
+        if (groups.Count == 0)
+            list.Children.Add(Ui.Label(this.l.NoPlayerStats, 12, color: Ui.Secondary));
+        foreach (var group in groups)
+            list.Children.Add(this.PlayerTable(group));
+        return list;
+    }
+
+    /// <summary>A team's tab over the player tables: its logo and name, filled while it's the side showing.</summary>
+    View SideTab(SportsTeam team, bool selected, Action tapped)
+    {
+        var row = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center };
+        row.Children.Add(this.Logo(team.Logo, 16));
+        row.Children.Add(new Label
+        {
+            Text = team.ShortName,
+            LineBreakMode = LineBreakMode.TailTruncation,
+            MaxLines = 1,
+            FontSize = 12,
+            FontAttributes = FontAttributes.Bold,
+            TextColor = selected ? Colors.Black : Ui.Text,
+            VerticalTextAlignment = TextAlignment.Center
+        });
+
+        var tab = new Border
+        {
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 13 },
+            BackgroundColor = selected ? Ui.Text : Ui.Raised,
+            HeightRequest = 26,
+            Padding = new Thickness(10, 0),
+            Content = row
+        };
+        return tab.Named(selected ? "sports.players.shown" : "sports.players.other").Pressable(tapped);
+    }
+
+    const double PlayerRowHeight = 22;
+    /// <summary>The name's column never narrower than this, however many figures there are.</summary>
+    const double PlayerNameWidth = 130;
+
+    /// <summary>One group's table: a row a player, the name (and position, small) then ESPN's figures, totals last.</summary>
+    View PlayerTable(PlayerGroup group)
+    {
+        // The card's padding off the panel's width; the figures share what the name leaves, up to a comfortable width.
+        var figure = Math.Min(46, (Ui.ContentWidth - 24 - PlayerNameWidth) / Math.Max(1, group.Columns.Count));
+
+        Grid Row()
+        {
+            var grid = new Grid { HeightRequest = PlayerRowHeight, ColumnSpacing = 0 };
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            foreach (var _ in group.Columns)
+                grid.ColumnDefinitions.Add(new ColumnDefinition(figure));
+            return grid;
+        }
+
+        Label Figure(string text, bool bold, Color color)
+        {
+            var label = Ui.Label(text, 12, bold: bold, color: color).CenteredVertically();
+            label.HorizontalTextAlignment = TextAlignment.End;
+            label.LineBreakMode = LineBreakMode.NoWrap;
+            return label;
+        }
+
+        var table = new VerticalStackLayout { Spacing = 0 };
+        var header = Row();
+        header.Children.Add(Ui.Caption(this.GroupTitle(group.Kind)).CenteredVertically().At(column: 0));
+        for (var i = 0; i < group.Columns.Count; i++)
+        {
+            var label = Ui.Caption(group.Columns[i]).CenteredVertically();
+            label.HorizontalTextAlignment = TextAlignment.End;
+            label.LineBreakMode = LineBreakMode.NoWrap;
+            header.Children.Add(label.At(column: i + 1));
+        }
+        table.Children.Add(header);
+
+        foreach (var player in group.Players)
+        {
+            var row = Row();
+            var name = new Label
+            {
+                MaxLines = 1,
+                LineBreakMode = LineBreakMode.TailTruncation,
+                VerticalTextAlignment = TextAlignment.Center,
+                FormattedText = new FormattedString
+                {
+                    Spans =
+                    {
+                        new Span { Text = player.Name, FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = player.DidNotPlay ? Ui.Tertiary : Ui.Text },
+                        new Span { Text = String.IsNullOrEmpty(player.Position) ? "" : "  " + player.Position, FontSize = 10, FontAttributes = FontAttributes.Bold, TextColor = Ui.Tertiary }
+                    }
+                }
+            };
+            row.Children.Add(name.At(column: 0));
+
+            if (player.DidNotPlay)
+            {
+                row.Children.Add(Figure(this.l.DidNotPlay, false, Ui.Tertiary).At(column: 1, columnSpan: Math.Max(1, group.Columns.Count)));
+            }
+            else
+            {
+                for (var i = 0; i < group.Columns.Count && i < player.Stats.Count; i++)
+                    row.Children.Add(Figure(player.Stats[i], false, Ui.Secondary).At(column: i + 1));
+            }
+            table.Children.Add(row);
+        }
+
+        if (group.Totals.Any(t => t.Length > 0))
+        {
+            var totals = Row();
+            totals.Children.Add(Ui.Label(this.l.Totals, 12, bold: true).CenteredVertically().At(column: 0));
+            for (var i = 0; i < group.Columns.Count && i < group.Totals.Count; i++)
+                totals.Children.Add(Figure(group.Totals[i], true, Ui.Text).At(column: i + 1));
+            table.Children.Add(new BoxView { HeightRequest = 1, Color = Ui.Raised, Margin = new Thickness(0, 2) });
+            table.Children.Add(totals);
+        }
+        return table;
+    }
+
+    /// <summary>What a group of players is called, by ESPN's name for it (or Notcho's own, for basketball's and soccer's).</summary>
+    string GroupTitle(string kind) => kind switch
+    {
+        "starters" => this.l.Starters,
+        "bench" => this.l.Bench,
+        "forwards" => this.l.Forwards,
+        "defenses" => this.l.Defencemen,
+        "skaters" => this.l.Skaters,
+        "goalies" => this.l.Goalies,
+        "batting" => this.l.Batting,
+        "pitching" => this.l.Pitching,
+        "passing" => this.l.Passing,
+        "rushing" => this.l.Rushing,
+        "receiving" => this.l.Receiving,
+        "fumbles" => this.l.Fumbles,
+        "defensive" => this.l.DefensivePlay,
+        "interceptions" => this.l.Interceptions,
+        "kickReturns" => this.l.KickReturns,
+        "puntReturns" => this.l.PuntReturns,
+        "kicking" => this.l.Kicking,
+        "punting" => this.l.Punting,
+        "goalkeepers" => this.l.Goalkeepers,
+        _ => this.l.Players
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Leagues

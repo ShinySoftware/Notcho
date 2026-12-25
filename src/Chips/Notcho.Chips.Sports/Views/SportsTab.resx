@@ -173,4 +173,73 @@
     <value>vs</value>
     <comment>Before the opponent in a home game; the away game shows @</comment>
   </data>
+  <data name="Starters" xml:space="preserve">
+    <value>Starters</value>
+  </data>
+  <data name="Bench" xml:space="preserve">
+    <value>Bench</value>
+  </data>
+  <data name="Forwards" xml:space="preserve">
+    <value>Forwards</value>
+  </data>
+  <data name="Defencemen" xml:space="preserve">
+    <value>Defence</value>
+  </data>
+  <data name="Skaters" xml:space="preserve">
+    <value>Skaters</value>
+  </data>
+  <data name="Goalies" xml:space="preserve">
+    <value>Goalies</value>
+  </data>
+  <data name="Batting" xml:space="preserve">
+    <value>Batting</value>
+  </data>
+  <data name="Pitching" xml:space="preserve">
+    <value>Pitching</value>
+  </data>
+  <data name="Passing" xml:space="preserve">
+    <value>Passing</value>
+  </data>
+  <data name="Rushing" xml:space="preserve">
+    <value>Rushing</value>
+  </data>
+  <data name="Receiving" xml:space="preserve">
+    <value>Receiving</value>
+  </data>
+  <data name="Fumbles" xml:space="preserve">
+    <value>Fumbles</value>
+  </data>
+  <data name="DefensivePlay" xml:space="preserve">
+    <value>Defence</value>
+  </data>
+  <data name="Interceptions" xml:space="preserve">
+    <value>Interceptions</value>
+  </data>
+  <data name="KickReturns" xml:space="preserve">
+    <value>Kick returns</value>
+  </data>
+  <data name="PuntReturns" xml:space="preserve">
+    <value>Punt returns</value>
+  </data>
+  <data name="Kicking" xml:space="preserve">
+    <value>Kicking</value>
+  </data>
+  <data name="Punting" xml:space="preserve">
+    <value>Punting</value>
+  </data>
+  <data name="Goalkeepers" xml:space="preserve">
+    <value>Goalkeepers</value>
+  </data>
+  <data name="Players" xml:space="preserve">
+    <value>Players</value>
+  </data>
+  <data name="Totals" xml:space="preserve">
+    <value>Totals</value>
+  </data>
+  <data name="DidNotPlay" xml:space="preserve">
+    <value>Did not play</value>
+  </data>
+  <data name="NoPlayerStats" xml:space="preserve">
+    <value>No player stats for this side yet.</value>
+  </data>
 </root>

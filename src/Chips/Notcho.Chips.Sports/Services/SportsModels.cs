@@ -93,7 +93,37 @@ public sealed record StatComparison(string Label, string Away, string Home, doub
 /// <summary>A category's leader on each side: "Points", "C. Dach", "1".</summary>
 public sealed record GameLeader(string Category, string? Away, string? AwayValue, string? Home, string? HomeValue);
 
-public sealed record GameDetail(SportsGame Game, IReadOnlyList<StatComparison> Stats, IReadOnlyList<GameLeader> Leaders, DateTime FetchedUtc);
+/// <summary>A player's line in a box score table, the figures in the table's column order.</summary>
+/// <param name="Position">ESPN's abbreviation ("C", "QB", "CF"), shown small after the name.</param>
+/// <param name="DidNotPlay">On the bench all game: the row says so instead of figures.</param>
+public sealed record PlayerLine(string Name, string? Position, IReadOnlyList<string> Stats, bool DidNotPlay = false);
+
+/// <summary>
+/// One of a side's box score tables: basketball's starters or bench, hockey's forwards or goalies, football's
+/// passing, baseball's batting.
+/// </summary>
+/// <param name="Kind">What the table is, by ESPN's name ("passing", "goalies") or Notcho's own ("starters", "bench", "outfield").</param>
+/// <param name="Columns">ESPN's abbreviations for the figures picked: "PTS", "SOG", "C/ATT".</param>
+/// <param name="Totals">The side's totals in the same columns, or empty where ESPN gives none.</param>
+public sealed record PlayerGroup(string Kind, IReadOnlyList<string> Columns, IReadOnlyList<PlayerLine> Players, IReadOnlyList<string> Totals);
+
+public sealed record GameDetail(
+    SportsGame Game,
+    IReadOnlyList<StatComparison> Stats,
+    IReadOnlyList<GameLeader> Leaders,
+    DateTime FetchedUtc,
+    IReadOnlyList<PlayerGroup>? AwayPlayers = null,
+    IReadOnlyList<PlayerGroup>? HomePlayers = null
+)
+{
+    public IReadOnlyList<PlayerGroup> PlayersOf(bool home) => (home ? this.HomePlayers : this.AwayPlayers) ?? [];
+
+    public bool HasPlayers => this.PlayersOf(false).Count > 0 || this.PlayersOf(true).Count > 0;
+
+    /// <summary>Changes whenever a figure in either side's tables does.</summary>
+    public string PlayersSignature => String.Join("|", this.PlayersOf(false).Concat(this.PlayersOf(true))
+        .SelectMany(g => g.Players.Select(p => String.Join(",", p.Stats)).Concat(g.Totals)));
+}
 
 public sealed record StandingsRow(SportsTeam Team, IReadOnlyList<string> Values);
 

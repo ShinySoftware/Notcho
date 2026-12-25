@@ -157,4 +157,73 @@
   <data name="Versus" xml:space="preserve">
     <value>vs</value>
   </data>
+  <data name="Starters" xml:space="preserve">
+    <value>Titulares</value>
+  </data>
+  <data name="Bench" xml:space="preserve">
+    <value>Banca</value>
+  </data>
+  <data name="Forwards" xml:space="preserve">
+    <value>Delanteros</value>
+  </data>
+  <data name="Defencemen" xml:space="preserve">
+    <value>Defensas</value>
+  </data>
+  <data name="Skaters" xml:space="preserve">
+    <value>Patinadores</value>
+  </data>
+  <data name="Goalies" xml:space="preserve">
+    <value>Porteros</value>
+  </data>
+  <data name="Batting" xml:space="preserve">
+    <value>Bateo</value>
+  </data>
+  <data name="Pitching" xml:space="preserve">
+    <value>Pitcheo</value>
+  </data>
+  <data name="Passing" xml:space="preserve">
+    <value>Pases</value>
+  </data>
+  <data name="Rushing" xml:space="preserve">
+    <value>Carrera</value>
+  </data>
+  <data name="Receiving" xml:space="preserve">
+    <value>Recepción</value>
+  </data>
+  <data name="Fumbles" xml:space="preserve">
+    <value>Balones sueltos</value>
+  </data>
+  <data name="DefensivePlay" xml:space="preserve">
+    <value>Defensa</value>
+  </data>
+  <data name="Interceptions" xml:space="preserve">
+    <value>Intercepciones</value>
+  </data>
+  <data name="KickReturns" xml:space="preserve">
+    <value>Devoluciones de patada</value>
+  </data>
+  <data name="PuntReturns" xml:space="preserve">
+    <value>Devoluciones de despeje</value>
+  </data>
+  <data name="Kicking" xml:space="preserve">
+    <value>Pateo</value>
+  </data>
+  <data name="Punting" xml:space="preserve">
+    <value>Despejes</value>
+  </data>
+  <data name="Goalkeepers" xml:space="preserve">
+    <value>Porteros</value>
+  </data>
+  <data name="Players" xml:space="preserve">
+    <value>Jugadores</value>
+  </data>
+  <data name="Totals" xml:space="preserve">
+    <value>Totales</value>
+  </data>
+  <data name="DidNotPlay" xml:space="preserve">
+    <value>No jugó</value>
+  </data>
+  <data name="NoPlayerStats" xml:space="preserve">
+    <value>Aún no hay estadísticas de jugadores de este equipo.</value>
+  </data>
 </root>
