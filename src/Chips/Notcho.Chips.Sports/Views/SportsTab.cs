@@ -639,52 +639,85 @@ sealed class SportsTab : VerticalStackLayout
     View Players(SportsGame game, GameDetail detail)
     {
         var home = this.sports.PlayersHome(game);
-        var list = new VerticalStackLayout { Spacing = 12 };
-        list.Children.Add(new Grid
+        var away = this.Side(detail.PlayersOf(false), !home);
+        var homeSide = this.Side(detail.PlayersOf(true), home);
+        var (awayTab, showAway) = this.SideTab(game.Away.Team, !home);
+        var (homeTab, showHome) = this.SideTab(game.Home.Team, home);
+
+        // Switched in place, both sides built at once: a rebuild would put the panel back at its top.
+        void Show(bool showHomeSide)
         {
-            ColumnSpacing = 6,
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
+            this.sports.ShowPlayers(showHomeSide);
+            away.IsVisible = !showHomeSide;
+            homeSide.IsVisible = showHomeSide;
+            showAway(!showHomeSide);
+            showHome(showHomeSide);
+        }
+        awayTab.Pressable(() => Show(false));
+        homeTab.Pressable(() => Show(true));
+
+        return new VerticalStackLayout
+        {
+            Spacing = 12,
             Children =
             {
-                this.SideTab(game.Away.Team, !home, () => this.sports.ShowPlayers(false)).At(column: 0),
-                this.SideTab(game.Home.Team, home, () => this.sports.ShowPlayers(true)).At(column: 1)
+                new Grid
+                {
+                    ColumnSpacing = 6,
+                    ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
+                    Children = { awayTab.Named("sports.players.away").At(column: 0), homeTab.Named("sports.players.home").At(column: 1) }
+                },
+                away,
+                homeSide
             }
-        });
-
-        var groups = detail.PlayersOf(home);
-        if (groups.Count == 0)
-            list.Children.Add(Ui.Label(this.l.NoPlayerStats, 12, color: Ui.Secondary));
-        foreach (var group in groups)
-            list.Children.Add(this.PlayerTable(group));
-        return list;
+        };
     }
 
-    /// <summary>A team's tab over the player tables: its logo and name, filled while it's the side showing.</summary>
-    View SideTab(SportsTeam team, bool selected, Action tapped)
+    /// <summary>One side's player tables, shown or hidden in place as its tab is picked.</summary>
+    View Side(IReadOnlyList<PlayerGroup> groups, bool shown)
+    {
+        var side = new VerticalStackLayout { Spacing = 12, IsVisible = shown };
+        if (groups.Count == 0)
+            side.Children.Add(Ui.Label(this.l.NoPlayerStats, 12, color: Ui.Secondary));
+        foreach (var group in groups)
+            side.Children.Add(this.PlayerTable(group));
+        return side;
+    }
+
+    /// <summary>
+    /// A team's tab over the player tables: its logo and name, filled while it's the side showing; with what restyles it
+    /// in place as it's picked or left.
+    /// </summary>
+    (Border Tab, Action<bool> Select) SideTab(SportsTeam team, bool selected)
     {
         var row = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center };
         row.Children.Add(this.Logo(team.Logo, 16));
-        row.Children.Add(new Label
+        var name = new Label
         {
             Text = team.ShortName,
             LineBreakMode = LineBreakMode.TailTruncation,
             MaxLines = 1,
             FontSize = 12,
             FontAttributes = FontAttributes.Bold,
-            TextColor = selected ? Colors.Black : Ui.Text,
             VerticalTextAlignment = TextAlignment.Center
-        });
+        };
+        row.Children.Add(name);
 
         var tab = new Border
         {
             StrokeThickness = 0,
             StrokeShape = new RoundRectangle { CornerRadius = 13 },
-            BackgroundColor = selected ? Ui.Text : Ui.Raised,
             HeightRequest = 26,
             Padding = new Thickness(10, 0),
             Content = row
         };
-        return tab.Named(selected ? "sports.players.shown" : "sports.players.other").Pressable(tapped);
+        void Select(bool on)
+        {
+            name.TextColor = on ? Colors.Black : Ui.Text;
+            tab.BackgroundColor = on ? Ui.Text : Ui.Raised;
+        }
+        Select(selected);
+        return (tab, Select);
     }
 
     const double PlayerRowHeight = 22;

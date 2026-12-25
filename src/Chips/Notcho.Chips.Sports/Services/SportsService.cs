@@ -243,11 +243,11 @@ public sealed class SportsService
 
     bool? playersHome;
 
-    public void ShowPlayers(bool home)
-    {
-        this.playersHome = home;
-        this.Raise();
-    }
+    /// <summary>
+    /// The side picked, kept for when the tab is next built. Nothing is raised: the tab switches its tables in place, so
+    /// the panel stays where it was scrolled to.
+    /// </summary>
+    public void ShowPlayers(bool home) => this.playersHome = home;
 
     public void OpenGame(SportsGame game)
     {
