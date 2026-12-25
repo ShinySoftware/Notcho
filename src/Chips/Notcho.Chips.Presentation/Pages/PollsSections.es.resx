@@ -4,73 +4,28 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Delete" xml:space="preserve">
-    <value>Eliminar</value>
-  </data>
-  <data name="DeleteConfirm" xml:space="preserve">
-    <value>Eliminar esta encuesta</value>
-  </data>
   <data name="Description" xml:space="preserve">
     <value>Las encuestas de la vista del público, escritas antes de la charla y guardadas.</value>
   </data>
-  <data name="Duplicate" xml:space="preserve">
-    <value>Duplicar</value>
-  </data>
-  <data name="Keep" xml:space="preserve">
-    <value>Conservar</value>
-  </data>
   <data name="Keywords" xml:space="preserve">
     <value>encuesta, encuestas, votación, votar, público, preguntas, sondeo, quiz, charla</value>
-  </data>
-  <data name="MoveDown" xml:space="preserve">
-    <value>Bajar</value>
-  </data>
-  <data name="MoveUp" xml:space="preserve">
-    <value>Subir</value>
-  </data>
-  <data name="NeedsOptions" xml:space="preserve">
-    <value>Una encuesta necesita al menos dos opciones.</value>
-  </data>
-  <data name="NeedsQuestion" xml:space="preserve">
-    <value>Ponle una pregunta a la encuesta.</value>
   </data>
   <data name="NewPoll" xml:space="preserve">
     <value>Nueva encuesta</value>
   </data>
   <data name="NoPolls" xml:space="preserve">
-    <value>Escribe aquí tus encuestas antes de una charla y luego plantéalas a la sala desde la tarjeta Encuestas de la pestaña Presentación, o desde una tecla del deck. Una encuesta hecha durante la charla también se puede guardar, con Guardar para después.</value>
-  </data>
-  <data name="NumberedFormat" xml:space="preserve">
-    <value>{0}. {1}</value>
-  </data>
-  <data name="OptionFormat" xml:space="preserve">
-    <value>Opción {0}</value>
-  </data>
-  <data name="Options" xml:space="preserve">
-    <value>Opciones</value>
+    <value>Escribe encuestas antes de una charla en el editor de encuestas, dales si quieres un tiempo límite o una respuesta correcta, y plantéalas al público desde la tarjeta Encuestas de la pestaña Presentación, una tecla del Deck o la diapositiva en la que se abren.</value>
   </data>
   <data name="PollsFooter" xml:space="preserve">
-    <value>En el orden en que se preguntan. Durante la charla, la tarjeta Encuestas de la pestaña Presentación las muestra, y Siguiente encuesta pregunta la que va después; cada una empieza sin votos, siempre.</value>
+    <value>En el orden en que se plantean. Se escriben en el editor de encuestas, su propia ventana, y se plantean desde la tarjeta Encuestas de la pestaña Presentación, una tecla del Deck o la diapositiva en la que se abre cada una.</value>
   </data>
   <data name="PollsTitle" xml:space="preserve">
     <value>Tus encuestas</value>
   </data>
-  <data name="Question" xml:space="preserve">
-    <value>Pregunta</value>
-  </data>
-  <data name="QuestionPlaceholder" xml:space="preserve">
-    <value>¿Qué quieres preguntar a la sala?</value>
-  </data>
-  <data name="ReadyFormat" xml:space="preserve">
-    <value>Lista para preguntar, con {0} opciones</value>
-  </data>
   <data name="Title" xml:space="preserve">
     <value>Encuestas</value>
   </data>
-  <data name="TooLongFormat" xml:space="preserve">
-    <value>Mantén la pregunta por debajo de {0} caracteres y cada opción por debajo de {1}.</value>
-  </data>
-  <data name="Untitled" xml:space="preserve">
-    <value>Aún sin pregunta</value>
+  <data name="EditPollsFormat" xml:space="preserve">
+    <value>Editar tus {0} encuestas</value>
   </data>
 </root>

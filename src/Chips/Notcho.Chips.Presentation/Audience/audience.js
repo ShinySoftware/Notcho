@@ -31,7 +31,8 @@
         full: S.ErrFull,
         already: S.PollAlready,
         closed: S.PollClosed,
-        tooMany: S.ErrTooMany
+        tooMany: S.ErrTooMany,
+        picks: S.ErrPicks
     };
 
     let version = 0;
@@ -89,45 +90,154 @@
 
     // ---------------------------------------------------------------- the poll
 
+    // The options picked and not yet sent, for a poll that takes several; and whether this phone is changing its vote.
+    let picked = [];
+    let changing = false;
+    // When an open poll's time is up, by this phone's clock (the server says how long is left, never when).
+    let deadline = null;
+    let ticker = null;
+
     function renderPoll(p) {
+        const before = poll;
         poll = p;
         const card = $('poll');
         if (!p) {
             card.classList.add('hidden');
+            stopTicking();
             return;
+        }
+        if (!before || before.id !== p.id || !p.open) {
+            picked = [];
+            changing = false;
         }
         card.classList.remove('hidden');
         $('pollQuestion').textContent = p.question;
-        const results = !p.open || p.voted !== null && p.voted !== undefined;
+        deadline = p.open && p.secondsLeft !== null && p.secondsLeft !== undefined ? Date.now() + p.secondsLeft * 1000 : null;
+
+        const voted = Array.isArray(p.voted) && p.voted.length > 0;
+        const choosing = p.open && (!voted || changing) && !timeUp();
         const options = $('options');
-        options.replaceChildren(...p.options.map((text, i) => results ? result(p, text, i) : choice(text, i)));
-        if (!p.open)
-            $('pollNote').textContent = S.PollClosed;
-        else if (results)
-            $('pollNote').textContent = S.PollVoted;
+        if (choosing)
+            options.replaceChildren(...p.options.map((text, i) => choice(p, text, i)));
+        else if (p.counts)
+            options.replaceChildren(...p.options.map((text, i) => result(p, text, i)));
         else
-            $('pollNote').textContent = '';
+            options.replaceChildren(...p.options.map((text, i) => plain(p, text, i)));
+
+        const actions = $('pollActions');
+        actions.replaceChildren();
+        if (choosing && p.picks > 1)
+            actions.append(button(S.PollVote, () => vote(picked), picked.length === 0));
+        else if (!choosing && p.open && voted && p.canChange && !timeUp())
+            actions.append(button(S.PollChange, () => { changing = true; picked = p.picks > 1 ? [...p.voted] : []; renderPoll(poll); }));
+
+        $('pollNote').textContent = note(p, voted, choosing);
+        tick();
+        if (deadline !== null && !ticker)
+            ticker = setInterval(tick, 250);
+        else if (deadline === null)
+            stopTicking();
     }
 
-    function choice(text, i) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'option';
-        button.textContent = text;
-        button.addEventListener('click', () => vote(i));
-        return button;
+    function note(p, voted, choosing) {
+        if (!p.open) {
+            if (p.quiz && p.correct !== null && p.correct !== undefined && voted)
+                return p.voted.includes(p.correct) ? S.PollRight : S.PollWrong;
+            return S.PollClosed;
+        }
+        if (choosing)
+            return p.picks > 1 ? format(S.PollPickUpToFormat, p.picks) : '';
+        if (!p.counts)
+            return S.PollHidden;
+        return p.canChange ? S.PollVotedChange : S.PollVoted;
+    }
+
+    function timeUp() {
+        return deadline !== null && deadline - Date.now() <= 0;
+    }
+
+    function tick() {
+        const clock = $('pollClock');
+        if (deadline === null) {
+            clock.classList.add('hidden');
+            return;
+        }
+        const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        clock.classList.remove('hidden');
+        clock.classList.toggle('low', left <= 10);
+        clock.textContent = left > 0 ? format(S.PollLeftFormat, `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`) : S.PollTimeUp;
+        // Time's up here: the choices go, though the server has the last word on what was counted.
+        if (left === 0 && $('options').querySelector('button.option')) {
+            stopTicking();
+            renderPoll({ ...poll, secondsLeft: 0 });
+        }
+    }
+
+    function stopTicking() {
+        if (ticker)
+            clearInterval(ticker);
+        ticker = null;
+        if (deadline === null)
+            $('pollClock').classList.add('hidden');
+    }
+
+    function button(text, click, disabled) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'button';
+        b.textContent = text;
+        b.disabled = !!disabled;
+        b.addEventListener('click', click);
+        return b;
+    }
+
+    function choice(p, text, i) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'option' + (picked.includes(i) ? ' picked' : '');
+        b.textContent = text;
+        if (p.picks > 1) {
+            b.setAttribute('aria-pressed', picked.includes(i) ? 'true' : 'false');
+            b.addEventListener('click', () => {
+                if (picked.includes(i))
+                    picked = picked.filter(x => x !== i);
+                else if (picked.length < p.picks)
+                    picked = [...picked, i];
+                renderPoll(poll);
+            });
+        } else {
+            b.addEventListener('click', () => vote([i]));
+        }
+        return b;
+    }
+
+    /** An option without its count: the results are hidden until the poll closes. */
+    function plain(p, text, i) {
+        const row = document.createElement('div');
+        row.className = 'result plain' + (mine(p, i) ? ' mine' : '');
+        const label = document.createElement('span');
+        label.className = 'label';
+        label.textContent = text;
+        row.append(label);
+        return row;
+    }
+
+    function mine(p, i) {
+        return Array.isArray(p.voted) && p.voted.includes(i);
     }
 
     function result(p, text, i) {
         const row = document.createElement('div');
-        row.className = 'result' + (p.voted === i ? ' mine' : '');
+        const right = p.correct !== null && p.correct !== undefined && p.correct === i;
+        row.className = 'result' + (mine(p, i) ? ' mine' : '') + (right ? ' correct' : '');
         const bar = document.createElement('div');
         bar.className = 'bar';
+        // A share of the phones that voted: with several picks each, the shares add up to more than all of them.
         const share = p.total > 0 ? Math.round(100 * p.counts[i] / p.total) : 0;
-        bar.style.width = share + '%';
+        bar.style.width = Math.min(100, share) + '%';
         const label = document.createElement('span');
         label.className = 'label';
-        label.textContent = text;
+        label.textContent = right ? `\u2713 ${text}` : text;
         const count = document.createElement('span');
         count.className = 'count';
         count.textContent = `${p.counts[i] === 1 ? S.OneVote : format(S.VotesFormat, p.counts[i])} · ${share}%`;
@@ -135,16 +245,22 @@
         return row;
     }
 
-    async function vote(option) {
-        if (!poll || voting)
+    async function vote(options) {
+        if (!poll || voting || options.length === 0)
             return;
         voting = true;
         try {
-            const error = await send('/api/vote', { client, poll: poll.id, option });
-            if (error)
+            const error = await send('/api/vote', { client, poll: poll.id, option: options[0], options });
+            if (error) {
                 $('pollNote').textContent = error;
-            else
-                renderPoll({ ...poll, voted: option, counts: poll.counts.map((c, i) => i === option ? c + 1 : c), total: poll.total + 1 });
+                return;
+            }
+            // Shown at once; the server's next state brings the counts as they are.
+            const before = Array.isArray(poll.voted) ? poll.voted : [];
+            const counts = poll.counts ? poll.counts.map((c, i) => c - (before.includes(i) ? 1 : 0) + (options.includes(i) ? 1 : 0)) : null;
+            changing = false;
+            picked = [];
+            renderPoll({ ...poll, voted: [...options].sort((a, b) => a - b), counts, total: poll.total + (before.length ? 0 : 1), secondsLeft: deadline === null ? null : (deadline - Date.now()) / 1000 });
         } finally {
             voting = false;
         }

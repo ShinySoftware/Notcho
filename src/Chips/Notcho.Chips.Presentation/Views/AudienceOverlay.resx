@@ -24,4 +24,7 @@
     <value>1 vote</value>
     <comment>Under the poll's results.</comment>
   </data>
+  <data name="HiddenFormat" xml:space="preserve">
+    <value>{0} · Results when voting closes</value>
+  </data>
 </root>

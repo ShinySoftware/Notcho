@@ -114,4 +114,7 @@
     <value>New poll</value>
     <comment>Button: opens the form for a poll.</comment>
   </data>
+  <data name="AddTime" xml:space="preserve">
+    <value>Add 30 s</value>
+  </data>
 </root>

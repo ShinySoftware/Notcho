@@ -369,13 +369,33 @@ sealed class AudienceServer : IAsyncDisposable
         var now = this.show.Now();
         var questions = this.room.QuestionsOn;
         // The poll is the audience's once it opens; a poll still being got ready isn't shown.
-        var poll = this.room.Poll is { State: not PollState.Ready } p
-            ? new AudiencePollWire(p.Id, p.Question, p.Options, p.Counts, p.Total, p.State == PollState.Open, this.room.VotedFor(client))
-            : null;
+        var poll = this.room.Poll is { State: not PollState.Ready } p ? Wire(p, this.room.VotedFor(client), this.room.Now) : null;
         if (now == null)
             return new AudienceState(version, false, null, null, 0, 0, 0, "slide", questions, poll);
         var screen = now.AtEnd ? "end" : now.Screen switch { ShowScreen.Black => "black", ShowScreen.White => "white", _ => "slide" };
         return new AudienceState(version, true, now.Title, now.DeckId, now.Slide, now.Position, now.Count, screen, questions, poll);
+    }
+
+    /// <summary>
+    /// The poll as a phone may see it: the counts only once they may be shown, and the right answer only once it's closed,
+    /// so nothing in the page's answer gives either away early.
+    /// </summary>
+    internal static AudiencePollWire Wire(AudiencePollView poll, IReadOnlyList<int>? voted, DateTimeOffset now)
+    {
+        var closed = poll.State == PollState.Closed;
+        return new AudiencePollWire(
+            poll.Id,
+            poll.Question,
+            poll.Options,
+            poll.ShowsResults ? poll.Counts : null,
+            poll.Total,
+            poll.State == PollState.Open,
+            voted,
+            poll.Rules.MostPicks,
+            poll.Rules.ChangeVote,
+            poll.State == PollState.Open && poll.Left(now) is { } left ? Math.Round(left.TotalSeconds, 1) : null,
+            closed ? poll.Rules.Correct : null,
+            poll.Rules.IsQuiz);
     }
 
     /// <summary>
@@ -450,12 +470,14 @@ sealed class AudienceServer : IAsyncDisposable
         var vote = Read(body, AudienceJson.Default.AudienceVote);
         if (vote == null)
             return (400, "bad");
-        return this.room.Vote(vote.Client, sender, vote.Poll, vote.Option) switch
+        var picks = vote.Options is { Count: > 0 } options ? options.Take(AudienceRoom.MaxOptions + 1).ToList() : [vote.Option];
+        return this.room.Vote(vote.Client, sender, vote.Poll, picks) switch
         {
             VoteResult.Counted => (204, null),
             VoteResult.AlreadyVoted => (409, "already"),
             VoteResult.NotOpen => (409, "closed"),
             VoteResult.NoSuchOption => (400, "option"),
+            VoteResult.TooManyPicks => (400, "picks"),
             VoteResult.TooMany => (429, "tooMany"),
             _ => (400, "bad")
         };

@@ -19,4 +19,7 @@
   <data name="OneVote" xml:space="preserve">
     <value>1 vote</value>
   </data>
+  <data name="HiddenFormat" xml:space="preserve">
+    <value>{0} · Résultats à la clôture du vote</value>
+  </data>
 </root>

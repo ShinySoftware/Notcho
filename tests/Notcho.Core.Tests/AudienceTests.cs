@@ -49,7 +49,7 @@ public class AudienceTests
         var tally = room.Poll!;
         Assert.Equal([1, 2], tally.Counts);
         Assert.Equal(3, tally.Total);
-        Assert.Equal(1, room.VotedFor(Phone));
+        Assert.Equal([1], room.VotedFor(Phone)!);
         Assert.Null(room.VotedFor(PhoneNumber(9)));
     }
 
@@ -439,7 +439,7 @@ public class AudienceTests
 
         var poll = (await Json(await app.Client.GetAsync($"/api/state?client={Phone}"))).GetProperty("poll");
         Assert.True(poll.GetProperty("open").GetBoolean());
-        Assert.Equal(1, poll.GetProperty("voted").GetInt32());
+        Assert.Equal([1], poll.GetProperty("voted").EnumerateArray().Select(v => v.GetInt32()));
         Assert.Equal([0, 1], poll.GetProperty("counts").EnumerateArray().Select(c => c.GetInt32()));
         var someoneElse = (await Json(await app.Client.GetAsync($"/api/state?client={OtherPhone}"))).GetProperty("poll");
         Assert.Equal(JsonValueKind.Null, someoneElse.GetProperty("voted").ValueKind);

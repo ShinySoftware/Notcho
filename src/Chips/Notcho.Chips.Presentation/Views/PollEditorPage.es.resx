@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Encuestas</value>
+  </data>
+  <data name="Polls" xml:space="preserve">
+    <value>Tus encuestas</value>
+  </data>
+  <data name="NewPoll" xml:space="preserve">
+    <value>Nueva encuesta</value>
+  </data>
+  <data name="NoPolls" xml:space="preserve">
+    <value>Aún no hay encuestas. Escríbelas aquí antes de una charla.</value>
+  </data>
+  <data name="ListFooter" xml:space="preserve">
+    <value>En el orden en que se plantean. Siguiente encuesta, en la pestaña Presentación, plantea la que sigue.</value>
+  </data>
+  <data name="Untitled" xml:space="preserve">
+    <value>Aún sin pregunta</value>
+  </data>
+  <data name="Unsaved" xml:space="preserve">
+    <value>Cambios sin guardar</value>
+  </data>
+  <data name="OptionsFormat" xml:space="preserve">
+    <value>{0} opciones</value>
+  </data>
+  <data name="Quiz" xml:space="preserve">
+    <value>Cuestionario</value>
+  </data>
+  <data name="UpToFormat" xml:space="preserve">
+    <value>Hasta {0}</value>
+  </data>
+  <data name="Hidden" xml:space="preserve">
+    <value>Resultados ocultos</value>
+  </data>
+  <data name="SlideFormat" xml:space="preserve">
+    <value>Diapositiva {0}</value>
+  </data>
+  <data name="NeedsQuestion" xml:space="preserve">
+    <value>Ponle una pregunta a la encuesta.</value>
+  </data>
+  <data name="NeedsOptions" xml:space="preserve">
+    <value>Una encuesta necesita al menos dos opciones.</value>
+  </data>
+  <data name="TooLongFormat" xml:space="preserve">
+    <value>Mantén la pregunta por debajo de {0} caracteres y cada opción por debajo de {1}.</value>
+  </data>
+  <data name="EmptyTitle" xml:space="preserve">
+    <value>Encuestas para tu charla</value>
+  </data>
+  <data name="EmptyAbout" xml:space="preserve">
+    <value>Escribe las preguntas que plantearás al público antes de salir. Dales un tiempo límite, oculta los resultados hasta el cierre, deja elegir varias respuestas o cambiar de opinión, o marca una respuesta correcta para hacer un cuestionario. Una encuesta puede abrirse sola en una diapositiva.</value>
+  </data>
+  <data name="Revert" xml:space="preserve">
+    <value>Revertir</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="Question" xml:space="preserve">
+    <value>Pregunta</value>
+  </data>
+  <data name="QuestionPlaceholder" xml:space="preserve">
+    <value>¿Qué quieres preguntar al público?</value>
+  </data>
+  <data name="Options" xml:space="preserve">
+    <value>Opciones</value>
+  </data>
+  <data name="OptionFormat" xml:space="preserve">
+    <value>Opción {0}</value>
+  </data>
+  <data name="OptionsHint" xml:space="preserve">
+    <value>Dos como mínimo, seis como máximo; las vacías se omiten. Marca una opción para que sea la correcta.</value>
+  </data>
+  <data name="MarkAnswer" xml:space="preserve">
+    <value>Hacer que sea la respuesta correcta</value>
+  </data>
+  <data name="NotTheAnswer" xml:space="preserve">
+    <value>Sin respuesta correcta</value>
+  </data>
+  <data name="HowItRuns" xml:space="preserve">
+    <value>Cómo funciona</value>
+  </data>
+  <data name="TimeLimit" xml:space="preserve">
+    <value>Tiempo límite</value>
+  </data>
+  <data name="NoLimit" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
+  <data name="TimeLimitHint" xml:space="preserve">
+    <value>Se cuenta hacia atrás en los teléfonos y las diapositivas al abrirse; se cierra sola al llegar a cero. Añadir 30 s, en la tarjeta Encuestas, da más tiempo.</value>
+  </data>
+  <data name="Picks" xml:space="preserve">
+    <value>Respuestas por persona</value>
+  </data>
+  <data name="OnePick" xml:space="preserve">
+    <value>Una</value>
+  </data>
+  <data name="QuizOnePick" xml:space="preserve">
+    <value>Una: un cuestionario tiene una sola respuesta correcta.</value>
+  </data>
+  <data name="ChangeVote" xml:space="preserve">
+    <value>Permitir cambiar el voto</value>
+  </data>
+  <data name="HideResults" xml:space="preserve">
+    <value>Ocultar los resultados hasta el cierre</value>
+  </data>
+  <data name="QuizOn" xml:space="preserve">
+    <value>Un cuestionario: la respuesta correcta se muestra al cerrar, y cada teléfono sabe si acertó.</value>
+  </data>
+  <data name="QuizOff" xml:space="preserve">
+    <value>Marca una opción arriba para convertirla en cuestionario.</value>
+  </data>
+  <data name="OpenOnSlide" xml:space="preserve">
+    <value>Abrir en una diapositiva</value>
+  </data>
+  <data name="OpenOnSlideHint" xml:space="preserve">
+    <value>Durante una presentación con la vista del público activa, se abre sola al llegar esta diapositiva, una vez por presentación. La presentación se reconoce por el nombre de su archivo, así que también funciona en tus otros ordenadores.</value>
+  </data>
+  <data name="NoSlide" xml:space="preserve">
+    <value>Ninguna</value>
+  </data>
+  <data name="NoDecks" xml:space="preserve">
+    <value>Abre una presentación en la pestaña Presentación para elegir una de sus diapositivas.</value>
+  </data>
+  <data name="SlideNumber" xml:space="preserve">
+    <value>Diapositiva</value>
+  </data>
+  <data name="OfFormat" xml:space="preserve">
+    <value>de {0}</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>En los teléfonos</value>
+  </data>
+  <data name="PollOnPhone" xml:space="preserve">
+    <value>Encuesta</value>
+  </data>
+  <data name="PhonePicksFormat" xml:space="preserve">
+    <value>Elige hasta {0} y luego Votar.</value>
+  </data>
+  <data name="PhoneCanChange" xml:space="preserve">
+    <value>Pueden cambiar su voto.</value>
+  </data>
+  <data name="PhoneHidden" xml:space="preserve">
+    <value>Los resultados se muestran al cerrar.</value>
+  </data>
+  <data name="AskNow" xml:space="preserve">
+    <value>Plantear ahora</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Subir</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Bajar</value>
+  </data>
+  <data name="Duplicate" xml:space="preserve">
+    <value>Duplicar</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="DeleteConfirm" xml:space="preserve">
+    <value>Eliminar esta encuesta</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Conservar</value>
+  </data>
+</root>

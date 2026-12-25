@@ -36,10 +36,16 @@
         </section>
 
         <section class="card hidden" id="poll" aria-labelledby="pollQuestion">
-            <div class="eyebrow">{{PollTitle}}</div>
+            <div class="poll-top">
+                <div class="eyebrow">{{PollTitle}}</div>
+                <div class="clock hidden" id="pollClock" role="timer"></div>
+            </div>
             <h2 id="pollQuestion"></h2>
             <div class="options" id="options"></div>
-            <div class="note" id="pollNote" role="status"></div>
+            <div class="row poll-row">
+                <div class="note" id="pollNote" role="status"></div>
+                <div id="pollActions"></div>
+            </div>
         </section>
 
         <section class="card hidden" id="ask" aria-labelledby="askTitle">

@@ -24,7 +24,7 @@ sealed class PresentationTab : Grid
     const double FirstRowsHeight = 420;
 
     public PresentationTab(PresentationService presentation, PresenterShowService shows, IDispatcher dispatcher, Action rebuild, PresentationTabLocalized l, SlideShowCardLocalized cardStrings,
-        AudienceService audience, PollEntry polls, PollLibrary library, Action editPolls, AudienceCardLocalized audienceStrings,
+        AudienceService audience, PollEditor polls, PollLibrary library, AudienceCardLocalized audienceStrings,
         CaptionsService captions, DesktopSettings settings, Action openSettings, CaptionsCardLocalized captionStrings, InviteScreens? invite = null)
     {
         this.RowSpacing = 10;
@@ -71,7 +71,7 @@ sealed class PresentationTab : Grid
         {
             cards.Children.Add(SlideShowCard.Build(shows, cardStrings));
             cards.Children.Add(AudienceCard.Build(audience, audienceStrings, invite));
-            cards.Children.Add(AudienceCard.Polls(audience, polls, library, editPolls, audienceStrings));
+            cards.Children.Add(AudienceCard.Polls(audience, polls, library, audienceStrings));
         }
         if (captions.IsSupported)
             cards.Children.Add(CaptionsCard.Build(captions, settings, rebuild, openSettings, captionStrings));

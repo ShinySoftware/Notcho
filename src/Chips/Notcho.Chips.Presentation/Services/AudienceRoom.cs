@@ -16,7 +16,7 @@ public enum PollState { Ready, Open, Closed }
 public enum AskResult { Sent, Off, Empty, TooLong, TooSoon, Full, BadClient }
 
 /// <summary>What came of a vote sent from the audience page.</summary>
-public enum VoteResult { Counted, AlreadyVoted, NotOpen, NoSuchOption, TooMany, BadClient }
+public enum VoteResult { Counted, AlreadyVoted, NotOpen, NoSuchOption, TooManyPicks, TooMany, BadClient }
 
 /// <summary>What's wrong with a poll the presenter typed, or nothing.</summary>
 public enum PollProblem { None, NoQuestion, TooFewOptions, TooManyOptions, TooLong }
@@ -25,11 +25,77 @@ public enum PollProblem { None, NoQuestion, TooFewOptions, TooManyOptions, TooLo
 /// <param name="Name">The name they gave, or null when they gave none.</param>
 public sealed record AudienceQuestion(int Id, string? Name, string Text, DateTimeOffset Asked, QuestionState State);
 
+/// <summary>
+/// How a poll runs, beyond its question and options: kept with a saved poll and carried by the room's.
+/// </summary>
+/// <param name="TimeLimit">Seconds it stays open before it closes itself; 0 for no limit.</param>
+/// <param name="HideResults">Nobody sees the counts (not the phones, not the slides) until it closes; then they go up on the slides.</param>
+/// <param name="Correct">The right answer, by its place among the options, for a quiz; null for a poll with none. Never sent to a phone before the poll closes.</param>
+/// <param name="MostPicks">How many options a phone may pick: 1, or up to every option. A quiz is always one.</param>
+/// <param name="ChangeVote">A phone may change its vote while the poll is open.</param>
+public sealed record PollRules(int TimeLimit = 0, bool HideResults = false, int? Correct = null, int MostPicks = 1, bool ChangeVote = false)
+{
+    /// <summary>The longest a poll may be given: ten minutes.</summary>
+    public const int MaxTimeLimit = 600;
+
+    /// <summary>The time limits offered, in seconds; 0 is none.</summary>
+    public static readonly IReadOnlyList<int> TimeLimits = [0, 15, 30, 45, 60, 90, 120, 180, 300];
+
+    public static readonly PollRules Plain = new();
+
+    public bool IsQuiz => this.Correct != null;
+
+    /// <summary>
+    /// The rules held to a poll with so many options: a right answer that's one of them, picks from one to all of them
+    /// (one for a quiz), and a time limit no longer than <see cref="MaxTimeLimit"/>.
+    /// </summary>
+    public PollRules For(int options)
+    {
+        var correct = this.Correct is { } c && c >= 0 && c < options ? c : (int?)null;
+        return this with
+        {
+            TimeLimit = Math.Clamp(this.TimeLimit, 0, MaxTimeLimit),
+            Correct = correct,
+            MostPicks = correct != null ? 1 : Math.Clamp(this.MostPicks, 1, Math.Max(1, options))
+        };
+    }
+}
+
+/// <summary>A poll's time as every view of it writes it, the same in every language: "0:45", "2:00".</summary>
+public static class PollClock
+{
+    /// <summary>Minutes and seconds, the seconds rounded up so it says 0:00 only once the time's up.</summary>
+    public static string Format(TimeSpan time)
+    {
+        var seconds = (int)Math.Ceiling(Math.Max(0, time.TotalSeconds));
+        return $"{seconds / 60}:{seconds % 60:D2}";
+    }
+
+    public static string Format(int seconds) => Format(TimeSpan.FromSeconds(seconds));
+}
+
 /// <summary>The poll as it stands: its options and the votes for each.</summary>
 /// <param name="SavedId">The saved poll it was loaded from (see <see cref="PollLibrary"/>), or null for one made on the spot.</param>
-public sealed record AudiencePollView(string Id, string Question, IReadOnlyList<string> Options, IReadOnlyList<int> Counts, PollState State, string? SavedId = null)
+/// <param name="Total">How many phones voted: with several picks each, fewer than the counts add up to.</param>
+/// <param name="ClosesAt">When an open poll with a time limit closes itself; null otherwise.</param>
+public sealed record AudiencePollView(
+    string Id,
+    string Question,
+    IReadOnlyList<string> Options,
+    IReadOnlyList<int> Counts,
+    PollState State,
+    string? SavedId = null,
+    int Total = 0,
+    DateTimeOffset? ClosesAt = null)
 {
-    public int Total => this.Counts.Sum();
+    /// <summary>How it runs: its time limit, hidden results, right answer and picks.</summary>
+    public PollRules Rules { get; init; } = PollRules.Plain;
+
+    /// <summary>What's left of an open poll's time limit, never below nothing; null without one.</summary>
+    public TimeSpan? Left(DateTimeOffset now) => this.ClosesAt is { } at ? at - now > TimeSpan.Zero ? at - now : TimeSpan.Zero : null;
+
+    /// <summary>The counts may be shown: always, unless the poll hides them and is still open (or not yet).</summary>
+    public bool ShowsResults => !this.Rules.HideResults || this.State == PollState.Closed;
 }
 
 /// <summary>
@@ -90,6 +156,8 @@ public sealed class AudienceRoom
     readonly Limiter phoneGap = new(1, QuestionGap);
     readonly Limiter addressSends = new(SendsPerAddressPerMinute, TimeSpan.FromMinutes(1));
     Ballot? poll;
+    /// <summary>Closes the poll when its time is up; null while no open poll has a limit.</summary>
+    ITimer? closer;
     string? lastSaved;
     int nextQuestion = 1;
     int nextPoll = 1;
@@ -99,6 +167,9 @@ public sealed class AudienceRoom
     bool questionsOn = true;
 
     public AudienceRoom(TimeProvider time) => this.time = time;
+
+    /// <summary>The room's clock: what a poll's time left is counted from.</summary>
+    public DateTimeOffset Now => this.time.GetUtcNow();
 
     /// <summary>A question, a vote, the poll, the screen or the address changed. Any thread.</summary>
     public event EventHandler? Changed;
@@ -224,6 +295,7 @@ public sealed class AudienceRoom
         {
             this.questions.Clear();
             this.poll = null;
+            this.Disarm();
             this.lastSaved = null;
             this.screen = AudienceScreen.None;
             this.shownQuestion = null;
@@ -408,15 +480,18 @@ public sealed class AudienceRoom
     /// results come off the screen if they were on it.
     /// </summary>
     /// <param name="savedId">The saved poll it's loaded from, which becomes <see cref="LastSavedPoll"/>; null for one made on the spot.</param>
-    public PollProblem CreatePoll(string? question, IEnumerable<string?> options, string? savedId = null)
+    /// <param name="rules">How it runs, its right answer by its place among the options that aren't empty; plain when not given.</param>
+    public PollProblem CreatePoll(string? question, IEnumerable<string?> options, string? savedId = null, PollRules? rules = null)
     {
         var list = options.ToList();
         var problem = Check(question, list);
         if (problem != PollProblem.None)
             return problem;
+        var choices = list.Select(Tidy).Where(o => o.Length > 0).ToArray();
         lock (this.gate)
         {
-            this.poll = new Ballot($"p{this.nextPoll++}", Tidy(question), list.Select(Tidy).Where(o => o.Length > 0).ToArray(), savedId);
+            this.Disarm();
+            this.poll = new Ballot($"p{this.nextPoll++}", Tidy(question), choices, savedId, (rules ?? PollRules.Plain).For(choices.Length));
             if (savedId != null)
                 this.lastSaved = savedId;
             if (this.screen == AudienceScreen.Poll)
@@ -426,11 +501,53 @@ public sealed class AudienceRoom
         return PollProblem.None;
     }
 
-    /// <summary>Opens the poll for votes (again, if it was closed: the votes cast are kept).</summary>
-    public void OpenPoll() => this.SetPoll(PollState.Open);
+    /// <summary>
+    /// Opens the poll for votes (again, if it was closed: the votes cast are kept). One with a time limit closes itself
+    /// that long from now, the whole limit again when it's opened again.
+    /// </summary>
+    public void OpenPoll()
+    {
+        lock (this.gate)
+        {
+            if (this.poll is not { } open || open.State == PollState.Open)
+                return;
+            open.State = PollState.Open;
+            if (open.Rules.TimeLimit > 0)
+                this.Arm(this.time.GetUtcNow() + TimeSpan.FromSeconds(open.Rules.TimeLimit));
+        }
+        this.Raise();
+    }
 
-    /// <summary>Closes the poll: no more votes, and the results stay for the screen and the audience.</summary>
-    public void ClosePoll() => this.SetPoll(PollState.Closed);
+    /// <summary>
+    /// More time for an open poll with a limit (or less, never past now), up to <see cref="PollRules.MaxTimeLimit"/> from
+    /// now. Nothing for a poll without one.
+    /// </summary>
+    public void AddTime(TimeSpan by)
+    {
+        lock (this.gate)
+        {
+            if (this.poll is not { State: PollState.Open, ClosesAt: { } at })
+                return;
+            var now = this.time.GetUtcNow();
+            var until = at + by;
+            this.Arm(until < now ? now : until > now.AddSeconds(PollRules.MaxTimeLimit) ? now.AddSeconds(PollRules.MaxTimeLimit) : until);
+        }
+        this.Raise();
+    }
+
+    /// <summary>
+    /// Closes the poll: no more votes, and the results stay for the screen and the audience. Results that were hidden go up
+    /// on the slides.
+    /// </summary>
+    public void ClosePoll()
+    {
+        lock (this.gate)
+        {
+            if (!this.CloseLocked())
+                return;
+        }
+        this.Raise();
+    }
 
     /// <summary>The poll gone, and its results off the screen.</summary>
     public void ClearPoll()
@@ -438,59 +555,114 @@ public sealed class AudienceRoom
         lock (this.gate)
         {
             this.poll = null;
+            this.Disarm();
             if (this.screen == AudienceScreen.Poll)
                 this.screen = AudienceScreen.None;
         }
         this.Raise();
     }
 
-    void SetPoll(PollState state)
+    /// <summary>Under the lock: closes an open or ready poll. False when there's none, or it's closed already.</summary>
+    bool CloseLocked()
+    {
+        if (this.poll is not { } ballot || ballot.State == PollState.Closed)
+            return false;
+        var wasOpen = ballot.State == PollState.Open;
+        ballot.State = PollState.Closed;
+        this.Disarm();
+        if (wasOpen && ballot.Rules.HideResults)
+            this.screen = AudienceScreen.Poll;
+        return true;
+    }
+
+    /// <summary>Under the lock: the poll closes itself at <paramref name="at"/>.</summary>
+    void Arm(DateTimeOffset at)
+    {
+        this.poll!.ClosesAt = at;
+        var due = at - this.time.GetUtcNow();
+        var when = due > TimeSpan.Zero ? due : TimeSpan.Zero;
+        if (this.closer == null)
+            this.closer = this.time.CreateTimer(_ => this.CloseWhenDue(), null, when, Timeout.InfiniteTimeSpan);
+        else
+            this.closer.Change(when, Timeout.InfiniteTimeSpan);
+    }
+
+    /// <summary>Under the lock: no time limit running.</summary>
+    void Disarm()
+    {
+        if (this.poll != null)
+            this.poll.ClosesAt = null;
+        this.closer?.Dispose();
+        this.closer = null;
+    }
+
+    /// <summary>The timer: closes the poll if its time is up (it may have been given more since the timer was set).</summary>
+    void CloseWhenDue()
     {
         lock (this.gate)
         {
-            if (this.poll == null || this.poll.State == state)
+            if (this.poll is not { State: PollState.Open, ClosesAt: { } at })
                 return;
-            this.poll.State = state;
+            var now = this.time.GetUtcNow();
+            if (at > now)
+            {
+                this.closer?.Change(at - now, Timeout.InfiniteTimeSpan);
+                return;
+            }
+            this.CloseLocked();
         }
         this.Raise();
     }
 
+    /// <summary>A vote for one option: see <see cref="Vote(string?, string, string?, IReadOnlyList{int})"/>.</summary>
+    public VoteResult Vote(string? client, string sender, string? pollId, int option) => this.Vote(client, sender, pollId, [option]);
+
     /// <summary>
-    /// A vote from the audience page: counted once per phone in a poll, only while it's open, and held to
-    /// <see cref="VotesPerAddress"/> per poll and <see cref="SendsPerAddressPerMinute"/> a minute from an address.
+    /// A vote from the audience page: one to <see cref="PollRules.MostPicks"/> different options, counted once per phone in
+    /// a poll (changed in place where the poll lets people change their vote), only while it's open and its time isn't up,
+    /// and held to <see cref="VotesPerAddress"/> phones per poll and <see cref="SendsPerAddressPerMinute"/> sends a minute
+    /// from an address.
     /// </summary>
-    public VoteResult Vote(string? client, string sender, string? pollId, int option)
+    public VoteResult Vote(string? client, string sender, string? pollId, IReadOnlyList<int> picks)
     {
         if (!IsClientId(client))
             return VoteResult.BadClient;
         var now = this.time.GetUtcNow();
         lock (this.gate)
         {
-            if (this.poll is not { } open || open.Id != pollId || open.State != PollState.Open)
+            if (this.poll is not { } open || open.Id != pollId || open.State != PollState.Open || open.ClosesAt <= now)
                 return VoteResult.NotOpen;
-            if (option < 0 || option >= open.Options.Length)
+            if (picks.Count == 0 || picks.Any(p => p < 0 || p >= open.Options.Length))
                 return VoteResult.NoSuchOption;
-            if (open.ByPhone.ContainsKey(client!))
+            if (picks.Count > open.Rules.MostPicks || picks.Distinct().Count() != picks.Count)
+                return VoteResult.TooManyPicks;
+            var before = open.ByPhone.GetValueOrDefault(client!);
+            if (before != null && !open.Rules.ChangeVote)
                 return VoteResult.AlreadyVoted;
+            // A change is the same phone again: it doesn't take another of the address's share.
             var fromAddress = open.ByAddress.GetValueOrDefault(sender);
-            if (fromAddress >= VotesPerAddress || !this.addressSends.CanTake(sender, now))
+            if ((before == null && fromAddress >= VotesPerAddress) || !this.addressSends.CanTake(sender, now))
                 return VoteResult.TooMany;
             this.addressSends.Take(sender, now);
-            open.ByPhone[client!] = option;
-            open.ByAddress[sender] = fromAddress + 1;
-            open.Counts[option]++;
+            foreach (var old in before ?? [])
+                open.Counts[old]--;
+            foreach (var pick in picks)
+                open.Counts[pick]++;
+            open.ByPhone[client!] = picks.Order().ToArray();
+            if (before == null)
+                open.ByAddress[sender] = fromAddress + 1;
         }
         this.Raise();
         return VoteResult.Counted;
     }
 
-    /// <summary>The option a phone voted for in the poll there is now, or null.</summary>
-    public int? VotedFor(string? client)
+    /// <summary>The options a phone voted for in the poll there is now, in order, or null when it hasn't.</summary>
+    public IReadOnlyList<int>? VotedFor(string? client)
     {
         if (!IsClientId(client))
             return null;
         lock (this.gate)
-            return this.poll != null && this.poll.ByPhone.TryGetValue(client!, out var option) ? option : null;
+            return this.poll != null && this.poll.ByPhone.TryGetValue(client!, out var picks) ? picks : null;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -524,7 +696,7 @@ public sealed class AudienceRoom
     void Raise() => this.Changed?.Invoke(this, EventArgs.Empty);
 
     /// <summary>The poll and who voted in it, kept under the room's lock.</summary>
-    sealed class Ballot(string id, string question, string[] options, string? savedId)
+    sealed class Ballot(string id, string question, string[] options, string? savedId, PollRules rules)
     {
         public string Id { get; } = id;
 
@@ -538,13 +710,18 @@ public sealed class AudienceRoom
 
         public PollState State { get; set; } = PollState.Ready;
 
-        /// <summary>Each phone's vote, by its id: one each.</summary>
-        public Dictionary<string, int> ByPhone { get; } = new(StringComparer.Ordinal);
+        public PollRules Rules { get; } = rules;
+
+        /// <summary>When an open poll with a time limit closes itself.</summary>
+        public DateTimeOffset? ClosesAt { get; set; }
+
+        /// <summary>Each phone's vote, by its id: one each, of one or more options.</summary>
+        public Dictionary<string, int[]> ByPhone { get; } = new(StringComparer.Ordinal);
 
         /// <summary>How many votes came from each address.</summary>
         public Dictionary<string, int> ByAddress { get; } = new(StringComparer.Ordinal);
 
-        public AudiencePollView View() => new(this.Id, this.Question, this.Options, this.Counts.ToArray(), this.State, this.SavedId);
+        public AudiencePollView View() => new(this.Id, this.Question, this.Options, this.Counts.ToArray(), this.State, this.SavedId, this.ByPhone.Count, this.ClosesAt) { Rules = this.Rules };
     }
 
     /// <summary>

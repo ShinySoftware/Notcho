@@ -33,15 +33,34 @@ interface IAudienceShow
 public sealed record AudienceState(long Version, bool Live, string? Title, string? Deck, int Slide, int Position, int Count, string Screen, bool Questions, AudiencePollWire? Poll);
 
 /// <summary>The poll, once it's open (and after it closes), with the votes so far and this phone's own.</summary>
-/// <param name="Voted">The option this phone voted for, or null.</param>
-public sealed record AudiencePollWire(string Id, string Question, IReadOnlyList<string> Options, IReadOnlyList<int> Counts, int Total, bool Open, int? Voted);
+/// <param name="Counts">The votes for each option; null while the poll hides them, so a phone can't read them early.</param>
+/// <param name="Total">How many phones have voted: said even while the counts are hidden.</param>
+/// <param name="Voted">The options this phone voted for, or null.</param>
+/// <param name="Picks">How many options a phone may pick.</param>
+/// <param name="CanChange">A phone may change its vote while the poll is open.</param>
+/// <param name="SecondsLeft">What's left of an open poll's time limit, counted down on the phone from when it arrives; null without one.</param>
+/// <param name="Correct">The right answer, only once the poll has closed; null before, and for a poll with none.</param>
+/// <param name="Quiz">The poll has a right answer, to be told once it closes.</param>
+public sealed record AudiencePollWire(
+    string Id,
+    string Question,
+    IReadOnlyList<string> Options,
+    IReadOnlyList<int>? Counts,
+    int Total,
+    bool Open,
+    IReadOnlyList<int>? Voted,
+    int Picks,
+    bool CanChange,
+    double? SecondsLeft,
+    int? Correct,
+    bool Quiz);
 
 /// <summary>A question sent from the page.</summary>
 /// <param name="Client">The phone's own random id, kept by its browser.</param>
 public sealed record AudienceAsk(string? Client, string? Name, string? Text);
 
-/// <summary>A vote sent from the page.</summary>
-public sealed record AudienceVote(string? Client, string? Poll, int Option);
+/// <summary>A vote sent from the page: the options picked, or one option alone.</summary>
+public sealed record AudienceVote(string? Client, string? Poll, int Option, IReadOnlyList<int>? Options = null);
 
 /// <summary>Why something sent wasn't taken, as a code the page says in its own language.</summary>
 public sealed record AudienceRefusal(string Error);

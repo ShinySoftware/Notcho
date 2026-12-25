@@ -91,4 +91,34 @@
   <data name="MadeWithNotcho" xml:space="preserve">
     <value>Fait avec Notcho</value>
   </data>
+  <data name="PollVote" xml:space="preserve">
+    <value>Voter</value>
+  </data>
+  <data name="PollChange" xml:space="preserve">
+    <value>Changer mon vote</value>
+  </data>
+  <data name="PollPickUpToFormat" xml:space="preserve">
+    <value>Choisissez jusqu'à {0} réponses, puis Voter.</value>
+  </data>
+  <data name="PollLeftFormat" xml:space="preserve">
+    <value>Encore {0}</value>
+  </data>
+  <data name="PollTimeUp" xml:space="preserve">
+    <value>Temps écoulé</value>
+  </data>
+  <data name="PollHidden" xml:space="preserve">
+    <value>Merci d'avoir voté. Les résultats s'affichent à la clôture du vote.</value>
+  </data>
+  <data name="PollVotedChange" xml:space="preserve">
+    <value>Merci d'avoir voté. Vous pouvez changer votre vote jusqu'à la clôture.</value>
+  </data>
+  <data name="PollRight" xml:space="preserve">
+    <value>Bonne réponse !</value>
+  </data>
+  <data name="PollWrong" xml:space="preserve">
+    <value>Pas cette fois : la bonne réponse est indiquée.</value>
+  </data>
+  <data name="ErrPicks" xml:space="preserve">
+    <value>C'est trop : choisissez-en moins.</value>
+  </data>
 </root>

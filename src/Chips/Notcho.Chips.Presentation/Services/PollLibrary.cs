@@ -10,8 +10,31 @@ namespace Notcho.Services;
 /// belong to the room, and start again each time the poll is loaded.
 /// </summary>
 /// <param name="Id">Its id, "poll-1" and on: what a deck key that opens it keeps.</param>
-public sealed record SavedPoll(string Id, string Question, IReadOnlyList<string> Options)
+/// <param name="Slide">The slide it opens on by itself during a show, or null.</param>
+public sealed record SavedPoll(string Id, string Question, IReadOnlyList<string> Options, PollSlide? Slide = null)
 {
+    /// <summary>
+    /// How it runs, plain when nothing's been set. Its right answer is by the option's place as kept here, empty options
+    /// and all, so it stays on the option it was given to while the boxes around it are filled in; <see cref="RoomRules"/>
+    /// is the room's.
+    /// </summary>
+    public PollRules Rules { get; init; } = PollRules.Plain;
+
+    /// <summary>
+    /// The rules as the room takes them: the right answer moved to its place among the options that aren't empty (gone if
+    /// its own box is), and the rest held to how many options there are.
+    /// </summary>
+    public PollRules RoomRules
+    {
+        get
+        {
+            int? correct = this.Rules.Correct is { } c && c < this.Options.Count && AudienceRoom.Tidy(this.Options[c]).Length > 0
+                ? this.Options.Take(c).Count(o => AudienceRoom.Tidy(o).Length > 0)
+                : null;
+            return (this.Rules with { Correct = correct }).For(this.Choices.Count);
+        }
+    }
+
     /// <summary>The options people get to pick from: tidied, empty ones left out.</summary>
     public IReadOnlyList<string> Choices => this.Options.Select(AudienceRoom.Tidy).Where(o => o.Length > 0).ToList();
 
@@ -26,8 +49,26 @@ public sealed record SavedPoll(string Id, string Question, IReadOnlyList<string>
 }
 
 /// <summary>
+/// A slide a saved poll opens on, during a show of Notcho's own: the deck by its file's name (the folder isn't kept, as the
+/// polls sync to computers where the deck is somewhere else) and the slide by its number in the deck, from 1.
+/// </summary>
+public sealed record PollSlide(string Deck, int Number)
+{
+    /// <summary>The longest a deck's name may be kept.</summary>
+    public const int MaxDeck = 200;
+
+    /// <summary>A deck's file as a poll names it: its name alone, with its extension.</summary>
+    public static string DeckOf(string path) => System.IO.Path.GetFileName(path);
+
+    /// <summary>This is the slide on screen: the same deck's name, whatever its case, and the same number.</summary>
+    public bool Is(string deckPath, int slideIndex)
+        => String.Equals(this.Deck, DeckOf(deckPath), StringComparison.OrdinalIgnoreCase) && this.Number == slideIndex + 1;
+}
+
+/// <summary>
 /// How saved polls are kept in <see cref="DesktopSettings.PresentationPolls"/>, apart from the library so it can be
-/// tested: one JSON object an entry (<c>{"id":…,"question":…,"options":[…]}</c>), so commas, bars, quotes and new lines in
+/// tested: one JSON object an entry (<c>{"id":…,"question":…,"options":[…]}</c>, then each of its rules and its slide only
+/// when it has one, so a plain poll is kept as an older Notcho kept it), so commas, bars, quotes and new lines in
 /// what people write come back as they went in.
 /// </summary>
 public static class SavedPolls
@@ -73,6 +114,22 @@ public static class SavedPolls
             ["question"] = Clip(poll.Question),
             ["options"] = options
         };
+        var rules = poll.Rules;
+        if (rules.TimeLimit > 0)
+            entry["limit"] = Math.Min(rules.TimeLimit, PollRules.MaxTimeLimit);
+        if (rules.HideResults)
+            entry["hide"] = true;
+        if (rules.Correct is { } correct and >= 0 and < AudienceRoom.MaxOptions)
+            entry["correct"] = correct;
+        if (rules.MostPicks > 1)
+            entry["picks"] = Math.Min(rules.MostPicks, AudienceRoom.MaxOptions);
+        if (rules.ChangeVote)
+            entry["change"] = true;
+        if (poll.Slide is { Number: > 0 } slide && slide.Deck.Trim().Length > 0)
+        {
+            entry["deck"] = slide.Deck.Length > PollSlide.MaxDeck ? slide.Deck[..PollSlide.MaxDeck] : slide.Deck;
+            entry["slide"] = slide.Number;
+        }
         return entry.ToJsonString();
     }
 
@@ -93,10 +150,22 @@ public static class SavedPolls
         if (!IsValidId(id))
             return null;
         var options = poll["options"] is JsonArray list ? list.Select(o => Read(o) ?? "") : [];
-        return new SavedPoll(id!, Clip(Read(poll["question"]) ?? ""), CleanOptions(options));
+        var rules = new PollRules(
+            Math.Clamp(Number(poll["limit"]) ?? 0, 0, PollRules.MaxTimeLimit),
+            Flag(poll["hide"]),
+            Number(poll["correct"]) is { } correct and >= 0 and < AudienceRoom.MaxOptions ? correct : null,
+            Math.Clamp(Number(poll["picks"]) ?? 1, 1, AudienceRoom.MaxOptions),
+            Flag(poll["change"]));
+        var deck = Read(poll["deck"]);
+        var slide = deck is { Length: > 0 and <= PollSlide.MaxDeck } && Number(poll["slide"]) is { } number and > 0 ? new PollSlide(deck, number) : null;
+        return new SavedPoll(id!, Clip(Read(poll["question"]) ?? ""), CleanOptions(options), slide) { Rules = rules };
     }
 
     static string? Read(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    static int? Number(JsonNode? node) => node is JsonValue value && value.TryGetValue<int>(out var number) ? number : null;
+
+    static bool Flag(JsonNode? node) => node is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
 }
 
 /// <summary>The audience view's switch, as the poll keys see it: so a key can turn it on before loading a poll.</summary>
@@ -189,14 +258,25 @@ public sealed class PollLibrary
         });
     }
 
-    /// <summary>A copy of a poll, just after it. The copy's id, or null when there's no such poll.</summary>
+    /// <summary>How a poll runs: its time limit, hidden results, right answer, picks and changing votes.</summary>
+    public void SetRules(string id, PollRules rules) => this.Update(id, p => p with { Rules = rules });
+
+    /// <summary>The slide a poll opens on by itself, or none.</summary>
+    public void SetSlide(string id, PollSlide? slide) => this.Update(id, p => p with { Slide = slide });
+
+    /// <summary>A poll's question and every option at once, as typed: what the editor's Save keeps.</summary>
+    public void SetText(string id, string question, IEnumerable<string?> options)
+        => this.Update(id, p => p with { Question = question, Options = SavedPolls.CleanOptions(options) });
+
+    /// <summary>A copy of a poll, just after it, without its slide. The copy's id, or null when there's no such poll.</summary>
     public string? Duplicate(string id)
     {
         var polls = this.Polls.ToList();
         var at = polls.FindIndex(p => p.Id == id);
         if (at < 0)
             return null;
-        var copy = polls[at] with { Id = SavedPolls.NewId(polls) };
+        // Not on its slide too: two polls on one slide would have only the first asked.
+        var copy = polls[at] with { Id = SavedPolls.NewId(polls), Slide = null };
         polls.Insert(at + 1, copy);
         this.Save(polls);
         return copy.Id;
@@ -237,7 +317,7 @@ public sealed class PollLibrary
     {
         if (this.Find(id) is not { IsReady: true } poll)
             return false;
-        if (this.room.CreatePoll(poll.Question, poll.Options, poll.Id) != PollProblem.None)
+        if (this.room.CreatePoll(poll.Question, poll.Options, poll.Id, poll.RoomRules) != PollProblem.None)
             return false;
         if (open)
             this.room.OpenPoll();
@@ -261,6 +341,13 @@ public sealed class PollLibrary
 
     /// <summary>Loads <see cref="Next"/>, opened when asked. False when there's none left.</summary>
     public bool UseNext(bool open = false) => this.Next is { } next && this.Use(next.Id, open);
+
+    /// <summary>
+    /// The ready poll that opens on this slide of this deck, first in the order, unless it's been opened by its slide in
+    /// this show already (<paramref name="opened"/>): going back over the slide doesn't ask it again.
+    /// </summary>
+    public static SavedPoll? ForSlide(IReadOnlyList<SavedPoll> polls, string deckPath, int slideIndex, IReadOnlySet<string> opened)
+        => polls.FirstOrDefault(p => p.IsReady && p.Slide is { } slide && slide.Is(deckPath, slideIndex) && !opened.Contains(p.Id));
 
     void Update(string id, Func<SavedPoll, SavedPoll> change)
     {

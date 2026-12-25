@@ -91,4 +91,7 @@
   <data name="NewPoll" xml:space="preserve">
     <value>Nouveau sondage</value>
   </data>
+  <data name="AddTime" xml:space="preserve">
+    <value>Ajouter 30 s</value>
+  </data>
 </root>

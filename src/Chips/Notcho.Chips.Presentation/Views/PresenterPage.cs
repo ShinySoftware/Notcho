@@ -34,6 +34,8 @@ sealed class PresenterPage : ContentPage
     readonly AudienceRoom? audience;
     readonly Action? newPoll;
     readonly HorizontalStackLayout audienceControls = new() { Spacing = 10, IsVisible = false };
+    /// <summary>Thirty seconds more for the poll: there only while an open poll has a time limit.</summary>
+    View? addTime;
     readonly VerticalStackLayout questionList = new() { Spacing = 10 };
     readonly ScrollView questionScroll = new() { IsVisible = false };
     readonly Label questionCount = Ui.Label("", 12, bold: true, color: Ui.Yellow);
@@ -184,8 +186,13 @@ sealed class PresenterPage : ContentPage
             // Built once, shown while the audience view is on.
             this.audienceControls.Children.Add(Ui.Chip(this.l.Code, room.ToggleCode, tint: Ui.Yellow, symbol: "qrcode"));
             this.audienceControls.Children.Add(Ui.Chip(this.l.PollResults, room.TogglePollOnScreen, tint: Ui.Yellow, symbol: "chart.bar.fill"));
+            this.addTime = Ui.Chip(this.l.AddTime, () => room.AddTime(TimeSpan.FromSeconds(30)), symbol: "plus.circle.fill");
+            this.addTime.IsVisible = false;
+            this.audienceControls.Children.Add(this.addTime);
             if (this.newPoll is { } poll)
                 this.audienceControls.Children.Add(Ui.Chip(this.l.NewPoll, poll, symbol: "plus"));
+            // The poll's time left, while it has some.
+            this.audienceControls.Children.Add(new PollCountdown(room, 16));
         }
         return new HorizontalStackLayout
         {
@@ -234,6 +241,8 @@ sealed class PresenterPage : ContentPage
             return;
         var open = room.IsOpen;
         this.audienceControls.IsVisible = open;
+        if (this.addTime != null)
+            this.addTime.IsVisible = room.Poll is { State: PollState.Open, ClosesAt: not null };
         if (this.questionsToggle != null)
             this.questionsToggle.IsVisible = open;
         var fresh = room.NewQuestions;

@@ -39,12 +39,8 @@ public sealed class PresentationChip : NotchoChip
         chip.Services.AddSingleton<ISlideShows>(sp => sp.GetRequiredService<PresenterShowService>());
         chip.Tab((sp, host) => new PresentationTab(sp.GetRequiredService<PresentationService>(), sp.GetRequiredService<PresenterShowService>(), sp.GetRequiredService<IDispatcher>(), host.Rebuild,
             sp.GetRequiredService<PresentationTabLocalized>(), sp.GetRequiredService<SlideShowCardLocalized>(),
-            sp.GetRequiredService<AudienceService>(), sp.GetRequiredService<PollEntry>(), sp.GetRequiredService<PollLibrary>(),
-            () =>
-            {
-                PollsSections.StartHere();
-                host.OpenPage(PresentationPage.PageId);
-            }, sp.GetRequiredService<AudienceCardLocalized>(),
+            sp.GetRequiredService<AudienceService>(), sp.GetRequiredService<PollEditor>(), sp.GetRequiredService<PollLibrary>(),
+            sp.GetRequiredService<AudienceCardLocalized>(),
             sp.GetRequiredService<CaptionsService>(), sp.GetRequiredService<DesktopSettings>(), host.OpenSettings,
             sp.GetRequiredService<CaptionsCardLocalized>(), sp.GetRequiredService<InviteScreens>()), t =>
         {

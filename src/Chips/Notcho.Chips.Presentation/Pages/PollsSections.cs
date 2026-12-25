@@ -1,37 +1,24 @@
-using Notcho.Chips;
 using Notcho.Services;
-using Notcho.Views;
 using static Notcho.Chips.SettingsKit;
-using CustomCell = Shiny.Maui.Controls.Cells.CustomCell;
-using LabelCell = Shiny.Maui.Controls.Cells.LabelCell;
 using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 
 namespace Notcho.Pages;
 
 /// <summary>
-/// The polls' part of Settings ▸ Presentation: the audience view's, made before the talk and kept (see <see cref="PollLibrary"/>). New poll,
-/// then a section for each in the order they'll be asked: its question, its options two to a row, whether it's ready, and
-/// Up, Down, Duplicate and Delete (a second tap to confirm, as a mode's Delete). What's typed in a poll is saved by its own
-/// Save (or Return in a box), never as it's typed; a poll for later is written here, one for now on the Polls card.
+/// The polls' part of Settings ▸ Presentation: how many there are and a button to the poll editor, their own window, where
+/// they're written, given a time limit or a right answer and put in order (see <see cref="PollEditor"/>).
 /// </summary>
 sealed class PollsSections
 {
-    static bool startHere;
-
-    /// <summary>The poll waiting for its Delete to be confirmed, across the rebuild that asks.</summary>
-    static string? confirming;
-
     readonly PollLibrary polls;
+    readonly PollEditor editor;
     readonly PresenterShowService shows;
     readonly PollsSectionsLocalized l;
 
-    /// <summary>Each poll's form, by its id: kept across rebuilds, so a move or another poll's save keeps what's typed.</summary>
-    static readonly Dictionary<string, SettingsForm> forms = [];
-    SettingsPageHost page = null!;
-
-    public PollsSections(PollLibrary polls, PresenterShowService shows, PollsSectionsLocalized l)
+    public PollsSections(PollLibrary polls, PollEditor editor, PresenterShowService shows, PollsSectionsLocalized l)
     {
         this.polls = polls;
+        this.editor = editor;
         this.shows = shows;
         this.l = l;
     }
@@ -42,135 +29,17 @@ sealed class PollsSections
     /// <summary>The audience view follows Notcho's own slide show, so its polls are only offered where that runs.</summary>
     public bool IsShown => this.shows.CanPresent;
 
-    /// <summary>The next page built starts at the polls: it's opened from the Polls card on the tab.</summary>
-    public static void StartHere() => startHere = true;
-
-    public void Build(IList<TableSection> sections, SettingsPageHost page)
+    public void Build(IList<TableSection> sections)
     {
-        this.page = page;
-        var all = this.polls.Polls;
-        var intro = Section(this.l.PollsTitle, all.Count == 0 ? this.l.NoPolls : this.l.PollsFooter);
-        intro.Cells.Add(Button(this.l.NewPoll, () => this.Changed(() => this.polls.Add())));
-        sections.Add(intro);
-        if (startHere)
-            page.StartAt = intro;
-        startHere = false;
-        for (var i = 0; i < all.Count; i++)
-            sections.Add(this.PollSection(all[i], i, all.Count));
-    }
-
-    TableSection PollSection(SavedPoll poll, int index, int count)
-    {
-        var id = poll.Id;
-        var section = Section(this.l.NumberedFormat(index + 1, poll.Title.Length > 0 ? poll.Title : this.l.Untitled), null);
-        var status = new LabelCell { IsSelectable = false };
-        this.ShowStatus(status, poll);
-
-        if (!forms.TryGetValue(id, out var form))
+        var count = this.polls.Polls.Count;
+        var section = Section(this.l.PollsTitle, count == 0 ? this.l.NoPolls : this.l.PollsFooter);
+        section.Cells.Add(Button(count == 0 ? this.l.NewPoll : this.l.EditPollsFormat(count), () =>
         {
-            form = new SettingsForm();
-            forms[id] = form;
-        }
-        form.Begin();
-        section.Cells.Add(form.Entry("question", this.l.Question, poll.Question, this.l.QuestionPlaceholder, text => this.polls.SetQuestion(id, text)));
-        section.Cells.Add(this.OptionsCell(poll, form));
-        form.AddSaveRow(section, this.page.RebuildPage);
-        section.Cells.Add(status);
-
-        var actions = new List<View>();
-        if (index > 0)
-            actions.Add(Chip(this.l.MoveUp, () => this.Changed(() => this.polls.Move(id, -1)), false, Ui.Blue, "chevron.up"));
-        if (index < count - 1)
-            actions.Add(Chip(this.l.MoveDown, () => this.Changed(() => this.polls.Move(id, 1)), false, Ui.Blue, "chevron.down"));
-        actions.Add(Chip(this.l.Duplicate, () => this.Changed(() => this.polls.Duplicate(id)), symbol: "doc.on.doc"));
-        if (confirming != id)
-            actions.Add(Chip(this.l.Delete, () => this.Changed(() => confirming = id), symbol: "trash"));
-        if (confirming == id)
-        {
-            actions.Add(Chip(this.l.DeleteConfirm, () => this.Changed(() =>
-            {
-                confirming = null;
-                forms.Remove(id);
-                this.polls.Delete(id);
-            }), selected: true, tint: Ui.Red, symbol: "trash.fill"));
-            actions.Add(Chip(this.l.Keep, () => this.Changed(() => confirming = null)));
-        }
-        section.Cells.Add(new CustomCell { IsSelectable = false, CustomContent = new ContentView { Padding = new Thickness(0, 6), WidthRequest = CellContentWidth, Content = ChipRows(actions) } });
-        return section;
-    }
-
-    /// <summary>
-    /// The six option boxes, two to a row, each in its own place: an empty one is left out when the poll's asked, so
-    /// options can be filled in any order.
-    /// </summary>
-    CustomCell OptionsCell(SavedPoll poll, SettingsForm form)
-    {
-        var id = poll.Id;
-        const double spacing = 8;
-        var grid = new Grid
-        {
-            ColumnSpacing = spacing,
-            RowSpacing = spacing,
-            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)]
-        };
-        for (var row = 0; row < AudienceRoom.MaxOptions / 2; row++)
-            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        for (var i = 0; i < AudienceRoom.MaxOptions; i++)
-        {
-            var at = i;
-            var value = at < poll.Options.Count ? poll.Options[at] : "";
-            var box = OptionBox(form, "option" + at, value, this.l.OptionFormat(at + 1), text => this.polls.SetOption(id, at, text));
-            grid.Children.Add(box.At(row: at / 2, column: at % 2));
-        }
-        var content = new VerticalStackLayout
-        {
-            Spacing = 8,
-            Padding = new Thickness(0, 8),
-            WidthRequest = CellContentWidth,
-            Children = { Ui.Label(this.l.Options, 14), grid }
-        };
-        return new CustomCell { IsSelectable = false, CustomContent = content };
-    }
-
-    /// <summary>One option's box, saved with the poll's form (Return saves it too).</summary>
-    static Entry OptionBox(SettingsForm form, string field, string value, string placeholder, Action<string> save)
-    {
-        form.Field(field, value, save);
-        var entry = new Entry
-        {
-            Text = form.Value(field, value),
-            Placeholder = placeholder,
-            FontSize = 13,
-            TextColor = Ui.Text,
-            PlaceholderColor = Ui.Tertiary,
-            BackgroundColor = Ui.Surface
-        };
-        entry.TextChanged += (_, _) => form.Typed(field, entry.Text ?? "");
-        entry.Completed += (_, _) => form.Returned(field);
-        return entry;
-    }
-
-    /// <summary>Whether the poll can be asked, or what it still needs, as saved.</summary>
-    void ShowStatus(LabelCell status, SavedPoll? poll)
-    {
-        var problem = poll?.Problem ?? PollProblem.NoQuestion;
-        status.Title = problem switch
-        {
-            PollProblem.None => this.l.ReadyFormat(poll!.Choices.Count),
-            PollProblem.NoQuestion => this.l.NeedsQuestion,
-            PollProblem.TooFewOptions => this.l.NeedsOptions,
-            _ => this.l.TooLongFormat(AudienceRoom.MaxPollQuestion, AudienceRoom.MaxOption)
-        };
-        status.TitleColor = problem == PollProblem.None ? Ui.Secondary : Ui.Orange;
-        status.IconSource = problem == PollProblem.None
-            ? Ui.SymbolSource("checkmark.circle.fill", 16, Ui.Green)
-            : Ui.SymbolSource("exclamationmark.triangle.fill", 16, Ui.Orange);
-    }
-
-    /// <summary>A change that adds, removes or moves sections, the page built again after (what's typed stays unsaved in its form).</summary>
-    void Changed(Action change)
-    {
-        change();
-        this.page.RebuildPage();
+            if (count == 0)
+                this.editor.New();
+            else
+                this.editor.Show();
+        }));
+        sections.Add(section);
     }
 }

@@ -184,6 +184,27 @@ h2 { font-size: 21px; line-height: 1.2; margin: 2px 0 12px; }
 
 .note { margin-top: 10px; color: var(--secondary); font-size: 14px; min-height: 1.2em; }
 
+/* A poll that takes several picks: what's picked is lit, then sent with Vote. */
+.option.picked { background: var(--raised-hi); box-shadow: inset 0 0 0 2px var(--cheese); }
+
+/* Results hidden till it closes: the phone's own pick outlined, with no counts to go by. */
+.result.plain.mine { box-shadow: inset 0 0 0 2px var(--cheese); }
+
+/* Once a quiz closes, its right answer in guacamole. */
+.result.correct { box-shadow: inset 0 0 0 2px var(--guac); }
+
+.result.correct .label { color: var(--guac); }
+
+.poll-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+
+.clock { font-family: var(--display); font-size: 18px; color: var(--cheese); font-variant-numeric: tabular-nums; }
+
+.clock.low { color: var(--salsa); }
+
+.poll-row { margin-top: 10px; }
+
+#pollActions:empty { display: none; }
+
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 
 .field span { color: var(--secondary); font-size: 14px; }

@@ -120,4 +120,34 @@
     <value>Made with Notcho</value>
     <comment>Footer of the audience page.</comment>
   </data>
+  <data name="PollVote" xml:space="preserve">
+    <value>Vote</value>
+  </data>
+  <data name="PollChange" xml:space="preserve">
+    <value>Change my vote</value>
+  </data>
+  <data name="PollPickUpToFormat" xml:space="preserve">
+    <value>Pick up to {0}, then Vote.</value>
+  </data>
+  <data name="PollLeftFormat" xml:space="preserve">
+    <value>{0} left</value>
+  </data>
+  <data name="PollTimeUp" xml:space="preserve">
+    <value>Time's up</value>
+  </data>
+  <data name="PollHidden" xml:space="preserve">
+    <value>Thanks for voting. The results show when voting closes.</value>
+  </data>
+  <data name="PollVotedChange" xml:space="preserve">
+    <value>Thanks for voting. You can change your vote until voting closes.</value>
+  </data>
+  <data name="PollRight" xml:space="preserve">
+    <value>You got it right!</value>
+  </data>
+  <data name="PollWrong" xml:space="preserve">
+    <value>Not this time: the right answer is marked.</value>
+  </data>
+  <data name="ErrPicks" xml:space="preserve">
+    <value>That's too many: pick fewer.</value>
+  </data>
 </root>

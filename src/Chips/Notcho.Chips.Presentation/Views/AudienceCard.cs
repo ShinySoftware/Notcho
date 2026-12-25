@@ -49,18 +49,18 @@ sealed class AudienceCard
     /// While it's on, the poll in the room is here too, and a saved one is asked with a click; until then a click edits them.
     /// </summary>
     /// <param name="library">The polls saved before the talk.</param>
-    /// <param name="editPolls">Opens the polls in Settings ▸ Presentation, where they're written.</param>
-    public static View Polls(AudienceService audience, PollEntry polls, PollLibrary library, Action editPolls, AudienceCardLocalized l)
+    /// <param name="polls">The poll editor's window, where they're written.</param>
+    public static View Polls(AudienceService audience, PollEditor polls, PollLibrary library, AudienceCardLocalized l)
     {
         var body = new VerticalStackLayout { Spacing = 10, Children = { Ui.Label(l.Polls, 15, bold: true) } };
         if (audience.IsRunning)
         {
-            body.Children.Add(Poll(audience.Room, polls, library, editPolls, l));
+            body.Children.Add(Poll(audience.Room, polls, library, l));
             return Ui.Card(body, background: Ui.Raised);
         }
         body.Children.Add(Wrapped(l.PollsAbout, Ui.Secondary));
-        var chips = library.Ready.Select((p, i) => Ui.Chip($"{i + 1}. {Short(p.Title)}", editPolls)).ToList();
-        chips.Add(Ui.Chip(library.Polls.Count > 0 ? l.EditPolls : l.MakePolls, editPolls, tint: Ui.Blue, symbol: "list.number", id: "PresentationPolls"));
+        var chips = library.Ready.Select((p, i) => Ui.Chip($"{i + 1}. {Short(p.Title)}", () => polls.Show(p.Id))).ToList();
+        chips.Add(Ui.Chip(library.Polls.Count > 0 ? l.EditPolls : l.MakePolls, () => polls.Show(), tint: Ui.Blue, symbol: "list.number", id: "PresentationPolls"));
         body.Children.Add(ChipRows(chips));
         return Ui.Card(body, background: Ui.Raised);
     }
@@ -136,47 +136,81 @@ sealed class AudienceCard
     /// The poll: New poll… when there's none; else its question, each option's votes, and what can be done with it. Under
     /// it, the saved polls to load in its place.
     /// </summary>
-    static View Poll(AudienceRoom room, PollEntry polls, PollLibrary library, Action editPolls, AudienceCardLocalized l)
+    static View Poll(AudienceRoom room, PollEditor polls, PollLibrary library, AudienceCardLocalized l)
     {
         var section = new VerticalStackLayout { Spacing = 4 };
         section.Children.Add(Ui.Caption(l.Poll));
         if (room.Poll is not { } poll)
         {
-            section.Children.Add(ChipRows([Ui.Chip(l.NewPoll, polls.Show, symbol: "chart.bar.fill", id: "AudienceNewPoll")]));
-            section.Children.Add(Saved(room, library, editPolls, l));
+            section.Children.Add(ChipRows([Ui.Chip(l.NewPoll, polls.New, symbol: "chart.bar.fill", id: "AudienceNewPoll")]));
+            section.Children.Add(Saved(room, library, polls, l));
             return section;
         }
 
         section.Children.Add(Wrapped(poll.Question, Ui.Text, 14, bold: true));
+        // The presenter sees the counts even while the room doesn't: only the slides and the phones wait for them.
+        var correct = poll.Rules.Correct;
         foreach (var (option, i) in poll.Options.Select((o, i) => (o, i)))
-            section.Children.Add(Ui.Label(OptionLine(option, poll.Counts[i], poll.Total, l), 12, color: Ui.Secondary));
+        {
+            var name = correct == i ? $"✓ {option}" : option;
+            section.Children.Add(Ui.Label(OptionLine(name, poll.Counts[i], poll.Total, l), 12, color: correct == i ? Ui.Green : Ui.Secondary));
+        }
         var state = poll.State switch
         {
             PollState.Ready => l.PollReady,
             PollState.Open => l.PollOpen,
             _ => l.PollClosed
         };
-        section.Children.Add(Ui.Label($"{state} · {(poll.Total == 1 ? l.OneVote : l.VotesFormat(poll.Total))}", 12, color: poll.State == PollState.Open ? Ui.Green : Ui.Tertiary));
+        section.Children.Add(new HorizontalStackLayout
+        {
+            Spacing = 8,
+            Children =
+            {
+                Ui.Label($"{state} · {(poll.Total == 1 ? l.OneVote : l.VotesFormat(poll.Total))}", 12, color: poll.State == PollState.Open ? Ui.Green : Ui.Tertiary),
+                new PollCountdown(room)
+            }
+        });
+        if (RulesLine(poll.Rules, l) is { Length: > 0 } rules)
+            section.Children.Add(Ui.Label(rules, 11, color: Ui.Tertiary));
 
         var chips = new List<View>
         {
             poll.State == PollState.Open
                 ? Ui.Chip(l.ClosePoll, room.ClosePoll, selected: true, tint: Ui.Orange, symbol: "stop.fill")
-                : Ui.Chip(l.OpenPoll, room.OpenPoll, tint: Ui.Green, symbol: "play.fill"),
-            Ui.Chip(l.ResultsOnScreen, room.TogglePollOnScreen, selected: room.Screen == AudienceScreen.Poll, tint: Ui.Yellow, symbol: "chart.bar.fill"),
-            Ui.Chip(l.NewPoll, polls.Show, symbol: "plus"),
-            Ui.Chip(l.ClearPoll, room.ClearPoll, symbol: "trash")
+                : Ui.Chip(l.OpenPoll, room.OpenPoll, tint: Ui.Green, symbol: "play.fill")
         };
+        if (poll is { State: PollState.Open, ClosesAt: not null })
+            chips.Add(Ui.Chip(l.AddTime, () => room.AddTime(TimeSpan.FromSeconds(30)), symbol: "plus.circle.fill"));
+        chips.Add(Ui.Chip(l.ResultsOnScreen, room.TogglePollOnScreen, selected: room.Screen == AudienceScreen.Poll, tint: Ui.Yellow, symbol: "chart.bar.fill"));
+        chips.Add(Ui.Chip(l.NewPoll, polls.New, symbol: "plus"));
+        chips.Add(Ui.Chip(l.ClearPoll, room.ClearPoll, symbol: "trash"));
         section.Children.Add(ChipRows(chips));
-        section.Children.Add(Saved(room, library, editPolls, l));
+        section.Children.Add(Saved(room, library, polls, l));
         return section;
+    }
+
+    /// <summary>What's different about how the poll runs, in a line: "1:00 · Up to 2 · Results hidden · Quiz"; empty for a plain one.</summary>
+    static string RulesLine(PollRules rules, AudienceCardLocalized l)
+    {
+        var parts = new List<string>();
+        if (rules.TimeLimit > 0)
+            parts.Add(PollClock.Format(rules.TimeLimit));
+        if (rules.MostPicks > 1)
+            parts.Add(l.UpToFormat(rules.MostPicks));
+        if (rules.ChangeVote)
+            parts.Add(l.CanChange);
+        if (rules.HideResults)
+            parts.Add(l.ResultsHidden);
+        if (rules.IsQuiz)
+            parts.Add(l.Quiz);
+        return String.Join(" · ", parts);
     }
 
     /// <summary>
     /// The polls saved before the talk, a chip each (the one in the room picked), to load in place of the poll there is,
-    /// ready to open and with no votes; Next poll, the one after the last loaded; and Edit polls, in Settings.
+    /// ready to open and with no votes; Next poll, the one after the last loaded; and Edit polls, in the poll editor.
     /// </summary>
-    static View Saved(AudienceRoom room, PollLibrary library, Action editPolls, AudienceCardLocalized l)
+    static View Saved(AudienceRoom room, PollLibrary library, PollEditor polls, AudienceCardLocalized l)
     {
         var section = new VerticalStackLayout { Spacing = 4, Padding = new Thickness(0, 6, 0, 0) };
         var ready = library.Ready;
@@ -189,7 +223,7 @@ sealed class AudienceCard
                 ? Ui.Chip(l.NextPoll, () => library.UseNext(), symbol: "forward.fill", id: "AudienceNextPoll")
                 : Ui.Chip(l.NoMorePolls, () => { }, symbol: "checkmark"));
         }
-        chips.Add(Ui.Chip(ready.Count > 0 ? l.EditPolls : l.MakePolls, editPolls, symbol: "list.number"));
+        chips.Add(Ui.Chip(ready.Count > 0 ? l.EditPolls : l.MakePolls, () => polls.Show(), symbol: "list.number"));
         section.Children.Add(ChipRows(chips));
         if (ready.Count == 0)
             section.Children.Add(Wrapped(l.NoSavedPolls, Ui.Tertiary));

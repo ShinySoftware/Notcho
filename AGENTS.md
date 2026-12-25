@@ -336,6 +336,26 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   both show it, whichever shoots first answers), `IPhotoTarget` (a feature that takes one unasked). A new camera or a
   new taker is one of these, never a reference to the Assistant, the Mirror or Scan.
 
+## Polls (the audience view's)
+
+- Part of Presentation. Written in the **poll editor**, a window of its own (`PollEditor`, `PollEditorPage`), opened from
+  the Polls card, the presenter window and Settings ▸ Presentation (one button there, never the polls themselves). What's
+  typed is kept by Save or Return, as in Settings; the chips and switches act at once.
+- **How a poll runs** is `PollRules` (time limit, hidden results, a right answer, picks, changing a vote), kept with a
+  `SavedPoll` in `PresentationPolls` (each only when not the default, so a plain poll is stored as before) and carried
+  into the room's poll. A saved poll's right answer is by its box's place, empty boxes and all; `RoomRules` moves it to
+  the room's place among the options that aren't empty. A quiz takes one pick.
+- **The room has the rules** (`AudienceRoom`, tested): it closes a timed poll itself on its `TimeProvider` timer, refuses a
+  vote after the time is up even before the timer fires, counts a changed vote in place without taking more of the
+  address's share, and puts hidden results on the slides as the poll closes. `Total` is the phones that voted, not the
+  picks.
+- **Never early on a phone**: `AudienceServer.Wire` leaves the counts out while they're hidden and the right answer out
+  until the poll closes. The time left goes as seconds, counted down by the phone's own clock, never as a time of day.
+- **On a slide**: a saved poll's `PollSlide` names the deck by its file's name (polls sync, paths don't) and the slide by
+  its number. `AudienceService` opens it as the show reaches it, once a show, only while the audience view is on.
+- Every view of the time writes it with `PollClock.Format` ("0:45"); a view that shows it ticking uses `PollCountdown`,
+  which ticks itself, so nothing is built again every second.
+
 ## Share's media viewer
 
 - **Where**: `src/Notcho.Share.Viewer`, a Blazor WebAssembly app (Shiny's `ShinyImage` with `ImageViewer` for full screen,

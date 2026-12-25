@@ -22,8 +22,8 @@ sealed class PresentationPage(PresentationService presentation, PresentationTabL
     public override string Keywords => polls.IsShown ? l.Keywords + ", " + polls.Keywords : l.Keywords;
     public override string? Description => l.Description;
     public override SettingsGroup Group => SettingsGroup.Presenting;
-    // The polls are typed in.
-    public override bool ShowsInPanel => Ui.Platform.CanTypeInPanel || !polls.IsShown;
+    // The polls are typed in their own window (see PollEditor); a mode's name is as it always was, in the panel.
+    public override bool ShowsInPanel => true;
     public override int Order => 25;
     public override bool IsShown => presentation.Steps.Count > 0 || polls.IsShown;
 
@@ -50,7 +50,7 @@ sealed class PresentationPage(PresentationService presentation, PresentationTabL
         this.page = page;
         // First, as they're only here: the modes and their steps are on the tab too.
         if (polls.IsShown)
-            polls.Build(sections, page);
+            polls.Build(sections);
         var on = presentation.IsOn;
         sections.Add(PresentModesSection.Build(presentation, tab, page.RebuildPage));
         var whenItStarts = Section(tab.PresentWhenItStarts, on ? tab.PresentNextTime : l.Footer);

@@ -4,73 +4,28 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Delete" xml:space="preserve">
-    <value>Supprimer</value>
-  </data>
-  <data name="DeleteConfirm" xml:space="preserve">
-    <value>Supprimer ce sondage</value>
-  </data>
   <data name="Description" xml:space="preserve">
     <value>Les sondages de la vue public, écrits avant la présentation et gardés.</value>
   </data>
-  <data name="Duplicate" xml:space="preserve">
-    <value>Dupliquer</value>
-  </data>
-  <data name="Keep" xml:space="preserve">
-    <value>Garder</value>
-  </data>
   <data name="Keywords" xml:space="preserve">
     <value>sondage, sondages, vote, voter, public, questions, enquête, quiz, conférence</value>
-  </data>
-  <data name="MoveDown" xml:space="preserve">
-    <value>Descendre</value>
-  </data>
-  <data name="MoveUp" xml:space="preserve">
-    <value>Monter</value>
-  </data>
-  <data name="NeedsOptions" xml:space="preserve">
-    <value>Un sondage a besoin d'au moins deux options.</value>
-  </data>
-  <data name="NeedsQuestion" xml:space="preserve">
-    <value>Donnez une question au sondage.</value>
   </data>
   <data name="NewPoll" xml:space="preserve">
     <value>Nouveau sondage</value>
   </data>
   <data name="NoPolls" xml:space="preserve">
-    <value>Écrivez vos sondages ici avant une présentation, puis posez-les à la salle depuis la carte Sondages de l'onglet Présentation, ou depuis une touche du deck. Un sondage fait pendant la présentation peut aussi être gardé, avec Garder pour plus tard.</value>
-  </data>
-  <data name="NumberedFormat" xml:space="preserve">
-    <value>{0}. {1}</value>
-  </data>
-  <data name="OptionFormat" xml:space="preserve">
-    <value>Option {0}</value>
-  </data>
-  <data name="Options" xml:space="preserve">
-    <value>Options</value>
+    <value>Écrivez vos sondages avant une présentation dans l'éditeur de sondages, donnez-leur si vous voulez une durée ou une bonne réponse, puis posez-les à la salle depuis la carte Sondages de l'onglet Présentation, une touche du Deck ou la diapositive où ils s'ouvrent.</value>
   </data>
   <data name="PollsFooter" xml:space="preserve">
-    <value>Dans l'ordre où ils sont posés. Pendant la présentation, la carte Sondages de l'onglet Présentation les liste, et Sondage suivant pose celui d'après ; chacun repart sans vote, à chaque fois.</value>
+    <value>Dans l'ordre où ils sont posés. Ils s'écrivent dans l'éditeur de sondages, leur propre fenêtre, et se posent depuis la carte Sondages de l'onglet Présentation, une touche du Deck ou la diapositive où chacun s'ouvre.</value>
   </data>
   <data name="PollsTitle" xml:space="preserve">
     <value>Vos sondages</value>
   </data>
-  <data name="Question" xml:space="preserve">
-    <value>Question</value>
-  </data>
-  <data name="QuestionPlaceholder" xml:space="preserve">
-    <value>Que voulez-vous demander à la salle ?</value>
-  </data>
-  <data name="ReadyFormat" xml:space="preserve">
-    <value>Prêt à poser, avec {0} options</value>
-  </data>
   <data name="Title" xml:space="preserve">
     <value>Sondages</value>
   </data>
-  <data name="TooLongFormat" xml:space="preserve">
-    <value>Gardez la question sous {0} caractères et chaque option sous {1}.</value>
-  </data>
-  <data name="Untitled" xml:space="preserve">
-    <value>Pas encore de question</value>
+  <data name="EditPollsFormat" xml:space="preserve">
+    <value>Modifier vos {0} sondages</value>
   </data>
 </root>

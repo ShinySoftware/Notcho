@@ -30,19 +30,28 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
     readonly IDispatcher dispatcher;
     readonly ILogger logger;
     readonly AudienceServer server;
+    readonly PollLibrary polls;
+    /// <summary>The saved polls already opened by their slide in the show running (<see cref="pollsShow"/>): asked once a show.</summary>
+    readonly HashSet<string> openedBySlide = new(StringComparer.Ordinal);
+    SlideShowSession? pollsShow;
     CancellationTokenSource? tunnelCancel;
     bool busy;
     int pending;
 
-    public AudienceService(PresenterShowService shows, AudienceRoom room, DesktopSettings settings, IDispatcher dispatcher, ILoggerFactory loggers, Notcho.Services.AudiencePageLocalized pageStrings)
+    public AudienceService(PresenterShowService shows, AudienceRoom room, PollLibrary polls, DesktopSettings settings, IDispatcher dispatcher, ILoggerFactory loggers, Notcho.Services.AudiencePageLocalized pageStrings)
     {
+        this.polls = polls;
         this.shows = shows;
         this.Room = room;
         this.settings = settings;
         this.dispatcher = dispatcher;
         this.logger = loggers.CreateLogger<AudienceService>();
         room.QuestionsOn = settings.PresentationAudienceQuestions;
-        shows.Changed += (_, _) => this.ShowChanged?.Invoke(this, EventArgs.Empty);
+        shows.Changed += (_, _) =>
+        {
+            this.ShowChanged?.Invoke(this, EventArgs.Empty);
+            this.dispatcher.Dispatch(this.OpenPollOnSlide);
+        };
         this.server = new AudienceServer(room, this, new AudiencePage(pageStrings), loggers);
         this.server.Changed += (_, _) =>
         {
@@ -222,6 +231,27 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
     }
 
     /// <summary>A restored backup: whether questions are taken follows it at once.</summary>
+    /// <summary>
+    /// A saved poll that opens on the slide now on screen is loaded and opened, once in a show, while the audience view is
+    /// on; nothing happens with it off (nobody could vote). The slide's poll takes the place of whatever poll there was.
+    /// </summary>
+    void OpenPollOnSlide()
+    {
+        var session = this.shows.Session;
+        if (!ReferenceEquals(session, this.pollsShow))
+        {
+            this.pollsShow = session;
+            this.openedBySlide.Clear();
+        }
+        if (session == null || !this.IsRunning || this.shows.Loaded is not { } deck || this.shows.Current is not { AtEnd: false } now)
+            return;
+        if (PollLibrary.ForSlide(this.polls.Polls, deck.Path, now.Slide, this.openedBySlide) is not { } poll)
+            return;
+        this.openedBySlide.Add(poll.Id);
+        if (this.polls.Use(poll.Id, open: true))
+            Usage.Action("presentation.poll.ask", ("from", "slide"));
+    }
+
     public void ApplySettings() => this.Room.QuestionsOn = this.settings.PresentationAudienceQuestions;
 
     /// <summary>

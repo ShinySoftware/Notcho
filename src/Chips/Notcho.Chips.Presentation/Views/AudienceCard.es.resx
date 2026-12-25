@@ -142,4 +142,19 @@
   <data name="PollsAbout" xml:space="preserve">
     <value>Escríbelas antes de una charla. Con la vista del público activa, plantea una aquí con un clic y la gente vota en su teléfono.</value>
   </data>
+  <data name="AddTime" xml:space="preserve">
+    <value>Añadir 30 s</value>
+  </data>
+  <data name="UpToFormat" xml:space="preserve">
+    <value>Hasta {0}</value>
+  </data>
+  <data name="CanChange" xml:space="preserve">
+    <value>Votos modificables</value>
+  </data>
+  <data name="ResultsHidden" xml:space="preserve">
+    <value>Resultados ocultos</value>
+  </data>
+  <data name="Quiz" xml:space="preserve">
+    <value>Cuestionario</value>
+  </data>
 </root>

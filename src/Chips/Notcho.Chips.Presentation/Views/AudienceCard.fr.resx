@@ -142,4 +142,19 @@
   <data name="PollsAbout" xml:space="preserve">
     <value>Écrivez-les avant une présentation. Quand la vue du public est active, posez-en un ici d'un clic et chacun vote sur son téléphone.</value>
   </data>
+  <data name="AddTime" xml:space="preserve">
+    <value>Ajouter 30 s</value>
+  </data>
+  <data name="UpToFormat" xml:space="preserve">
+    <value>Jusqu'à {0}</value>
+  </data>
+  <data name="CanChange" xml:space="preserve">
+    <value>Votes modifiables</value>
+  </data>
+  <data name="ResultsHidden" xml:space="preserve">
+    <value>Résultats masqués</value>
+  </data>
+  <data name="Quiz" xml:space="preserve">
+    <value>Quiz</value>
+  </data>
 </root>

@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Polls</value>
+  </data>
+  <data name="Polls" xml:space="preserve">
+    <value>Your polls</value>
+  </data>
+  <data name="NewPoll" xml:space="preserve">
+    <value>New poll</value>
+  </data>
+  <data name="NoPolls" xml:space="preserve">
+    <value>No polls yet. Write them here before a talk.</value>
+  </data>
+  <data name="ListFooter" xml:space="preserve">
+    <value>In the order they're asked. Next poll on the Presentation tab asks the one after the last.</value>
+  </data>
+  <data name="Untitled" xml:space="preserve">
+    <value>No question yet</value>
+  </data>
+  <data name="Unsaved" xml:space="preserve">
+    <value>Unsaved changes</value>
+  </data>
+  <data name="OptionsFormat" xml:space="preserve">
+    <value>{0} options</value>
+  </data>
+  <data name="Quiz" xml:space="preserve">
+    <value>Quiz</value>
+  </data>
+  <data name="UpToFormat" xml:space="preserve">
+    <value>Up to {0}</value>
+  </data>
+  <data name="Hidden" xml:space="preserve">
+    <value>Results hidden</value>
+  </data>
+  <data name="SlideFormat" xml:space="preserve">
+    <value>Slide {0}</value>
+  </data>
+  <data name="NeedsQuestion" xml:space="preserve">
+    <value>Give the poll a question.</value>
+  </data>
+  <data name="NeedsOptions" xml:space="preserve">
+    <value>A poll needs at least two options.</value>
+  </data>
+  <data name="TooLongFormat" xml:space="preserve">
+    <value>Keep the question under {0} characters and each option under {1}.</value>
+  </data>
+  <data name="EmptyTitle" xml:space="preserve">
+    <value>Polls for your talk</value>
+  </data>
+  <data name="EmptyAbout" xml:space="preserve">
+    <value>Write the questions you'll put to the room before you go on. Give one a time limit, keep its results hidden until it closes, let people pick several answers or change their mind, or mark a right answer to make it a quiz. A poll can open by itself on a slide.</value>
+  </data>
+  <data name="Revert" xml:space="preserve">
+    <value>Revert</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Question" xml:space="preserve">
+    <value>Question</value>
+  </data>
+  <data name="QuestionPlaceholder" xml:space="preserve">
+    <value>What do you want to ask the room?</value>
+  </data>
+  <data name="Options" xml:space="preserve">
+    <value>Options</value>
+  </data>
+  <data name="OptionFormat" xml:space="preserve">
+    <value>Option {0}</value>
+  </data>
+  <data name="OptionsHint" xml:space="preserve">
+    <value>Two at least, six at most; empty ones are left out. Tick an option to make it the right answer.</value>
+  </data>
+  <data name="MarkAnswer" xml:space="preserve">
+    <value>Make this the right answer</value>
+  </data>
+  <data name="NotTheAnswer" xml:space="preserve">
+    <value>No right answer</value>
+  </data>
+  <data name="HowItRuns" xml:space="preserve">
+    <value>How it runs</value>
+  </data>
+  <data name="TimeLimit" xml:space="preserve">
+    <value>Time limit</value>
+  </data>
+  <data name="NoLimit" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="TimeLimitHint" xml:space="preserve">
+    <value>Counted down on the phones and the slides once it opens; it closes itself at zero. Add 30 s on the Polls card gives more.</value>
+  </data>
+  <data name="Picks" xml:space="preserve">
+    <value>Answers each person picks</value>
+  </data>
+  <data name="OnePick" xml:space="preserve">
+    <value>One</value>
+  </data>
+  <data name="QuizOnePick" xml:space="preserve">
+    <value>One: a quiz has one right answer.</value>
+  </data>
+  <data name="ChangeVote" xml:space="preserve">
+    <value>Let people change their vote</value>
+  </data>
+  <data name="HideResults" xml:space="preserve">
+    <value>Hide the results until voting closes</value>
+  </data>
+  <data name="QuizOn" xml:space="preserve">
+    <value>A quiz: the right answer is shown when voting closes, and each phone is told whether it got it.</value>
+  </data>
+  <data name="QuizOff" xml:space="preserve">
+    <value>Tick an option above to make this a quiz.</value>
+  </data>
+  <data name="OpenOnSlide" xml:space="preserve">
+    <value>Open on a slide</value>
+  </data>
+  <data name="OpenOnSlideHint" xml:space="preserve">
+    <value>During a slide show with the audience view on, it opens by itself when this slide comes up, once a show. The deck is known by its file's name, so it works on your other computers too.</value>
+  </data>
+  <data name="NoSlide" xml:space="preserve">
+    <value>No slide</value>
+  </data>
+  <data name="NoDecks" xml:space="preserve">
+    <value>Open a deck on the Presentation tab to pick one of its slides.</value>
+  </data>
+  <data name="SlideNumber" xml:space="preserve">
+    <value>Slide</value>
+  </data>
+  <data name="OfFormat" xml:space="preserve">
+    <value>of {0}</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>On the phones</value>
+  </data>
+  <data name="PollOnPhone" xml:space="preserve">
+    <value>Poll</value>
+  </data>
+  <data name="PhonePicksFormat" xml:space="preserve">
+    <value>Pick up to {0}, then Vote.</value>
+  </data>
+  <data name="PhoneCanChange" xml:space="preserve">
+    <value>They can change their vote.</value>
+  </data>
+  <data name="PhoneHidden" xml:space="preserve">
+    <value>Results show when voting closes.</value>
+  </data>
+  <data name="AskNow" xml:space="preserve">
+    <value>Ask now</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Up</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Down</value>
+  </data>
+  <data name="Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DeleteConfirm" xml:space="preserve">
+    <value>Delete this poll</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+</root>
