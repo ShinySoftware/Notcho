@@ -338,9 +338,12 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 
 ## Polls (the audience view's)
 
-- Part of Presentation. Written in the **poll editor**, a window of its own (`PollEditor`, `PollEditorPage`), opened from
-  the Polls card, the presenter window and Settings ▸ Presentation (one button there, never the polls themselves). What's
-  typed is kept by Save or Return, as in Settings; the chips and switches act at once.
+- Part of Presentation. Written in the **poll editor**, which takes the Presentation tab's place in the panel while it's
+  open (`PollEditor` keeps what it has open, `PollsScreen` draws it; a window with the same screen where the panel can't
+  be typed in), opened from the Polls card, and from the presenter window and Settings ▸ Presentation (one button there,
+  never the polls themselves), which open the panel on it. Its boxes (`PollBox`) take the keyboard as the Tasks tab's do,
+  and typing holds the panel open. What's typed is kept by Save or Return, as in Settings; the chips and switches act at
+  once. While it's open, votes don't build the tab again (`PollEditor` passes the audience's changes on only when closed).
 - **How a poll runs** is `PollRules` (time limit, hidden results, a right answer, picks, changing a vote), kept with a
   `SavedPoll` in `PresentationPolls` (each only when not the default, so a plain poll is stored as before) and carried
   into the room's poll. A saved poll's right answer is by its box's place, empty boxes and all; `RoomRules` moves it to

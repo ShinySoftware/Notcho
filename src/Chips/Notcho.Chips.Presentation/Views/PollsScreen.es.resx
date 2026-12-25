@@ -17,7 +17,7 @@
     <value>Aún no hay encuestas. Escríbelas aquí antes de una charla.</value>
   </data>
   <data name="ListFooter" xml:space="preserve">
-    <value>En el orden en que se plantean. Siguiente encuesta, en la pestaña Presentación, plantea la que sigue.</value>
+    <value>En el orden en que se hacen: Siguiente encuesta, en la tarjeta Encuestas y la ventana del presentador, sigue esta lista.</value>
   </data>
   <data name="Untitled" xml:space="preserve">
     <value>Aún sin pregunta</value>
@@ -168,5 +168,8 @@
   </data>
   <data name="Keep" xml:space="preserve">
     <value>Conservar</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Presentación</value>
   </data>
 </root>

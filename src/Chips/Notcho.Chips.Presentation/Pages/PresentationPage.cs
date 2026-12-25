@@ -22,7 +22,7 @@ sealed class PresentationPage(PresentationService presentation, PresentationTabL
     public override string Keywords => polls.IsShown ? l.Keywords + ", " + polls.Keywords : l.Keywords;
     public override string? Description => l.Description;
     public override SettingsGroup Group => SettingsGroup.Presenting;
-    // The polls are typed in their own window (see PollEditor); a mode's name is as it always was, in the panel.
+    // The polls are typed in the poll editor, not here (see PollEditor); a mode's name is as it always was, in the panel.
     public override bool ShowsInPanel => true;
     public override int Order => 25;
     public override bool IsShown => presentation.Steps.Count > 0 || polls.IsShown;

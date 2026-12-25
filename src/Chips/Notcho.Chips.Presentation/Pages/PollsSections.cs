@@ -5,8 +5,8 @@ using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 namespace Notcho.Pages;
 
 /// <summary>
-/// The polls' part of Settings ▸ Presentation: how many there are and a button to the poll editor, their own window, where
-/// they're written, given a time limit or a right answer and put in order (see <see cref="PollEditor"/>).
+/// The polls' part of Settings ▸ Presentation: how many there are and a button to the poll editor on the Presentation tab,
+/// where they're written, given a time limit or a right answer and put in order (see <see cref="PollEditor"/>).
 /// </summary>
 sealed class PollsSections
 {
@@ -36,9 +36,9 @@ sealed class PollsSections
         section.Cells.Add(Button(count == 0 ? this.l.NewPoll : this.l.EditPollsFormat(count), () =>
         {
             if (count == 0)
-                this.editor.New();
+                this.editor.NewInPanel();
             else
-                this.editor.Show();
+                this.editor.ShowInPanel();
         }));
         sections.Add(section);
     }

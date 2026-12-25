@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Notcho.Chips;
 using Notcho.Deck;
@@ -47,8 +48,11 @@ sealed class PresenterShowService : ISlideShows
     readonly PresenterPageLocalized pageStrings;
     /// <summary>The audience view's room: what it puts over the slides, and the first say on Esc while it does.</summary>
     readonly AudienceRoom? audience;
-    /// <summary>The poll editor, for a new poll from the presenter window.</summary>
-    readonly PollEditor? polls;
+    /// <summary>
+    /// For the poll editor, looked up as a show starts (a new poll from the presenter window): the editor takes the audience
+    /// service, which takes this one.
+    /// </summary>
+    readonly IServiceProvider? services;
     SlideShowWindows? shown;
     IDisposable? keys;
     PresenterShow? current;
@@ -64,10 +68,10 @@ sealed class PresenterShowService : ISlideShows
 
     public PresenterShowService(IDispatcher dispatcher, DesktopSettings settings, IFileDialogs dialogs, ILogger<PresenterShowService> logger,
         Notcho.Services.PresenterShowServiceLocalized l, Notcho.Views.PresenterPageLocalized pageStrings, IShowWindows? windows = null,
-        AudienceRoom? audience = null, PollEditor? polls = null)
+        AudienceRoom? audience = null, IServiceProvider? services = null)
     {
         this.audience = audience;
-        this.polls = polls;
+        this.services = services;
         this.dispatcher = dispatcher;
         this.settings = settings;
         this.dialogs = dialogs;
@@ -540,7 +544,7 @@ sealed class PresenterShowService : ISlideShows
         try
         {
             this.shown = new SlideShowWindows(session, deck.Thumbnails, this.windows, this.dispatcher, this.pageStrings, this.Screens, windowed ?? !this.FullScreen,
-                this.audience, this.polls == null ? null : this.polls.New);
+                this.audience, this.services?.GetService<PollEditor>() is { } polls ? polls.NewInPanel : null);
             this.shown.Open();
             // Esc takes away what the audience view put over the slides first; only the next one ends the show.
             this.keys = this.windows.BeginShow(key => this.KeyFirst?.Invoke(key) == true || this.audience?.DismissOnKey(key) == true || session.Key(key));

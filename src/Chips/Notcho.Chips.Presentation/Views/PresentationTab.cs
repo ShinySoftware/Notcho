@@ -12,7 +12,7 @@ namespace Notcho.Views;
 /// a section) from every chip with a step. It's also started and stopped from the Deck
 /// tab's Present button, the Teleprompter's and Keep Awake's, and the deck's Presentation mode key. Over the rows, the
 /// slide show's and the audience view's cards where the head can show slides, and live captions' card where it can show
-/// captions (<see cref="CaptionsCard"/>).
+/// captions (<see cref="CaptionsCard"/>). The poll editor takes the tab's place while it's open (<see cref="PollsScreen"/>).
 /// </summary>
 /// <remarks>Built again whole whenever presentation mode or a step's rows change, as a Settings page is.</remarks>
 sealed class PresentationTab : Grid
@@ -25,9 +25,17 @@ sealed class PresentationTab : Grid
 
     public PresentationTab(PresentationService presentation, PresenterShowService shows, IDispatcher dispatcher, Action rebuild, PresentationTabLocalized l, SlideShowCardLocalized cardStrings,
         AudienceService audience, PollEditor polls, PollLibrary library, AudienceCardLocalized audienceStrings,
-        CaptionsService captions, DesktopSettings settings, Action openSettings, CaptionsCardLocalized captionStrings, InviteScreens? invite = null)
+        CaptionsService captions, DesktopSettings settings, Action openSettings, CaptionsCardLocalized captionStrings, PollsScreenLocalized pollStrings, InviteScreens? invite = null)
     {
         this.RowSpacing = 10;
+
+        // The poll editor, while it's open, in place of everything else.
+        if (polls.IsOpen)
+        {
+            this.Children.Add(new PollsScreen(polls, library, audience.Room, shows, pollStrings, Ui.ContentWidth, inWindow: false));
+            return;
+        }
+
         this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
 
         var on = presentation.IsOn;

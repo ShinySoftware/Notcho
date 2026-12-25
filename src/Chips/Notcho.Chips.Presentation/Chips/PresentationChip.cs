@@ -42,7 +42,7 @@ public sealed class PresentationChip : NotchoChip
             sp.GetRequiredService<AudienceService>(), sp.GetRequiredService<PollEditor>(), sp.GetRequiredService<PollLibrary>(),
             sp.GetRequiredService<AudienceCardLocalized>(),
             sp.GetRequiredService<CaptionsService>(), sp.GetRequiredService<DesktopSettings>(), host.OpenSettings,
-            sp.GetRequiredService<CaptionsCardLocalized>(), sp.GetRequiredService<InviteScreens>()), t =>
+            sp.GetRequiredService<CaptionsCardLocalized>(), sp.GetRequiredService<PollsScreenLocalized>(), sp.GetRequiredService<InviteScreens>()), t =>
         {
             t.Id = "Presentation";
             t.Symbol = "play.rectangle.fill";
@@ -55,9 +55,10 @@ public sealed class PresentationChip : NotchoChip
             t.RebuildOn<IPresentationMode>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
             // The deck card: opened, closed, started, ended. Not every slide: the card says only that a show runs.
             t.RebuildOn<PresenterShowService>((s, h) => s.DeckChanged += h, (s, h) => s.DeckChanged -= h);
-            // The audience card: on or off, the public link, questions and votes (a few times a second at most).
-            t.RebuildOn<AudienceService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
-            // The saved polls on the audience card: written in Settings, or kept from the new poll form.
+            // The poll editor opened, closed or moved on; and, through it, the audience card: on or off, the public link,
+            // questions and votes (a few times a second at most), which the editor passes on only while it's closed.
+            t.RebuildOn<PollEditor>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+            // The saved polls, on the audience card and in the editor.
             t.RebuildOn<PollLibrary>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
             // The invite screen: up or away, its displays.
             t.RebuildOn<InviteScreens>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
@@ -86,6 +87,7 @@ public sealed class PresentationChip : NotchoChip
         // from the phone. The notch opens to the deck card when a phone loads one.
         chip.DeckPage<PresenterModule>();
         chip.Notch<PresentationNotch>();
+        chip.Notch<PollsNotch>();
 
         // Live captions: their ears, their Settings sections on Presentation's page, the closed notch's words while
         // they're up, and following Settings, the slide show and their shortcut from launch.
@@ -104,6 +106,19 @@ sealed class PresentationNotch(PresenterShowService shows) : NotchBehaviour
 {
     public override void Attach(INotch notch)
         => this.On(h => shows.OpenedFromPhone += h, h => shows.OpenedFromPhone -= h, () => notch.Open("Presentation"));
+}
+
+/// <summary>Typing in the poll editor holds the panel open; done typing, it closes as usual.</summary>
+sealed class PollsNotch(PollEditor polls) : NotchBehaviour
+{
+    public override void Attach(INotch notch)
+        => this.On(h => polls.TypingChanged += h, h => polls.TypingChanged -= h, () =>
+        {
+            if (!polls.IsTyping)
+                notch.CloseSoon();
+        });
+
+    public override bool HoldsOpen(INotch notch) => polls.IsTyping;
 }
 
 /// <summary>

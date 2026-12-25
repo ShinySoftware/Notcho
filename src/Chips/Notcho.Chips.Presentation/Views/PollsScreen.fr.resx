@@ -5,168 +5,171 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="WindowTitle" xml:space="preserve">
-    <value>Polls</value>
+    <value>Sondages</value>
   </data>
   <data name="Polls" xml:space="preserve">
-    <value>Your polls</value>
+    <value>Vos sondages</value>
   </data>
   <data name="NewPoll" xml:space="preserve">
-    <value>New poll</value>
+    <value>Nouveau sondage</value>
   </data>
   <data name="NoPolls" xml:space="preserve">
-    <value>No polls yet. Write them here before a talk.</value>
+    <value>Aucun sondage pour l'instant. Écrivez-les ici avant une présentation.</value>
   </data>
   <data name="ListFooter" xml:space="preserve">
-    <value>In the order they're asked. Next poll on the Presentation tab asks the one after the last.</value>
+    <value>Dans l'ordre où ils sont posés : Sondage suivant, sur la carte Sondages et dans la fenêtre du présentateur, suit cette liste.</value>
   </data>
   <data name="Untitled" xml:space="preserve">
-    <value>No question yet</value>
+    <value>Pas encore de question</value>
   </data>
   <data name="Unsaved" xml:space="preserve">
-    <value>Unsaved changes</value>
+    <value>Modifications non enregistrées</value>
   </data>
   <data name="OptionsFormat" xml:space="preserve">
-    <value>{0} options</value>
+    <value>{0} réponses</value>
   </data>
   <data name="Quiz" xml:space="preserve">
     <value>Quiz</value>
   </data>
   <data name="UpToFormat" xml:space="preserve">
-    <value>Up to {0}</value>
+    <value>Jusqu'à {0}</value>
   </data>
   <data name="Hidden" xml:space="preserve">
-    <value>Results hidden</value>
+    <value>Résultats masqués</value>
   </data>
   <data name="SlideFormat" xml:space="preserve">
-    <value>Slide {0}</value>
+    <value>Diapositive {0}</value>
   </data>
   <data name="NeedsQuestion" xml:space="preserve">
-    <value>Give the poll a question.</value>
+    <value>Donnez une question au sondage.</value>
   </data>
   <data name="NeedsOptions" xml:space="preserve">
-    <value>A poll needs at least two options.</value>
+    <value>Un sondage a besoin d'au moins deux réponses.</value>
   </data>
   <data name="TooLongFormat" xml:space="preserve">
-    <value>Keep the question under {0} characters and each option under {1}.</value>
+    <value>Gardez la question sous {0} caractères et chaque réponse sous {1}.</value>
   </data>
   <data name="EmptyTitle" xml:space="preserve">
-    <value>Polls for your talk</value>
+    <value>Des sondages pour votre présentation</value>
   </data>
   <data name="EmptyAbout" xml:space="preserve">
-    <value>Write the questions you'll put to the room before you go on. Give one a time limit, keep its results hidden until it closes, let people pick several answers or change their mind, or mark a right answer to make it a quiz. A poll can open by itself on a slide.</value>
+    <value>Écrivez les questions que vous poserez à la salle avant de monter sur scène. Donnez-leur une durée, masquez les résultats jusqu'à la clôture, laissez choisir plusieurs réponses ou changer d'avis, ou indiquez une bonne réponse pour en faire un quiz. Un sondage peut s'ouvrir tout seul sur une diapositive.</value>
   </data>
   <data name="Revert" xml:space="preserve">
-    <value>Revert</value>
+    <value>Annuler</value>
   </data>
   <data name="Save" xml:space="preserve">
-    <value>Save</value>
+    <value>Enregistrer</value>
   </data>
   <data name="Question" xml:space="preserve">
     <value>Question</value>
   </data>
   <data name="QuestionPlaceholder" xml:space="preserve">
-    <value>What do you want to ask the room?</value>
+    <value>Que voulez-vous demander à la salle ?</value>
   </data>
   <data name="Options" xml:space="preserve">
-    <value>Options</value>
+    <value>Réponses</value>
   </data>
   <data name="OptionFormat" xml:space="preserve">
-    <value>Option {0}</value>
+    <value>Réponse {0}</value>
   </data>
   <data name="OptionsHint" xml:space="preserve">
-    <value>Two at least, six at most; empty ones are left out. Tick an option to make it the right answer.</value>
+    <value>Deux au moins, six au plus ; les vides sont ignorées. Cochez une réponse pour en faire la bonne.</value>
   </data>
   <data name="MarkAnswer" xml:space="preserve">
-    <value>Make this the right answer</value>
+    <value>En faire la bonne réponse</value>
   </data>
   <data name="NotTheAnswer" xml:space="preserve">
-    <value>No right answer</value>
+    <value>Pas de bonne réponse</value>
   </data>
   <data name="HowItRuns" xml:space="preserve">
-    <value>How it runs</value>
+    <value>Déroulement</value>
   </data>
   <data name="TimeLimit" xml:space="preserve">
-    <value>Time limit</value>
+    <value>Durée</value>
   </data>
   <data name="NoLimit" xml:space="preserve">
-    <value>None</value>
+    <value>Aucune</value>
   </data>
   <data name="TimeLimitHint" xml:space="preserve">
-    <value>Counted down on the phones and the slides once it opens; it closes itself at zero. Add 30 s on the Polls card gives more.</value>
+    <value>Décomptée sur les téléphones et les diapositives dès l'ouverture ; le vote se clôt tout seul à zéro. Ajouter 30 s, sur la carte Sondages, en donne plus.</value>
   </data>
   <data name="Picks" xml:space="preserve">
-    <value>Answers each person picks</value>
+    <value>Réponses par personne</value>
   </data>
   <data name="OnePick" xml:space="preserve">
-    <value>One</value>
+    <value>Une</value>
   </data>
   <data name="QuizOnePick" xml:space="preserve">
-    <value>One: a quiz has one right answer.</value>
+    <value>Une : un quiz n'a qu'une bonne réponse.</value>
   </data>
   <data name="ChangeVote" xml:space="preserve">
-    <value>Let people change their vote</value>
+    <value>Permettre de changer de vote</value>
   </data>
   <data name="HideResults" xml:space="preserve">
-    <value>Hide the results until voting closes</value>
+    <value>Masquer les résultats jusqu'à la clôture</value>
   </data>
   <data name="QuizOn" xml:space="preserve">
-    <value>A quiz: the right answer is shown when voting closes, and each phone is told whether it got it.</value>
+    <value>Un quiz : la bonne réponse s'affiche à la clôture, et chaque téléphone apprend s'il l'a trouvée.</value>
   </data>
   <data name="QuizOff" xml:space="preserve">
-    <value>Tick an option above to make this a quiz.</value>
+    <value>Cochez une réponse ci-dessus pour en faire un quiz.</value>
   </data>
   <data name="OpenOnSlide" xml:space="preserve">
-    <value>Open on a slide</value>
+    <value>Ouvrir sur une diapositive</value>
   </data>
   <data name="OpenOnSlideHint" xml:space="preserve">
-    <value>During a slide show with the audience view on, it opens by itself when this slide comes up, once a show. The deck is known by its file's name, so it works on your other computers too.</value>
+    <value>Pendant un diaporama avec la vue public active, il s'ouvre tout seul quand cette diapositive arrive, une fois par diaporama. La présentation est reconnue par le nom de son fichier, donc cela marche aussi sur vos autres ordinateurs.</value>
   </data>
   <data name="NoSlide" xml:space="preserve">
-    <value>No slide</value>
+    <value>Aucune</value>
   </data>
   <data name="NoDecks" xml:space="preserve">
-    <value>Open a deck on the Presentation tab to pick one of its slides.</value>
+    <value>Ouvrez une présentation dans l'onglet Présentation pour choisir une de ses diapositives.</value>
   </data>
   <data name="SlideNumber" xml:space="preserve">
-    <value>Slide</value>
+    <value>Diapositive</value>
   </data>
   <data name="OfFormat" xml:space="preserve">
-    <value>of {0}</value>
+    <value>sur {0}</value>
   </data>
   <data name="Preview" xml:space="preserve">
-    <value>On the phones</value>
+    <value>Sur les téléphones</value>
   </data>
   <data name="PollOnPhone" xml:space="preserve">
-    <value>Poll</value>
+    <value>Sondage</value>
   </data>
   <data name="PhonePicksFormat" xml:space="preserve">
-    <value>Pick up to {0}, then Vote.</value>
+    <value>Choisissez jusqu'à {0} réponses, puis Voter.</value>
   </data>
   <data name="PhoneCanChange" xml:space="preserve">
-    <value>They can change their vote.</value>
+    <value>Ils peuvent changer leur vote.</value>
   </data>
   <data name="PhoneHidden" xml:space="preserve">
-    <value>Results show when voting closes.</value>
+    <value>Les résultats s'affichent à la clôture.</value>
   </data>
   <data name="AskNow" xml:space="preserve">
-    <value>Ask now</value>
+    <value>Poser maintenant</value>
   </data>
   <data name="MoveUp" xml:space="preserve">
-    <value>Up</value>
+    <value>Monter</value>
   </data>
   <data name="MoveDown" xml:space="preserve">
-    <value>Down</value>
+    <value>Descendre</value>
   </data>
   <data name="Duplicate" xml:space="preserve">
-    <value>Duplicate</value>
+    <value>Dupliquer</value>
   </data>
   <data name="Delete" xml:space="preserve">
-    <value>Delete</value>
+    <value>Supprimer</value>
   </data>
   <data name="DeleteConfirm" xml:space="preserve">
-    <value>Delete this poll</value>
+    <value>Supprimer ce sondage</value>
   </data>
   <data name="Keep" xml:space="preserve">
-    <value>Keep</value>
+    <value>Garder</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Présentation</value>
   </data>
 </root>
