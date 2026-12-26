@@ -223,4 +223,36 @@
     <value>A tap of its key on its own, or its button in the notch, plays it over everything for a few seconds, a slide show too, and in screen shares; Esc takes it away. How long it plays and how much falls are in Settings ▸ Decorations.</value>
     <comment>Footer under a celebration tool in Settings</comment>
   </data>
+  <data name="HighlighterKey" xml:space="preserve">
+    <value>Highlighter</value>
+    <comment>Kind of tool</comment>
+  </data>
+  <data name="StepsKey" xml:space="preserve">
+    <value>Steps</value>
+    <comment>Kind of tool: numbered badges</comment>
+  </data>
+  <data name="BlurKey" xml:space="preserve">
+    <value>Blur</value>
+    <comment>Kind of tool: pixelates a box</comment>
+  </data>
+  <data name="PixelSize" xml:space="preserve">
+    <value>Pixel size</value>
+    <comment>How coarse the blur is</comment>
+  </data>
+  <data name="StepsNote" xml:space="preserve">
+    <value>Each click puts the next numbered badge there (1, 2, 3…), counting on each display until cleared; drag to move it before letting go.</value>
+    <comment>Footer under the Steps tool</comment>
+  </data>
+  <data name="BlurNote" xml:space="preserve">
+    <value>Drag a box over something private: it's shown pixelated from what's under it, kept up to date as that changes, in screen shares and recordings too. Clear takes it away.</value>
+    <comment>Footer under the Blur tool</comment>
+  </data>
+  <data name="BlurAccessTitle" xml:space="preserve">
+    <value>The blur needs Screen Recording</value>
+    <comment>Title of the access cell for the blur</comment>
+  </data>
+  <data name="BlurAccess" xml:space="preserve">
+    <value>To pixelate what's under the box, Notcho has to see the screen. Until that's allowed the blur doesn't start. macOS may ask to reopen Notcho.</value>
+    <comment>Explains why the blur needs Screen Recording</comment>
+  </data>
 </root>

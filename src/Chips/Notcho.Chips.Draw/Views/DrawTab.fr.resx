@@ -100,4 +100,16 @@
   <data name="Fireworks" xml:space="preserve">
     <value>Feux d'artifice</value>
   </data>
+  <data name="Highlighter" xml:space="preserve">
+    <value>Surligneur</value>
+  </data>
+  <data name="Steps" xml:space="preserve">
+    <value>Étapes</value>
+  </data>
+  <data name="Blur" xml:space="preserve">
+    <value>Flou</value>
+  </data>
+  <data name="BlurAccess" xml:space="preserve">
+    <value>Le flou a besoin de l'enregistrement de l'écran pour voir ce qu'il couvre.</value>
+  </data>
 </root>

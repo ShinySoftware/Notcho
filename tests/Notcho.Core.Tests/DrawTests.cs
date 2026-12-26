@@ -980,6 +980,73 @@ public sealed class DrawTests
     }
 
     [Fact]
+    public void Steps_AreNumberedInTheOrderDrawn_CountingOnlyBadges()
+    {
+        var style = DrawStyle.Default;
+        DrawShape Shape(DrawTool tool) => new(tool, style, [new DrawPoint(10, 10), new DrawPoint(20, 20)]);
+        IReadOnlyList<DrawShape> shapes = [Shape(DrawTool.Steps), Shape(DrawTool.Arrow), Shape(DrawTool.Steps), Shape(DrawTool.Blur), Shape(DrawTool.Steps)];
+        Assert.Equal([1, 0, 2, 0, 3], Enumerable.Range(0, shapes.Count).Select(i => DrawMarks.Number(shapes, i)));
+        Assert.Equal(0, DrawMarks.Number(shapes, 9));
+
+        // A click is a badge, as it's a dot for the pen and the highlighter; anything else needs a drag.
+        var here = new DrawPoint(5, 5);
+        Assert.True(DrawGeometry.IsShape(DrawTool.Steps, here, here));
+        Assert.True(DrawGeometry.IsShape(DrawTool.Highlighter, here, here));
+        Assert.False(DrawGeometry.IsShape(DrawTool.Blur, here, here));
+        Assert.True(DrawTool.Highlighter.IsFreehand());
+        Assert.False(DrawTool.Steps.IsFreehand());
+
+        Assert.True(DrawMarks.DarkInk(Color.FromArgb("#FFD60A")));
+        Assert.False(DrawMarks.DarkInk(Color.FromArgb("#0A84FF")));
+    }
+
+    [Fact]
+    public void ABlur_IsDrawnInBlocks_AtLeastOneEachWay()
+    {
+        Assert.Equal((10, 5), DrawMarks.Blocks(140, 70, 14));
+        Assert.Equal((11, 5), DrawMarks.Blocks(141, 70, 14));
+        Assert.Equal((1, 1), DrawMarks.Blocks(4, 2, 14));
+        Assert.Equal((3, 2), DrawMarks.Blocks(-30, -20, 14));
+        Assert.True(DrawTool.Blur.SeesScreen());
+        Assert.True(DrawTool.Magnifier.SeesScreen());
+        Assert.False(DrawTool.Steps.SeesScreen());
+    }
+
+    [Fact]
+    public async Task TheNewDrawingTools_AreAdded_StepsAndBlurKeptUntilCleared()
+    {
+        var (service, drawing, _, _) = await Make();
+        Assert.All([DrawTool.Highlighter, DrawTool.Steps, DrawTool.Blur], k => Assert.Contains(k, service.KindsHere));
+        var highlighter = service.Add(DrawTool.Highlighter);
+        var steps = service.Add(DrawTool.Steps);
+        var blur = service.Add(DrawTool.Blur);
+        Assert.Equal(("highlighter-1", "steps-1", "blur-1"), (highlighter.Id, steps.Id, blur.Id));
+        Assert.Equal(DrawKeep.UntilReleased, highlighter.Keep);
+        Assert.Equal(DrawKeep.UntilCleared, steps.Keep);
+        Assert.Equal(DrawKeep.UntilCleared, blur.Keep);
+        Assert.Equal(PointerTools.Size(DrawTool.Highlighter).Default, highlighter.Width);
+        Assert.False(blur.LeavesNothing);
+
+        service.Start(steps.Id);
+        Assert.Equal(DrawTool.Steps, drawing.Tool);
+        Assert.Equal(steps.Id, service.Active);
+    }
+
+    [Fact]
+    public async Task ABlur_ThatCantSeeTheScreen_DoesntStart()
+    {
+        var (service, drawing, _, _) = await Make(capture: new FakeCapture(CapturePermission.Denied));
+        var blur = service.Add(DrawTool.Blur);
+        service.Start(blur.Id);
+        Assert.Null(service.Active);
+        Assert.False(drawing.Drawing);
+        Assert.True(service.MagnifierNeedsAccess);
+        Assert.True(service.OnlyBlurNeedsAccess);
+        service.Add(DrawTool.Magnifier);
+        Assert.False(service.OnlyBlurNeedsAccess);
+    }
+
+    [Fact]
     public async Task Locate_WhileTheLaserShows_LeavesTheLaserShowing()
     {
         var (service, drawing, _, _) = await Make();

@@ -517,6 +517,15 @@ The design, so it isn't redone:
   close in on the pointer, or on a phone's pointer while one is shown through `PointAt`, then one pops out as they land:
   all of it `PointerLocate.At(elapsed, Width)` in the SDK (tested), `Width` being how far out they start. It `LeavesNothing`
   (stored `UntilReleased`), and isn't on the phone's Draw page.
+- **The highlighter, numbered steps and the blur** are drawing tools (they take the mouse; Keep applies), added from
+  Settings. The highlighter is freehand as the pen is (`DrawGeometry.IsFreehand`), one path at `DrawMarks.HighlighterAlpha`.
+  A step is a badge at each click, following the drag until let go, numbered by its place among the steps on its display
+  (`DrawMarks.Number`, worked out as it's drawn, so a step discarded or cleared renumbers nothing before it). A blur is a
+  box drawn under everything else from a picture of what's under it (macOS `CGWindowListCreateImage` below the panel,
+  Windows `BitBlt` without `CAPTUREBLT`), shrunk to `DrawMarks.Blocks` and drawn back without smoothing, taken again every
+  `DrawMarks.BlurRefresh` while any blur is up (the timer stops with none). It needs to see the screen as the magnifier
+  does (`SeesScreen`, `CanMagnify`). Steps and blurs start kept until cleared (`KeepsUntilCleared`). Neither is on the
+  phone's Draw page; the highlighter is.
 - **Tools that play once** (`PointerTools.PlaysOnce`: Locate and the celebrations) play on a tap of their key (down and
   up with nothing pressed between, so a modifier used in a shortcut plays nothing), never on the way down.
 - **Show keys and clicks** is one setting (`DrawShowInput`), not a tool. Keys come from the same tap or hook as the

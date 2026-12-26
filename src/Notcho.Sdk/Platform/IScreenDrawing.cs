@@ -38,7 +38,19 @@ public enum DrawTool
     /// <summary>Nachos raining down over everything, played once as confetti is.</summary>
     Nachos,
     /// <summary>Fireworks over everything, played once as confetti is.</summary>
-    Fireworks
+    Fireworks,
+    /// <summary>Wherever the pointer goes, freehand as the pen is, but wide and see-through, to mark text without hiding it.</summary>
+    Highlighter,
+    /// <summary>
+    /// A numbered badge at each click, counting up (1, 2, 3) on each display until cleared, for walking through steps; it
+    /// follows a drag until let go (see <see cref="DrawMarks"/>).
+    /// </summary>
+    Steps,
+    /// <summary>
+    /// A box dragged out over something private, shown pixelated from what's under it as that changes, until it goes as
+    /// the tool's keep says (see <see cref="DrawMarks.Blocks"/>). Needs to see the screen, as the magnifier does.
+    /// </summary>
+    Blur
 }
 
 /// <summary>A point on one display, in points from its top-left corner.</summary>

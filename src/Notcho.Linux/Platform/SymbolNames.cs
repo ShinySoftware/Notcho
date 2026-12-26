@@ -182,6 +182,7 @@ static class SymbolNames
         ["photo"] = ["image-x-generic-symbolic"],
         ["thermometer.medium"] = ["temperature-symbolic", "weather-severe-alert-symbolic"],
         // The Units and Converter tabs.
+        ["highlighter"] = ["format-text-highlight-symbolic", "edit-symbolic"],
         ["scope"] = ["find-location-symbolic", "mark-location-symbolic"],
         ["ruler"] = ["view-continuous-symbolic", "format-justify-fill-symbolic"],
         ["scalemass.fill"] = ["weight-symbolic", "emblem-system-symbolic"],

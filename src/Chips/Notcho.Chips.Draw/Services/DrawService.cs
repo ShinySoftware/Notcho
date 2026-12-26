@@ -31,7 +31,7 @@ public sealed class DrawService : IChipLifecycle
     /// with, then the pointer tools and the ruler, which are only there once they're added.
     /// </summary>
     public static readonly IReadOnlyList<DrawTool> Kinds =
-        [DrawTool.Pen, DrawTool.Circle, DrawTool.Arrow, DrawTool.Rectangle, DrawTool.Spotlight, DrawTool.Magnifier, DrawTool.Laser, DrawTool.Locate, DrawTool.Ruler, DrawTool.Confetti, DrawTool.Nachos, DrawTool.Fireworks];
+        [DrawTool.Pen, DrawTool.Circle, DrawTool.Arrow, DrawTool.Rectangle, DrawTool.Highlighter, DrawTool.Steps, DrawTool.Blur, DrawTool.Spotlight, DrawTool.Magnifier, DrawTool.Laser, DrawTool.Locate, DrawTool.Ruler, DrawTool.Confetti, DrawTool.Nachos, DrawTool.Fireworks];
 
     /// <summary>Esc heard by the overlay and by the keys within this is one press.</summary>
     static readonly TimeSpan SamePress = TimeSpan.FromMilliseconds(400);
@@ -260,9 +260,10 @@ public sealed class DrawService : IChipLifecycle
             return;
         }
         // A loupe that can't see the screen would show only the desktop's picture: the tab and Settings say what it needs.
-        if (tool.Type == DrawTool.Magnifier && !this.CanMagnify)
+        // A blur that can't see the screen would hide nothing.
+        if (tool.Type.SeesScreen() && !this.CanMagnify)
         {
-            this.logger.LogInformation("Draw: the magnifier needs Screen Recording");
+            this.logger.LogInformation("Draw: {Tool} needs Screen Recording", tool.Type);
             return;
         }
         // Another tool drawing ends first, what it drew kept or taken away as it says.
@@ -301,7 +302,8 @@ public sealed class DrawService : IChipLifecycle
         var id = Enumerable.Range(first, tools.Count + 1).Select(n => $"{prefix}-{n}").First(i => !ids.Contains(i));
         var used = tools.Where(t => t.Type == kind).Select(t => t.Colour.ToArgbHex()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var colour = NewColours.Select(Color.FromArgb).FirstOrDefault(c => !used.Contains(c.ToArgbHex())) ?? DrawStyle.Default.Colour;
-        var tool = new DrawToolEntry(id, kind, colour, PointerTools.Size(kind).Default, "", DrawKeep.UntilReleased, true);
+        var keep = kind.KeepsUntilCleared() ? DrawKeep.UntilCleared : DrawKeep.UntilReleased;
+        var tool = new DrawToolEntry(id, kind, colour, PointerTools.Size(kind).Default, "", keep, true);
         this.settings.Tools = [.. tools, tool];
         return tool;
     }
@@ -370,7 +372,10 @@ public sealed class DrawService : IChipLifecycle
     public bool CanMagnify => this.capture == null || this.capture.Permission == CapturePermission.Granted;
 
     /// <summary>A magnifier is on but can't see the screen yet: the tab and Settings say so, with a way to allow it.</summary>
-    public bool MagnifierNeedsAccess => !this.CanMagnify && this.ToolsOn.Any(t => t.Type == DrawTool.Magnifier);
+    public bool MagnifierNeedsAccess => !this.CanMagnify && this.ToolsOn.Any(t => t.Type.SeesScreen());
+
+    /// <summary>What needs to see the screen and can't is only a blur: the tab says so in a blur's words.</summary>
+    public bool OnlyBlurNeedsAccess => this.MagnifierNeedsAccess && !this.ToolsOn.Any(t => t.Type == DrawTool.Magnifier);
 
     /// <summary>What the system calls the setting that lets the magnifier see the screen, where it has one.</summary>
     public string? MagnifierAccessName => this.capture?.PermissionSettingsName;

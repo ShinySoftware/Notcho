@@ -175,4 +175,28 @@
   <data name="CelebrationNote" xml:space="preserve">
     <value>Una pulsación sola de su tecla, o de su botón en el notch, la lanza sobre todo durante unos segundos, también sobre una presentación y al compartir pantalla; Esc la quita. Cuánto dura y cuánto cae se ajustan en Ajustes ▸ Decoraciones.</value>
   </data>
+  <data name="HighlighterKey" xml:space="preserve">
+    <value>Marcador</value>
+  </data>
+  <data name="StepsKey" xml:space="preserve">
+    <value>Pasos</value>
+  </data>
+  <data name="BlurKey" xml:space="preserve">
+    <value>Difuminar</value>
+  </data>
+  <data name="PixelSize" xml:space="preserve">
+    <value>Tamaño de los píxeles</value>
+  </data>
+  <data name="StepsNote" xml:space="preserve">
+    <value>Cada clic pone ahí la siguiente insignia numerada (1, 2, 3…), contando en cada pantalla hasta que se borra; arrastra para moverla antes de soltar.</value>
+  </data>
+  <data name="BlurNote" xml:space="preserve">
+    <value>Arrastra un recuadro sobre algo privado: se muestra pixelado según lo que hay debajo, al día mientras cambia, también al compartir pantalla y en las grabaciones. Borrar lo quita.</value>
+  </data>
+  <data name="BlurAccessTitle" xml:space="preserve">
+    <value>Difuminar necesita la grabación de pantalla</value>
+  </data>
+  <data name="BlurAccess" xml:space="preserve">
+    <value>Para pixelar lo que hay bajo el recuadro, Notcho tiene que ver la pantalla. Hasta que se permita, Difuminar no empieza. macOS puede pedir que vuelvas a abrir Notcho.</value>
+  </data>
 </root>

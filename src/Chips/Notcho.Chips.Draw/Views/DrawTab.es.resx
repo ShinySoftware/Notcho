@@ -100,4 +100,16 @@
   <data name="Fireworks" xml:space="preserve">
     <value>Fuegos artificiales</value>
   </data>
+  <data name="Highlighter" xml:space="preserve">
+    <value>Marcador</value>
+  </data>
+  <data name="Steps" xml:space="preserve">
+    <value>Pasos</value>
+  </data>
+  <data name="Blur" xml:space="preserve">
+    <value>Difuminar</value>
+  </data>
+  <data name="BlurAccess" xml:space="preserve">
+    <value>Difuminar necesita la grabación de pantalla para ver lo que hay debajo.</value>
+  </data>
 </root>

@@ -87,7 +87,8 @@ public static class PointerTools
     /// <summary>
     /// The one size a tool has, kept in its <see cref="DrawStyle.Width"/>: a drawing tool's line in points, the spotlight's
     /// radius in points, the magnifier's zoom (2 is twice as big), the laser's dot across in points, the ruler's line,
-    /// thin so it never hides what's measured, and how far out finding the pointer's rings start, in points.
+    /// thin so it never hides what's measured, how far out finding the pointer's rings start, the highlighter's stroke, a
+    /// numbered badge's radius and the blur's pixels across, all in points.
     /// </summary>
     public static (double Min, double Max, double Step, double Default) Size(DrawTool tool) => tool switch
     {
@@ -96,6 +97,9 @@ public static class PointerTools
         DrawTool.Laser => (6, 30, 2, 12),
         DrawTool.Ruler => (1, 4, 1, 2),
         DrawTool.Locate => (60, 300, 20, 160),
+        DrawTool.Highlighter => (8, 40, 2, 18),
+        DrawTool.Steps => (12, 32, 2, 18),
+        DrawTool.Blur => (6, 32, 2, 14),
         _ => (DrawStyle.MinWidth, DrawStyle.MaxWidth, 1, DrawStyle.Default.Width)
     };
 
@@ -162,6 +166,15 @@ public static class PointerTools
         var fadeFrom = ReadoutLife - ReadoutFade;
         return elapsed <= fadeFrom ? 1 : 1 - (elapsed - fadeFrom) / ReadoutFade;
     }
+
+    /// <summary>A tool that needs to see the screen under the overlay (Screen Recording on a Mac): the magnifier and the blur.</summary>
+    public static bool SeesScreen(this DrawTool tool) => tool is DrawTool.Magnifier or DrawTool.Blur;
+
+    /// <summary>
+    /// How long a new tool's drawings stay to start with: numbered badges and blurs until cleared (a walkthrough, and what
+    /// mustn't be seen), everything else until released.
+    /// </summary>
+    public static bool KeepsUntilCleared(this DrawTool tool) => tool is DrawTool.Steps or DrawTool.Blur;
 
     /// <summary>A tool that can be left where it is while the pointer moves on: only the magnifier, as a lens over one spot.</summary>
     public static bool Pins(this DrawTool tool) => tool == DrawTool.Magnifier;
@@ -392,4 +405,39 @@ public static class PointerLocate
 
     /// <summary>How far from the pointer anything is drawn, for rings that start <paramref name="radius"/> out, with their line.</summary>
     public static double Reach(double radius) => Math.Max(Math.Max(radius, Landing * 2), PopTo) + Line * 2;
+}
+
+/// <summary>
+/// The marks a drawing tool leaves that aren't lines, worked out alike on both heads: the highlighter's ink, a numbered
+/// badge's number and colours, and how coarse a blur's picture is.
+/// </summary>
+public static class DrawMarks
+{
+    /// <summary>How much of the highlighter's colour shows: enough to see, little enough to read through.</summary>
+    public const double HighlighterAlpha = 0.4;
+
+    /// <summary>How often a blur takes a new picture of what's under it, so what changes there stays hidden.</summary>
+    public static readonly TimeSpan BlurRefresh = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>
+    /// The number on the badge at <paramref name="index"/> among <paramref name="shapes"/> (in the order drawn): how many
+    /// numbered badges there are up to and including it, from 1. Zero for anything that isn't one.
+    /// </summary>
+    public static int Number(IReadOnlyList<DrawShape> shapes, int index)
+        => index < 0 || index >= shapes.Count || shapes[index].Tool != DrawTool.Steps
+            ? 0
+            : shapes.Take(index + 1).Count(s => s.Tool == DrawTool.Steps);
+
+    /// <summary>The badge's number in black on a light colour and white on a dark one, so it's read on any.</summary>
+    public static bool DarkInk(Color colour) => 0.2126 * colour.Red + 0.7152 * colour.Green + 0.0722 * colour.Blue > 0.6;
+
+    /// <summary>
+    /// How many blocks across and down a blur of <paramref name="width"/> by <paramref name="height"/> points is drawn in,
+    /// each <paramref name="block"/> points: at least one each way, so even a thin box hides what's under it.
+    /// </summary>
+    public static (int Across, int Down) Blocks(double width, double height, double block)
+    {
+        var b = Math.Max(1, block);
+        return (Math.Max(1, (int)Math.Ceiling(Math.Abs(width) / b)), Math.Max(1, (int)Math.Ceiling(Math.Abs(height) / b)));
+    }
 }

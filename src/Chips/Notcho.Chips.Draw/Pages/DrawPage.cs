@@ -116,8 +116,8 @@ sealed class DrawPage : ChipSettingsPage
                 [(DrawKeep.UntilReleased, this.l.UntilReleased), (DrawKeep.UntilCleared, this.l.UntilCleared)], tool.Keep,
                 v => this.Changed(() => this.draw.Update(id, t => t with { Keep = v }))));
         }
-        if (tool.Type == DrawTool.Magnifier && !this.draw.CanMagnify)
-            this.AddMagnifierAccess(section);
+        if (tool.Type.SeesScreen() && !this.draw.CanMagnify)
+            this.AddMagnifierAccess(section, tool.Type);
         if (this.draw.HasKeys)
         {
             this.AddKey(section, DrawService.KeyOwner(id));
@@ -146,6 +146,10 @@ sealed class DrawPage : ChipSettingsPage
             return this.l.LocateNote;
         if (tool.Type.IsCelebration())
             return this.l.CelebrationNote;
+        if (tool.Type == DrawTool.Steps)
+            return this.l.StepsNote;
+        if (tool.Type == DrawTool.Blur)
+            return this.l.BlurNote;
         if (tool.Type != DrawTool.Magnifier)
             return tool.FollowsPointer ? this.l.PointerNote : null;
         var mac = OperatingSystem.IsMacOS();
@@ -168,6 +172,8 @@ sealed class DrawPage : ChipSettingsPage
             DrawTool.Magnifier => ChoiceCell(this.l.Zoom, "plus.magnifyingglass", Ui.Blue,
                 Zooms.Select(z => (z, $"{z:0.#}×")).ToList(), Zooms.MinBy(z => Math.Abs(z - value)), Set),
             DrawTool.Spotlight => StepperCell(this.l.Radius, "circle", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
+            DrawTool.Steps => StepperCell(this.l.Radius, "list.number", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
+            DrawTool.Blur => StepperCell(this.l.PixelSize, "eye.slash", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
             DrawTool.Locate => StepperCell(this.l.Radius, "scope", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
             DrawTool.Laser => StepperCell(this.l.Dot, "circle", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
             _ => StepperCell(this.l.Width, "lineweight", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set)
@@ -175,9 +181,10 @@ sealed class DrawPage : ChipSettingsPage
     }
 
     /// <summary>The magnifier can't see the screen yet: why, and the way to allow it.</summary>
-    void AddMagnifierAccess(TableSection section)
+    void AddMagnifierAccess(TableSection section, DrawTool tool)
     {
-        section.Cells.Add(new LabelCell { Title = this.l.MagnifierAccessTitle, Description = this.l.MagnifierAccess, IconSource = Ui.SymbolSource("lock.fill", 16, Ui.Orange), IsSelectable = false });
+        var blur = tool == DrawTool.Blur;
+        section.Cells.Add(new LabelCell { Title = blur ? this.l.BlurAccessTitle : this.l.MagnifierAccessTitle, Description = blur ? this.l.BlurAccess : this.l.MagnifierAccess, IconSource = Ui.SymbolSource("lock.fill", 16, Ui.Orange), IsSelectable = false });
         section.Cells.Add(Button(this.l.AllowScreen, () => _ = this.AllowScreenAsync()));
     }
 
@@ -248,6 +255,9 @@ sealed class DrawPage : ChipSettingsPage
         DrawTool.Laser => this.l.LaserKey,
         DrawTool.Ruler => this.l.RulerKey,
         DrawTool.Locate => this.l.LocateKey,
+        DrawTool.Highlighter => this.l.HighlighterKey,
+        DrawTool.Steps => this.l.StepsKey,
+        DrawTool.Blur => this.l.BlurKey,
         DrawTool.Confetti => this.l.ConfettiKey,
         DrawTool.Nachos => this.l.NachosKey,
         DrawTool.Fireworks => this.l.FireworksKey,

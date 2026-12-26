@@ -175,4 +175,28 @@
   <data name="CelebrationNote" xml:space="preserve">
     <value>Un appui seul sur sa touche, ou sur son bouton dans l'encoche, la joue par-dessus tout pendant quelques secondes, diaporama compris, et dans les partages d'écran ; Échap l'arrête. Sa durée et la quantité qui tombe se règlent dans Réglages ▸ Décorations.</value>
   </data>
+  <data name="HighlighterKey" xml:space="preserve">
+    <value>Surligneur</value>
+  </data>
+  <data name="StepsKey" xml:space="preserve">
+    <value>Étapes</value>
+  </data>
+  <data name="BlurKey" xml:space="preserve">
+    <value>Flou</value>
+  </data>
+  <data name="PixelSize" xml:space="preserve">
+    <value>Taille des pixels</value>
+  </data>
+  <data name="StepsNote" xml:space="preserve">
+    <value>Chaque clic y pose la pastille numérotée suivante (1, 2, 3…), comptées sur chaque écran jusqu'à ce qu'on efface ; faites glisser pour la déplacer avant de relâcher.</value>
+  </data>
+  <data name="BlurNote" xml:space="preserve">
+    <value>Faites glisser un cadre sur quelque chose de privé : il s'affiche pixelisé d'après ce qu'il couvre, tenu à jour quand cela change, aussi dans les partages d'écran et les enregistrements. Effacer le retire.</value>
+  </data>
+  <data name="BlurAccessTitle" xml:space="preserve">
+    <value>Le flou a besoin de l'enregistrement de l'écran</value>
+  </data>
+  <data name="BlurAccess" xml:space="preserve">
+    <value>Pour pixeliser ce que couvre le cadre, Notcho doit voir l'écran. Tant que ce n'est pas autorisé, le flou ne démarre pas. macOS peut demander de rouvrir Notcho.</value>
+  </data>
 </root>

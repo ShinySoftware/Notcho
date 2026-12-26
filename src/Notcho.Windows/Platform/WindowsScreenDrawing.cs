@@ -67,6 +67,8 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     bool ticking;
     /// <summary>Finding the pointer: when it was pressed and how it looks, while its rings play.</summary>
     (DateTimeOffset From, DrawStyle Style)? locating;
+    /// <summary>The blurs' timer is running: a blur is on a monitor or being dragged.</summary>
+    bool blurring;
     IntPtr mouseHook;
     static readonly WindowProc Procedure = Dispatch;
     static readonly HookProc MouseProcedure = OnMouse;
@@ -122,6 +124,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                 sheet.Discard();
             sheet.Take(false);
         }
+        this.FollowBlur();
         this.Tick();
         this.DropIfIdle();
     });
@@ -130,6 +133,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     {
         foreach (var sheet in this.sheets)
             sheet.Clear();
+        this.FollowBlur();
         this.sketchOn = null;
         this.DropIfIdle();
     });
@@ -518,8 +522,31 @@ sealed class WindowsScreenDrawing : IScreenDrawing
             sheet.Dispose();
         }
         this.sheets.Clear();
+        this.FollowBlur();
         this.sketchOn = null;
         this.remotePointer = null;
+    }
+
+    /// <summary>
+    /// The blurs' timer runs while any monitor has a blur on it (or one being dragged), each taking a new picture of what's
+    /// under it at every tick, so what changes there stays hidden; it stops once there are none. On the drawing's thread.
+    /// </summary>
+    void FollowBlur()
+    {
+        var wanted = this.sheets.Any(s => s.HasBlur);
+        if (wanted && !this.blurring)
+        {
+            SetTimer(this.waker, BlurTimer, (uint)DrawMarks.BlurRefresh.TotalMilliseconds, IntPtr.Zero);
+            foreach (var sheet in this.sheets)
+                sheet.RefreshBlurs();
+        }
+        else if (!wanted && this.blurring)
+        {
+            KillTimer(this.waker, BlurTimer);
+            foreach (var sheet in this.sheets)
+                sheet.ForgetBlurs();
+        }
+        this.blurring = wanted;
     }
 
     static IntPtr Dispatch(IntPtr window, uint message, IntPtr wParam, IntPtr lParam)
@@ -541,6 +568,11 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                     return IntPtr.Zero;
                 case WmTimer when wParam == FrameTimer:
                     owner.Tick();
+                    return IntPtr.Zero;
+                case WmTimer when wParam == BlurTimer:
+                    foreach (var blurring in owner.sheets)
+                        blurring.RefreshBlurs();
+                    owner.FollowBlur();
                     return IntPtr.Zero;
                 case WmDisplayChange:
                     // Every window hears it: laid out again once, on the next turn of the loop, however many heard it.
@@ -817,12 +849,14 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                     this.dragging = (tool, this.owner.style, [at, at]);
                     // A new measurement takes the last one's place.
                     this.measured = null;
+                    if (tool == DrawTool.Blur)
+                        this.owner.FollowBlur();
                     this.RenderSoon();
                     return IntPtr.Zero;
 
                 case WmMouseMove when this.dragging is { } drag:
                     var to = this.Point(lParam);
-                    if (drag.Tool == DrawTool.Pen)
+                    if (drag.Tool.IsFreehand())
                     {
                         if (DrawGeometry.Keeps(drag.Points[^1], to))
                             drag.Points.Add(to);
@@ -846,6 +880,8 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                         this.shapes.Add(new DrawShape(done.Tool, done.Style, done.Points));
                         this.owner.Drawn?.Invoke(this.owner, EventArgs.Empty);
                     }
+                    if (done.Tool == DrawTool.Blur)
+                        this.owner.FollowBlur();
                     this.Render();
                     return IntPtr.Zero;
 
@@ -873,10 +909,14 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                 canvas.Clear(new SKColor(0, 0, 0, 1));
             canvas.Save();
             canvas.Scale(this.scale);
+            // Blurs under everything drawn, so a note over something hidden still reads.
+            foreach (var blur in this.Blurs())
+                this.DrawBlur(canvas, blur);
+            var step = 0;
             foreach (var shape in this.shapes)
-                Draw(canvas, shape);
-            if (this.dragging is { } drag && drag.Tool != DrawTool.Ruler)
-                Draw(canvas, new DrawShape(drag.Tool, drag.Style, drag.Points));
+                Draw(canvas, shape, shape.Tool == DrawTool.Steps ? ++step : 0);
+            if (this.dragging is { } drag && drag.Tool is not (DrawTool.Ruler or DrawTool.Blur))
+                Draw(canvas, new DrawShape(drag.Tool, drag.Style, drag.Points), drag.Tool == DrawTool.Steps ? step + 1 : 0);
             foreach (var shape in this.held)
                 Draw(canvas, shape);
             if (this.sketch is { } sketch)
@@ -1122,12 +1162,163 @@ sealed class WindowsScreenDrawing : IScreenDrawing
             canvas.DrawText(detail, x + 10, y + 6 + bigHeight - small.Metrics.Ascent, SKTextAlign.Left, small, ink);
         }
 
+        /// <summary>The highlighter's stroke: one path in its see-through colour, so where it crosses itself is no darker.</summary>
+        static void Highlight(SKCanvas canvas, DrawShape shape)
+        {
+            var width = (float)shape.Style.Width;
+            var from = shape.Points[0];
+            using var paint = new SKPaint
+            {
+                Color = Ink(shape.Style.Colour, DrawMarks.HighlighterAlpha),
+                IsAntialias = true,
+                Style = SKPaintStyle.Stroke,
+                StrokeWidth = width,
+                StrokeCap = SKStrokeCap.Round,
+                StrokeJoin = SKStrokeJoin.Round
+            };
+            if (shape.Points.All(p => p == from))
+            {
+                paint.Style = SKPaintStyle.Fill;
+                canvas.DrawCircle((float)from.X, (float)from.Y, width / 2, paint);
+                return;
+            }
+            using var builder = new SKPathBuilder();
+            builder.MoveTo((float)from.X, (float)from.Y);
+            foreach (var p in shape.Points.Skip(1))
+                builder.LineTo((float)p.X, (float)p.Y);
+            using var path = builder.Detach();
+            canvas.DrawPath(path, paint);
+        }
+
+        /// <summary>A numbered badge: a disc in the tool's colour, ringed in white with a soft shadow, its number in black or white.</summary>
+        static void Badge(SKCanvas canvas, DrawPoint at, DrawStyle style, int number)
+        {
+            var r = (float)style.Width;
+            var (x, y) = ((float)at.X, (float)at.Y);
+            using (var shadow = SKImageFilter.CreateDropShadow(0, 2, 4, 4, new SKColor(0, 0, 0, 102)))
+            using (var disc = new SKPaint { Color = Ink(style.Colour, 1), IsAntialias = true, ImageFilter = shadow })
+                canvas.DrawCircle(x, y, r, disc);
+            using (var ring = new SKPaint { Color = new SKColor(255, 255, 255, 242), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(2, r / 8) })
+                canvas.DrawCircle(x, y, r - r / 16, ring);
+            var text = Math.Max(1, number).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            using var font = new SKFont(PillTypeface.Value, r * (number > 9 ? 0.95f : 1.15f));
+            using var ink = new SKPaint { Color = DrawMarks.DarkInk(style.Colour) ? SKColors.Black : SKColors.White, IsAntialias = true };
+            var metrics = font.Metrics;
+            canvas.DrawText(text, x, y - (metrics.Ascent + metrics.Descent) / 2, SKTextAlign.Center, font, ink);
+        }
+
+        /// <summary>Each blur's picture of what's under it, pixelated, by the shape (kept by reference, as shapes may be alike).</summary>
+        readonly Dictionary<DrawShape, SKImage> blurred = new(ReferenceEqualityComparer.Instance);
+
+        /// <summary>The blur being dragged out, as one shape for as long as the drag lasts, so its picture is kept between ticks.</summary>
+        DrawShape? draggedBlur;
+
+        /// <summary>A blur is on this monitor, or being dragged out.</summary>
+        public bool HasBlur => this.dragging is { Tool: DrawTool.Blur } || this.shapes.Any(s => s.Tool == DrawTool.Blur);
+
+        /// <summary>The blurs on this monitor: those drawn, and the one being dragged out.</summary>
+        IEnumerable<DrawShape> Blurs()
+        {
+            foreach (var shape in this.shapes.Where(s => s.Tool == DrawTool.Blur))
+                yield return shape;
+            if (this.dragging is { Tool: DrawTool.Blur } drag)
+                yield return this.draggedBlur is { } shown && ReferenceEquals(shown.Points, drag.Points) ? shown : this.draggedBlur = new DrawShape(drag.Tool, drag.Style, drag.Points);
+        }
+
+        /// <summary>Lets go of the pictures of blurs that are gone (cleared, discarded); the blurs still here.</summary>
+        public List<DrawShape> ForgetBlurs()
+        {
+            var blurs = this.Blurs().ToList();
+            foreach (var gone in this.blurred.Keys.Where(k => !blurs.Any(b => ReferenceEquals(b, k))).ToList())
+            {
+                this.blurred[gone].Dispose();
+                this.blurred.Remove(gone);
+            }
+            return blurs;
+        }
+
+        /// <summary>
+        /// A new picture for each blur: a <c>BitBlt</c> of the monitor's pixels without <c>CAPTUREBLT</c>, so these sheets
+        /// (and the blur on them) are left out, shrunk to <see cref="DrawMarks.Blocks"/> so each block is the average of what's
+        /// under it; then drawn again.
+        /// </summary>
+        public void RefreshBlurs()
+        {
+            var blurs = this.ForgetBlurs();
+            var changed = false;
+            foreach (var blur in blurs.Where(b => DrawGeometry.Distance(b.Points[0], b.Points[^1]) >= DrawGeometry.MinDrag))
+            {
+                var box = DrawGeometry.Box(blur.Points[0], blur.Points[^1]);
+                var x = this.bounds.Left + (int)Math.Floor(box.X * this.scale);
+                var y = this.bounds.Top + (int)Math.Floor(box.Y * this.scale);
+                var width = Math.Max(1, (int)Math.Ceiling(box.Width * this.scale));
+                var height = Math.Max(1, (int)Math.Ceiling(box.Height * this.scale));
+                using var full = Grab(x, y, width, height);
+                if (full == null)
+                    continue;
+                var (across, down) = DrawMarks.Blocks(box.Width, box.Height, blur.Style.Width);
+                using var small = SKSurface.Create(new SKImageInfo(across, down, SKColorType.Bgra8888, SKAlphaType.Premul));
+                if (small == null)
+                    continue;
+                small.Canvas.DrawImage(full, SKRect.Create(across, down), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+                var picture = small.Snapshot();
+                if (this.blurred.Remove(blur, out var old))
+                    old.Dispose();
+                this.blurred[blur] = picture;
+                changed = true;
+            }
+            if (changed)
+                this.Render();
+        }
+
+        /// <summary>The screen's pixels in a box, without the layered windows over it; null if it couldn't be read.</summary>
+        static SKImage? Grab(int x, int y, int width, int height)
+        {
+            var header = new BitmapInfoHeader { Size = Marshal.SizeOf<BitmapInfoHeader>(), Width = width, Height = -height, Planes = 1, BitCount = 32 };
+            var screen = GetDC(IntPtr.Zero);
+            var memory = CreateCompatibleDC(screen);
+            var bitmap = CreateDIBSection(screen, ref header, 0, out var bits, IntPtr.Zero, 0);
+            var old = SelectObject(memory, bitmap);
+            var copied = BitBlt(memory, 0, 0, width, height, screen, x, y, SrcCopy);
+            ReleaseDC(IntPtr.Zero, screen);
+            // BitBlt leaves the alpha empty: the picture is opaque.
+            var image = copied ? SKImage.FromPixelCopy(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque), bits, width * 4) : null;
+            SelectObject(memory, old);
+            DeleteObject(bitmap);
+            DeleteDC(memory);
+            return image;
+        }
+
+        /// <summary>A blur: its pixelated picture, blocks left square, or a grey veil until its first picture comes.</summary>
+        void DrawBlur(SKCanvas canvas, DrawShape blur)
+        {
+            var box = DrawGeometry.Box(blur.Points[0], blur.Points[^1]);
+            var rect = SKRect.Create((float)box.X, (float)box.Y, (float)box.Width, (float)box.Height);
+            if (this.blurred.TryGetValue(blur, out var picture))
+            {
+                canvas.DrawImage(picture, rect, new SKSamplingOptions(SKFilterMode.Nearest, SKMipmapMode.None));
+                return;
+            }
+            using var veil = new SKPaint { Color = new SKColor(128, 128, 128, 217) };
+            canvas.DrawRect(rect, veil);
+        }
+
         /// <summary>One shape, in points, with a soft shadow under it so it reads on a light slide and a dark one.</summary>
-        static void Draw(SKCanvas canvas, DrawShape shape)
+        static void Draw(SKCanvas canvas, DrawShape shape, int number = 0)
         {
             var points = shape.Points;
-            if (points.Count == 0)
+            if (points.Count == 0 || shape.Tool == DrawTool.Blur)
                 return;
+            if (shape.Tool == DrawTool.Highlighter)
+            {
+                Highlight(canvas, shape);
+                return;
+            }
+            if (shape.Tool == DrawTool.Steps)
+            {
+                Badge(canvas, points[^1], shape.Style, number);
+                return;
+            }
             var c = shape.Style.Colour;
             var width = (float)shape.Style.Width;
             using var shadow = SKImageFilter.CreateDropShadow(0, 1, 2, 2, new SKColor(0, 0, 0, 90));
@@ -1239,6 +1430,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     static readonly IntPtr RenderTimer = 1;
     static readonly IntPtr EscapeTimer = 2;
     static readonly IntPtr FrameTimer = 3;
+    static readonly IntPtr BlurTimer = 4;
     static readonly IntPtr VkEscape = 0x1B;
     static readonly IntPtr VkLeftControl = 0xA2;
     static readonly IntPtr HwndTopmost = -1;

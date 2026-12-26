@@ -43,6 +43,8 @@ sealed class MacScreenDrawing : IScreenDrawing
     const uint BelowWindow = 4;
     /// <summary>kCGWindowImageBestResolution: the display's pixels, so the loupe is sharp on a Retina display.</summary>
     const uint BestResolution = 8;
+    /// <summary>kCGWindowImageNominalResolution: the display's points, enough for a blur, which is shrunk to blocks anyway.</summary>
+    const uint NominalResolution = 16;
     /// <summary>NX_DEVICELALTKEYMASK: the left ⌥ in a modifier flags' device bits, as against the right one.</summary>
     const ulong LeftOption = 0x20;
 
@@ -86,6 +88,8 @@ sealed class MacScreenDrawing : IScreenDrawing
     DateTimeOffset readoutAt = DateTimeOffset.MinValue;
     /// <summary>Finding the pointer: when it was pressed and how it looks, while its rings play.</summary>
     (DateTimeOffset From, DrawStyle Style)? locating;
+    /// <summary>Every <see cref="DrawMarks.BlurRefresh"/> while a blur is on a display or being dragged: each takes a new picture.</summary>
+    NSTimer? blurTicker;
 
     public event EventHandler? Drawn;
 
@@ -141,6 +145,7 @@ sealed class MacScreenDrawing : IScreenDrawing
         if (discard)
             foreach (var panel in this.panels)
                 panel.Canvas.Discard();
+        this.FollowBlur();
         if (this.escapeMonitor is { } monitor)
             NSEvent.RemoveMonitor(monitor);
         this.escapeMonitor = null;
@@ -155,6 +160,7 @@ sealed class MacScreenDrawing : IScreenDrawing
     {
         foreach (var panel in this.panels)
             panel.Canvas.Clear();
+        this.FollowBlur();
         this.sketchOn = null;
         this.DropIfIdle();
     });
@@ -258,6 +264,36 @@ sealed class MacScreenDrawing : IScreenDrawing
             this.rightClickMonitor = null;
             this.localRightClickMonitor = null;
         }
+    }
+
+    /// <summary>
+    /// The blurs' timer runs while any display has a blur on it (or one being dragged), each blur taking a new picture of
+    /// what's under it at every tick, so what changes there stays hidden; it stops once there are none.
+    /// </summary>
+    internal void FollowBlur()
+    {
+        var wanted = this.panels.Any(p => p.Canvas.HasBlur);
+        if (wanted && this.blurTicker == null)
+        {
+            this.blurTicker = NSTimer.CreateRepeatingTimer(DrawMarks.BlurRefresh, _ => this.RefreshBlurs());
+            NSRunLoop.Main.AddTimer(this.blurTicker, NSRunLoopMode.Common);
+            this.RefreshBlurs();
+        }
+        else if (!wanted && this.blurTicker != null)
+        {
+            foreach (var panel in this.panels)
+                panel.Canvas.ForgetBlurs();
+            this.blurTicker.Invalidate();
+            this.blurTicker.Dispose();
+            this.blurTicker = null;
+        }
+    }
+
+    void RefreshBlurs()
+    {
+        foreach (var panel in this.panels)
+            panel.Canvas.RefreshBlurs(panel);
+        this.FollowBlur();
     }
 
     /// <summary>The scroll monitors are there while the magnifier shows and follows the pointer, and gone otherwise.</summary>
@@ -476,6 +512,7 @@ sealed class MacScreenDrawing : IScreenDrawing
             panel.Dispose();
         }
         this.panels.Clear();
+        this.FollowBlur();
         this.sketchOn = null;
         if (this.screensObserver is { } observer && this.tool == null && !this.showInput)
         {
@@ -726,6 +763,8 @@ sealed class MacScreenDrawing : IScreenDrawing
             // A new measurement takes the last one's place.
             this.measured = null;
             this.NeedsDisplay = true;
+            if (pen.Tool == DrawTool.Blur)
+                this.owner.FollowBlur();
         }
 
         public override void MouseDragged(NSEvent theEvent)
@@ -733,7 +772,7 @@ sealed class MacScreenDrawing : IScreenDrawing
             if (this.dragging is not { } drag)
                 return;
             var at = this.Local(theEvent);
-            if (drag.Tool == DrawTool.Pen)
+            if (drag.Tool.IsFreehand())
             {
                 if (DrawGeometry.Keeps(drag.Points[^1], at))
                     drag.Points.Add(at);
@@ -764,6 +803,8 @@ sealed class MacScreenDrawing : IScreenDrawing
             }
             this.shapes.Add(shape);
             this.owner.RaiseDrawn();
+            if (shape.Tool == DrawTool.Blur)
+                this.owner.FollowBlur();
         }
 
         CGPoint LocalPoint(NSEvent e) => this.ConvertPointFromView(e.LocationInWindow, null);
@@ -784,10 +825,14 @@ sealed class MacScreenDrawing : IScreenDrawing
                 context.SetFillColor(new CGColor(0, 0, 0, (nfloat)0.004));
                 context.FillRect(this.Bounds);
             }
+            // Blurs under everything drawn, so a note over something hidden still reads.
+            foreach (var blur in this.Blurs())
+                this.DrawBlur(context, blur);
+            var step = 0;
             foreach (var shape in this.shapes)
-                Draw(context, shape);
-            if (this.dragging is { } drag && drag.Tool != DrawTool.Ruler)
-                Draw(context, new DrawShape(drag.Tool, drag.Style, drag.Points));
+                Draw(context, shape, shape.Tool == DrawTool.Steps ? ++step : 0);
+            if (this.dragging is { } drag && drag.Tool is not (DrawTool.Ruler or DrawTool.Blur))
+                Draw(context, new DrawShape(drag.Tool, drag.Style, drag.Points), drag.Tool == DrawTool.Steps ? step + 1 : 0);
             foreach (var shape in this.held)
                 Draw(context, shape);
             if (this.sketch is { } sketch)
@@ -1096,12 +1141,162 @@ sealed class MacScreenDrawing : IScreenDrawing
             bottom.DrawAtPoint(new CGPoint(frame.X + 10, frame.Y + 6 + top.Size.Height));
         }
 
+        /// <summary>The highlighter's stroke: one path in its see-through colour, so where it crosses itself is no darker.</summary>
+        static void Highlight(CGContext context, DrawShape shape)
+        {
+            var c = shape.Style.Colour;
+            var width = (nfloat)shape.Style.Width;
+            var from = shape.Points[0];
+            context.SaveState();
+            using var ink = new CGColor((nfloat)c.Red, (nfloat)c.Green, (nfloat)c.Blue, (nfloat)DrawMarks.HighlighterAlpha);
+            context.SetStrokeColor(ink);
+            context.SetFillColor(ink);
+            context.SetLineWidth(width);
+            context.SetLineCap(CGLineCap.Round);
+            context.SetLineJoin(CGLineJoin.Round);
+            if (shape.Points.All(p => p == from))
+            {
+                context.FillEllipseInRect(new CGRect(from.X - width / 2, from.Y - width / 2, width, width));
+            }
+            else
+            {
+                using var path = new CGPath();
+                path.MoveToPoint((nfloat)from.X, (nfloat)from.Y);
+                foreach (var p in shape.Points.Skip(1))
+                    path.AddLineToPoint((nfloat)p.X, (nfloat)p.Y);
+                context.AddPath(path);
+                context.StrokePath();
+            }
+            context.RestoreState();
+        }
+
+        /// <summary>A numbered badge: a disc in the tool's colour, ringed in white with a soft shadow, its number in black or white.</summary>
+        static void Badge(CGContext context, DrawPoint at, DrawStyle style, int number)
+        {
+            var c = style.Colour;
+            var r = style.Width;
+            var disc = new CGRect(at.X - r, at.Y - r, r * 2, r * 2);
+            context.SaveState();
+            using (var shadow = new CGColor(0, 0, 0, (nfloat)0.4))
+                context.SetShadow(new CGSize(0, 2), 5, shadow);
+            context.SetFillColor(new CGColor((nfloat)c.Red, (nfloat)c.Green, (nfloat)c.Blue, 1));
+            context.FillEllipseInRect(disc);
+            context.SetShadow(CGSize.Empty, 0, null);
+            context.SetStrokeColor(new CGColor(1, 1, 1, (nfloat)0.95));
+            context.SetLineWidth((nfloat)Math.Max(2, r / 8));
+            context.StrokeEllipseInRect(disc.Inset((nfloat)(r / 16), (nfloat)(r / 16)));
+            context.RestoreState();
+            var dark = DrawMarks.DarkInk(c);
+            var attributes = new NSStringAttributes
+            {
+                Font = NSFont.MonospacedDigitSystemFontOfSize((nfloat)(r * (number > 9 ? 0.95 : 1.15)), NSFontWeight.Bold),
+                ForegroundColor = dark ? NSColor.Black : NSColor.White
+            };
+            using var label = new NSAttributedString(Math.Max(1, number).ToString(System.Globalization.CultureInfo.InvariantCulture), attributes);
+            var size = label.Size;
+            label.DrawAtPoint(new CGPoint(at.X - size.Width / 2, at.Y - size.Height / 2));
+        }
+
+        /// <summary>Each blur's picture of what's under it, pixelated, by the shape (kept by reference, as shapes may be alike).</summary>
+        readonly Dictionary<DrawShape, CGImage> blurred = new(ReferenceEqualityComparer.Instance);
+
+        /// <summary>The blurs on this display: those drawn, and the one being dragged out.</summary>
+        IEnumerable<DrawShape> Blurs()
+        {
+            foreach (var shape in this.shapes.Where(s => s.Tool == DrawTool.Blur))
+                yield return shape;
+            if (this.dragging is { Tool: DrawTool.Blur } drag)
+                yield return this.draggedBlur is { } shown && ReferenceEquals(shown.Points, drag.Points) ? shown : this.draggedBlur = new DrawShape(drag.Tool, drag.Style, drag.Points);
+        }
+
+        /// <summary>The blur being dragged out, as one shape for as long as the drag lasts, so its picture is kept between ticks.</summary>
+        DrawShape? draggedBlur;
+
+        /// <summary>A blur is on this display, or being dragged out.</summary>
+        public bool HasBlur => this.dragging is { Tool: DrawTool.Blur } || this.shapes.Any(s => s.Tool == DrawTool.Blur);
+
+        /// <summary>
+        /// A new picture for each blur, from the windows below this panel (so never the blur itself), at the screen's own
+        /// points, shrunk to <see cref="DrawMarks.Blocks"/> so each block is the average of what's under it; and the pictures
+        /// of blurs gone let go of.
+        /// </summary>
+        public void RefreshBlurs(DrawPanel panel)
+        {
+            var blurs = this.ForgetBlurs();
+            var main = NSScreen.Screens[0].Frame;
+            var frame = panel.Frame;
+            foreach (var blur in blurs.Where(b => DrawGeometry.Distance(b.Points[0], b.Points[^1]) >= DrawGeometry.MinDrag))
+            {
+                var box = DrawGeometry.Box(blur.Points[0], blur.Points[^1]);
+                var area = new CGRect(frame.X + box.X, main.Height - frame.Bottom + box.Y, box.Width, box.Height);
+                var handle = CGWindowListCreateImage(area, BelowWindow, (uint)panel.WindowNumber, NominalResolution);
+                if (handle == IntPtr.Zero)
+                    continue;
+                using var full = Runtime.GetINativeObject<CGImage>(handle, true)!;
+                var (across, down) = DrawMarks.Blocks(box.Width, box.Height, blur.Style.Width);
+                using var space = CGColorSpace.CreateDeviceRGB();
+                using var small = new CGBitmapContext(null, across, down, 8, across * 4, space, CGImageAlphaInfo.PremultipliedLast);
+                small.InterpolationQuality = CGInterpolationQuality.High;
+                small.DrawImage(new CGRect(0, 0, across, down), full);
+                if (small.ToImage() is not { } picture)
+                    continue;
+                if (this.blurred.Remove(blur, out var old))
+                    old.Dispose();
+                this.blurred[blur] = picture;
+                this.SetNeedsDisplayInRect(new CGRect(box.X - 2, box.Y - 2, box.Width + 4, box.Height + 4));
+            }
+        }
+
+        /// <summary>Lets go of the pictures of blurs that are gone (cleared, discarded); the blurs still here.</summary>
+        public List<DrawShape> ForgetBlurs()
+        {
+            var blurs = this.Blurs().ToList();
+            foreach (var gone in this.blurred.Keys.Where(k => !blurs.Any(b => ReferenceEquals(b, k))).ToList())
+            {
+                this.blurred[gone].Dispose();
+                this.blurred.Remove(gone);
+            }
+            return blurs;
+        }
+
+        /// <summary>A blur: its pixelated picture, blocks left square, or a grey veil until its first picture comes.</summary>
+        void DrawBlur(CGContext context, DrawShape blur)
+        {
+            var box = DrawGeometry.Box(blur.Points[0], blur.Points[^1]);
+            var rect = new CGRect(box.X, box.Y, box.Width, box.Height);
+            context.SaveState();
+            if (this.blurred.TryGetValue(blur, out var picture))
+            {
+                // The view is flipped and a CGImage draws bottom up: turned over within its box.
+                context.TranslateCTM(rect.X, rect.Bottom);
+                context.ScaleCTM(1, -1);
+                context.InterpolationQuality = CGInterpolationQuality.None;
+                context.DrawImage(new CGRect(0, 0, rect.Width, rect.Height), picture);
+            }
+            else
+            {
+                context.SetFillColor(new CGColor((nfloat)0.5, (nfloat)0.5, (nfloat)0.5, (nfloat)0.85));
+                context.FillRect(rect);
+            }
+            context.RestoreState();
+        }
+
         /// <summary>One shape, with a soft shadow under it so it reads on a light slide and a dark one.</summary>
-        static void Draw(CGContext context, DrawShape shape)
+        static void Draw(CGContext context, DrawShape shape, int number = 0)
         {
             var points = shape.Points;
-            if (points.Count == 0)
+            if (points.Count == 0 || shape.Tool == DrawTool.Blur)
                 return;
+            if (shape.Tool == DrawTool.Highlighter)
+            {
+                Highlight(context, shape);
+                return;
+            }
+            if (shape.Tool == DrawTool.Steps)
+            {
+                Badge(context, points[^1], shape.Style, number);
+                return;
+            }
             var width = (nfloat)shape.Style.Width;
             using var colour = new CGColor((nfloat)shape.Style.Colour.Red, (nfloat)shape.Style.Colour.Green, (nfloat)shape.Style.Colour.Blue, (nfloat)shape.Style.Colour.Alpha);
             using var shadow = new CGColor(0, 0, 0, (nfloat)0.35);

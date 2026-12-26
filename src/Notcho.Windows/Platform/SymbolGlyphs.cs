@@ -175,6 +175,7 @@ static class SymbolGlyphs
         // The Units and Converter tabs.
         ["ruler"] = "\uED5E",
         ["scope"] = "\uE81D",
+        ["highlighter"] = "\uE7E6",
         // Currency: the tab's symbol (Segoe's PaymentCard, the nearest to money it has) and the keypad's delete (Backspace).
         ["dollarsign.circle"] = "\uE8C7",
         ["delete.left"] = "\uE750",

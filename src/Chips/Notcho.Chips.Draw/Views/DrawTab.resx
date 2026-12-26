@@ -130,4 +130,20 @@
     <value>Fireworks</value>
     <comment>Celebration tool: fireworks</comment>
   </data>
+  <data name="Highlighter" xml:space="preserve">
+    <value>Highlighter</value>
+    <comment>Drawing tool: a wide see-through pen</comment>
+  </data>
+  <data name="Steps" xml:space="preserve">
+    <value>Steps</value>
+    <comment>Drawing tool: numbered badges at each click</comment>
+  </data>
+  <data name="Blur" xml:space="preserve">
+    <value>Blur</value>
+    <comment>Drawing tool: pixelates a box dragged over something private</comment>
+  </data>
+  <data name="BlurAccess" xml:space="preserve">
+    <value>The blur needs Screen Recording to see what's under it.</value>
+    <comment>Warning on the Draw tab</comment>
+  </data>
 </root>

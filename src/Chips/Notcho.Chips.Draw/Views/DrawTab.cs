@@ -48,7 +48,7 @@ sealed class DrawTab : VerticalStackLayout
 
         this.Children.Add(Grid(tiles));
         if (draw.MagnifierNeedsAccess)
-            this.Children.Add(this.Warning(l.MagnifierAccess, l.Allow, () => _ = draw.RequestMagnifierAccessAsync()));
+            this.Children.Add(this.Warning(draw.OnlyBlurNeedsAccess ? l.BlurAccess : l.MagnifierAccess, l.Allow, () => _ = draw.RequestMagnifierAccessAsync()));
         if (draw.ShowInputOn && draw.HasKeys && !draw.IsShowingKeys)
             this.Children.Add(this.Warning(l.KeysNeedAccess, l.Allow, draw.RequestTrust));
         this.Children.Add(this.Footer(tiles.Count == 1));
@@ -78,7 +78,7 @@ sealed class DrawTab : VerticalStackLayout
         return button.Pressable(() =>
         {
             // A magnifier that can't see the screen asks to, rather than folding the notch away for nothing.
-            if (tool.Type == DrawTool.Magnifier && !this.draw.CanMagnify)
+            if (tool.Type.SeesScreen() && !this.draw.CanMagnify)
             {
                 _ = this.draw.RequestMagnifierAccessAsync();
                 return;
@@ -188,6 +188,9 @@ sealed class DrawTab : VerticalStackLayout
         DrawTool.Laser => this.l.Laser,
         DrawTool.Ruler => this.l.Ruler,
         DrawTool.Locate => this.l.Locate,
+        DrawTool.Highlighter => this.l.Highlighter,
+        DrawTool.Steps => this.l.Steps,
+        DrawTool.Blur => this.l.Blur,
         DrawTool.Confetti => this.l.Confetti,
         DrawTool.Nachos => this.l.Nachos,
         DrawTool.Fireworks => this.l.Fireworks,
@@ -204,6 +207,9 @@ sealed class DrawTab : VerticalStackLayout
         DrawTool.Laser => "laser.burst",
         DrawTool.Ruler => "ruler",
         DrawTool.Locate => "scope",
+        DrawTool.Highlighter => "highlighter",
+        DrawTool.Steps => "list.number",
+        DrawTool.Blur => "eye.slash",
         DrawTool.Confetti => "sparkles",
         DrawTool.Nachos => "triangle.fill",
         DrawTool.Fireworks => "fireworks",
