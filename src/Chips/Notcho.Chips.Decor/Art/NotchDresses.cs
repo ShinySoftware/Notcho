@@ -172,12 +172,12 @@ static class NotchDresses
         }
     }
 
-    /// <summary>A starship's console along the bottom: pastel blocks of different lengths, the first rounded at its end.</summary>
+    /// <summary>A starship's console along the bottom: a few long pastel bars with black gaps, the first rounded at its end.</summary>
     static void Console(ICanvas canvas, RectF r)
     {
         string[] colours = ["#FF9966", "#FFCC99", "#CC99CC", "#9999FF", "#FFCC66", "#CC6666"];
-        float[] lengths = [22, 9, 14, 30, 7, 18];
-        var (y, h) = (r.Bottom - 6f, 3.4f);
+        float[] lengths = [54, 12, 80, 26];
+        var (y, h) = (r.Bottom - 5.5f, 3.4f);
         var x = r.Left + 6;
         var i = 0;
         while (x < r.Right - 6)
@@ -188,7 +188,7 @@ static class NotchDresses
                 canvas.FillRoundedRectangle(x, y, w, h, h / 2);
             else
                 canvas.FillRectangle(x, y, w, h);
-            x += w + 2;
+            x += w + 2.5f;
             i++;
         }
     }

@@ -35,6 +35,17 @@ static class Ink
         ['u'] = 0xFF7B5BB5, // purple
         ['t'] = 0xFF4FB3C4, // water
         ['T'] = 0xFF2A6F8E, // deep water
+        ['D'] = 0xFF2C2D36, // charcoal: a uniform's yoke and trousers
+        ['e'] = 0xFF2FA39A, // teal
+        ['f'] = 0xFFDCC79E, // sand
+        ['F'] = 0xFFA88F62, // sand, in shadow
+        ['j'] = 0xFF6B4A2E, // leather
+        ['i'] = 0xFFE4E4E4, // a white beard
+        ['q'] = 0xFF7FB0E0, // blue skin
+        ['d'] = 0xFF5A1622, // crimson, in shadow
+        ['v'] = 0xFFB26BFF, // violet
+        ['x'] = 0xFF6EE7FF, // cyan
+        ['z'] = 0xFF0B0D14, // a console's black
     };
 
     /// <summary>The colour a sprite's letter stands for; a dot is clear.</summary>

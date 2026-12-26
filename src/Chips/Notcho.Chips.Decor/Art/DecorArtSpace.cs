@@ -13,46 +13,62 @@ sealed partial class DecorArt
     // Starship
     // ---------------------------------------------------------------------------------------------
 
-    /// <summary>From one console block's middle to the next: the block and a small gap.</summary>
-    public const double PanelSpacing = 40;
+    /// <summary>How deep the console's bars are from the edge, in units: the elbow's top arm is the same.</summary>
+    public const double PanelDepth = 9;
+
+    /// <summary>From the start of one run of bars to the next: long, so the edge reads as a few bars, not a row of buttons.</summary>
+    public const double PanelSpacing = 168;
+
+    /// <summary>The gap between two bars, black as the console's own.</summary>
+    const double PanelGap = 5;
 
     /// <summary>The console's colours: soft orange, peach, lilac, periwinkle, sand and a dusty red.</summary>
     public static readonly uint[] PanelColours = [0xFFFF9966, 0xFFFFCC99, 0xFFCC99CC, 0xFF9999FF, 0xFFFFCC66, 0xFFCC6666];
 
     /// <summary>
-    /// A block of the console along the edge, lit: a bar in the colour, its outer end rounded on every other one, with a
-    /// little label notch at its end as consoles have.
+    /// The runs of bars along the edge, taken in turn: each a few bars (their lengths as parts of the run, and colours),
+    /// flush on the edge, with a black gap between and a rounded cap where a run says so.
     /// </summary>
-    public DecorSprite PanelBlock(uint colour, bool rounded) => this.Sprite($"panel-{colour:X8}-{rounded}", PanelSpacing - 4, 14, c => this.Block(c, colour, rounded, 1));
+    static readonly (double Length, uint Colour, bool Cap)[][] Runs =
+    [
+        [(0.62, 0xFFFF9966, false), (0.38, 0xFFFFCC99, false)],
+        [(0.18, 0xFFCC99CC, false), (0.82, 0xFF9999FF, false)],
+        [(0.47, 0xFFFFCC66, false), (0.09, 0xFFCC6666, false), (0.44, 0xFFFF9966, true)],
+    ];
 
-    /// <summary>The same block dimmed, under the lit one, so a block going quiet never leaves a gap.</summary>
-    public DecorSprite PanelBlockDim(uint colour, bool rounded) => this.Sprite($"panel-dim-{colour:X8}-{rounded}", PanelSpacing - 4, 14, c => this.Block(c, colour, rounded, 0.35));
+    /// <summary>How many runs there are, for the string to take in turn.</summary>
+    public static int PanelRuns => Runs.Length;
 
-    void Block(DecorCanvas c, uint colour, bool rounded, double opacity)
+    /// <summary>A run of the console's bars, flush on the edge.</summary>
+    public DecorSprite PanelRun(int index) => this.Sprite($"run-{index}", PanelSpacing, PanelDepth + 1, c =>
     {
-        var w = (PanelSpacing - 4) * u;
-        var bar = Box(w / 2, 7 * u, w / 2, 5 * u, rounded ? 5 * u : 1.2 * u);
-        c.Glow(w / 2, 7 * u, w * 0.55, colour, 0.18 * opacity);
-        c.Fill(bar, colour, opacity);
-        c.Fill(Within(bar, Box(w - 5 * u, 7 * u, 1.6 * u, 3 * u)), Hue.Darker(colour, 0.45), opacity);
-    }
+        var room = PanelSpacing - PanelGap * Runs[index].Length;
+        var x = 0.0;
+        foreach (var (length, colour, cap) in Runs[index])
+        {
+            var w = room * length;
+            c.Fill(Box((x + w / 2) * u, PanelDepth / 2 * u, w / 2 * u, PanelDepth / 2 * u, cap ? PanelDepth / 2 * u : 0), colour);
+            x += w + PanelGap;
+        }
+    });
 
     /// <summary>
-    /// The console's elbow for the corner: a broad bar down the side sweeping round into a narrow one along the top, its
-    /// outer corner rounded and its inner one filleted, in two colours with a gap between, and a small block past its end.
+    /// The console's sweep for the corner: a broad arm down the side curving round into the edge's bar along the top, its
+    /// outer corner swept wide and its inner one filleted, ending in a rounded cap, with a black cut across it lower down
+    /// and a short bar past its end.
     /// </summary>
-    public DecorSprite Elbow() => this.Sprite("elbow", 66, 64, c =>
+    public DecorSprite Elbow() => this.Sprite("elbow", 68, 66, c =>
     {
-        var elbow = Within(
+        const double arm = 26;
+        var sweep = Within(
             Union(
-                Box(28 * u, 4.5 * u, 28 * u, 4.5 * u),
-                Box(9 * u, 32 * u, 9 * u, 32 * u),
-                Minus(Box(21 * u, 12 * u, 3 * u, 3 * u), Circle(24 * u, 15 * u, 6 * u))),
-            Box(40 * u, 40 * u, 40 * u, 40 * u, 17 * u));
-        c.Fill(Within(elbow, (x, y) => y - 40 * u), 0xFFCC99CC);
-        c.Fill(Within(elbow, (x, y) => 42 * u - y), 0xFFFF9966);
-        c.Fill(Box(62 * u, 4.5 * u, 4 * u, 4.5 * u, 4.5 * u), 0xFFFFCC99);
-        c.Fill(Box(9 * u, 53 * u, 6 * u, 1 * u), Hue.Darker(0xFFFF9966, 0.45));
+                Box(30 * u, PanelDepth / 2 * u, 30 * u, PanelDepth / 2 * u),
+                Box(arm / 2 * u, 30 * u, arm / 2 * u, 30 * u),
+                Minus(Box((arm + 5) * u, (PanelDepth + 5) * u, 5 * u, 5 * u), Circle((arm + 10) * u, (PanelDepth + 10) * u, 10 * u))),
+            Box(40 * u, 40 * u, 40 * u, 40 * u, 24 * u));
+        c.Fill(Within(sweep, (x, y) => y - 42 * u), 0xFFFF9966);
+        c.Fill(Box(arm / 2 * u, 55 * u, arm / 2 * u, 9 * u, 0), 0xFFCC99CC);
+        c.Fill(Box(64 * u, PanelDepth / 2 * u, 4 * u, PanelDepth / 2 * u), 0xFFFFCC99);
     });
 
     /// <summary>A star drifting past, a point of light with a soft glow: the console's view out of the window.</summary>

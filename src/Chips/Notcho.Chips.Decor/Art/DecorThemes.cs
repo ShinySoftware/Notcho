@@ -120,11 +120,8 @@ static class DecorThemes
                 return (new DecorString(Rainbow.Select(art.Flag).ToList(), DecorArt.FlagSpacing, art.Wire(DecorArt.FlagSpacing, 0xDDF2F2F2, 3), _ => DecorBlink.Steady),
                     art.Popper(), new DecorFall(Rainbow.Select(art.Confetti).ToList(), 16, 40, 20, 0.6));
             case DecorTheme.Starship:
-                return (new DecorString(
-                    DecorArt.PanelColours.Select((colour, i) => art.PanelBlock(colour, i % 2 == 0)).ToList(), DecorArt.PanelSpacing, null,
-                    // The console goes about its work: a block dimming now and then, never all at once.
-                    i => motion == DecorBlinkKind.Steady ? DecorBlink.Steady : Blink(DecorBlinkKind.Twinkle, i * 7 + 3, 0.35),
-                    DecorArt.PanelColours.Select((colour, i) => art.PanelBlockDim(colour, i % 2 == 0)).ToList()),
+                // Steady: a console's bars don't blink, and steady costs nothing to show.
+                return (new DecorString(Enumerable.Range(0, DecorArt.PanelRuns).Select(art.PanelRun).ToList(), DecorArt.PanelSpacing, null, _ => DecorBlink.Steady),
                     art.Elbow(),
                     new DecorFall([art.StarSpeck(3, 0xFFFFFFFF), art.StarSpeck(2, 0xFFCFE0FF), art.StarSpeck(4, 0xFFFFE6C8), art.StarSpeck(2.5, 0xFFFFFFFF)], 26, 22, 0, 0));
             case DecorTheme.Galaxy:

@@ -31,7 +31,7 @@ public enum DecorTheme
     Hearts,
     /// <summary>Bunting, balloons in the corners and confetti. A birthday, set in Settings.</summary>
     Party,
-    /// <summary>A starship's console: pastel panel blocks along the edges, its elbow in the corners, and stars drifting by. 8 September.</summary>
+    /// <summary>A starship's console: a few long pastel bars along the edges, a swept elbow in the corners, and stars drifting by. 8 September.</summary>
     Starship,
     /// <summary>Twinkling stars, a ringed planet in the corners, and laser bolts and little starfighters streaking down. 4 May.</summary>
     Galaxy
