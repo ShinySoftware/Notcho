@@ -208,12 +208,22 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     bool Magnifying => this.tool == DrawTool.Magnifier && this.pinnedAt == null;
 
     /// <summary>
+    /// A pointer tool shows and follows the pointer, so a right click puts it away: the windows let every click through,
+    /// so only the hook hears it. A pinned magnifier leaves clicks, right ones too, to the app below.
+    /// </summary>
+    bool Pointing => this.tool is { } t && t.FollowsPointer() && this.pinnedAt == null;
+
+    /// <summary>The right button went down to put a pointer tool away: its way up is swallowed too, so the app below sees neither.</summary>
+    bool swallowRightUp;
+
+    /// <summary>
     /// The mouse hook is in while clicks are shown or the magnifier takes the wheel, and out once neither is: a low-level
     /// hook sees every move the mouse makes, so it's never left in for nothing.
     /// </summary>
     void FollowHook()
     {
-        var wanted = this.showInput || this.Magnifying;
+        // Kept in until a swallowed right button comes up, or the app below would get its way up alone (and open its menu).
+        var wanted = this.showInput || this.Magnifying || this.Pointing || this.swallowRightUp;
         if (wanted && this.mouseHook == IntPtr.Zero)
         {
             hooked = this;
@@ -410,6 +420,21 @@ sealed class WindowsScreenDrawing : IScreenDrawing
             var resize = (GetAsyncKeyState(VkLeftControl) & 0x8000) != 0;
             wheel.work.Enqueue(() => wheel.Scrolled(notches, resize));
             PostMessage(wheel.waker, WmApp, IntPtr.Zero, IntPtr.Zero);
+            return 1;
+        }
+        // The hook runs on the drawing's thread (the one that put it in), so the tool can be read here.
+        if (code >= 0 && hooked is { } pointing && message == WmRButtonDown && pointing.Pointing)
+        {
+            pointing.swallowRightUp = true;
+            pointing.work.Enqueue(() => pointing.StopRequested?.Invoke(pointing, EventArgs.Empty));
+            PostMessage(pointing.waker, WmApp, IntPtr.Zero, IntPtr.Zero);
+            return 1;
+        }
+        if (code >= 0 && hooked is { swallowRightUp: true } released && message == WmRButtonUp)
+        {
+            released.swallowRightUp = false;
+            released.work.Enqueue(released.FollowHook);
+            PostMessage(released.waker, WmApp, IntPtr.Zero, IntPtr.Zero);
             return 1;
         }
         if (code >= 0 && hooked is { showInput: true } owner && message is WmLButtonDown or WmRButtonDown or WmMButtonDown)
@@ -1189,6 +1214,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     const uint WmRButtonDown = 0x0204;
     const uint WmMButtonDown = 0x0207;
     const uint WmMouseWheel = 0x020A;
+    const uint WmRButtonUp = 0x0205;
     const int MouseLowLevel = 14;
     const uint SrcCopy = 0x00CC0020;
     const int MaNoActivate = 3;

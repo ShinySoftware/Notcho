@@ -209,11 +209,16 @@ public sealed class DrawService : IChipLifecycle
     DrawStyle StyleOf(DrawToolEntry tool)
         => this.scrolled is { } s && s.Id == tool.Id ? tool.Style with { Width = s.Style.Width, Lens = s.Style.Lens } : tool.Style;
 
-    /// <summary>Takes away everything drawn, by every tool; drawing goes on if it was.</summary>
+    /// <summary>
+    /// Takes away everything drawn, by every tool, and a spotlight, loupe, laser or ruler showing now, which is all such a
+    /// tool has on the screen; a drawing tool goes on drawing.
+    /// </summary>
     public void Clear()
     {
         if (this.drawing == null)
             return;
+        if (this.Active is { } id && this.Find(id) is { LeavesNothing: true })
+            this.drawing.Stop(this.End(id));
         this.drawing.Clear();
         this.kept = false;
         this.drewSinceStart = false;

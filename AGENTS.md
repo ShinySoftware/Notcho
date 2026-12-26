@@ -474,6 +474,11 @@ The design, so it isn't redone:
   `Stop(discard)` takes away only what was drawn since, so the two can be mixed.
 - Esc reaches Draw twice (the overlay's own watch, and `IGlobalKey` to every owner): it stops, and only a later
   press clears.
+- **A pointer tool is put away** by Esc, a right click and Clear, as a drawing tool is stopped. The overlay lets every
+  click through while one shows, so the right click is heard beside it: macOS a global monitor (which can't swallow it,
+  so the app below has it too), Windows the low-level mouse hook (which swallows its down and up, staying in until the
+  up). A pinned magnifier leaves every click to the app below. Clear stops a tool that `LeavesNothing`; a drawing tool
+  goes on drawing.
 - **Pointer tools** (`Spotlight`, `Magnifier`, `Laser`; `PointerTools.FollowsPointer`) are kinds in the same list,
   held on their own `Draw.<id>` keys, but never in it to start with: they're added, with ids `<kind>-<n>` from 1. They
   never take the mouse and leave nothing behind, so Keep doesn't apply (stored `UntilReleased`), and `Width` is the

@@ -970,6 +970,42 @@ public sealed class DrawTests
     }
 
     [Fact]
+    public async Task Clear_PutsAwayAPointerToolShowing_ButADrawingToolGoesOnDrawing()
+    {
+        var (service, drawing, keys, _) = await Make();
+        var spotlight = service.Add(DrawTool.Spotlight);
+        service.Start(spotlight.Id);
+        service.Clear();
+        Assert.Null(service.Active);
+        Assert.False(drawing.Drawing);
+
+        // From the clear key too, with a magnifier held on its own.
+        service.SetClearOn(true);
+        service.SetKey(DrawService.ClearOwner, "F14");
+        var magnifier = service.Add(DrawTool.Magnifier);
+        service.Start(magnifier.Id);
+        keys.Raise(DrawService.ClearOwner, GlobalKeyEvent.Down);
+        Assert.Null(service.Active);
+        Assert.False(drawing.Drawing);
+
+        service.Start("pen");
+        service.Clear();
+        Assert.Equal("pen", service.Active);
+        Assert.True(drawing.Drawing);
+    }
+
+    [Fact]
+    public async Task ARightClick_PutsAwayAPointerToolShowing()
+    {
+        var (service, drawing, _, _) = await Make();
+        var laser = service.Add(DrawTool.Laser);
+        service.Start(laser.Id);
+        drawing.RightClick();
+        Assert.Null(service.Active);
+        Assert.False(drawing.Drawing);
+    }
+
+    [Fact]
     public async Task OnlyAMagnifierShowing_Pins()
     {
         var (service, drawing, _, _) = await Make();

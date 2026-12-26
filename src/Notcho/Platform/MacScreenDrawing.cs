@@ -77,6 +77,9 @@ sealed class MacScreenDrawing : IScreenDrawing
     /// <summary>Scrolls in other apps, and in Notcho's own windows, while the magnifier shows: they zoom it or size its lens.</summary>
     NSObject? scrollMonitor;
     NSObject? localScrollMonitor;
+    /// <summary>Right clicks in other apps, and in Notcho's own windows, while a pointer tool shows: they put it away.</summary>
+    NSObject? rightClickMonitor;
+    NSObject? localRightClickMonitor;
     /// <summary>Where the magnifier was left (in Cocoa's screen coordinates) while it's pinned; null while it follows the pointer.</summary>
     CGPoint? pinnedAt;
     /// <summary>When the magnifier last zoomed or changed size, for its readout to fade after.</summary>
@@ -99,6 +102,7 @@ sealed class MacScreenDrawing : IScreenDrawing
         this.tool = tool;
         this.style = style.Clamped(tool);
         this.FollowScroll();
+        this.FollowRightClick();
         if (this.panels.Count == 0)
             this.Layout();
         foreach (var panel in this.panels)
@@ -132,6 +136,7 @@ sealed class MacScreenDrawing : IScreenDrawing
         this.pinnedAt = null;
         this.readoutAt = DateTimeOffset.MinValue;
         this.FollowScroll();
+        this.FollowRightClick();
         this.trail.Clear();
         if (discard)
             foreach (var panel in this.panels)
@@ -213,6 +218,7 @@ sealed class MacScreenDrawing : IScreenDrawing
             return;
         this.pinnedAt = pinned ? NSEvent.CurrentMouseLocation : null;
         this.FollowScroll();
+        this.FollowRightClick();
         this.Tick();
     });
 
@@ -225,6 +231,34 @@ sealed class MacScreenDrawing : IScreenDrawing
         this.locating = (DateTimeOffset.UtcNow, style.Clamped(DrawTool.Locate));
         this.Tick();
     });
+
+    /// <summary>
+    /// While a pointer tool shows and follows the pointer, a right click anywhere puts it away, as it does a drawing tool:
+    /// the panels let every click through then, so only a monitor hears it. Another app's monitor can only listen, so that
+    /// app has the click as well; one on Notcho's own windows is kept from them. A pinned magnifier leaves clicks, right
+    /// ones too, to the app below.
+    /// </summary>
+    void FollowRightClick()
+    {
+        var wanted = this.tool is { } t && t.FollowsPointer() && this.pinnedAt == null;
+        if (wanted && this.rightClickMonitor == null)
+        {
+            this.rightClickMonitor = NSEvent.AddGlobalMonitorForEventsMatchingMask(NSEventMask.RightMouseDown, _ => this.RaiseStop());
+            this.localRightClickMonitor = NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.RightMouseDown, _ =>
+            {
+                this.RaiseStop();
+                return null!;
+            });
+        }
+        else if (!wanted && this.rightClickMonitor != null)
+        {
+            NSEvent.RemoveMonitor(this.rightClickMonitor);
+            if (this.localRightClickMonitor is { } local)
+                NSEvent.RemoveMonitor(local);
+            this.rightClickMonitor = null;
+            this.localRightClickMonitor = null;
+        }
+    }
 
     /// <summary>The scroll monitors are there while the magnifier shows and follows the pointer, and gone otherwise.</summary>
     void FollowScroll()
