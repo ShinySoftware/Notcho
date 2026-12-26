@@ -229,6 +229,9 @@ public sealed class DrawService : IChipLifecycle
         return tool.Type.AsksFirst() ? style with { Text = this.written.GetValueOrDefault(tool.Id) } : style;
     }
 
+    /// <summary>An audience's reaction floating up a display (see <see cref="DrawReactions"/>); nothing for a head without the overlay.</summary>
+    public void React(string glyph, string? displayId) => this.drawing?.React(glyph, displayId);
+
     /// <summary>The words a text tool last wrote; null before it's written any.</summary>
     public string? WrittenBy(string id) => this.written.GetValueOrDefault(id);
 

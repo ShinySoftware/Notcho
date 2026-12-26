@@ -418,6 +418,53 @@ public class AudienceTests
     }
 
     [Fact]
+    public void AReactionIsTakenOnlyWhileTheViewIsOnAndReactionsAre()
+    {
+        var (room, _) = Room();
+        var heard = new List<AudienceReaction>();
+        room.Reacted += (_, r) => heard.Add(r);
+        Assert.Equal(ReactResult.Sent, room.React(Phone, Address, AudienceReaction.Clap));
+        Assert.Equal(ReactResult.BadClient, room.React("nope", Address, AudienceReaction.Clap));
+        room.ReactionsOn = false;
+        Assert.Equal(ReactResult.Off, room.React(Phone, Address, AudienceReaction.Heart));
+        room.ReactionsOn = true;
+        room.SetAddress(null);
+        Assert.Equal(ReactResult.Off, room.React(Phone, Address, AudienceReaction.Heart));
+        Assert.Equal([AudienceReaction.Clap], heard);
+    }
+
+    [Fact]
+    public void ReactionsAreHeldToAFewASecond_FromAPhoneAndFromAnAddress()
+    {
+        var (room, clock) = Room();
+        var sent = Enumerable.Range(0, 10).Count(_ => room.React(Phone, Address, AudienceReaction.Heart) == ReactResult.Sent);
+        Assert.Equal(AudienceRoom.ReactionsPerPhonePerSecond, sent);
+        // A crowd on one network shares the address's share.
+        var crowd = Enumerable.Range(1, 30).Count(n => room.React(PhoneNumber(n), Address, AudienceReaction.Clap) == ReactResult.Sent);
+        Assert.Equal(AudienceRoom.ReactionsPerAddressPerSecond - AudienceRoom.ReactionsPerPhonePerSecond, crowd);
+        clock.Advance(TimeSpan.FromSeconds(1.1));
+        Assert.Equal(ReactResult.Sent, room.React(Phone, Address, AudienceReaction.Heart));
+    }
+
+    [Fact]
+    public async Task AReactionGoesByItsNameAlone_AndTheStateSaysWhetherTheyreTaken()
+    {
+        var (app, server, room, _) = Serve();
+        await using var _app = app;
+        var heard = new List<AudienceReaction>();
+        room.Reacted += (_, r) => heard.Add(r);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(app.Client, "/api/react", $"{{\"client\":\"{Phone}\",\"reaction\":\"wow\"}}", header: false)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(app.Client, "/api/react", $"{{\"client\":\"{Phone}\",\"reaction\":\"wow\"}}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(app.Client, "/api/react", $"{{\"client\":\"{Phone}\",\"reaction\":\"<b>hi</b>\"}}")).StatusCode);
+        Assert.Equal([AudienceReaction.Wow], heard);
+        Assert.True(server.State(Phone).Reactions);
+        room.ReactionsOn = false;
+        Assert.False(server.State(Phone).Reactions);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(app.Client, "/api/react", $"{{\"client\":\"{Phone}\",\"reaction\":\"wow\"}}")).StatusCode);
+    }
+
+    [Fact]
     public async Task AVoteIsCountedOnceAndShownToTheAudience()
     {
         var (app, _, room, _) = Serve();

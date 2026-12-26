@@ -38,8 +38,9 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
     bool busy;
     int pending;
 
-    public AudienceService(PresenterShowService shows, AudienceRoom room, PollLibrary polls, DesktopSettings settings, IDispatcher dispatcher, ILoggerFactory loggers, Notcho.Services.AudiencePageLocalized pageStrings)
+    public AudienceService(PresenterShowService shows, AudienceRoom room, PollLibrary polls, DesktopSettings settings, IDispatcher dispatcher, ILoggerFactory loggers, Notcho.Services.AudiencePageLocalized pageStrings, IEnumerable<IReactionPlayer>? players = null)
     {
+        this.reactions = players?.FirstOrDefault(p => p.CanPlay);
         this.polls = polls;
         this.shows = shows;
         this.Room = room;
@@ -47,6 +48,9 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
         this.dispatcher = dispatcher;
         this.logger = loggers.CreateLogger<AudienceService>();
         room.QuestionsOn = settings.PresentationAudienceQuestions;
+        room.ReactionsOn = this.ReactionsOn;
+        // A reaction floats up the slide show's display, or the main one; the overlay takes it on its own thread.
+        room.Reacted += (_, reaction) => this.reactions?.Play(reaction, shows.Screen?.Id);
         shows.Changed += (_, _) =>
         {
             this.ShowChanged?.Invoke(this, EventArgs.Empty);
@@ -103,6 +107,23 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
     /// <summary>The address to give out and put in the code: the public link while it's open, else this network's.</summary>
     public string? JoinUrl => this.IsRunning ? InvitePlan.Address(this.PublicUrl, this.LocalUrl) : null;
 
+    /// <summary>What floats reactions up the screen (Draw's overlay); null where there's none, and the page has no buttons.</summary>
+    readonly IReactionPlayer? reactions;
+
+    /// <summary>This computer can show reactions.</summary>
+    public bool CanShowReactions => this.reactions != null;
+
+    /// <summary>People may send reactions, which float up the screen; the page hides its buttons when they can't.</summary>
+    public bool ReactionsOn
+    {
+        get => this.reactions != null && this.settings.PresentationAudienceReactions;
+        set
+        {
+            this.settings.PresentationAudienceReactions = value;
+            this.Room.ReactionsOn = this.ReactionsOn;
+        }
+    }
+
     /// <summary>People may send questions; the page hides its box when they can't.</summary>
     public bool QuestionsOn
     {
@@ -129,6 +150,7 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
         {
             this.Room.Reset();
             this.Room.QuestionsOn = this.settings.PresentationAudienceQuestions;
+            this.Room.ReactionsOn = this.ReactionsOn;
             await this.server.StartAsync();
         }
         catch (Exception ex)
@@ -252,7 +274,11 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
             Usage.Action("presentation.poll.ask", ("from", "slide"));
     }
 
-    public void ApplySettings() => this.Room.QuestionsOn = this.settings.PresentationAudienceQuestions;
+    public void ApplySettings()
+    {
+        this.Room.QuestionsOn = this.settings.PresentationAudienceQuestions;
+        this.Room.ReactionsOn = this.ReactionsOn;
+    }
 
     /// <summary>
     /// <see cref="Changed"/> on the main thread, once for however many changes come in <see cref="Coalesce"/>: a room

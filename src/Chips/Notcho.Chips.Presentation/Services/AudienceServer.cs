@@ -320,9 +320,9 @@ sealed class AudienceServer : IAsyncDisposable
             await this.PictureAsync(ctx, path["/api/slide/".Length..]);
             return;
         }
-        if (HttpMethods.IsPost(method) && path is "/api/question" or "/api/vote")
+        if (HttpMethods.IsPost(method) && path is "/api/question" or "/api/vote" or "/api/react")
         {
-            await this.SendAsync(ctx, path == "/api/question");
+            await this.SendAsync(ctx, path);
             return;
         }
         ctx.Response.Headers.Set("Cache-Control", "no-store");
@@ -371,9 +371,9 @@ sealed class AudienceServer : IAsyncDisposable
         // The poll is the audience's once it opens; a poll still being got ready isn't shown.
         var poll = this.room.Poll is { State: not PollState.Ready } p ? Wire(p, this.room.VotedFor(client), this.room.Now) : null;
         if (now == null)
-            return new AudienceState(version, false, null, null, 0, 0, 0, "slide", questions, poll);
+            return new AudienceState(version, false, null, null, 0, 0, 0, "slide", questions, poll, this.room.ReactionsOn);
         var screen = now.AtEnd ? "end" : now.Screen switch { ShowScreen.Black => "black", ShowScreen.White => "white", _ => "slide" };
-        return new AudienceState(version, true, now.Title, now.DeckId, now.Slide, now.Position, now.Count, screen, questions, poll);
+        return new AudienceState(version, true, now.Title, now.DeckId, now.Slide, now.Position, now.Count, screen, questions, poll, this.room.ReactionsOn);
     }
 
     /// <summary>
@@ -420,8 +420,8 @@ sealed class AudienceServer : IAsyncDisposable
         await ctx.Response.WriteBytesAsync(bytes, IsWebp(bytes) ? "image/webp" : "image/png", ctx.RequestAborted);
     }
 
-    /// <summary>A question or a vote: the page's header, a small JSON body, then the room's rules.</summary>
-    async Task SendAsync(HttpContext ctx, bool question)
+    /// <summary>A question, a vote or a reaction: the page's header, a small JSON body, then the room's rules.</summary>
+    async Task SendAsync(HttpContext ctx, string path)
     {
         ctx.Response.Headers.Set("Cache-Control", "no-store");
         if (String.IsNullOrEmpty(ctx.Request.Headers.GetFirst(RequestHeader)))
@@ -437,14 +437,19 @@ sealed class AudienceServer : IAsyncDisposable
         }
 
         var sender = Sender(ctx);
-        var (status, error) = question ? this.Ask(body, sender) : this.Vote(body, sender);
+        var (status, error) = path switch
+        {
+            "/api/question" => this.Ask(body, sender),
+            "/api/react" => this.React(body, sender),
+            _ => this.Vote(body, sender)
+        };
         if (error == null)
         {
             ctx.Response.StatusCode = status;
             return;
         }
         if (status == 429)
-            ctx.Response.Headers.Set("Retry-After", "60");
+            ctx.Response.Headers.Set("Retry-After", path == "/api/react" ? "1" : "60");
         await WriteAsync(ctx, status, new AudienceRefusal(error), AudienceJson.Default.AudienceRefusal);
     }
 
@@ -461,6 +466,20 @@ sealed class AudienceServer : IAsyncDisposable
             AskResult.TooLong => (400, "tooLong"),
             AskResult.TooSoon => (429, "tooSoon"),
             AskResult.Full => (409, "full"),
+            _ => (400, "bad")
+        };
+    }
+
+    (int Status, string? Error) React(byte[] body, string sender)
+    {
+        var react = Read(body, AudienceJson.Default.AudienceReact);
+        if (react == null || AudienceReactions.FromWire(react.Reaction) is not { } reaction)
+            return (400, "bad");
+        return this.room.React(react.Client, sender, reaction) switch
+        {
+            ReactResult.Sent => (204, null),
+            ReactResult.Off => (403, "off"),
+            ReactResult.TooMany => (429, "tooMany"),
             _ => (400, "bad")
         };
     }

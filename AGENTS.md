@@ -354,6 +354,13 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   picks.
 - **Never early on a phone**: `AudienceServer.Wire` leaves the counts out while they're hidden and the right answer out
   until the poll closes. The time left goes as seconds, counted down by the phone's own clock, never as a time of day.
+- **Reactions**: the page's buttons send one of `AudienceReactions.All` by its name (`/api/react`, `heart`), never text;
+  `AudienceRoom.React` holds them to `ReactionsPerPhonePerSecond` and `ReactionsPerAddressPerSecond` (their own limiters,
+  never the questions' share) and raises `Reacted`, which changes nothing a page waits on. `AudienceService` hands each to
+  the SDK's `IReactionPlayer` (Draw's `DrawReactions`, so Presentation knows no Draw) for the slide show's display, and
+  `IScreenDrawing.React` floats it up over everything (`ReactionFloat`, tested; at most `MaxShown` a display). On to start
+  with (`PresentationAudienceReactions`), off where there's no player; the state's `Reactions` shows the buttons while a
+  show runs.
 - **On a slide**: a saved poll's `PollSlide` names the deck by its file's name (polls sync, paths don't) and the slide by
   its number. `AudienceService` opens it as the show reaches it, once a show, only while the audience view is on.
 - Every view of the time writes it with `PollClock.Format` ("0:45"); a view that shows it ticking uses `PollCountdown`,

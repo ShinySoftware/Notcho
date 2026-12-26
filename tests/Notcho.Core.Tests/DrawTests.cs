@@ -1047,6 +1047,49 @@ public sealed class DrawTests
     }
 
     [Fact]
+    public async Task AnAudiencesReaction_FloatsOnTheDisplayItsAskedFor()
+    {
+        var (service, drawing, _, _) = await Make();
+        var player = new DrawReactions(service);
+        Assert.True(player.CanPlay);
+        player.Play(AudienceReaction.Clap, "display-2");
+        Assert.Equal([(AudienceReaction.Clap.Glyph(), (string?)"display-2")], drawing.Reacted);
+        // Nothing starts drawing, and nothing's left to clear.
+        Assert.Null(service.Active);
+        Assert.False(drawing.Drawing);
+    }
+
+    [Fact]
+    public void AReaction_RisesFromNearTheBottomRight_SwayingAndFading_ThenIsGone()
+    {
+        const double width = 1920, height = 1080;
+        Assert.Null(ReactionFloat.At(TimeSpan.FromMilliseconds(-1), 0, width, height));
+        Assert.Null(ReactionFloat.At(ReactionFloat.Life, 0, width, height));
+        var start = ReactionFloat.At(TimeSpan.Zero, 0, width, height)!.Value;
+        var middle = ReactionFloat.At(ReactionFloat.Life / 2, 0, width, height)!.Value;
+        var late = ReactionFloat.At(ReactionFloat.Life * 0.95, 0, width, height)!.Value;
+        Assert.True(start.At.X > width * 0.8 && start.At.Y > height * 0.8);
+        Assert.True(middle.At.Y < start.At.Y && late.At.Y < middle.At.Y);
+        Assert.True(late.At.Y > 0);
+        Assert.Equal(1, middle.Alpha);
+        Assert.True(late.Alpha < 0.3);
+        Assert.True(start.Size < middle.Size);
+        // Others sent at the same moment take other lanes.
+        Assert.NotEqual(start.At.X, ReactionFloat.At(TimeSpan.Zero, 1, width, height)!.Value.At.X);
+    }
+
+    [Fact]
+    public void AReaction_GoesByItsNameOnTheWire_AndNothingElseIsOne()
+    {
+        foreach (var reaction in AudienceReactions.All)
+            Assert.Equal(reaction, AudienceReactions.FromWire(reaction.Wire()));
+        Assert.Equal("thumbsup", AudienceReaction.ThumbsUp.Wire());
+        Assert.Null(AudienceReactions.FromWire("Heart"));
+        Assert.Null(AudienceReactions.FromWire("<b>hi</b>"));
+        Assert.Null(AudienceReactions.FromWire(null));
+    }
+
+    [Fact]
     public void TheTextToolsWords_AreLines_TrimmedAtTheEnds()
     {
         Assert.Empty(DrawMarks.Lines(null));
@@ -1381,6 +1424,10 @@ public sealed class DrawTests
         public List<DrawStyle> Located { get; } = [];
 
         public void Locate(DrawStyle style) => this.Located.Add(style);
+
+        public List<(string Glyph, string? Display)> Reacted { get; } = [];
+
+        public void React(string glyph, string? displayId) => this.Reacted.Add((glyph, displayId));
 
         /// <summary>The person scrolled over the magnifier, as the overlay hears it: its zoom and lens now.</summary>
         public void Scroll(double zoom, double lens)

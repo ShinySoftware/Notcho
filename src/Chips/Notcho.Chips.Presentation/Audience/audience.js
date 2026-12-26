@@ -266,6 +266,46 @@
         }
     }
 
+    // ---------------------------------------------------------------- reactions
+
+    /** The reactions the computer takes, by their names on the wire, with their emoji and their label's string. */
+    const REACTIONS = [
+        ['heart', '\u2764\uFE0F', 'ReactHeart'],
+        ['clap', '\u{1F44F}', 'ReactClap'],
+        ['laugh', '\u{1F602}', 'ReactLaugh'],
+        ['wow', '\u{1F62E}', 'ReactWow'],
+        ['thumbsup', '\u{1F44D}', 'ReactThumbsUp'],
+        ['party', '\u{1F389}', 'ReactParty']
+    ];
+
+    function buildReactions() {
+        const row = $('reactions');
+        for (const [name, glyph, label] of REACTIONS) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'react';
+            button.textContent = glyph;
+            button.setAttribute('aria-label', S[label] || name);
+            button.addEventListener('click', () => react(name, button));
+            row.appendChild(button);
+        }
+    }
+
+    /** The buttons show while the show runs and the computer takes reactions. */
+    function renderReact(on) {
+        $('react').classList.toggle('hidden', !on);
+    }
+
+    async function react(name, button) {
+        // Pops on each tap, even a quick second one.
+        button.classList.remove('sent');
+        void button.offsetWidth;
+        button.classList.add('sent');
+        const error = await send('/api/react', { client, reaction: name });
+        // Tapping faster than the computer takes them just drops the extra ones.
+        $('reactNote').textContent = error && error !== errors.tooMany ? error : '';
+    }
+
     // ---------------------------------------------------------------- questions
 
     function renderAsk(on) {
@@ -323,6 +363,7 @@
                 renderShow(state);
                 renderPoll(state.poll);
                 renderAsk(state.questions);
+                renderReact(state.live && state.reactions);
                 // The server holds the request until something changes; an answer with nothing new waits a moment.
                 if (!changed)
                     await sleep(500);
@@ -334,5 +375,6 @@
     }
 
     $('askSend').addEventListener('click', ask);
+    buildReactions();
     follow();
 })();

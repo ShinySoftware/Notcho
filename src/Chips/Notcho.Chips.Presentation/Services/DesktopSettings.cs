@@ -266,6 +266,16 @@ public sealed partial class DesktopSettings : ChipSettings
     }
 
     /// <summary>
+    /// The audience view takes reactions from the audience page, floating them up the slide show's display. On until
+    /// turned off; only a fixed set of emoji, never anything typed.
+    /// </summary>
+    public bool PresentationAudienceReactions
+    {
+        get => this.Bool(nameof(this.PresentationAudienceReactions), true);
+        set => this.Set(nameof(this.PresentationAudienceReactions), value);
+    }
+
+    /// <summary>
     /// The displays the invite screen covers, by id, in the order chosen; empty for automatic (see <see cref="InvitePlan"/>).
     /// This computer's displays: backed up, never synced. Whether it's up isn't kept: it goes with the audience view.
     /// </summary>

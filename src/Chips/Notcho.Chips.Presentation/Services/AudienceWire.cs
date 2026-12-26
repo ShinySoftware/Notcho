@@ -30,7 +30,8 @@ interface IAudienceShow
 /// <param name="Live">A slide show is running.</param>
 /// <param name="Screen">"slide", "black", "white" or "end".</param>
 /// <param name="Questions">Questions are being taken.</param>
-public sealed record AudienceState(long Version, bool Live, string? Title, string? Deck, int Slide, int Position, int Count, string Screen, bool Questions, AudiencePollWire? Poll);
+/// <param name="Reactions">Reactions are being taken: the page shows its buttons while the show runs.</param>
+public sealed record AudienceState(long Version, bool Live, string? Title, string? Deck, int Slide, int Position, int Count, string Screen, bool Questions, AudiencePollWire? Poll, bool Reactions = false);
 
 /// <summary>The poll, once it's open (and after it closes), with the votes so far and this phone's own.</summary>
 /// <param name="Counts">The votes for each option; null while the poll hides them, so a phone can't read them early.</param>
@@ -62,6 +63,9 @@ public sealed record AudienceAsk(string? Client, string? Name, string? Text);
 /// <summary>A vote sent from the page: the options picked, or one option alone.</summary>
 public sealed record AudienceVote(string? Client, string? Poll, int Option, IReadOnlyList<int>? Options = null);
 
+/// <summary>A reaction sent from the page, by its name (<c>heart</c>).</summary>
+public sealed record AudienceReact(string? Client, string? Reaction);
+
 /// <summary>Why something sent wasn't taken, as a code the page says in its own language.</summary>
 public sealed record AudienceRefusal(string Error);
 
@@ -69,5 +73,6 @@ public sealed record AudienceRefusal(string Error);
 [JsonSerializable(typeof(AudienceState))]
 [JsonSerializable(typeof(AudienceAsk))]
 [JsonSerializable(typeof(AudienceVote))]
+[JsonSerializable(typeof(AudienceReact))]
 [JsonSerializable(typeof(AudienceRefusal))]
 partial class AudienceJson : JsonSerializerContext;

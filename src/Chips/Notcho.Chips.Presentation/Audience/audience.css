@@ -242,6 +242,38 @@ h2 { font-size: 21px; line-height: 1.2; margin: 2px 0 12px; }
 
 .button:disabled { opacity: .6; }
 
+/* ---------------------------------------------------------------- reactions */
+
+.reactions { display: flex; gap: 8px; margin-top: 10px; }
+
+.react {
+    flex: 1;
+    min-height: 54px;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--raised);
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+.react:active { background: var(--raised-hi); }
+
+.react.sent { animation: pop .35s ease-out; }
+
+@keyframes pop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.25); }
+    100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .react.sent { animation: none; }
+}
+
 /* ---------------------------------------------------------------- the bottom */
 
 .made {

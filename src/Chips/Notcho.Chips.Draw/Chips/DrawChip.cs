@@ -39,6 +39,8 @@ public sealed class DrawChip : NotchoChip
         chip.SettingsPage<DrawPage>();
         chip.Lifecycle<DrawService>();
         chip.QuickTools<DrawQuickTools>();
+        // Where the audience view's reactions float up, without the Presentation chip knowing Draw.
+        chip.Services.AddSingleton<IReactionPlayer, DrawReactions>();
         // The phone app's Draw page: drawing and pointing from a paired phone, with Draw's own tools.
         chip.DeckPage<DrawModule>();
         chip.WebGrant<DrawGrant>();

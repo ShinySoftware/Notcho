@@ -121,4 +121,25 @@
   <data name="ErrPicks" xml:space="preserve">
     <value>C'est trop : choisissez-en moins.</value>
   </data>
+  <data name="ReactTitle" xml:space="preserve">
+    <value>Réagir</value>
+  </data>
+  <data name="ReactHeart" xml:space="preserve">
+    <value>J'adore</value>
+  </data>
+  <data name="ReactClap" xml:space="preserve">
+    <value>Applaudir</value>
+  </data>
+  <data name="ReactLaugh" xml:space="preserve">
+    <value>Drôle</value>
+  </data>
+  <data name="ReactWow" xml:space="preserve">
+    <value>Waouh</value>
+  </data>
+  <data name="ReactThumbsUp" xml:space="preserve">
+    <value>D'accord</value>
+  </data>
+  <data name="ReactParty" xml:space="preserve">
+    <value>Fêter</value>
+  </data>
 </root>

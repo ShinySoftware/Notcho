@@ -150,4 +150,32 @@
   <data name="ErrPicks" xml:space="preserve">
     <value>That's too many: pick fewer.</value>
   </data>
+  <data name="ReactTitle" xml:space="preserve">
+    <value>React</value>
+    <comment>Heading over the reaction buttons on the audience page</comment>
+  </data>
+  <data name="ReactHeart" xml:space="preserve">
+    <value>Love it</value>
+    <comment>Reaction button label (heart)</comment>
+  </data>
+  <data name="ReactClap" xml:space="preserve">
+    <value>Applause</value>
+    <comment>Reaction button label (clapping)</comment>
+  </data>
+  <data name="ReactLaugh" xml:space="preserve">
+    <value>Funny</value>
+    <comment>Reaction button label (laughing)</comment>
+  </data>
+  <data name="ReactWow" xml:space="preserve">
+    <value>Wow</value>
+    <comment>Reaction button label (surprised)</comment>
+  </data>
+  <data name="ReactThumbsUp" xml:space="preserve">
+    <value>Agree</value>
+    <comment>Reaction button label (thumbs up)</comment>
+  </data>
+  <data name="ReactParty" xml:space="preserve">
+    <value>Celebrate</value>
+    <comment>Reaction button label (party popper)</comment>
+  </data>
 </root>

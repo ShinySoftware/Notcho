@@ -113,6 +113,8 @@ sealed class AudienceCard
         var linkOn = tunnel is not (QuickTunnelState.Stopped or QuickTunnelState.Failed);
         chips.Add(Ui.Chip(l.PublicLink, audience.ToggleTunnel, selected: linkOn, tint: Ui.Blue, symbol: "globe", id: "AudiencePublic"));
         chips.Add(Ui.Chip(l.TakeQuestions, () => audience.QuestionsOn = !audience.QuestionsOn, selected: audience.QuestionsOn, tint: Ui.Green, symbol: "questionmark.bubble"));
+        if (audience.CanShowReactions)
+            chips.Add(Ui.Chip(l.TakeReactions, () => audience.ReactionsOn = !audience.ReactionsOn, selected: audience.ReactionsOn, tint: Ui.Pink, symbol: "heart"));
         info.Children.Add(ChipRows(chips, Ui.ContentWidth - CodeSize - 52));
 
         if (linkOn && tunnel != QuickTunnelState.Connected)

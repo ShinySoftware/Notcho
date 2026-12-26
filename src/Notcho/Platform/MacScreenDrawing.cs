@@ -88,6 +88,9 @@ sealed class MacScreenDrawing : IScreenDrawing
     DateTimeOffset readoutAt = DateTimeOffset.MinValue;
     /// <summary>Finding the pointer: when it was pressed and how it looks, while its rings play.</summary>
     (DateTimeOffset From, DrawStyle Style)? locating;
+    /// <summary>The audience's reactions floating up: when each came, its emoji, its own number and its display's id.</summary>
+    readonly List<(DateTimeOffset From, string Glyph, int Seed, string? Display)> reactions = [];
+    int reactionSeed;
     /// <summary>Every <see cref="DrawMarks.BlurRefresh"/> while a blur is on a display or being dragged: each takes a new picture.</summary>
     NSTimer? blurTicker;
 
@@ -227,6 +230,29 @@ sealed class MacScreenDrawing : IScreenDrawing
         this.FollowRightClick();
         this.Tick();
     });
+
+    public void React(string glyph, string? displayId) => OnMain(() =>
+    {
+        if (this.panels.Count == 0)
+            this.Layout();
+        foreach (var panel in this.panels)
+            panel.OrderFrontRegardless();
+        if (this.reactions.Count(x => x.Display == displayId) >= ReactionFloat.MaxShown)
+            this.reactions.RemoveAt(this.reactions.FindIndex(x => x.Display == displayId));
+        this.reactions.Add((DateTimeOffset.UtcNow, glyph, this.reactionSeed++, displayId));
+        this.Tick();
+    });
+
+    /// <summary>The panel over the display named (as the notch names displays), or over the main display.</summary>
+    DrawPanel? PanelFor(string? displayId)
+    {
+        var screens = NSScreen.Screens;
+        if (screens.Length == 0)
+            return null;
+        var index = displayId == null ? -1 : Array.IndexOf(MacPlateWindows.DisplayIds(screens), displayId);
+        var frame = screens[index >= 0 ? index : 0].Frame;
+        return this.panels.FirstOrDefault(p => p.Frame == frame) ?? this.panels.FirstOrDefault();
+    }
 
     public void Locate(DrawStyle style) => OnMain(() =>
     {
@@ -423,6 +449,16 @@ sealed class MacScreenDrawing : IScreenDrawing
         if (played)
             this.locating = null;
         (DrawStyle Style, IReadOnlyList<(double Radius, double Alpha)> Rings)? found = this.locating is { } shown ? (shown.Style, rings) : null;
+        // The reactions, each on its display, and gone once they've floated up.
+        var hadReactions = this.reactions.Count > 0;
+        this.reactions.RemoveAll(x => now - x.From >= ReactionFloat.Life);
+        var floating = this.reactions
+            .Select(x => (Panel: this.PanelFor(x.Display), x.From, x.Glyph, x.Seed))
+            .Where(x => x.Panel != null)
+            .Select(x => (x.Panel, x.Glyph, Float: ReactionFloat.At(now - x.From, x.Seed, x.Panel!.Frame.Width, x.Panel.Frame.Height)))
+            .Where(x => x.Float != null)
+            .ToList();
+        var reactionsDone = hadReactions && this.reactions.Count == 0;
 
         foreach (var panel in this.panels)
         {
@@ -437,10 +473,11 @@ sealed class MacScreenDrawing : IScreenDrawing
                 here ? readout : null,
                 [.. this.ripples.Where(r => Contains(frame, r.At)).Select(r => (Local(frame, r.At), InputEcho.Ripple(now - r.When)!.Value))],
                 here && this.pill is { } pill ? (pill.Text, InputEcho.PillAlpha(now - pill.When)) : null,
-                here ? found : null));
+                here ? found : null,
+                [.. floating.Where(x => x.Panel == panel).Select(x => (x.Float!.Value.At, x.Glyph, x.Float.Value.Size, x.Float.Value.Alpha))]));
         }
 
-        var moving = pointerTool != null || this.ripples.Count > 0 || this.pill != null || !this.trail.IsEmpty || this.locating != null;
+        var moving = pointerTool != null || this.ripples.Count > 0 || this.pill != null || !this.trail.IsEmpty || this.locating != null || this.reactions.Count > 0;
         if (moving && this.ticker == null)
         {
             this.ticker = NSTimer.CreateRepeatingTimer(PointerTools.Frame, _ => this.Tick());
@@ -453,7 +490,7 @@ sealed class MacScreenDrawing : IScreenDrawing
             this.ticker.Dispose();
             this.ticker = null;
         }
-        if (played)
+        if (played || reactionsDone)
             this.DropIfIdle();
     }
 
@@ -478,7 +515,7 @@ sealed class MacScreenDrawing : IScreenDrawing
     /// <summary>Lets the panels go once there's nothing on them and nothing to show.</summary>
     void DropIfIdle()
     {
-        if (this.tool == null && !this.showInput && this.remotePointer == null && this.sketchOn == null && this.locating == null && this.panels.All(p => p.Canvas.IsEmpty))
+        if (this.tool == null && !this.showInput && this.remotePointer == null && this.sketchOn == null && this.locating == null && this.reactions.Count == 0 && this.panels.All(p => p.Canvas.IsEmpty))
             this.Drop();
     }
 
@@ -548,9 +585,10 @@ sealed class MacScreenDrawing : IScreenDrawing
         (string Text, double Alpha)? Readout,
         IReadOnlyList<(DrawPoint At, (double Radius, double Alpha) Ring)> Ripples,
         (string Text, double Alpha)? Pill,
-        (DrawStyle Style, IReadOnlyList<(double Radius, double Alpha)> Rings)? Locate)
+        (DrawStyle Style, IReadOnlyList<(double Radius, double Alpha)> Rings)? Locate,
+        IReadOnlyList<(DrawPoint At, string Glyph, double Size, double Alpha)> Reactions)
     {
-        public static readonly Live None = new(null, DrawStyle.Default, null, [], null, null, [], null, null);
+        public static readonly Live None = new(null, DrawStyle.Default, null, [], null, null, [], null, null, []);
     }
 
     /// <summary>A see-through panel covering one display that never becomes key, so it never takes the keyboard.</summary>
@@ -703,6 +741,8 @@ sealed class MacScreenDrawing : IScreenDrawing
                 area = Union(area, Around(at, ring.Radius + 6));
             if (l.Pointer is { } centre && l.Locate is { } locate)
                 area = Union(area, Around(centre, PointerLocate.Reach(locate.Style.Width)));
+            foreach (var reaction in l.Reactions)
+                area = Union(area, Around(reaction.At, reaction.Size * 0.7));
             if (l.Pill is { } pill)
             {
                 var (label, frame) = this.PillFrame(pill.Text, pill.Alpha);
@@ -867,8 +907,21 @@ sealed class MacScreenDrawing : IScreenDrawing
                 Ripple(context, at, ring.Radius, ring.Alpha);
             if (l.Pointer is { } centre && l.Locate is { } locate)
                 Locate(context, centre, locate.Style.Colour, locate.Rings);
+            foreach (var reaction in l.Reactions)
+                React(context, reaction.At, reaction.Glyph, reaction.Size, reaction.Alpha);
             if (l.Pill is { } pill)
                 this.Pill(context, pill.Text, pill.Alpha);
+        }
+
+        /// <summary>An audience's reaction, its emoji centred where it's floated to, at its alpha.</summary>
+        static void React(CGContext context, DrawPoint at, string glyph, double size, double alpha)
+        {
+            using var text = new NSAttributedString(glyph, new NSStringAttributes { Font = NSFont.SystemFontOfSize((nfloat)size) });
+            var measured = text.Size;
+            context.SaveState();
+            context.SetAlpha((nfloat)alpha);
+            text.DrawAtPoint(new CGPoint(at.X - measured.Width / 2, at.Y - measured.Height / 2));
+            context.RestoreState();
         }
 
         /// <summary>

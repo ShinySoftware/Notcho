@@ -157,4 +157,7 @@
   <data name="Quiz" xml:space="preserve">
     <value>Cuestionario</value>
   </data>
+  <data name="TakeReactions" xml:space="preserve">
+    <value>Aceptar reacciones</value>
+  </data>
 </root>

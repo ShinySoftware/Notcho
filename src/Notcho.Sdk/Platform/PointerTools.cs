@@ -459,3 +459,45 @@ public static class DrawMarks
         return (Math.Max(1, (int)Math.Ceiling(Math.Abs(width) / b)), Math.Max(1, (int)Math.Ceiling(Math.Abs(height) / b)));
     }
 }
+
+/// <summary>
+/// Where an audience's reaction is as it floats up a display, in closed form from how long it's been up and a number of its
+/// own (so many sent at once spread out and sway differently): it rises from near the bottom right corner most of the way
+/// up, swaying, growing in at the start and fading over its last stretch. Measured in the display's points from its top left.
+/// </summary>
+public static class ReactionFloat
+{
+    /// <summary>How long one is up.</summary>
+    public static readonly TimeSpan Life = TimeSpan.FromSeconds(3.4);
+
+    /// <summary>The most shown at once on a display; past that the oldest goes, so a room tapping fast never piles up.</summary>
+    public const int MaxShown = 40;
+
+    /// <summary>A reaction's size in points when it's fully in.</summary>
+    public const double Size = 46;
+
+    /// <summary>How far in from the right edge the reactions rise, and how far apart their lanes are.</summary>
+    public const double Margin = 70, Lane = 26;
+
+    /// <summary>
+    /// Where a reaction is <paramref name="elapsed"/> after it came, on a display <paramref name="width"/> by
+    /// <paramref name="height"/>: its centre, its size and its alpha; null once it's gone.
+    /// </summary>
+    public static (DrawPoint At, double Size, double Alpha)? At(TimeSpan elapsed, int seed, double width, double height)
+    {
+        if (elapsed < TimeSpan.Zero || elapsed >= Life)
+            return null;
+        var t = elapsed.TotalSeconds / Life.TotalSeconds;
+        var lane = ((seed % 5) + 5) % 5;
+        var phase = (((seed / 5) % 7) + 7) % 7 * 0.9;
+        // Easing out: quick off the bottom, slowing as it nears the top.
+        var rise = 1 - Math.Pow(1 - t, 1.6);
+        var x = width - Margin - lane * Lane + Math.Sin(t * Math.PI * 2.2 + phase) * 18;
+        var y = height - Size - rise * height * 0.6;
+        var grow = Math.Min(1, elapsed.TotalSeconds / 0.22);
+        var size = Size * (0.6 + 0.4 * grow);
+        var alpha = t < 0.65 ? 1 : Math.Max(0, 1 - (t - 0.65) / 0.35);
+        return (new DrawPoint(x, y), size, alpha);
+    }
+}
+

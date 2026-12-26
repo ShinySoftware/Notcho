@@ -201,4 +201,8 @@
   <data name="Quiz" xml:space="preserve">
     <value>Quiz</value>
   </data>
+  <data name="TakeReactions" xml:space="preserve">
+    <value>Take reactions</value>
+    <comment>Chip: the audience's phones may send emoji reactions that float up the screen</comment>
+  </data>
 </root>

@@ -18,6 +18,9 @@ public enum AskResult { Sent, Off, Empty, TooLong, TooSoon, Full, BadClient }
 /// <summary>What came of a vote sent from the audience page.</summary>
 public enum VoteResult { Counted, AlreadyVoted, NotOpen, NoSuchOption, TooManyPicks, TooMany, BadClient }
 
+/// <summary>What came of a reaction sent from the audience page.</summary>
+public enum ReactResult { Sent, Off, TooMany, BadClient }
+
 /// <summary>What's wrong with a poll the presenter typed, or nothing.</summary>
 public enum PollProblem { None, NoQuestion, TooFewOptions, TooManyOptions, TooLong }
 
@@ -149,12 +152,21 @@ public sealed class AudienceRoom
     /// <summary>How many votes one address may cast in one poll.</summary>
     public const int VotesPerAddress = 40;
 
+    /// <summary>How many reactions one phone may send a second: a few taps in a row, never a stream.</summary>
+    public const int ReactionsPerPhonePerSecond = 3;
+
+    /// <summary>How many reactions one address may send a second (a room on one network shares it), so the screen never floods.</summary>
+    public const int ReactionsPerAddressPerSecond = 12;
+
     readonly TimeProvider time;
     readonly Lock gate = new();
     readonly List<AudienceQuestion> questions = [];
     readonly Limiter phoneQuestions = new(QuestionsPerPhone, QuestionWindow);
     readonly Limiter phoneGap = new(1, QuestionGap);
     readonly Limiter addressSends = new(SendsPerAddressPerMinute, TimeSpan.FromMinutes(1));
+    readonly Limiter phoneReactions = new(ReactionsPerPhonePerSecond, TimeSpan.FromSeconds(1));
+    readonly Limiter addressReactions = new(ReactionsPerAddressPerSecond, TimeSpan.FromSeconds(1));
+    bool reactionsOn = true;
     Ballot? poll;
     /// <summary>Closes the poll when its time is up; null while no open poll has a limit.</summary>
     ITimer? closer;
@@ -173,6 +185,52 @@ public sealed class AudienceRoom
 
     /// <summary>A question, a vote, the poll, the screen or the address changed. Any thread.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>A reaction was taken, to float up the screen. Any thread. Never changes the room, so pages aren't answered for it.</summary>
+    public event EventHandler<AudienceReaction>? Reacted;
+
+    /// <summary>People may send reactions. Off, the page hides its buttons and the room refuses any that come.</summary>
+    public bool ReactionsOn
+    {
+        get
+        {
+            lock (this.gate)
+                return this.reactionsOn;
+        }
+        set
+        {
+            lock (this.gate)
+            {
+                if (this.reactionsOn == value)
+                    return;
+                this.reactionsOn = value;
+            }
+            this.Raise();
+        }
+    }
+
+    /// <summary>
+    /// A reaction from the audience page: one of <see cref="AudienceReactions.All"/> by its name, so nothing typed reaches the
+    /// screen; held to <see cref="ReactionsPerPhonePerSecond"/> from a phone and <see cref="ReactionsPerAddressPerSecond"/>
+    /// from an address. Taken only while the room is open and reactions are on.
+    /// </summary>
+    public ReactResult React(string? client, string sender, AudienceReaction reaction)
+    {
+        if (!IsClientId(client))
+            return ReactResult.BadClient;
+        var now = this.time.GetUtcNow();
+        lock (this.gate)
+        {
+            if (!this.reactionsOn || this.address == null)
+                return ReactResult.Off;
+            if (!this.phoneReactions.CanTake(client!, now) || !this.addressReactions.CanTake(sender, now))
+                return ReactResult.TooMany;
+            this.phoneReactions.Take(client!, now);
+            this.addressReactions.Take(sender, now);
+        }
+        this.Reacted?.Invoke(this, reaction);
+        return ReactResult.Sent;
+    }
 
     /// <summary>The address people join at (the public link while it's open), or null while the audience view is off.</summary>
     public string? Address
@@ -302,6 +360,8 @@ public sealed class AudienceRoom
             this.phoneQuestions.Clear();
             this.phoneGap.Clear();
             this.addressSends.Clear();
+            this.phoneReactions.Clear();
+            this.addressReactions.Clear();
         }
         this.Raise();
     }

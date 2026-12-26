@@ -174,6 +174,13 @@ public interface IScreenDrawing
     void Locate(DrawStyle style);
 
     /// <summary>
+    /// Floats an audience's reaction (<paramref name="glyph"/>, an emoji) up the display named, or the main one for null
+    /// (<see cref="ReactionFloat"/>), over everything, the slide show included. Nothing takes the mouse and nothing stays.
+    /// Any thread.
+    /// </summary>
+    void React(string glyph, string? displayId);
+
+    /// <summary>
     /// The person scrolled over the magnifier started with <see cref="Start"/> (not a phone's) and it zoomed or its lens
     /// changed size (<see cref="PointerTools.Scrolled"/>): its style now, to be kept on the tool for next time. On any thread.
     /// </summary>

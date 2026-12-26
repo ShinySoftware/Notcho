@@ -67,6 +67,9 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     bool ticking;
     /// <summary>Finding the pointer: when it was pressed and how it looks, while its rings play.</summary>
     (DateTimeOffset From, DrawStyle Style)? locating;
+    /// <summary>The audience's reactions floating up: when each came, its emoji, its own number and its monitor's device name.</summary>
+    readonly List<(DateTimeOffset From, string Glyph, int Seed, string? Display)> reactions = [];
+    int reactionSeed;
     /// <summary>The blurs' timer is running: a blur is on a monitor or being dragged.</summary>
     bool blurring;
     IntPtr mouseHook;
@@ -186,6 +189,24 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         this.Tick();
     });
 
+    public void React(string glyph, string? displayId) => this.Post(() =>
+    {
+        if (this.sheets.Count == 0)
+        {
+            this.Layout();
+            foreach (var sheet in this.sheets)
+                sheet.Take(false);
+        }
+        if (this.reactions.Count(x => x.Display == displayId) >= ReactionFloat.MaxShown)
+            this.reactions.RemoveAt(this.reactions.FindIndex(x => x.Display == displayId));
+        this.reactions.Add((DateTimeOffset.UtcNow, glyph, this.reactionSeed++, displayId));
+        this.Tick();
+    });
+
+    /// <summary>The sheet over the monitor named (its device name, as the notch names displays), or over the primary one.</summary>
+    Sheet? SheetFor(string? displayId)
+        => this.sheets.FirstOrDefault(s => displayId != null && s.Device == displayId) ?? this.sheets.FirstOrDefault(s => s.Primary) ?? this.sheets.FirstOrDefault();
+
     public void Locate(DrawStyle style) => this.Post(() =>
     {
         if (this.sheets.Count == 0)
@@ -303,7 +324,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     /// <summary>Lets the windows go once there's nothing on them and nothing to show.</summary>
     void DropIfIdle()
     {
-        if (this.tool == null && !this.showInput && this.remotePointer == null && this.sketchOn == null && this.locating == null && this.sheets.All(s => s.IsEmpty))
+        if (this.tool == null && !this.showInput && this.remotePointer == null && this.sketchOn == null && this.locating == null && this.reactions.Count == 0 && this.sheets.All(s => s.IsEmpty))
             this.Drop();
     }
 
@@ -349,6 +370,16 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         if (played)
             this.locating = null;
         (DrawStyle Style, IReadOnlyList<(double Radius, double Alpha)> Rings)? found = this.locating is { } going ? (going.Style, rings) : null;
+        // The reactions, each on its monitor, and gone once they've floated up.
+        var hadReactions = this.reactions.Count > 0;
+        this.reactions.RemoveAll(x => now - x.From >= ReactionFloat.Life);
+        var floating = this.reactions
+            .Select(x => (Sheet: this.SheetFor(x.Display), x.From, x.Glyph, x.Seed))
+            .Where(x => x.Sheet != null)
+            .Select(x => (x.Sheet, x.Glyph, Float: ReactionFloat.At(now - x.From, x.Seed, x.Sheet!.PointsWide, x.Sheet.PointsHigh)))
+            .Where(x => x.Float != null)
+            .ToList();
+        var reactionsDone = hadReactions && this.reactions.Count == 0;
 
         foreach (var sheet in this.sheets)
         {
@@ -363,16 +394,17 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                 here ? readout : null,
                 this.ripples.Where(r => sheet.Contains(r.X, r.Y)).Select(r => (sheet.Local(r.X, r.Y), InputEcho.Ripple(now - r.When)!.Value)).ToArray(),
                 here && this.pill is { } shown ? (shown.Text, InputEcho.PillAlpha(now - shown.When)) : null,
-                here ? found : null));
+                here ? found : null,
+                [.. floating.Where(x => x.Sheet == sheet).Select(x => (x.Float!.Value.At, x.Glyph, x.Float.Value.Size, x.Float.Value.Alpha))]));
         }
 
-        var moving = pointerTool != null || this.ripples.Count > 0 || this.pill != null || !this.trail.IsEmpty || this.locating != null;
+        var moving = pointerTool != null || this.ripples.Count > 0 || this.pill != null || !this.trail.IsEmpty || this.locating != null || this.reactions.Count > 0;
         if (moving && !this.ticking)
             SetTimer(this.waker, FrameTimer, (uint)PointerTools.Frame.TotalMilliseconds, IntPtr.Zero);
         else if (!moving && this.ticking)
             KillTimer(this.waker, FrameTimer);
         this.ticking = moving;
-        if (played)
+        if (played || reactionsDone)
             this.DropIfIdle();
     }
 
@@ -508,7 +540,8 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         this.Drop();
         foreach (var (monitor, bounds) in Monitors())
         {
-            var sheet = new Sheet(this, monitor, bounds);
+            var (device, primary) = DeviceOf(monitor);
+            var sheet = new Sheet(this, monitor, bounds) { Device = device, Primary = primary };
             Owners[sheet.Window] = this;
             this.sheets.Add(sheet);
         }
@@ -609,6 +642,27 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         return name;
     }
 
+    /// <summary>A monitor's device name and whether it's the primary one.</summary>
+    static unsafe (string Device, bool Primary) DeviceOf(IntPtr monitor)
+    {
+        var info = new MonitorInfoEx { Size = sizeof(MonitorInfoEx) };
+        return GetMonitorInfoEx(monitor, ref info) ? (new string((char*)info.Device), (info.Flags & 1) != 0) : ("", false);
+    }
+
+    /// <summary>UTF-16 kept as numbers, so the struct is blittable.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    unsafe struct MonitorInfoEx
+    {
+        public int Size;
+        public Rect Monitor;
+        public Rect Work;
+        public uint Flags;
+        public fixed ushort Device[32];
+    }
+
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    static extern bool GetMonitorInfoEx(IntPtr monitor, ref MonitorInfoEx info);
+
     static List<(IntPtr Monitor, Rect Bounds)> Monitors()
     {
         var monitors = new List<(IntPtr, Rect)>();
@@ -635,12 +689,13 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         (string Text, double Alpha)? Readout,
         IReadOnlyList<(DrawPoint At, (double Radius, double Alpha) Ring)> Ripples,
         (string Text, double Alpha)? Pill,
-        (DrawStyle Style, IReadOnlyList<(double Radius, double Alpha)> Rings)? Locate)
+        (DrawStyle Style, IReadOnlyList<(double Radius, double Alpha)> Rings)? Locate,
+        IReadOnlyList<(DrawPoint At, string Glyph, double Size, double Alpha)> Reactions)
     {
-        public static readonly Moving None = new(null, DrawStyle.Default, null, [], null, null, [], null, null);
+        public static readonly Moving None = new(null, DrawStyle.Default, null, [], null, null, [], null, null, []);
 
         /// <summary>Anything to draw at all.</summary>
-        public bool IsShowing => this.Tool != null || this.Trail.Count > 0 || this.Ripples.Count > 0 || this.Pill != null || this.Locate != null;
+        public bool IsShowing => this.Tool != null || this.Trail.Count > 0 || this.Ripples.Count > 0 || this.Pill != null || this.Locate != null || this.Reactions.Count > 0;
     }
 
     /// <summary>A layered window covering one monitor, its bitmap, what's drawn on it and the drag in progress.</summary>
@@ -708,6 +763,16 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         }
 
         public IntPtr Window { get; }
+
+        /// <summary>The monitor's device name, as the notch names displays.</summary>
+        public string Device { get; init; } = "";
+
+        /// <summary>The primary monitor.</summary>
+        public bool Primary { get; init; }
+
+        /// <summary>The monitor's size in points.</summary>
+        public double PointsWide => this.width / this.scale;
+        public double PointsHigh => this.height / this.scale;
 
         public bool IsEmpty => this.shapes.Count == 0 && this.held.Count == 0 && this.sketch == null;
 
@@ -961,8 +1026,20 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                 Ripple(canvas, at, ring.Radius, ring.Alpha);
             if (l.Pointer is { } centre && l.Locate is { } locate)
                 Locate(canvas, centre, locate.Style.Colour, locate.Rings);
+            foreach (var reaction in l.Reactions)
+                React(canvas, reaction.At, reaction.Glyph, reaction.Size, reaction.Alpha);
             if (l.Pill is { } pill)
                 this.Pill(canvas, pill.Text, pill.Alpha);
+        }
+
+        static readonly Lazy<SKTypeface> EmojiTypeface = new(() => SKTypeface.FromFamilyName("Segoe UI Emoji") ?? SKTypeface.Default);
+
+        /// <summary>An audience's reaction, its emoji centred where it's floated to, at its alpha.</summary>
+        static void React(SKCanvas canvas, DrawPoint at, string glyph, double size, double alpha)
+        {
+            using var font = new SKFont(EmojiTypeface.Value, (float)size);
+            using var paint = new SKPaint { IsAntialias = true, Color = new SKColor(0, 0, 0, (byte)Math.Round(255 * Math.Clamp(alpha, 0, 1))) };
+            canvas.DrawText(glyph, (float)at.X, (float)(at.Y + size * 0.35), SKTextAlign.Center, font, paint);
         }
 
         /// <summary>
