@@ -274,8 +274,8 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   at start, and the star takes the whole family off). `INotch.Body` is the tab's own view under the switch, so a chip
   finds its tab there. A part whose host isn't here (not available on this head) has its own row again. Merging tabs is
   done this way, never by renaming a tab id or moving a chip's settings.
-- **Above the favourites** is Today alone (`TabOptions.AboveFavourites`): its own row at the top, never starred, never in its
-  group. It's where the day starts, not a tab that matters more; anything else that matters is a favourite.
+- **Above the favourites** is Today alone (`TabOptions.AboveFavourites`): its own row at the top, over the list rather than
+  in it (`PanelMenu.pinned`), so it never scrolls away; never starred, never in its group. It's where the day starts, not a tab that matters more; anything else that matters is a favourite.
 - **Favourites** (`StripTabs`, named for the strip they were on) have no limit, and their order is the person's, never
   changed by what they use.
 - **The list is quiet**: one thing stands out, the open tab (its row lit, its symbol in its group's colour). Everything

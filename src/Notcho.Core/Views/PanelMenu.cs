@@ -93,6 +93,9 @@ sealed class PanelMenu
     /// <summary>The rows changed since the open tab was last brought into view, so where the list is scrolled to can't be relied on.</summary>
     bool moved;
     readonly Grid list;
+    /// <summary>The tabs above the favourites (Today), over the list rather than in it, so they never scroll away.</summary>
+    readonly Grid pinned;
+    readonly BoxView pinnedDivider;
     readonly ScrollView sideScroll;
     readonly Grid resultList;
     readonly Label nothingFound;
@@ -175,12 +178,20 @@ sealed class PanelMenu
             this.groups.Add((group, section));
             this.list.Children.Add(section.Row);
         }
+        this.pinnedDivider = new BoxView { Color = Ui.Secondary.WithAlpha(0.18f), HeightRequest = 1, Margin = new Thickness(8, 0), VerticalOptions = LayoutOptions.Center };
+        this.pinned = new Grid { RowSpacing = 0, VerticalOptions = LayoutOptions.Start, Children = { this.pinnedDivider } };
         foreach (var tab in content.Tabs)
         {
             var row = this.Tab(tab);
             this.rows.Add(row);
-            this.list.Children.Add(row.Row);
+            if (tab.Info.AboveFavourites && tab.Info.PartOf == null)
+                this.pinned.Children.Add(row.Row);
+            else
+                this.list.Children.Add(row.Row);
         }
+        var top = this.Top();
+        Place(this.pinned, [.. top.Select(r => ((View)r.Row, RowHeight)), .. top.Count > 0 ? new[] { ((View)this.pinnedDivider, DividerHeight) } : []]);
+        this.pinned.IsVisible = top.Count > 0;
         // No bar: where they're always shown it's as wide as the symbols, and a row cut off at the end says there's more.
         this.sideScroll = new ScrollView { Content = this.list, VerticalOptions = LayoutOptions.Fill, VerticalScrollBarVisibility = ScrollBarVisibility.Never };
         this.sideScroll.Tour("panel.tabs");
@@ -207,8 +218,8 @@ sealed class PanelMenu
             ZIndex = 2,
             Content = new Grid
             {
-                RowDefinitions = [new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)],
-                Children = { this.sideScroll.At(row: 0), this.notchoRow.At(row: 1), this.keepList.At(row: 2) }
+                RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)],
+                Children = { this.pinned.At(row: 0), this.sideScroll.At(row: 1), this.notchoRow.At(row: 2), this.keepList.At(row: 3) }
             }
         };
 
@@ -241,7 +252,7 @@ sealed class PanelMenu
         {
             var shown = this.Favourites().Count;
             var lines = this.Top().Count + (shown > 0 ? shown + 1 : 0) + this.groups.Count(g => this.In(g.Group).Any());
-            return Math.Clamp(lines * RowHeight + (shown > 0 ? DividerHeight : 0) + (this.keepList.IsVisible ? RowHeight + 8 : 0) + RowHeight + 4, MinSideHeight, this.TallestSide);
+            return Math.Clamp(lines * RowHeight + (shown > 0 ? DividerHeight : 0) + (this.Top().Count > 0 ? DividerHeight : 0) + (this.keepList.IsVisible ? RowHeight + 8 : 0) + RowHeight + 4, MinSideHeight, this.TallestSide);
         }
     }
 
@@ -366,7 +377,6 @@ sealed class PanelMenu
             if (open)
                 shown.AddRange(tabs.Select(r => ((View)r.Row, RowHeight)));
         }
-        shown.AddRange(this.Top().Select(r => ((View)r.Row, RowHeight)));
         var favourite = this.Favourites();
         if (favourite.Count > 0)
         {
@@ -452,7 +462,9 @@ sealed class PanelMenu
     {
         if (tab != this.selected || this.sideScroll.Height <= 0 || this.rows.FirstOrDefault(r => r.Tab.Info.Id == this.Lead(tab)) is not { Row.IsVisible: true } row)
             return;
-        var top = this.tops[row.Row];
+        // A row over the list (Today) is always in sight.
+        if (!this.tops.TryGetValue(row.Row, out var top))
+            return;
         var hidden = top < this.sideScroll.ScrollY || top + RowHeight > this.sideScroll.ScrollY + this.sideScroll.Height;
         if (always || hidden)
             _ = this.sideScroll.ScrollToAsync(0, Math.Clamp(top - this.sideScroll.Height / 2, 0, Math.Max(0, this.listHeight - this.sideScroll.Height)), false);
