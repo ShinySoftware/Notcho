@@ -67,4 +67,16 @@
   <data name="NewsTroubleOver" xml:space="preserve">
     <value>Phew! All good again.</value>
   </data>
+  <data name="Crew" xml:space="preserve">
+    <value>Steady as she goes.|Coffee, hot. Very hot.|Another quiet shift.|Is that a nebula?|Shields? Fine. Probably.|Who moved my chair?</value>
+    <comment>Lines the starship's crew say, | between them. Each must fit a speech bubble.</comment>
+  </data>
+  <data name="Spacers" xml:space="preserve">
+    <value>Again! From the top.|Mind the ship's paint.|Patience. Then patience.|I'll fix it. Hand me that.|Nice swing!|Who parked here?</value>
+    <comment>Lines the hangar's people say, | between them. Each must fit a speech bubble.</comment>
+  </data>
+  <data name="Robot" xml:space="preserve">
+    <value>Beep!|Boop boop.|Bzzt?</value>
+    <comment>The little robot's sounds.</comment>
+  </data>
 </root>

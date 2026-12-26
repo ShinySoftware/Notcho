@@ -61,6 +61,8 @@ sealed class DecorPage : ChipSettingsPage
         DecorTheme.Winter => l.Winter,
         DecorTheme.Hearts => l.Hearts,
         DecorTheme.Party => l.Party,
+        DecorTheme.Starship => l.Starship,
+        DecorTheme.Galaxy => l.Galaxy,
         _ => l.Holiday
     };
 
@@ -72,6 +74,8 @@ sealed class DecorPage : ChipSettingsPage
         DecorTheme.Winter => this.l.WinterSeason,
         DecorTheme.Hearts => this.l.HeartsSeason,
         DecorTheme.Party => this.l.PartySeason,
+        DecorTheme.Starship => this.l.StarshipSeason,
+        DecorTheme.Galaxy => this.l.GalaxySeason,
         _ => this.l.HolidaySeason
     };
 
@@ -83,6 +87,8 @@ sealed class DecorPage : ChipSettingsPage
         DecorTheme.Winter => "cloud.snow.fill",
         DecorTheme.Hearts => "heart",
         DecorTheme.Party => "star.fill",
+        DecorTheme.Starship => "display",
+        DecorTheme.Galaxy => "moon.stars.fill",
         _ => "lightbulb.fill"
     };
 

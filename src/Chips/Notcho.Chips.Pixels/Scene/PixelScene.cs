@@ -85,7 +85,8 @@ sealed class Actor(string name, Sprite[] walk, double speed, int ground)
     public Speech? Speech { get; set; }
 
     /// <summary>Someone who could tell you something, rather than an animal.</summary>
-    public bool IsPerson => this.Name is "person" or "walker" or "neighbour" or "camper" or "skeleton" or "chip";
+    public bool IsPerson => this.Name is "person" or "walker" or "neighbour" or "camper" or "skeleton" or "chip"
+        or "captain" or "helm" or "science" or "hero" or "rival" or "sage" or "pilot";
 
     public bool IsAsleep => !this.IsMoving && this.Doing?.Bubble == Sprites.Sleepy;
 
@@ -513,4 +514,4 @@ abstract class PixelScene
 }
 
 /// <summary>The scenes there are. Stored by name: never renamed. <see cref="Christmas"/> is offered in December only.</summary>
-public enum PixelTheme { Room, Town, Camp, Notcho, Christmas }
+public enum PixelTheme { Room, Town, Camp, Notcho, Christmas, Starship, Hangar }

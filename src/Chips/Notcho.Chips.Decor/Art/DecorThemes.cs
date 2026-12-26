@@ -119,6 +119,20 @@ static class DecorThemes
             case DecorTheme.Party:
                 return (new DecorString(Rainbow.Select(art.Flag).ToList(), DecorArt.FlagSpacing, art.Wire(DecorArt.FlagSpacing, 0xDDF2F2F2, 3), _ => DecorBlink.Steady),
                     art.Popper(), new DecorFall(Rainbow.Select(art.Confetti).ToList(), 16, 40, 20, 0.6));
+            case DecorTheme.Starship:
+                return (new DecorString(
+                    DecorArt.PanelColours.Select((colour, i) => art.PanelBlock(colour, i % 2 == 0)).ToList(), DecorArt.PanelSpacing, null,
+                    // The console goes about its work: a block dimming now and then, never all at once.
+                    i => motion == DecorBlinkKind.Steady ? DecorBlink.Steady : Blink(DecorBlinkKind.Twinkle, i * 7 + 3, 0.35),
+                    DecorArt.PanelColours.Select((colour, i) => art.PanelBlockDim(colour, i % 2 == 0)).ToList()),
+                    art.Elbow(),
+                    new DecorFall([art.StarSpeck(3, 0xFFFFFFFF), art.StarSpeck(2, 0xFFCFE0FF), art.StarSpeck(4, 0xFFFFE6C8), art.StarSpeck(2.5, 0xFFFFFFFF)], 26, 22, 0, 0));
+            case DecorTheme.Galaxy:
+                return (new DecorString(
+                    [art.Twinkle(9, 4, 0xFFFFFFFF), art.Twinkle(5, 13, 0xFFBFD8FF), art.Twinkle(11, 8, 0xFFFFE9A8), art.Twinkle(6, 2, 0xFFFFFFFF), art.Twinkle(7, 16, 0xFFD7C4FF), art.Twinkle(4, 7, 0xFFFFFFFF)],
+                    DecorArt.StarSpacing, null, i => Blink(motion, i, 0.15)),
+                    art.RingedPlanet(),
+                    new DecorFall([art.Bolt(0xFFFF3B3B), art.Bolt(0xFF3BFF6A), art.Bolt(0xFFFF3B3B), art.Starfighter(), art.Bolt(0xFF3BFF6A), art.Bolt(0xFFFF3B3B), art.Bolt(0xFF3BFF6A)], 7, 240, 0, 0));
             default:
                 return (Lights(art, Bulbs(bulbs), 0xFF3F6E47, motion), art.Holly(), SnowFall(art));
         }

@@ -424,6 +424,8 @@ public sealed class DecorTests
     [InlineData(2027, 2, 20, DecorTheme.Winter)]
     [InlineData(2026, 11, 6, DecorTheme.Notcho)]
     [InlineData(2026, 10, 31, DecorTheme.Spooky)]
+    [InlineData(2027, 5, 4, DecorTheme.Galaxy)]
+    [InlineData(2027, 9, 8, DecorTheme.Starship)]
     [InlineData(2026, 7, 4, null)]
     public void EachThemeHasItsSeason(int year, int month, int day, DecorTheme? expected)
         => Assert.Equal(expected, DecorSeasons.For(new DateTime(year, month, day), new HashSet<DecorTheme>(), null));

@@ -8,7 +8,7 @@ namespace Notcho.Decor;
 /// icicles, hearts, bunting, and what goes in the corners and falls. All painted hanging down from the top edge, in
 /// points times <c>u</c>, the size chosen in Settings.
 /// </summary>
-sealed class DecorArt(double u, bool eightBit)
+sealed partial class DecorArt(double u, bool eightBit)
 {
     DecorSprite Sprite(string id, double width, double height, Action<DecorCanvas> draw)
         => DecorCanvas.Sprite(id, width * u, height * u, eightBit, draw);

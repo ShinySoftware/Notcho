@@ -62,6 +62,8 @@ public sealed class PixelWorlds(PixelsSettings settings)
         PixelTheme.Camp => new CampScene(seed),
         PixelTheme.Notcho => new NotchoScene(seed, festive: false),
         PixelTheme.Christmas => new NotchoScene(seed, festive: true),
+        PixelTheme.Starship => new StarshipScene(seed),
+        PixelTheme.Hangar => new HangarScene(seed),
         _ => new RoomScene(seed)
     };
 }

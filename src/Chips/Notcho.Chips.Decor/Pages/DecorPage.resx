@@ -253,4 +253,18 @@
   <data name="CelebrateWith" xml:space="preserve">
     <value>Celebrate with</value>
   </data>
+  <data name="Starship" xml:space="preserve">
+    <value>Starship</value>
+    <comment>A decorations theme: a starship's console along the edges.</comment>
+  </data>
+  <data name="Galaxy" xml:space="preserve">
+    <value>Galaxy</value>
+    <comment>A decorations theme: stars, a ringed planet, laser bolts.</comment>
+  </data>
+  <data name="StarshipSeason" xml:space="preserve">
+    <value>8 September</value>
+  </data>
+  <data name="GalaxySeason" xml:space="preserve">
+    <value>4 May</value>
+  </data>
 </root>

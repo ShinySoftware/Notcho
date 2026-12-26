@@ -47,7 +47,9 @@ sealed class PixelsPage : ChipSettingsPage
             Theme(this.l.Notcho, PixelTheme.Notcho, "music.note"),
             Theme(this.l.Room, PixelTheme.Room, "house.fill"),
             Theme(this.l.Town, PixelTheme.Town, "map.fill"),
-            Theme(this.l.Camp, PixelTheme.Camp, "moon.stars.fill")
+            Theme(this.l.Camp, PixelTheme.Camp, "moon.stars.fill"),
+            Theme(this.l.Starship, PixelTheme.Starship, "display"),
+            Theme(this.l.Hangar, PixelTheme.Hangar, "globe")
         ];
         // Christmas comes out for December only.
         if (PixelsSettings.IsOffered(PixelTheme.Christmas, DateTime.Now))

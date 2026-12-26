@@ -85,4 +85,10 @@
   <data name="Mentions" xml:space="preserve">
     <value>Comentar lo que pasa</value>
   </data>
+  <data name="Starship" xml:space="preserve">
+    <value>Nave estelar</value>
+  </data>
+  <data name="Hangar" xml:space="preserve">
+    <value>Hangar</value>
+  </data>
 </root>

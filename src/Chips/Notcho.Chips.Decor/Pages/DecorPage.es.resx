@@ -253,4 +253,16 @@
   <data name="CelebrateWith" xml:space="preserve">
     <value>Celebrar con</value>
   </data>
+  <data name="Starship" xml:space="preserve">
+    <value>Nave estelar</value>
+  </data>
+  <data name="Galaxy" xml:space="preserve">
+    <value>Galaxia</value>
+  </data>
+  <data name="StarshipSeason" xml:space="preserve">
+    <value>8 de septiembre</value>
+  </data>
+  <data name="GalaxySeason" xml:space="preserve">
+    <value>4 de mayo</value>
+  </data>
 </root>

@@ -40,4 +40,12 @@
   <data name="Mentions" xml:space="preserve">
     <value>Mention what happens</value>
   </data>
+  <data name="Starship" xml:space="preserve">
+    <value>Starship</value>
+    <comment>A Pixel Pals scene: a starship's bridge and its crew.</comment>
+  </data>
+  <data name="Hangar" xml:space="preserve">
+    <value>Hangar</value>
+    <comment>A Pixel Pals scene: a hangar on a moon base, with a starfighter and sparring with energy blades.</comment>
+  </data>
 </root>

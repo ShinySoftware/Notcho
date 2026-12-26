@@ -152,6 +152,7 @@ sealed class PixelTalk(
         "dog" => l.Dog,
         "pigeon" => l.Pigeon,
         "frog" => l.Frog,
+        "robot" => l.Robot,
         _ => null
     };
 
@@ -161,6 +162,8 @@ sealed class PixelTalk(
         "skeleton" => l.Skeleton,
         "chip" => l.Nacho,
         "person" => l.Homebody,
+        "captain" or "helm" or "science" => l.Crew,
+        "hero" or "rival" or "sage" or "pilot" => l.Spacers,
         _ => l.Townsfolk
     };
 

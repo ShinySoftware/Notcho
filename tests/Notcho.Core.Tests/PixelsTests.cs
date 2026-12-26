@@ -56,6 +56,10 @@ public sealed class PixelsTests
     [InlineData(PixelTheme.Notcho, 760)]
     [InlineData(PixelTheme.Christmas, 144)]
     [InlineData(PixelTheme.Christmas, 760)]
+    [InlineData(PixelTheme.Starship, 144)]
+    [InlineData(PixelTheme.Starship, 760)]
+    [InlineData(PixelTheme.Hangar, 144)]
+    [InlineData(PixelTheme.Hangar, 760)]
     public void ADayRunsWithEveryoneOnTheirStretch(PixelTheme theme, int width)
     {
         var scene = PixelWorlds.Create(theme, 7);
@@ -83,6 +87,8 @@ public sealed class PixelsTests
     [InlineData(PixelTheme.Camp)]
     [InlineData(PixelTheme.Notcho)]
     [InlineData(PixelTheme.Christmas)]
+    [InlineData(PixelTheme.Starship)]
+    [InlineData(PixelTheme.Hangar)]
     public void ANarrowWidthIsLaidOutAtTheLeast(PixelTheme theme)
     {
         var scene = PixelWorlds.Create(theme, 1);

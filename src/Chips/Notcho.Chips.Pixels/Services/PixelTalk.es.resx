@@ -67,4 +67,13 @@
   <data name="NewsTroubleOver" xml:space="preserve">
     <value>¡Uf! Todo bien otra vez.</value>
   </data>
+  <data name="Crew" xml:space="preserve">
+    <value>Rumbo fijo.|Café. Muy caliente.|Otro turno tranquilo.|¿Eso es una nebulosa?|¿Escudos? Bien, creo.|¿Quién movió mi silla?</value>
+  </data>
+  <data name="Spacers" xml:space="preserve">
+    <value>¡Otra vez! Desde el inicio.|Cuidado con la pintura.|Paciencia. Y más paciencia.|Lo arreglo. Pásame eso.|¡Buen golpe!|¿Quién aparcó aquí?</value>
+  </data>
+  <data name="Robot" xml:space="preserve">
+    <value>¡Bip!|Bup bup.|¿Bzzt?</value>
+  </data>
 </root>

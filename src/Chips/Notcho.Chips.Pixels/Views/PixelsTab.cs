@@ -30,7 +30,9 @@ sealed class PixelsTab : VerticalStackLayout, IDisposable
                 Theme(l.Notcho, PixelTheme.Notcho, "music.note"),
                 Theme(l.Room, PixelTheme.Room, "house.fill"),
                 Theme(l.Town, PixelTheme.Town, "map.fill"),
-                Theme(l.Camp, PixelTheme.Camp, "moon.stars.fill")
+                Theme(l.Camp, PixelTheme.Camp, "moon.stars.fill"),
+                Theme(l.Starship, PixelTheme.Starship, "display"),
+                Theme(l.Hangar, PixelTheme.Hangar, "globe")
             }
         };
         if (PixelsSettings.IsOffered(PixelTheme.Christmas, DateTime.Now))

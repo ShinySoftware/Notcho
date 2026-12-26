@@ -5,7 +5,7 @@ namespace Notcho.Decor;
 /// <summary>
 /// What the closed notch wears for each theme, along its bottom edge and inside its black, drawn once each time the
 /// notch is built: a Santa hat's fur and bobble, melted cheese, gold tinsel, candy corn, a cap of snow, little hearts,
-/// confetti.
+/// confetti, a starship's console, a field of stars.
 /// </summary>
 static class NotchDresses
 {
@@ -17,6 +17,8 @@ static class NotchDresses
         DecorTheme.Winter => new Drawn(SnowCap),
         DecorTheme.Hearts => new Drawn(Hearts),
         DecorTheme.Party => new Drawn(Sprinkles),
+        DecorTheme.Starship => new Drawn(Console),
+        DecorTheme.Galaxy => new Drawn(Starfield),
         _ => new Drawn(Fur)
     };
 
@@ -168,5 +170,48 @@ static class NotchDresses
             canvas.FillRoundedRectangle(x - 1.2f, y - 1.2f, i % 2 == 0 ? 2.4f : 3.6f, 1.6f, 0.6f);
             i++;
         }
+    }
+
+    /// <summary>A starship's console along the bottom: pastel blocks of different lengths, the first rounded at its end.</summary>
+    static void Console(ICanvas canvas, RectF r)
+    {
+        string[] colours = ["#FF9966", "#FFCC99", "#CC99CC", "#9999FF", "#FFCC66", "#CC6666"];
+        float[] lengths = [22, 9, 14, 30, 7, 18];
+        var (y, h) = (r.Bottom - 6f, 3.4f);
+        var x = r.Left + 6;
+        var i = 0;
+        while (x < r.Right - 6)
+        {
+            var w = Math.Min(lengths[i % lengths.Length], r.Right - 6 - x);
+            canvas.FillColor = Color.FromArgb(colours[i % colours.Length]);
+            if (i == 0)
+                canvas.FillRoundedRectangle(x, y, w, h, h / 2);
+            else
+                canvas.FillRectangle(x, y, w, h);
+            x += w + 2;
+            i++;
+        }
+    }
+
+    /// <summary>Stars along the bottom, a few brighter, and a little ringed planet at the right.</summary>
+    static void Starfield(ICanvas canvas, RectF r)
+    {
+        var i = 0;
+        foreach (var x in Along(r, 6, 6))
+        {
+            if (x < r.Right - 22)
+            {
+                var size = (i * 5 % 7) switch { 0 => 1.3f, 3 => 1f, _ => 0.6f };
+                canvas.FillColor = Colors.White.WithAlpha(size > 0.9f ? 0.95f : 0.6f);
+                canvas.FillCircle(x, r.Bottom - 2.5f - (i * 3 % 5), size);
+            }
+            i++;
+        }
+        var planet = new PointF(r.Right - 14, r.Bottom - 5);
+        canvas.StrokeColor = Color.FromArgb("#EBD8B2");
+        canvas.StrokeSize = 1;
+        canvas.DrawEllipse(planet.X - 7, planet.Y - 1.8f, 14, 3.6f);
+        canvas.FillColor = Color.FromArgb("#C97B4A");
+        canvas.FillCircle(planet, 3.4f);
     }
 }

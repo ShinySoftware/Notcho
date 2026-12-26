@@ -30,7 +30,11 @@ public enum DecorTheme
     /// <summary>Hearts on a string, and hearts drifting down. Before Valentine's Day.</summary>
     Hearts,
     /// <summary>Bunting, balloons in the corners and confetti. A birthday, set in Settings.</summary>
-    Party
+    Party,
+    /// <summary>A starship's console: pastel panel blocks along the edges, its elbow in the corners, and stars drifting by. 8 September.</summary>
+    Starship,
+    /// <summary>Twinkling stars, a ringed planet in the corners, and laser bolts and little starfighters streaking down. 4 May.</summary>
+    Galaxy
 }
 
 /// <summary>The colours of the Christmas lights. Stored by name: never renamed.</summary>
@@ -274,7 +278,8 @@ public static class DecorSeasons
 {
     /// <summary>
     /// The theme in season on <paramref name="day"/>, or null between seasons: a birthday first, then New Year's Eve and
-    /// Day, December, Valentine's week, Nachos Day (6 November), October and winter. A theme left out lets the next one
+    /// Day, December, Valentine's week, Nachos Day (6 November), the galaxy's day (4 May), the starship's (8 September), October and
+    /// winter. A theme left out lets the next one
     /// that's in season have the day.
     /// </summary>
     public static DecorTheme? For(DateTime day, IReadOnlySet<DecorTheme> off, (int Month, int Day)? birthday)
@@ -292,6 +297,10 @@ public static class DecorSeasons
                 yield return DecorTheme.Hearts;
             if (m == 11 && d == 6)
                 yield return DecorTheme.Notcho;
+            if (m == 5 && d == 4)
+                yield return DecorTheme.Galaxy;
+            if (m == 9 && d == 8)
+                yield return DecorTheme.Starship;
             if (m == 10)
                 yield return DecorTheme.Spooky;
             if (m is 1 or 2)
