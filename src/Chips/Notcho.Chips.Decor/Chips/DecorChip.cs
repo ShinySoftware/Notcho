@@ -24,6 +24,8 @@ public sealed class DecorChip : NotchoChip
         chip.Services.AddStronglyTypedLocalizations();
         chip.Services.AddSingleton<DecorService>();
         chip.Services.AddSingleton<INotchDressing>(sp => sp.GetRequiredService<DecorService>());
+        // Draw's celebration tools play them through this, knowing nothing of the decorations.
+        chip.Services.AddSingleton<ICelebrationPlayer>(sp => sp.GetRequiredService<DecorService>());
         chip.Settings<DecorSettings>();
         chip.GuideStep(DecorGuide.Celebrated, GuideGoals.Present, s => s
             .Order(40)
@@ -50,7 +52,7 @@ public sealed class DecorChip : NotchoChip
             t.CanBeWidget = false;
             t.RebuildOn<DecorService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
             t.RebuildOnSettings<DecorSettings>(nameof(DecorSettings.DecorSchedule), nameof(DecorSettings.DecorTheme), nameof(DecorSettings.DecorMotion),
-                nameof(DecorSettings.DecorBulbs), nameof(DecorSettings.DecorStyle), nameof(DecorSettings.DecorEdges), nameof(DecorSettings.DecorCelebrationsOff));
+                nameof(DecorSettings.DecorBulbs), nameof(DecorSettings.DecorStyle), nameof(DecorSettings.DecorEdges));
         });
         chip.SettingsPage<DecorPage>();
         chip.Lifecycle<DecorService>(StartPhase.Late);

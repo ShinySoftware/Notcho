@@ -224,10 +224,7 @@
     <value>Célébrations</value>
   </data>
   <data name="CelebrationsFooter" xml:space="preserve">
-    <value>Joués par-dessus tout pendant quelques secondes quand vous le demandez, même pendant une présentation et par-dessus un diaporama : sur l’écran du diaporama s’il y en a un, sinon là où vont les décorations. Avec Réduire les animations, le mode Économie d’énergie ou l’économiseur de batterie, les morceaux apparaissent et s’effacent au lieu de bouger. Ils sont visibles dans les partages d’écran, car ils sont pour ceux qui regardent, et Échap en arrête un. Une fonction ne célèbre que lorsque les décorations sont affichées.</value>
-  </data>
-  <data name="CelebrationsNote" xml:space="preserve">
-    <value>Cliquez sur l’une pour la désactiver ou la réactiver.</value>
+    <value>Joués par-dessus tout pendant quelques secondes quand vous le demandez, même pendant une présentation et par-dessus un diaporama : sur l’écran du diaporama s’il y en a un, sinon là où vont les décorations. Avec Réduire les animations, le mode Économie d’énergie ou l’économiseur de batterie, les morceaux apparaissent et s’effacent au lieu de bouger. Ils sont visibles dans les partages d’écran, car ils sont pour ceux qui regardent, et Échap en arrête un. Une fonction ne célèbre que lorsque les décorations sont affichées. Pour en jouer une avec une touche, ajoutez-la aux outils de Dessin dans Réglages ▸ Dessin.</value>
   </data>
   <data name="Length" xml:space="preserve">
     <value>Durée</value>
@@ -255,29 +252,5 @@
   </data>
   <data name="CelebrateWith" xml:space="preserve">
     <value>Célébrer avec</value>
-  </data>
-  <data name="CelebrationKeys" xml:space="preserve">
-    <value>Touches des célébrations</value>
-  </data>
-  <data name="CelebrationKeysFooter" xml:space="preserve">
-    <value>Touchez une touche seule dans n’importe quelle app pour jouer une célébration : une touche de modification utilisée dans un raccourci ne joue rien. Seules les touches qu’aucune autre fonction n’utilise sont proposées.</value>
-  </data>
-  <data name="KeyForFormat" xml:space="preserve">
-    <value>Touche pour {0}</value>
-  </data>
-  <data name="KeyOff" xml:space="preserve">
-    <value>Aucune</value>
-  </data>
-  <data name="TakenFormat" xml:space="preserve">
-    <value>{0} est maintenant la touche d’une autre fonction : elle ne joue rien.</value>
-  </data>
-  <data name="NeedsAccessTitle" xml:space="preserve">
-    <value>Accessibilité requise</value>
-  </data>
-  <data name="NeedsAccess" xml:space="preserve">
-    <value>Pour voir les touches dans les autres apps, Notcho a besoin de l'accessibilité (la même que pour la saisie vocale et les touches de diapositives).</value>
-  </data>
-  <data name="AllowAccess" xml:space="preserve">
-    <value>Autoriser l'accessibilité</value>
   </data>
 </root>

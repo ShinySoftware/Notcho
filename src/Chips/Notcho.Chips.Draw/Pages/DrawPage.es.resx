@@ -161,6 +161,18 @@
     <value>Localizar</value>
   </data>
   <data name="LocateNote" xml:space="preserve">
-    <value>Cada pulsación de su tecla (o de su botón en el notch) hace que unos círculos se cierren sobre el puntero, o sobre el punto láser de un teléfono mientras señala, para que todos los que miran lo encuentren. Los clics pasan a través y no queda nada.</value>
+    <value>Cada pulsación sola de su tecla (o de su botón en el notch) hace que unos círculos se cierren sobre el puntero, o sobre el punto láser de un teléfono mientras señala, para que todos los que miran lo encuentren. Los clics pasan a través y no queda nada.</value>
+  </data>
+  <data name="ConfettiKey" xml:space="preserve">
+    <value>Confeti</value>
+  </data>
+  <data name="NachosKey" xml:space="preserve">
+    <value>Nachos</value>
+  </data>
+  <data name="FireworksKey" xml:space="preserve">
+    <value>Fuegos artificiales</value>
+  </data>
+  <data name="CelebrationNote" xml:space="preserve">
+    <value>Una pulsación sola de su tecla, o de su botón en el notch, la lanza sobre todo durante unos segundos, también sobre una presentación y al compartir pantalla; Esc la quita. Cuánto dura y cuánto cae se ajustan en Ajustes ▸ Decoraciones.</value>
   </data>
 </root>

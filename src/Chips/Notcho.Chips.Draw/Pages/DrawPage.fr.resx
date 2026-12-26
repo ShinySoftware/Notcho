@@ -161,6 +161,18 @@
     <value>Repérer</value>
   </data>
   <data name="LocateNote" xml:space="preserve">
-    <value>Chaque appui sur sa touche (ou sur son bouton dans l'encoche) fait se resserrer des cercles sur le pointeur, ou sur le point laser d'un téléphone pendant qu'il pointe, pour que tous ceux qui regardent le trouvent. Les clics passent au travers, et rien ne reste.</value>
+    <value>Chaque appui seul sur sa touche (ou sur son bouton dans l'encoche) fait se resserrer des cercles sur le pointeur, ou sur le point laser d'un téléphone pendant qu'il pointe, pour que tous ceux qui regardent le trouvent. Les clics passent au travers, et rien ne reste.</value>
+  </data>
+  <data name="ConfettiKey" xml:space="preserve">
+    <value>Confettis</value>
+  </data>
+  <data name="NachosKey" xml:space="preserve">
+    <value>Nachos</value>
+  </data>
+  <data name="FireworksKey" xml:space="preserve">
+    <value>Feux d'artifice</value>
+  </data>
+  <data name="CelebrationNote" xml:space="preserve">
+    <value>Un appui seul sur sa touche, ou sur son bouton dans l'encoche, la joue par-dessus tout pendant quelques secondes, diaporama compris, et dans les partages d'écran ; Échap l'arrête. Sa durée et la quantité qui tombe se règlent dans Réglages ▸ Décorations.</value>
   </data>
 </root>

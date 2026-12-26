@@ -42,17 +42,6 @@ public enum DecorSize { Small, Medium, Large }
 /// <summary>How they're drawn: smooth, or blocky 8-bit to go with Pixel Pals. Stored by name: never renamed.</summary>
 public enum DecorStyle { Smooth, EightBit }
 
-/// <summary>Something played over everything on purpose, for a few seconds. Stored by name: never renamed.</summary>
-public enum DecorCelebrationKind
-{
-    /// <summary>Confetti fluttering down.</summary>
-    Confetti,
-    /// <summary>Nachos and their fixins raining down, tumbling, as on Notcho's website.</summary>
-    Nachos,
-    /// <summary>Rockets rising and bursting into sparks that fall and fade.</summary>
-    Fireworks
-}
-
 /// <summary>How long a celebration plays. Stored by name: never renamed.</summary>
 public enum DecorCelebrationLength { Short, Medium, Long }
 
@@ -142,13 +131,6 @@ public sealed class DecorSettings : ChipSettings
         set => this.Set(nameof(this.DecorCelebrateWith), value.ToString());
     }
 
-    /// <summary>The celebrations turned off, by name: no button, deck key or key for them. All on to start with.</summary>
-    public IReadOnlySet<DecorCelebrationKind> DecorCelebrationsOff
-    {
-        get => (this.List(nameof(this.DecorCelebrationsOff)) ?? []).Select(n => Enum.TryParse<DecorCelebrationKind>(n, out var k) ? (DecorCelebrationKind?)k : null).OfType<DecorCelebrationKind>().ToHashSet();
-        set => this.Set(nameof(this.DecorCelebrationsOff), value.Select(k => k.ToString()).Order(StringComparer.Ordinal).ToArray());
-    }
-
     /// <summary>How long a celebration plays.</summary>
     public DecorCelebrationLength DecorCelebrationLength
     {
@@ -163,21 +145,24 @@ public sealed class DecorSettings : ChipSettings
         set => this.Set(nameof(this.DecorCelebrationAmount), value.ToString());
     }
 
-    /// <summary>The key (a <see cref="KeyBinding"/> name) tapped in any app to throw confetti; empty for none.</summary>
+    /// <summary>
+    /// The key (a <see cref="KeyBinding"/> name) that threw confetti before celebrations were Draw's tools; moved to a
+    /// Draw tool once (<see cref="ICelebrationPlayer.GiveUpKeys"/>) and empty from then on. So are the other two.
+    /// </summary>
     public string DecorConfettiKey
     {
         get => this.Text(nameof(this.DecorConfettiKey)) ?? "";
         set => this.Set(nameof(this.DecorConfettiKey), value);
     }
 
-    /// <summary>The key tapped in any app to rain nachos; empty for none.</summary>
+    /// <summary>The key that rained nachos, until it was moved to a Draw tool.</summary>
     public string DecorNachosKey
     {
         get => this.Text(nameof(this.DecorNachosKey)) ?? "";
         set => this.Set(nameof(this.DecorNachosKey), value);
     }
 
-    /// <summary>The key tapped in any app to set off fireworks; empty for none.</summary>
+    /// <summary>The key that set off fireworks, until it was moved to a Draw tool.</summary>
     public string DecorFireworksKey
     {
         get => this.Text(nameof(this.DecorFireworksKey)) ?? "";

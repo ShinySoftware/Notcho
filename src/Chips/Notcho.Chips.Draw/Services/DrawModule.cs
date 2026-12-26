@@ -434,7 +434,7 @@ public sealed class DrawModule : IDeckHubModule
     /// page has its own Magnify, with a zoom and a lens to change and a pin, which starts from the first magnifier's; and a
     /// ruler measures the screen's own pixels under the mouse, which a finger on a phone's picture of it can't point at.
     /// </summary>
-    IReadOnlyList<DrawToolEntry> Tools() => this.draw.Tools.Where(t => t.Type is not (DrawTool.Magnifier or DrawTool.Ruler or DrawTool.Locate)).ToList();
+    IReadOnlyList<DrawToolEntry> Tools() => this.draw.Tools.Where(t => t.Type is not (DrawTool.Magnifier or DrawTool.Ruler) && !t.Type.PlaysOnce()).ToList();
 
     /// <summary>The phone's tool: its pick, or the first that draws.</summary>
     DrawToolEntry? ToolOf(Connection c)

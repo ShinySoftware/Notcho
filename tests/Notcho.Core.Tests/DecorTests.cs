@@ -318,12 +318,9 @@ public sealed class DecorTests
     }
 
     [Fact]
-    public void CelebrationsTurnedOffAndTheirKeysAreKept()
+    public void TheCelebrationsOldKeysAreKeptUntilMoved()
     {
         var settings = Settings();
-        Assert.Empty(settings.DecorCelebrationsOff);
-        settings.DecorCelebrationsOff = new HashSet<DecorCelebrationKind> { DecorCelebrationKind.Fireworks };
-        Assert.Equal([DecorCelebrationKind.Fireworks], settings.DecorCelebrationsOff);
         foreach (var kind in Enum.GetValues<DecorCelebrationKind>())
             Assert.Equal("", settings.KeyFor(kind));
         settings.SetKey(DecorCelebrationKind.Nachos, "F13");

@@ -1325,9 +1325,8 @@ public static class DevFlowActions
     static string DescribeCelebration(Services.DecorService decor)
     {
         var settings = Services.GetRequiredService<Services.DecorSettings>();
-        var keys = String.Join(",", Enum.GetValues<Notcho.Services.DecorCelebrationKind>().Select(k => $"{k}:{decor.KeyFor(k)?.Name ?? "none"}{(decor.IsWatching(k) ? "(watched)" : "")}"));
-        var head = $"canCelebrate={decor.CanCelebrate} on={String.Join(",", decor.CelebrationsOn)} length={settings.DecorCelebrationLength} amount={settings.DecorCelebrationAmount} " +
-            $"features={settings.DecorCelebrate}:{settings.DecorCelebrateWith} keys={keys} displays={(decor.CelebrationDisplays() is { } ids ? String.Join(",", ids) : "*")}";
+        var head = $"canCelebrate={decor.CanCelebrate} length={settings.DecorCelebrationLength} amount={settings.DecorCelebrationAmount} " +
+            $"features={settings.DecorCelebrate}:{settings.DecorCelebrateWith} displays={(decor.CelebrationDisplays() is { } ids ? String.Join(",", ids) : "*")}";
         if (decor.LastPlayed is not { } last)
             return $"{head} last=none";
         var seconds = (DateTimeOffset.UtcNow - last.At).TotalSeconds;

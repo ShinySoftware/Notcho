@@ -46,11 +46,7 @@ sealed class DecorPage : ChipSettingsPage
         sections.Add(this.WhenSection());
         sections.Add(this.LookSection());
         if (this.decor.CanCelebrate)
-        {
             sections.Add(this.CelebrationsSection());
-            if (this.decor.HasKeys && this.decor.CelebrationsOn.Count > 0)
-                sections.Add(this.KeysSection());
-        }
         sections.Add(this.ComputerSection());
     }
 
@@ -203,28 +199,15 @@ sealed class DecorPage : ChipSettingsPage
     };
 
     /// <summary>
-    /// Celebrations: which are on, a button to try each, how long and how much, and whether a feature's celebrating
-    /// (a timer ending, the year turning) plays one, and which.
+    /// Celebrations: a button to try each, how long and how much, and whether a feature's celebrating (a timer ending, the
+    /// year turning) plays one, and which. They're played on purpose from Draw's tools, which the footer says.
     /// </summary>
     TableSection CelebrationsSection()
     {
         var section = Section(this.l.Celebrations, this.l.CelebrationsFooter);
-        var off = this.settings.DecorCelebrationsOff;
-        View Toggle(DecorCelebrationKind kind) => Chip(CelebrationName(this.l, kind), () => this.Set(() =>
-        {
-            var now = this.settings.DecorCelebrationsOff.ToHashSet();
-            if (!now.Remove(kind))
-                now.Add(kind);
-            this.settings.DecorCelebrationsOff = now;
-        }), !off.Contains(kind), Ui.Pink, CelebrationSymbol(kind));
-        section.Cells.Add(Captioned(this.l.Celebrations, ChipRows(Enum.GetValues<DecorCelebrationKind>().Select(Toggle)), this.l.CelebrationsNote));
-
-        var on = this.decor.CelebrationsOn;
-        if (on.Count > 0)
-        {
-            View Try(DecorCelebrationKind kind) => Chip(CelebrationName(this.l, kind), () => this.decor.Play(kind), false, Ui.Orange, "play.fill");
-            section.Cells.Add(Captioned(this.l.TryIt, ChipRows(on.Select(Try))));
-        }
+        var on = DecorService.Kinds;
+        View Try(DecorCelebrationKind kind) => Chip(CelebrationName(this.l, kind), () => this.decor.Play(kind), false, Ui.Orange, "play.fill");
+        section.Cells.Add(Captioned(this.l.TryIt, ChipRows(on.Select(Try))));
         section.Cells.Add(ChoiceCell(this.l.Length, "timer", Ui.Blue,
             [(DecorCelebrationLength.Short, this.l.Short), (DecorCelebrationLength.Medium, this.l.MediumLength), (DecorCelebrationLength.Long, this.l.Long)],
             this.settings.DecorCelebrationLength, length => this.settings.DecorCelebrationLength = length));
@@ -232,7 +215,7 @@ sealed class DecorPage : ChipSettingsPage
             [(DecorCelebrationAmount.Few, this.l.Few), (DecorCelebrationAmount.Some, this.l.Some), (DecorCelebrationAmount.Lots, this.l.Lots)],
             this.settings.DecorCelebrationAmount, amount => this.settings.DecorCelebrationAmount = amount));
         section.Cells.Add(Switch(this.l.Celebrate, "star.fill", Ui.Pink, this.settings.DecorCelebrate, value => this.Set(() => this.settings.DecorCelebrate = value)));
-        if (this.settings.DecorCelebrate && on.Count > 1)
+        if (this.settings.DecorCelebrate)
         {
             View With(DecorCelebrationKind kind)
                 => Chip(CelebrationName(this.l, kind), () => this.Set(() => this.settings.DecorCelebrateWith = kind), this.settings.DecorCelebrateWith == kind, Ui.Pink, CelebrationSymbol(kind));
@@ -240,52 +223,6 @@ sealed class DecorPage : ChipSettingsPage
         }
         return section;
     }
-
-    /// <summary>A key for each celebration that's on, tapped in any app to play it: offered only keys no other feature has.</summary>
-    TableSection KeysSection()
-    {
-        // Tried again each time the page is built: Accessibility may have been allowed since.
-        this.decor.FollowKeys();
-        var section = Section(this.l.CelebrationKeys, this.l.CelebrationKeysFooter);
-        var mac = OperatingSystem.IsMacOS();
-        var on = this.decor.CelebrationsOn;
-        var chosen = on.Where(k => this.decor.KeyFor(k) != null).ToList();
-        if (chosen.Count > 0 && !this.decor.KeysTrusted)
-        {
-            section.Cells.Add(new LabelCell { Title = this.l.NeedsAccessTitle, Description = this.l.NeedsAccess, IconSource = Ui.SymbolSource("lock.fill", 16, Ui.Orange), IsSelectable = false });
-            section.Cells.Add(Button(this.l.AllowAccess, () =>
-            {
-                this.decor.RequestKeyTrust();
-                this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), () =>
-                {
-                    this.decor.FollowKeys();
-                    this.page.Rebuild(true);
-                });
-            }));
-        }
-        foreach (var kind in on)
-        {
-            var current = this.decor.KeyFor(kind);
-            var taken = this.decor.TakenFrom(kind);
-            var name = CelebrationName(this.l, kind);
-            if (current != null && taken.Contains(current.Name))
-                section.Cells.Add(new LabelCell { Title = this.l.TakenFormat(current.DisplayName(mac)), IconSource = Ui.SymbolSource("exclamationmark.triangle.fill", 16, Ui.Orange), IsSelectable = false });
-            // Another owner's key isn't offered; the one chosen stays, so it's seen chosen.
-            var chips = this.decor.Bindings
-                .Where(b => b == current || !taken.Contains(b.Name))
-                .Select(b => Chip(b.DisplayName(mac), () => this.PickKey(kind, b.Name), b == current, Ui.Blue))
-                .Prepend(Chip(this.l.KeyOff, () => this.PickKey(kind, ""), current == null, Ui.Blue))
-                .ToList();
-            section.Cells.Add(Captioned(this.l.KeyForFormat(name), ChipRows(chips)));
-        }
-        return section;
-    }
-
-    void PickKey(DecorCelebrationKind kind, string binding) => this.Set(() =>
-    {
-        this.settings.SetKey(kind, binding);
-        this.decor.FollowKeys();
-    });
 
     TableSection ComputerSection()
     {

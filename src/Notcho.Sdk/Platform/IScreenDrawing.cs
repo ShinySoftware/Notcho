@@ -32,7 +32,13 @@ public enum DrawTool
     /// A press plays rings closing in on the pointer (on the phone's laser dot while a phone points), so everyone watching
     /// finds it at once; then they're gone (see <see cref="PointerLocate"/>). Never takes the mouse and never held.
     /// </summary>
-    Locate
+    Locate,
+    /// <summary>Confetti over everything, played once by whatever plays celebrations (<see cref="Notcho.Services.ICelebrationPlayer"/>).</summary>
+    Confetti,
+    /// <summary>Nachos raining down over everything, played once as confetti is.</summary>
+    Nachos,
+    /// <summary>Fireworks over everything, played once as confetti is.</summary>
+    Fireworks
 }
 
 /// <summary>A point on one display, in points from its top-left corner.</summary>

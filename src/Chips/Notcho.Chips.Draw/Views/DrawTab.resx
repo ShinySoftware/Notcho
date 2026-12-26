@@ -118,4 +118,16 @@
     <value>Locate</value>
     <comment>The tool that plays rings closing in on the pointer, so it is found at once</comment>
   </data>
+  <data name="Confetti" xml:space="preserve">
+    <value>Confetti</value>
+    <comment>Celebration tool: confetti over everything</comment>
+  </data>
+  <data name="Nachos" xml:space="preserve">
+    <value>Nachos</value>
+    <comment>Celebration tool: nachos raining down</comment>
+  </data>
+  <data name="Fireworks" xml:space="preserve">
+    <value>Fireworks</value>
+    <comment>Celebration tool: fireworks</comment>
+  </data>
 </root>

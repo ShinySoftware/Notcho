@@ -76,14 +76,6 @@ sealed class DecorTab : VerticalStackLayout
         gear.VerticalOptions = LayoutOptions.Center;
         row.Add(gear);
         this.Children.Add(Row(row));
-
-        // Celebrations, played over everything at once (slide shows too): the reason to have them on a tab.
-        var celebrations = decor.CanCelebrate ? decor.CelebrationsOn : [];
-        if (celebrations.Count > 0)
-        {
-            View Play(DecorCelebrationKind kind) => this.Chip(DecorPage.CelebrationName(words, kind), () => decor.Play(kind), false, Ui.Pink, DecorPage.CelebrationSymbol(kind));
-            this.Children.Add(SettingsKit.ChipRows(celebrations.Select(Play), Ui.ContentWidth));
-        }
     }
 
     /// <summary>A chip as wide as its text, so <see cref="SettingsKit.ChipRows"/> can pack them.</summary>

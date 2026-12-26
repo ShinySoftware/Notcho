@@ -224,10 +224,7 @@
     <value>Celebraciones</value>
   </data>
   <data name="CelebrationsFooter" xml:space="preserve">
-    <value>Se muestran sobre todo durante unos segundos cuando lo pides, también mientras presentas y sobre una presentación de diapositivas: en la pantalla de la presentación si hay una, si no donde van las decoraciones. Con Reducir movimiento, el modo de bajo consumo o el ahorro de batería, las piezas aparecen y se desvanecen en lugar de moverse. Se ven al compartir pantalla, porque son para quien mira, y Esc quita la que esté en marcha. Una función solo celebra mientras las decoraciones están puestas.</value>
-  </data>
-  <data name="CelebrationsNote" xml:space="preserve">
-    <value>Haz clic en una para desactivarla o volver a activarla.</value>
+    <value>Se muestran sobre todo durante unos segundos cuando lo pides, también mientras presentas y sobre una presentación de diapositivas: en la pantalla de la presentación si hay una, si no donde van las decoraciones. Con Reducir movimiento, el modo de bajo consumo o el ahorro de batería, las piezas aparecen y se desvanecen en lugar de moverse. Se ven al compartir pantalla, porque son para quien mira, y Esc quita la que esté en marcha. Una función solo celebra mientras las decoraciones están puestas. Para lanzar una con una tecla, añádela a las herramientas de Dibujo en Ajustes ▸ Dibujo.</value>
   </data>
   <data name="Length" xml:space="preserve">
     <value>Duración</value>
@@ -255,29 +252,5 @@
   </data>
   <data name="CelebrateWith" xml:space="preserve">
     <value>Celebrar con</value>
-  </data>
-  <data name="CelebrationKeys" xml:space="preserve">
-    <value>Teclas de las celebraciones</value>
-  </data>
-  <data name="CelebrationKeysFooter" xml:space="preserve">
-    <value>Pulsa una tecla sola en cualquier app para lanzar una celebración: un modificador usado en un atajo no lanza nada. Solo se ofrecen teclas que no usa ninguna otra función.</value>
-  </data>
-  <data name="KeyForFormat" xml:space="preserve">
-    <value>Tecla para {0}</value>
-  </data>
-  <data name="KeyOff" xml:space="preserve">
-    <value>Ninguna</value>
-  </data>
-  <data name="TakenFormat" xml:space="preserve">
-    <value>{0} es ahora la tecla de otra función, así que no lanza nada.</value>
-  </data>
-  <data name="NeedsAccessTitle" xml:space="preserve">
-    <value>Necesita Accesibilidad</value>
-  </data>
-  <data name="NeedsAccess" xml:space="preserve">
-    <value>Para ver las teclas en otras apps, Notcho necesita Accesibilidad (la misma que usan el Dictado y las teclas de diapositivas).</value>
-  </data>
-  <data name="AllowAccess" xml:space="preserve">
-    <value>Permitir Accesibilidad</value>
   </data>
 </root>

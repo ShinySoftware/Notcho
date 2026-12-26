@@ -31,7 +31,7 @@ public sealed class DrawService : IChipLifecycle
     /// with, then the pointer tools and the ruler, which are only there once they're added.
     /// </summary>
     public static readonly IReadOnlyList<DrawTool> Kinds =
-        [DrawTool.Pen, DrawTool.Circle, DrawTool.Arrow, DrawTool.Rectangle, DrawTool.Spotlight, DrawTool.Magnifier, DrawTool.Laser, DrawTool.Locate, DrawTool.Ruler];
+        [DrawTool.Pen, DrawTool.Circle, DrawTool.Arrow, DrawTool.Rectangle, DrawTool.Spotlight, DrawTool.Magnifier, DrawTool.Laser, DrawTool.Locate, DrawTool.Ruler, DrawTool.Confetti, DrawTool.Nachos, DrawTool.Fireworks];
 
     /// <summary>Esc heard by the overlay and by the keys within this is one press.</summary>
     static readonly TimeSpan SamePress = TimeSpan.FromMilliseconds(400);
@@ -42,6 +42,10 @@ public sealed class DrawService : IChipLifecycle
     readonly IScreenDrawing? drawing;
     readonly IGlobalKey? key;
     readonly IScreenCapture? capture;
+    /// <summary>What plays the celebration tools (the decorations); null where nothing can, and the tools aren't offered.</summary>
+    readonly ICelebrationPlayer? celebrations;
+    /// <summary>A key of a tool that plays once, down with nothing else pressed since: up now, it's a tap, and it plays.</summary>
+    string? tapping;
     readonly DrawSettings settings;
     readonly IDispatcher dispatcher;
     readonly ILogger logger;
@@ -64,9 +68,10 @@ public sealed class DrawService : IChipLifecycle
     /// <summary>Tells Get started when the person has done one of its steps.</summary>
     readonly GuideMarks? guide;
 
-    public DrawService(IEnumerable<IScreenDrawing> drawings, IEnumerable<IGlobalKey> keys, IEnumerable<IScreenCapture> captures, DrawSettings settings, IDispatcher dispatcher, ILogger<DrawService> logger, TimeProvider? time = null, GuideMarks? guide = null)
+    public DrawService(IEnumerable<IScreenDrawing> drawings, IEnumerable<IGlobalKey> keys, IEnumerable<IScreenCapture> captures, DrawSettings settings, IDispatcher dispatcher, ILogger<DrawService> logger, TimeProvider? time = null, GuideMarks? guide = null, IEnumerable<ICelebrationPlayer>? celebrations = null)
     {
         this.guide = guide;
+        this.celebrations = celebrations?.FirstOrDefault(c => c.CanPlay);
         this.drawing = drawings.FirstOrDefault();
         this.key = keys.FirstOrDefault();
         // Only asked whether the screen may be seen, for the magnifier: the head's overlay does its own looking.
@@ -86,8 +91,14 @@ public sealed class DrawService : IChipLifecycle
     /// <summary>Every drawing tool, on or off, in the tab's order.</summary>
     public IReadOnlyList<DrawToolEntry> Tools => this.settings.Tools;
 
-    /// <summary>The tools turned on: in the tab, their keys watched.</summary>
-    public IReadOnlyList<DrawToolEntry> ToolsOn => this.Tools.Where(t => t.On).ToList();
+    /// <summary>The tools turned on that can be used here: in the tab, their keys watched.</summary>
+    public IReadOnlyList<DrawToolEntry> ToolsOn => this.Tools.Where(t => t.On && this.Offers(t.Type)).ToList();
+
+    /// <summary>The kinds Settings offers to add here: every one, but the celebrations only where something plays them.</summary>
+    public IReadOnlyList<DrawTool> KindsHere => Kinds.Where(this.Offers).ToList();
+
+    /// <summary>A kind can be used here: the celebrations need something to play them.</summary>
+    public bool Offers(DrawTool kind) => !kind.IsCelebration() || this.celebrations != null;
 
     /// <summary>Clear is turned on: in the tab, its key watched.</summary>
     public bool ClearOn => this.settings.DrawClearOn;
@@ -127,6 +138,7 @@ public sealed class DrawService : IChipLifecycle
         this.key?.Changed += (_, e) => this.OnKey(e);
         this.key?.Typed += (_, stroke) => this.OnTyped(stroke);
         this.settings.Changed += (_, name) => this.SettingChanged(name);
+        this.MoveCelebrations();
         this.FollowKeys();
         return Task.CompletedTask;
     }
@@ -229,6 +241,16 @@ public sealed class DrawService : IChipLifecycle
     {
         if (this.drawing == null || this.Find(id) is not { On: true } tool)
             return;
+        // A celebration, played over everything by the decorations, whatever's drawing; nothing where nothing plays them.
+        if (tool.Type.Celebration() is { } kind)
+        {
+            if (this.celebrations == null)
+                return;
+            this.celebrations.Play(kind);
+            Usage.Action("draw.celebrate", ("kind", kind.ToString()));
+            this.guide?.Mark(DrawGuide.Drew);
+            return;
+        }
         // Finding the pointer plays once and is never the tool drawing: whatever is drawing carries on under it.
         if (tool.Type.PlaysOnce())
         {
@@ -282,6 +304,22 @@ public sealed class DrawService : IChipLifecycle
         var tool = new DrawToolEntry(id, kind, colour, PointerTools.Size(kind).Default, "", DrawKeep.UntilReleased, true);
         this.settings.Tools = [.. tools, tool];
         return tool;
+    }
+
+    /// <summary>
+    /// The keys the celebrations had in the decorations before they were Draw's tools, each made a tool here with its key,
+    /// once (<see cref="DrawSettings.DrawCelebrationsMoved"/>): someone who played confetti with a key still does.
+    /// </summary>
+    void MoveCelebrations()
+    {
+        if (this.celebrations == null || this.settings.DrawCelebrationsMoved)
+            return;
+        foreach (var (kind, key) in this.celebrations.GiveUpKeys())
+        {
+            var tool = this.Add(kind.Tool());
+            this.Update(tool.Id, t => t with { Key = key });
+        }
+        this.settings.DrawCelebrationsMoved = true;
     }
 
     /// <summary>Removes a tool that was added; the four first ones are only ever turned off.</summary>
@@ -429,7 +467,7 @@ public sealed class DrawService : IChipLifecycle
         return mine.Concat(others).Where(k => k.Length > 0).ToHashSet();
     }
 
-    bool IsOn(string owner) => owner == ClearOwner ? this.ClearOn : this.Tools.Any(t => t.On && KeyOwner(t.Id) == owner);
+    bool IsOn(string owner) => owner == ClearOwner ? this.ClearOn : this.ToolsOn.Any(t => KeyOwner(t.Id) == owner);
 
     /// <summary>The key an owner's setting names, if the head offers it.</summary>
     string? Binding(string owner)
@@ -472,10 +510,13 @@ public sealed class DrawService : IChipLifecycle
         if (!this.watching.Contains(e.Owner))
             return;
         var id = e.Owner == ClearOwner ? null : e.Owner[OwnerPrefix.Length..];
-        // Finding the pointer plays as its key goes down, and its key coming up does nothing.
-        if (id != null && e.Event is GlobalKeyEvent.Down or GlobalKeyEvent.Up && this.Find(id) is { Type: var kind } && kind.PlaysOnce())
+        // Finding the pointer or a celebration plays on a tap: down and up with nothing pressed between, so a modifier
+        // used in a shortcut plays nothing.
+        if (id != null && e.Event is GlobalKeyEvent.Down or GlobalKeyEvent.Up or GlobalKeyEvent.OtherKey && this.Find(id) is { Type: var kind } && kind.PlaysOnce())
         {
-            if (e.Event == GlobalKeyEvent.Down)
+            var tapped = e.Event == GlobalKeyEvent.Up && this.tapping == id;
+            this.tapping = e.Event == GlobalKeyEvent.Down ? id : null;
+            if (tapped)
                 this.Begin(id, held: false);
             return;
         }
@@ -499,6 +540,8 @@ public sealed class DrawService : IChipLifecycle
             // Esc goes to every owner watching: only the first of Draw's hears it. The overlay hears it too while drawing, and
             // may have stopped already: the same press doesn't clear as well.
             case GlobalKeyEvent.Escape when e.Owner == this.FirstWatched():
+                // A celebration playing goes too: Esc takes away whatever's on the screen.
+                this.celebrations?.Stop();
                 if (this.Active != null)
                     this.Stop();
                 else if (this.HasDrawing && this.time.GetUtcNow() - this.stoppedAt > SamePress)

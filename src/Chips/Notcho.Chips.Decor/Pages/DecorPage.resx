@@ -224,10 +224,7 @@
     <value>Celebrations</value>
   </data>
   <data name="CelebrationsFooter" xml:space="preserve">
-    <value>Played over everything for a few seconds when you ask, while you present and over a slide show too: on the slide show’s display while one runs, otherwise where the decorations go. With Reduce Motion, Low Power Mode or Battery Saver, the pieces fade in and out instead of moving. They show in screen shares, as they’re for the people watching, and Esc takes one away. A feature celebrates only while the decorations are up.</value>
-  </data>
-  <data name="CelebrationsNote" xml:space="preserve">
-    <value>Click one to turn it off, or on again.</value>
+    <value>Played over everything for a few seconds when you ask, while you present and over a slide show too: on the slide show’s display while one runs, otherwise where the decorations go. With Reduce Motion, Low Power Mode or Battery Saver, the pieces fade in and out instead of moving. They show in screen shares, as they’re for the people watching, and Esc takes one away. A feature celebrates only while the decorations are up. To play one with a key, add it to Draw's tools in Settings ▸ Draw.</value>
   </data>
   <data name="Length" xml:space="preserve">
     <value>How long</value>
@@ -255,29 +252,5 @@
   </data>
   <data name="CelebrateWith" xml:space="preserve">
     <value>Celebrate with</value>
-  </data>
-  <data name="CelebrationKeys" xml:space="preserve">
-    <value>Celebration keys</value>
-  </data>
-  <data name="CelebrationKeysFooter" xml:space="preserve">
-    <value>Tap a key on its own in any app to play a celebration: a modifier used in a shortcut plays nothing. Only keys no other feature uses are offered.</value>
-  </data>
-  <data name="KeyForFormat" xml:space="preserve">
-    <value>Key for {0}</value>
-  </data>
-  <data name="KeyOff" xml:space="preserve">
-    <value>None</value>
-  </data>
-  <data name="TakenFormat" xml:space="preserve">
-    <value>{0} is another feature’s key now, so it plays nothing.</value>
-  </data>
-  <data name="NeedsAccessTitle" xml:space="preserve">
-    <value>Needs Accessibility</value>
-  </data>
-  <data name="NeedsAccess" xml:space="preserve">
-    <value>To see the keys in other apps, Notcho needs Accessibility (the same one Dictation and the slide keys use).</value>
-  </data>
-  <data name="AllowAccess" xml:space="preserve">
-    <value>Allow Accessibility</value>
   </data>
 </root>

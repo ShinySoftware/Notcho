@@ -17,23 +17,19 @@ namespace Notcho.Services;
 /// celebration.
 /// </para>
 /// <para>
-/// Celebrations (confetti, nachos, fireworks) are played on purpose, from the tab, a deck key or a key of their own
-/// tapped in any app, whether the decorations are up or not, and over a slide show too: on the show's display while one
+/// Celebrations (confetti, nachos, fireworks) are played on purpose, from Draw's celebration tools (through
+/// <see cref="ICelebrationPlayer"/>), a deck key or Settings' Try it, whether the decorations are up or not, and over a slide show too: on the show's display while one
 /// runs full screen, otherwise on the displays the decorations go on. A feature's celebrating (<see cref="Celebrations"/>)
 /// plays the one Settings picks, but only while the decorations are up, so a presentation is never interrupted by one
 /// the presenter didn't ask for. Held still by the system, a celebration's pieces fade in and out where they'd be
 /// rather than move: it was asked for, so it still shows, without the motion.
 /// </para>
 /// </remarks>
-public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
+public sealed class DecorService : IChipLifecycle, INotchDressing, ICelebrationPlayer, IDisposable
 {
-    /// <summary>Each celebration's key's owner with <see cref="IGlobalKey"/> starts with this: <c>Decor.Nachos</c>.</summary>
-    public const string KeyOwnerPrefix = "Decor.";
-
     readonly IScreenDecor? decor;
     readonly IPresentationMode? presentation;
     readonly IBatteryReader? battery;
-    readonly IGlobalKey? key;
     readonly ISlideShows? shows;
     readonly DecorSettings settings;
     readonly Celebrations celebrations;
@@ -41,21 +37,17 @@ public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
     readonly IDispatcher dispatcher;
     readonly ILogger<DecorService> logger;
     readonly GuideMarks? guide;
-    readonly HashSet<string> watching = [];
-    /// <summary>The owner whose key is down with nothing else pressed since: up now, it's a tap.</summary>
-    string? tapping;
     ITimer? midnight;
     string? shownKey;
     bool started;
 
-    public DecorService(IEnumerable<IScreenDecor> decor, IEnumerable<IPresentationMode> presentation, IEnumerable<IBatteryReader> battery, IEnumerable<IGlobalKey> keys,
+    public DecorService(IEnumerable<IScreenDecor> decor, IEnumerable<IPresentationMode> presentation, IEnumerable<IBatteryReader> battery,
         IEnumerable<ISlideShows> shows, DecorSettings settings, Celebrations celebrations, TimeProvider time, IDispatcher dispatcher, ILogger<DecorService> logger,
         GuideMarks? guide = null)
     {
         this.decor = decor.FirstOrDefault();
         this.presentation = presentation.FirstOrDefault();
         this.battery = battery.FirstOrDefault();
-        this.key = keys.FirstOrDefault();
         this.shows = shows.FirstOrDefault();
         this.settings = settings;
         this.celebrations = celebrations;
@@ -104,10 +96,7 @@ public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
         {
             if (key.StartsWith("Decor", StringComparison.Ordinal))
                 this.OnMain(this.Apply);
-            if (key is nameof(DecorSettings.DecorConfettiKey) or nameof(DecorSettings.DecorNachosKey) or nameof(DecorSettings.DecorFireworksKey) or nameof(DecorSettings.DecorCelebrationsOff))
-                this.OnMain(this.FollowKeys);
         };
-        this.key?.Changed += (_, e) => this.OnKey(e);
         if (this.presentation != null)
             this.presentation.Changed += (_, _) => this.OnMain(this.Apply);
         if (this.battery != null)
@@ -117,15 +106,11 @@ public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
         this.celebrations.Celebrated += (_, what) => this.OnMain(() => this.Celebrate(what));
         this.ScheduleMidnight();
         this.OnMain(this.Apply);
-        this.OnMain(this.FollowKeys);
         return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken ct)
     {
-        foreach (var owner in this.watching)
-            this.key?.Stop(owner);
-        this.watching.Clear();
         this.decor?.StopCelebrating();
         this.decor?.Hide();
         return Task.CompletedTask;
@@ -165,12 +150,26 @@ public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
     // Celebrations
     // ---------------------------------------------------------------------------------------------
 
-    /// <summary>The celebrations switched on in Settings, in the order they're offered.</summary>
-    public IReadOnlyList<DecorCelebrationKind> CelebrationsOn
-        => Enum.GetValues<DecorCelebrationKind>().Where(k => !this.settings.DecorCelebrationsOff.Contains(k)).ToList();
+    /// <summary>Every celebration, in the order they're offered.</summary>
+    public static IReadOnlyList<DecorCelebrationKind> Kinds { get; } = Enum.GetValues<DecorCelebrationKind>();
 
-    /// <summary>A celebration can be played now: this computer can, and it's switched on.</summary>
-    public bool CanPlay(DecorCelebrationKind kind) => this.CanCelebrate && !this.settings.DecorCelebrationsOff.Contains(kind);
+    /// <summary>A celebration can be played now: this computer can.</summary>
+    public bool CanPlay(DecorCelebrationKind kind) => this.CanCelebrate;
+
+    bool ICelebrationPlayer.CanPlay => this.CanCelebrate;
+
+    void ICelebrationPlayer.Play(DecorCelebrationKind kind) => this.OnMain(() => this.Play(kind));
+
+    void ICelebrationPlayer.Stop() => this.StopCelebrating();
+
+    /// <summary>The keys the celebrations had here before they were Draw's tools, emptied as they're handed over.</summary>
+    public IReadOnlyList<(DecorCelebrationKind Kind, string Key)> GiveUpKeys()
+    {
+        var keys = Kinds.Select(k => (Kind: k, Key: this.settings.KeyFor(k))).Where(k => k.Key.Length > 0).ToList();
+        foreach (var (kind, _) in keys)
+            this.settings.SetKey(kind, "");
+        return keys;
+    }
 
     /// <summary>
     /// Plays a celebration now, asked for on purpose (the tab, a deck key, its key): over everything, while presenting
@@ -194,7 +193,7 @@ public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
     /// <summary>The last celebration played: what, when (on <see cref="TimeProvider"/>'s clock), and how it was made.</summary>
     public (DecorCelebrationKind Kind, DateTimeOffset At, DecorCelebration Celebration)? LastPlayed { get; private set; }
 
-    /// <summary>Takes away a celebration still playing (Esc does too).</summary>
+    /// <summary>Takes away a celebration still playing (Esc does too, through Draw).</summary>
     public void StopCelebrating() => this.decor?.StopCelebrating();
 
     /// <summary>A feature celebrated: the celebration Settings picks, while the decorations are up and Settings lets it.</summary>
@@ -232,101 +231,6 @@ public sealed class DecorService : IChipLifecycle, INotchDressing, IDisposable
         if (this.shows?.Screen is { } screen)
             return [screen.Id];
         return this.settings.DecorAllDisplays ? null : this.settings.DecorDisplays;
-    }
-
-    /// <summary>A celebration's owner with <see cref="IGlobalKey"/>.</summary>
-    public static string KeyOwner(DecorCelebrationKind kind) => KeyOwnerPrefix + kind;
-
-    /// <summary>The keys the head offers.</summary>
-    public IReadOnlyList<KeyBinding> Bindings => (this.key?.Bindings ?? []).Select(KeyBinding.Find).OfType<KeyBinding>().ToList();
-
-    /// <summary>A head that watches keys in other apps.</summary>
-    public bool HasKeys => this.key != null;
-
-    /// <summary>The system lets Notcho see keys in other apps (Accessibility, on a Mac).</summary>
-    public bool KeysTrusted => this.key?.IsTrusted == true;
-
-    /// <summary>Asks for what <see cref="KeysTrusted"/> needs.</summary>
-    public void RequestKeyTrust() => this.key?.RequestTrust();
-
-    /// <summary>A celebration's key, while the head offers it; null when it has none.</summary>
-    public KeyBinding? KeyFor(DecorCelebrationKind kind)
-    {
-        var found = KeyBinding.Find(this.settings.KeyFor(kind));
-        return found != null && this.key?.Bindings.Contains(found.Name) == true ? found : null;
-    }
-
-    /// <summary>
-    /// The keys another owner has (Dictation's, Capture's, another celebration's): not offered for this one, and a key
-    /// taken by another is left to it.
-    /// </summary>
-    public IReadOnlySet<string> TakenFrom(DecorCelebrationKind kind)
-    {
-        var watched = (this.key?.Watched ?? new Dictionary<string, string>()).Where(w => w.Key != KeyOwner(kind)).Select(w => w.Value);
-        var mine = Enum.GetValues<DecorCelebrationKind>().Where(k => k != kind).Select(this.settings.KeyFor).Where(k => k.Length > 0);
-        return watched.Concat(mine).ToHashSet(StringComparer.OrdinalIgnoreCase);
-    }
-
-    /// <summary>A celebration's key is being watched now (chosen, switched on, and allowed).</summary>
-    public bool IsWatching(DecorCelebrationKind kind) => this.key?.Watched.ContainsKey(KeyOwner(kind)) == true;
-
-    /// <summary>
-    /// Each celebration's key watched while it's chosen and the celebration's on, and let go otherwise. Public so
-    /// Settings can try again once Accessibility may have been allowed.
-    /// </summary>
-    public void FollowKeys()
-    {
-        if (this.key == null || !this.started)
-            return;
-        this.tapping = null;
-        var wanted = this.CanCelebrate
-            ? Enum.GetValues<DecorCelebrationKind>()
-                .Where(k => !this.settings.DecorCelebrationsOff.Contains(k))
-                .Select(k => (Owner: KeyOwner(k), Binding: this.KeyFor(k)))
-                .Where(k => k.Binding != null)
-                .ToDictionary(k => k.Owner, k => k.Binding!.Name)
-            : [];
-        foreach (var owner in this.watching.Where(o => !wanted.ContainsKey(o)).ToList())
-        {
-            this.key.Stop(owner);
-            this.watching.Remove(owner);
-        }
-        foreach (var (owner, binding) in wanted)
-        {
-            if (this.key.Watch(owner, binding))
-                this.watching.Add(owner);
-            else
-                this.logger.LogInformation("Decorations: {Owner}'s key isn't allowed yet", owner);
-        }
-    }
-
-    /// <summary>
-    /// A tap of a celebration's key plays it: down and up again with nothing else pressed between, so a modifier used
-    /// for a shortcut plays nothing. Esc, which reaches every owner, takes one playing away.
-    /// </summary>
-    void OnKey(GlobalKeyEventArgs e)
-    {
-        if (e.Event == GlobalKeyEvent.Escape && this.watching.Contains(e.Owner))
-        {
-            this.StopCelebrating();
-            return;
-        }
-        if (!this.watching.Contains(e.Owner))
-            return;
-        switch (e.Event)
-        {
-            case GlobalKeyEvent.Down:
-                this.tapping = e.Owner;
-                break;
-            case GlobalKeyEvent.Up when this.tapping == e.Owner:
-                this.tapping = null;
-                if (Enum.TryParse<DecorCelebrationKind>(e.Owner[KeyOwnerPrefix.Length..], out var kind) && !this.TakenFrom(kind).Contains(this.settings.KeyFor(kind)))
-                    this.Play(kind);
-                break;
-            default:
-                this.tapping = null;
-                break;
-        }
     }
 
     /// <summary>

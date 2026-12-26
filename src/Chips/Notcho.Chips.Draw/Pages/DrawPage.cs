@@ -77,7 +77,7 @@ sealed class DrawPage : ChipSettingsPage
                 });
             }));
         }
-        var adds = DrawService.Kinds
+        var adds = this.draw.KindsHere
             .Select(k => Chip(this.KindName(k), () => this.Changed(() => this.draw.Add(k)), false, Ui.Blue, DrawTab.Symbol(k)))
             .ToList();
         section.Cells.Add(Captioned(this.l.AddTool, ChipRows(adds)));
@@ -103,7 +103,8 @@ sealed class DrawPage : ChipSettingsPage
             var (colour, _) = ColorCell(this.l.Colour, tool.Colour, c => this.Changed(() => this.draw.Update(id, t => t with { Colour = c })), this.l.HexHint, DrawTab.Swatches);
             section.Cells.Add(colour);
         }
-        section.Cells.Add(this.SizeCell(tool));
+        if (tool.Type.HasSize())
+            section.Cells.Add(this.SizeCell(tool));
         if (tool.Type == DrawTool.Magnifier)
         {
             var lens = PointerTools.Lens;
@@ -143,6 +144,8 @@ sealed class DrawPage : ChipSettingsPage
             return this.l.RulerNote;
         if (tool.Type == DrawTool.Locate)
             return this.l.LocateNote;
+        if (tool.Type.IsCelebration())
+            return this.l.CelebrationNote;
         if (tool.Type != DrawTool.Magnifier)
             return tool.FollowsPointer ? this.l.PointerNote : null;
         var mac = OperatingSystem.IsMacOS();
@@ -245,6 +248,9 @@ sealed class DrawPage : ChipSettingsPage
         DrawTool.Laser => this.l.LaserKey,
         DrawTool.Ruler => this.l.RulerKey,
         DrawTool.Locate => this.l.LocateKey,
+        DrawTool.Confetti => this.l.ConfettiKey,
+        DrawTool.Nachos => this.l.NachosKey,
+        DrawTool.Fireworks => this.l.FireworksKey,
         _ => this.l.RectangleKey
     };
 }

@@ -63,6 +63,9 @@ sealed class DrawQuickTools : IQuickToolSource
         DrawTool.Laser => this.l.Laser,
         DrawTool.Ruler => this.l.Ruler,
         DrawTool.Locate => this.l.Locate,
+        DrawTool.Confetti => this.l.Confetti,
+        DrawTool.Nachos => this.l.Nachos,
+        DrawTool.Fireworks => this.l.Fireworks,
         _ => this.l.Rectangle
     };
 }

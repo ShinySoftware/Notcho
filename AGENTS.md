@@ -517,6 +517,8 @@ The design, so it isn't redone:
   close in on the pointer, or on a phone's pointer while one is shown through `PointAt`, then one pops out as they land:
   all of it `PointerLocate.At(elapsed, Width)` in the SDK (tested), `Width` being how far out they start. It `LeavesNothing`
   (stored `UntilReleased`), and isn't on the phone's Draw page.
+- **Tools that play once** (`PointerTools.PlaysOnce`: Locate and the celebrations) play on a tap of their key (down and
+  up with nothing pressed between, so a modifier used in a shortcut plays nothing), never on the way down.
 - **Show keys and clicks** is one setting (`DrawShowInput`), not a tool. Keys come from the same tap or hook as the
   watched keys (`IGlobalKey.WatchAll`/`Typed`, owner `Draw.ShowInput`), never a second one; only shortcuts and keys
   that type nothing are shown (`KeyStrokes.IsWorthShowing`), never typing. Clicks are heard by the overlay itself
@@ -762,8 +764,12 @@ The design, so it isn't redone:
 - **A celebration played on purpose** (`DecorCelebrationKind`: confetti, nachos, fireworks; stored by name) is a
   `DecorCelebration` in the SDK (`DecorRain`, `DecorFireworks`), every piece placed by `At(index, seconds)` alone and
   capped at `MaxPieces` a display, played by `IScreenDecor.Celebrate` and then torn down whole (windows closed, pictures
-  let go of). From the tab, deck keys `decor.confetti`, `decor.nachos`, `decor.fireworks` (in the starting deck's
-  Presentation folder) and keys of their own (`IGlobalKey` owners `Decor.<kind>`), decorations up or not. It goes over
+  let go of). **They're Draw's tools** (`DrawTool.Confetti`, `Nachos`, `Fireworks`: added in Settings ▸ Draw, a tap of
+  their own `Draw.<id>` key, a tile, a quick tool), played through `ICelebrationPlayer` (SDK, `DecorService` the only
+  one: the art and the length and amount stay the decorations'), and from deck keys `decor.confetti`, `decor.nachos`,
+  `decor.fireworks` (in the starting deck's Presentation folder) and Settings ▸ Decorations' Try it, decorations up or not.
+  The keys they had in the decorations (`DecorConfettiKey` and the rest) are handed to Draw once (`GiveUpKeys`,
+  `DrawCelebrationsMoved`); without a player the tools aren't offered or shown (`DrawService.Offers`). It goes over
   everything (macOS `ScreenSaver + 1` with `FullScreenAuxiliary`, Windows topmost) and in shares; on the slide show's
   display while one runs, else the decorations' displays; never stepping aside for presentation mode. Its timer runs at
   `FramesPerSecond` only while it plays; held still (`PrefersStill`) its pieces only fade. Linux has none (`CanCelebrate`).

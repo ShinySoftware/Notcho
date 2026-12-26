@@ -204,7 +204,23 @@
     <comment>Kind of tool: rings closing in on the pointer</comment>
   </data>
   <data name="LocateNote" xml:space="preserve">
-    <value>Each press of its key (or its button in the notch) plays rings closing in on the pointer, or on a phone's laser dot while it points, so everyone watching finds it. Clicks go through them, and nothing stays.</value>
+    <value>A tap of its key on its own (or its button in the notch) plays rings closing in on the pointer, or on a phone's laser dot while it points, so everyone watching finds it. Clicks go through them, and nothing stays.</value>
     <comment>Footer under the Locate tool in Settings</comment>
+  </data>
+  <data name="ConfettiKey" xml:space="preserve">
+    <value>Confetti</value>
+    <comment>Kind of tool: confetti</comment>
+  </data>
+  <data name="NachosKey" xml:space="preserve">
+    <value>Nachos</value>
+    <comment>Kind of tool: nachos</comment>
+  </data>
+  <data name="FireworksKey" xml:space="preserve">
+    <value>Fireworks</value>
+    <comment>Kind of tool: fireworks</comment>
+  </data>
+  <data name="CelebrationNote" xml:space="preserve">
+    <value>A tap of its key on its own, or its button in the notch, plays it over everything for a few seconds, a slide show too, and in screen shares; Esc takes it away. How long it plays and how much falls are in Settings ▸ Decorations.</value>
+    <comment>Footer under a celebration tool in Settings</comment>
   </data>
 </root>

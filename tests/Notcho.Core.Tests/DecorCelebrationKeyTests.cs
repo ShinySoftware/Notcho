@@ -10,7 +10,7 @@ namespace Notcho.Core.Tests;
 
 /// <summary>
 /// Decorations' celebration keys on the Deck: each plays its own celebration when pressed, while presenting too, on the
-/// slide show's display while one runs, and isn't offered where the computer can't play it or it's switched off.
+/// slide show's display while one runs, and isn't offered where the computer can't play it; and the keys they had here are handed to Draw once.
 /// </summary>
 public sealed class DecorCelebrationKeyTests
 {
@@ -71,7 +71,7 @@ public sealed class DecorCelebrationKeyTests
     {
         var settings = new DecorSettings();
         settings.Bind(new DrawTests.MemorySettings());
-        var decor = new DecorService([screen], [presenting], [], [], [shows], settings, new Celebrations(), TimeProvider.System, new Inline(), NullLogger<DecorService>.Instance);
+        var decor = new DecorService([screen], [presenting], [], [shows], settings, new Celebrations(), TimeProvider.System, new Inline(), NullLogger<DecorService>.Instance);
         return (new DecorDeckActions(decor, settings, new DecorChipLocalized(Strings.For<DecorChip>())), decor, settings);
     }
 
@@ -113,15 +113,31 @@ public sealed class DecorCelebrationKeyTests
     }
 
     [Fact]
-    public void AKeyIsOfferedOnlyWhereItCanPlayAndWhileItsOn()
+    public void AKeyIsOfferedOnlyWhereItCanPlay()
     {
-        var (keys, _, settings) = Make(new Screen(), new Presenting(), new Shows());
-        settings.DecorCelebrationsOff = new HashSet<DecorCelebrationKind> { DecorCelebrationKind.Fireworks };
-        Assert.False(keys.Actions.Single(a => a.Id == "decor.fireworks").IsAvailable);
-        Assert.True(keys.Actions.Single(a => a.Id == "decor.confetti").IsAvailable);
+        var (keys, _, _) = Make(new Screen(), new Presenting(), new Shows());
+        Assert.All(keys.Actions.Where(a => a.Id is "decor.confetti" or "decor.nachos" or "decor.fireworks"), a => Assert.True(a.IsAvailable));
 
         var (none, _, _) = Make(new Screen(canCelebrate: false), new Presenting(), new Shows());
         Assert.All(none.Actions.Where(a => a.Id is "decor.confetti" or "decor.nachos" or "decor.fireworks"), a => Assert.False(a.IsAvailable));
+    }
+
+    [Fact]
+    public void TheOldKeysAreGivenUpOnce_ToBeMadeDrawsTools()
+    {
+        var screen = new Screen();
+        var (_, decor, settings) = Make(screen, new Presenting(), new Shows());
+        settings.SetKey(DecorCelebrationKind.Nachos, "F13");
+        settings.SetKey(DecorCelebrationKind.Fireworks, "F14");
+        ICelebrationPlayer player = decor;
+        Assert.True(player.CanPlay);
+        Assert.Equal([(DecorCelebrationKind.Nachos, "F13"), (DecorCelebrationKind.Fireworks, "F14")], player.GiveUpKeys());
+        Assert.Empty(player.GiveUpKeys());
+        Assert.Equal("", settings.DecorNachosKey);
+
+        player.Play(DecorCelebrationKind.Confetti);
+        Assert.Equal(DecorCelebrationKind.Confetti, decor.LastPlayed?.Kind);
+        Assert.Single(screen.Played);
     }
 
     [Fact]

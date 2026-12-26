@@ -91,4 +91,13 @@
   <data name="Locate" xml:space="preserve">
     <value>Localizar</value>
   </data>
+  <data name="Confetti" xml:space="preserve">
+    <value>Confeti</value>
+  </data>
+  <data name="Nachos" xml:space="preserve">
+    <value>Nachos</value>
+  </data>
+  <data name="Fireworks" xml:space="preserve">
+    <value>Fuegos artificiales</value>
+  </data>
 </root>

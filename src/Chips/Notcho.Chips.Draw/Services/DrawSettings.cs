@@ -114,6 +114,16 @@ public sealed class DrawSettings : ChipSettings
     }
 
     /// <summary>
+    /// The celebrations' keys were moved here from the decorations, as tools (<c>DrawService.MoveCelebrations</c>): done
+    /// once, so a tool removed since never comes back.
+    /// </summary>
+    public bool DrawCelebrationsMoved
+    {
+        get => this.Bool(nameof(this.DrawCelebrationsMoved), false);
+        set => this.Set(nameof(this.DrawCelebrationsMoved), value);
+    }
+
+    /// <summary>
     /// Paired phones may draw on the screen and point with the laser from the Deck's Draw page. On unless turned off: it
     /// draws only what Draw's own tools do, and never touches the mouse or keyboard.
     /// </summary>

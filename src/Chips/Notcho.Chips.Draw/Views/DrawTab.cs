@@ -188,6 +188,9 @@ sealed class DrawTab : VerticalStackLayout
         DrawTool.Laser => this.l.Laser,
         DrawTool.Ruler => this.l.Ruler,
         DrawTool.Locate => this.l.Locate,
+        DrawTool.Confetti => this.l.Confetti,
+        DrawTool.Nachos => this.l.Nachos,
+        DrawTool.Fireworks => this.l.Fireworks,
         _ => this.l.Rectangle
     };
 
@@ -201,6 +204,9 @@ sealed class DrawTab : VerticalStackLayout
         DrawTool.Laser => "laser.burst",
         DrawTool.Ruler => "ruler",
         DrawTool.Locate => "scope",
+        DrawTool.Confetti => "sparkles",
+        DrawTool.Nachos => "triangle.fill",
+        DrawTool.Fireworks => "fireworks",
         _ => "rectangle"
     };
 

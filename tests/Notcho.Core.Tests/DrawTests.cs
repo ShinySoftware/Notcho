@@ -890,20 +890,93 @@ public sealed class DrawTests
         var owner = DrawService.KeyOwner(locate.Id);
         service.SetKey(owner, "F13");
         keys.Raise(owner, GlobalKeyEvent.Down);
+        Assert.Empty(drawing.Located);
+        keys.Raise(owner, GlobalKeyEvent.Up);
         Assert.Single(drawing.Located);
         Assert.Equal(locate.Width, drawing.Located[0].Width);
         Assert.Null(service.Active);
         Assert.False(drawing.Drawing);
 
-        // Its key coming up does nothing; the next press plays it again.
-        keys.Raise(owner, GlobalKeyEvent.Up);
+        // A tap plays it again; its key used in a shortcut doesn't.
         keys.Raise(owner, GlobalKeyEvent.Down);
+        keys.Raise(owner, GlobalKeyEvent.OtherKey);
+        keys.Raise(owner, GlobalKeyEvent.Up);
+        Assert.Single(drawing.Located);
+        keys.Raise(owner, GlobalKeyEvent.Down);
+        keys.Raise(owner, GlobalKeyEvent.Up);
         Assert.Equal(2, drawing.Located.Count);
 
         // From the notch too, as a toggle never lights it.
         service.Toggle(locate.Id);
         Assert.Equal(3, drawing.Located.Count);
         Assert.Null(service.Active);
+    }
+
+    [Fact]
+    public async Task Celebrations_AreToolsPlayedByThePlayer_OnATap_WhateverIsDrawing()
+    {
+        var player = new FakePlayer();
+        var (service, drawing, keys, _) = await Make(player: player);
+        Assert.Contains(DrawTool.Fireworks, service.KindsHere);
+        var fireworks = service.Add(DrawTool.Fireworks);
+        Assert.Equal("fireworks-1", fireworks.Id);
+        Assert.True(fireworks.LeavesNothing);
+        Assert.False(DrawTool.Fireworks.HasColour());
+        Assert.False(DrawTool.Fireworks.HasSize());
+
+        service.Start("pen");
+        var owner = DrawService.KeyOwner(fireworks.Id);
+        service.SetKey(owner, "F15");
+        keys.Raise(owner, GlobalKeyEvent.Down);
+        keys.Raise(owner, GlobalKeyEvent.Up);
+        Assert.Equal([DecorCelebrationKind.Fireworks], player.Played);
+        Assert.Equal("pen", service.Active);
+        Assert.True(drawing.Drawing);
+
+        service.Toggle(fireworks.Id);
+        Assert.Equal(2, player.Played.Count);
+        Assert.Contains(service.ToolsOn, t => t.Id == fireworks.Id);
+    }
+
+    [Fact]
+    public async Task Celebrations_WithNothingToPlayThem_AreNeitherOfferedNorShown()
+    {
+        var (service, _, _, settings) = await Make(player: new FakePlayer(canPlay: false));
+        Assert.DoesNotContain(DrawTool.Confetti, service.KindsHere);
+        Assert.Contains(DrawTool.Locate, service.KindsHere);
+        // One synced from a computer that can play them stays in the list, but isn't on this one's tab.
+        settings.Tools = [.. settings.Tools, new DrawToolEntry("confetti-1", DrawTool.Confetti, DrawStyle.Default.Colour, 5, "", DrawKeep.UntilReleased, true)];
+        Assert.Contains(service.Tools, t => t.Id == "confetti-1");
+        Assert.DoesNotContain(service.ToolsOn, t => t.Id == "confetti-1");
+    }
+
+    [Fact]
+    public async Task TheDecorationsCelebrationKeys_BecomeTools_Once()
+    {
+        var stored = new MemorySettings();
+        var player = new FakePlayer(true, (DecorCelebrationKind.Confetti, "F13"), (DecorCelebrationKind.Nachos, "F14"));
+        var (service, _, _, settings) = await Make(stored: stored, player: player);
+        var confetti = Assert.Single(service.Tools, t => t.Type == DrawTool.Confetti);
+        Assert.Equal("F13", confetti.Key);
+        Assert.True(confetti.On);
+        Assert.Equal("F14", Assert.Single(service.Tools, t => t.Type == DrawTool.Nachos).Key);
+        Assert.DoesNotContain(service.Tools, t => t.Type == DrawTool.Fireworks);
+        Assert.True(settings.DrawCelebrationsMoved);
+
+        // Removed, it isn't brought back at the next start.
+        service.Remove(confetti.Id);
+        var (again, _, _, _) = await Make(stored: stored, allOn: false, player: new FakePlayer(true, (DecorCelebrationKind.Confetti, "F13")));
+        Assert.DoesNotContain(again.Tools, t => t.Type == DrawTool.Confetti);
+    }
+
+    [Fact]
+    public async Task Esc_TakesAwayACelebrationPlaying()
+    {
+        var player = new FakePlayer();
+        var (service, _, keys, _) = await Make(player: player);
+        service.SetKey("Draw.pen", "F13");
+        keys.Escape();
+        Assert.Equal(1, player.Stops);
     }
 
     [Fact]
@@ -1076,7 +1149,7 @@ public sealed class DrawTests
         Assert.Empty(keys.All);
     }
 
-    static async Task<(DrawService Service, FakeDrawing Drawing, FakeKeys Keys, DrawSettings Settings)> Make(TimeProvider? time = null, bool allOn = true, MemorySettings? stored = null, FakeCapture? capture = null)
+    static async Task<(DrawService Service, FakeDrawing Drawing, FakeKeys Keys, DrawSettings Settings)> Make(TimeProvider? time = null, bool allOn = true, MemorySettings? stored = null, FakeCapture? capture = null, FakePlayer? player = null)
     {
         var settings = new DrawSettings();
         settings.Bind(stored ?? new MemorySettings());
@@ -1088,9 +1161,28 @@ public sealed class DrawTests
         var drawing = new FakeDrawing();
         var keys = new FakeKeys();
         IScreenCapture[] captures = capture == null ? [] : [capture];
-        var service = new DrawService([drawing], [keys], captures, settings, new Inline(), NullLogger<DrawService>.Instance, time);
+        ICelebrationPlayer[] players = player == null ? [] : [player];
+        var service = new DrawService([drawing], [keys], captures, settings, new Inline(), NullLogger<DrawService>.Instance, time, celebrations: players);
         await service.StartAsync(CancellationToken.None);
         return (service, drawing, keys, settings);
+    }
+
+    /// <summary>Plays celebrations as the decorations would, keeping what it played and the keys it had before.</summary>
+    internal sealed class FakePlayer(bool canPlay = true, params (DecorCelebrationKind Kind, string Key)[] keys) : ICelebrationPlayer
+    {
+        List<(DecorCelebrationKind Kind, string Key)> old = [.. keys];
+        public List<DecorCelebrationKind> Played { get; } = [];
+        public int Stops { get; private set; }
+        public bool CanPlay => canPlay;
+        public void Play(DecorCelebrationKind kind) => this.Played.Add(kind);
+        public void Stop() => this.Stops++;
+
+        public IReadOnlyList<(DecorCelebrationKind Kind, string Key)> GiveUpKeys()
+        {
+            var given = this.old;
+            this.old = [];
+            return given;
+        }
     }
 
     sealed class Clock : TimeProvider

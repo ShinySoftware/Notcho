@@ -50,16 +50,39 @@ public static class PointerTools
     /// held or pressed on and off (<see cref="PointerKey"/>): the pointer tools, and the ruler, which takes drags but only
     /// measures them.
     /// </summary>
-    public static bool LeavesNothing(this DrawTool tool) => tool.FollowsPointer() || tool is DrawTool.Ruler or DrawTool.Locate;
+    public static bool LeavesNothing(this DrawTool tool) => tool.FollowsPointer() || tool == DrawTool.Ruler || tool.PlaysOnce();
 
     /// <summary>
     /// A tool a press plays once rather than shows while held or toggled: finding the pointer. It's never the tool drawing,
     /// so its key has no hold or toggle of its own.
     /// </summary>
-    public static bool PlaysOnce(this DrawTool tool) => tool == DrawTool.Locate;
+    public static bool PlaysOnce(this DrawTool tool) => tool == DrawTool.Locate || tool.IsCelebration();
 
-    /// <summary>A tool's colour shows in what it draws: every tool's but the spotlight's (it only dims) and the magnifier's.</summary>
-    public static bool HasColour(this DrawTool tool) => tool is not (DrawTool.Spotlight or DrawTool.Magnifier);
+    /// <summary>A celebration (confetti, nachos, fireworks), played by an <see cref="Notcho.Services.ICelebrationPlayer"/>, not the overlay.</summary>
+    public static bool IsCelebration(this DrawTool tool) => tool is DrawTool.Confetti or DrawTool.Nachos or DrawTool.Fireworks;
+
+    /// <summary>The celebration a celebration tool plays; null for any other tool.</summary>
+    public static Notcho.Services.DecorCelebrationKind? Celebration(this DrawTool tool) => tool switch
+    {
+        DrawTool.Confetti => Notcho.Services.DecorCelebrationKind.Confetti,
+        DrawTool.Nachos => Notcho.Services.DecorCelebrationKind.Nachos,
+        DrawTool.Fireworks => Notcho.Services.DecorCelebrationKind.Fireworks,
+        _ => null
+    };
+
+    /// <summary>The celebration tool that plays a celebration.</summary>
+    public static DrawTool Tool(this Notcho.Services.DecorCelebrationKind kind) => kind switch
+    {
+        Notcho.Services.DecorCelebrationKind.Nachos => DrawTool.Nachos,
+        Notcho.Services.DecorCelebrationKind.Fireworks => DrawTool.Fireworks,
+        _ => DrawTool.Confetti
+    };
+
+    /// <summary>A tool's colour shows in what it draws: every tool's but the spotlight's (it only dims), the magnifier's and the celebrations'.</summary>
+    public static bool HasColour(this DrawTool tool) => tool is not (DrawTool.Spotlight or DrawTool.Magnifier) && !tool.IsCelebration();
+
+    /// <summary>A tool has a size to set: every one but the celebrations, whose length and amount are the decorations' Settings.</summary>
+    public static bool HasSize(this DrawTool tool) => !tool.IsCelebration();
 
     /// <summary>
     /// The one size a tool has, kept in its <see cref="DrawStyle.Width"/>: a drawing tool's line in points, the spotlight's
