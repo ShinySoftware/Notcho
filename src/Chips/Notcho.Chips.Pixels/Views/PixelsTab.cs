@@ -22,22 +22,19 @@ sealed class PixelsTab : VerticalStackLayout, IDisposable
 
         View Theme(string name, PixelTheme theme, string symbol)
             => Ui.Chip(name, () => settings.PixelsTheme = theme, selected: PixelsSettings.Showing(settings.PixelsTheme, DateTime.Now) == theme, tint: Ui.Green, symbol: symbol);
-        var themes = new HorizontalStackLayout
-        {
-            Spacing = 8,
-            Children =
-            {
-                Theme(l.Notcho, PixelTheme.Notcho, "music.note"),
-                Theme(l.Room, PixelTheme.Room, "house.fill"),
-                Theme(l.Town, PixelTheme.Town, "map.fill"),
-                Theme(l.Camp, PixelTheme.Camp, "moon.stars.fill"),
-                Theme(l.Starship, PixelTheme.Starship, "display"),
-                Theme(l.Hangar, PixelTheme.Hangar, "globe")
-            }
-        };
+        List<View> themes =
+        [
+            Theme(l.Notcho, PixelTheme.Notcho, "music.note"),
+            Theme(l.Room, PixelTheme.Room, "house.fill"),
+            Theme(l.Town, PixelTheme.Town, "map.fill"),
+            Theme(l.Camp, PixelTheme.Camp, "moon.stars.fill"),
+            Theme(l.Starship, PixelTheme.Starship, "display"),
+            Theme(l.Hangar, PixelTheme.Hangar, "globe")
+        ];
         if (PixelsSettings.IsOffered(PixelTheme.Christmas, DateTime.Now))
-            themes.Children.Add(Theme(l.Christmas, PixelTheme.Christmas, "star.fill"));
-        this.Children.Add(themes);
+            themes.Add(Theme(l.Christmas, PixelTheme.Christmas, "star.fill"));
+        // In rows that wrap at the tab's width: there are more themes than fit across.
+        this.Children.Add(SettingsKit.ChipRows(themes, Ui.ContentWidth));
 
         this.Children.Add(TabSettings.Card(
         [
