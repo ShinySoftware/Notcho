@@ -573,7 +573,7 @@ New in 4.0, macOS only for now. Mirror the screen of an iPhone, iPad or Mac to N
 - **Turn Off** on the AirPlay tab stops the receiver and lets every device go, without a trip to Settings (new in 4.2).
 - **Resolution** offered to devices: 720p, 1080p, 1440p, or 4K (H.265).
 
-The AirPlay tab lists the devices, with screenshot, record, keep on top, size and disconnect. Changing the name, resolution or code in Settings doesn't drop the devices already connected, and a device that sleeps or leaves the network is let go after half a minute, so it gets its window back when it reconnects rather than a second one. The closed notch shows a badge while a device records or a code is waiting, Deck keys take a screenshot, record, or keep on top for the latest device, and Settings ▸ AirPlay has the rest.
+The AirPlay tab lists the devices, with screenshot, record, keep on top, size and disconnect, and under them its settings: the code, the resolution and how a device is recorded (on the tab since 8.2; the name, which is typed, stays in Settings ▸ AirPlay). Changing the name, resolution or code doesn't drop the devices already connected, and a device that sleeps or leaves the network is let go after half a minute, so it gets its window back when it reconnects rather than a second one. The closed notch shows a badge while a device records or a code is waiting, Deck keys take a screenshot, record, or keep on top for the latest device, and Settings ▸ AirPlay has the rest.
 
 Video from apps that use Apple's DRM (the TV app, Netflix and the like) shows black, as it does on every third-party receiver.
 
@@ -864,6 +864,7 @@ What came in each version, newest first. Downloads for every one are on the [rel
 - **Now Playing shows the music**: bars from the bass to the treble, or the sound as a wave, across the player in the artwork's colour, picked or turned off in Settings ▸ Now Playing
 - **Lights follow the music**: Hue, Govee, Elgato and Litra lights pulse with the beat in the artwork's colours, a new one at each beat, from Settings ▸ Lights ▸ Music, a Deck key or a quick tool, every light put back as it was when it stops
 - **Audience reactions**: a heart, applause, a laugh, a wow, a thumbs up or a party popper from the audience's phones, floating up the slide show's display; a fixed set, never text, held to a few a second, and switched off on the Audience card
+- **AirPlay's settings on its tab**: the code, the resolution and recording are picked under the devices, the name left to Settings
 - **A shorter list**: tabs that go together are parts of one, with a switch along its top (Units and Currency in Calculator, In Use and Ports in Processes, RSS and Social in News, Meeting minutes in Episode, the World Clock in Timer), each still found by its name; Tidy is now **Clean**, with **Disk space** and **Keyboard and screen** under one tab, and a quick tool for each kind of keyboard and screen clean
 - **One way to hear the computer**, shared by the visualizer and the lights and opened only while they need it: ScreenCaptureKit on a Mac, WASAPI on Windows, PulseAudio or PipeWire on Linux
 - A right click and Clear put away the spotlight, magnifier and laser too; a game's player figures change teams in place, without jumping back to the top

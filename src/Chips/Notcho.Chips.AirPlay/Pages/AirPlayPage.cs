@@ -16,6 +16,10 @@ using Slider = Shiny.Maui.Controls.Slider;
 
 namespace Notcho.Pages;
 
+/// <summary>
+/// AirPlay in Settings: on or off, the name devices list it under (typed, so here, where a box can be typed in), how it's
+/// doing and its log. What's picked rather than typed (the code, the picture's size, recording) is on the tab.
+/// </summary>
 sealed class AirPlayPage : ChipSettingsPage
 {
     readonly AirPlaySettings settings;
@@ -66,7 +70,6 @@ sealed class AirPlayPage : ChipSettingsPage
     {
         this.page = page;
         sections.Add(this.AirPlaySection(this.settings, this.receiver));
-        sections.Add(this.AirPlayRecordingSection(this.settings));
     }
 
     /// <summary>
@@ -84,21 +87,7 @@ sealed class AirPlayPage : ChipSettingsPage
         var status = this.status = new LabelCell { Title = this.AirPlayStatus(settings, receiver), Description = "", IconSource = Ui.SymbolSource("dot.radiowaves.left.and.right", 16, Ui.Secondary), IsSelectable = false };
         section.Cells.Add(status);
 
-        section.Cells.Add(ChoiceCell(this.l.AirPlayResolution, "rectangle.on.rectangle", Ui.Teal, [("720", "720p"), ("1080", "1080p"), ("1440", "1440p"), ("2160", "4K")], settings.AirPlayResolution, v => settings.AirPlayResolution = v));
-        var code = Switch(this.l.AirPlayRequireCode, "lock.fill", Ui.Orange, settings.AirPlayRequireCode, on => settings.AirPlayRequireCode = on);
-        code.Description = this.l.AirPlayRequireCodeHint;
-        section.Cells.Add(code);
         section.Cells.Add(Button(this.l.AirPlayOpenLog, () => _ = Launcher.OpenAsync(new OpenFileRequest(this.l.AirPlayOpenLog, new ReadOnlyFile(AirPlayService.LogPath)))));
-        return section;
-    }
-
-    /// <summary>How a device is recorded: its own stream, or re-encoded onto a canvas of a size and colour.</summary>
-    TableSection AirPlayRecordingSection(AirPlaySettings settings)
-    {
-        var section = Section(this.l.AirPlayRecordingSection, this.l.AirPlayRecordingFooter);
-        section.Cells.Add(ChoiceCell(this.l.AirPlayRecordingMode, "record.circle", Ui.Red, [("Original", this.l.AirPlayModeOriginal), ("Canvas", this.l.AirPlayModeCanvas)], settings.AirPlayRecordingMode, v => settings.AirPlayRecordingMode = v));
-        section.Cells.Add(ChoiceCell(this.l.AirPlayCanvas, "aspectratio", Ui.Purple, [("1920x1080", "16:9"), ("1080x1920", "9:16"), ("1080x1080", "1:1"), ("1280x720", "720p")], settings.AirPlayCanvas, v => settings.AirPlayCanvas = v));
-        section.Cells.Add(ChoiceCell(this.l.AirPlayBackground, "paintpalette.fill", Ui.Pink, [("#000000", this.l.AirPlayBlack), ("#FFFFFF", this.l.AirPlayWhite), ("#3A3A3C", this.l.AirPlayGrey), ("#00B140", this.l.AirPlayGreen)], settings.AirPlayBackground, v => settings.AirPlayBackground = v));
         return section;
     }
 

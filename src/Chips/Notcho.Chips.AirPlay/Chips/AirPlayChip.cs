@@ -25,7 +25,7 @@ public sealed class AirPlayChip : NotchoChip
             chip.Services.AddMdns();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<AirPlaySettings>();
-        chip.Tab((sp, host) => new AirPlayTab(sp.GetRequiredService<AirPlayService>(), sp.GetRequiredService<AirPlaySettings>(), host.OpenSettings, sp.GetRequiredService<AirPlayTabLocalized>()), t =>
+        chip.Tab((sp, host) => new AirPlayTab(sp.GetRequiredService<AirPlayService>(), sp.GetRequiredService<AirPlaySettings>(), host.OpenSettings, sp.GetRequiredService<AirPlayTabLocalized>(), sp.GetRequiredService<AirPlayPageLocalized>()), t =>
         {
             t.Id = "AirPlay";
             t.Symbol = "airplayvideo";
@@ -36,7 +36,9 @@ public sealed class AirPlayChip : NotchoChip
             t.GroupOrder = 5;
             t.CanBeWidget = false;
             t.IsAvailable = sp => sp.GetRequiredService<AirPlayService>().IsAvailable;
-            t.RebuildOnSettings<AirPlaySettings>(nameof(AirPlaySettings.AirPlayEnabled));
+            // On or off, and the settings picked on the tab, so the chip picked lights.
+            t.RebuildOnSettings<AirPlaySettings>(nameof(AirPlaySettings.AirPlayEnabled), nameof(AirPlaySettings.AirPlayRequireCode), nameof(AirPlaySettings.AirPlayResolution),
+                nameof(AirPlaySettings.AirPlayRecordingMode), nameof(AirPlaySettings.AirPlayCanvas), nameof(AirPlaySettings.AirPlayBackground));
         });
         chip.SettingsPage<AirPlayPage>();
         chip.Notch<AirPlayNotch>();

@@ -1,4 +1,5 @@
 using Notcho.Platform;
+using Notcho.Pages;
 using Notcho.Services;
 
 namespace Notcho.Views;
@@ -6,21 +7,24 @@ namespace Notcho.Views;
 /// <summary>
 /// AirPlay: how the receiver is doing, with a switch to turn it off (or on, when it's off), the code a device is
 /// asking for (big), then a card for each device mirroring, with a screenshot, recording (its length ticking in
-/// place), keep on top, the window's size and disconnect. Built again whenever the receiver starts or stops, or a
-/// device comes, goes or changes.
+/// place), keep on top, the window's size and disconnect, and under them its settings (the code, the picture's size, how
+/// a recording is made), in the Settings page's words: only the name, which is typed, and the log are left to the gear.
+/// Built again whenever the receiver starts or stops, a device comes, goes or changes, or one of those settings changes.
 /// </summary>
 sealed class AirPlayTab : VerticalStackLayout, ILiveView
 {
     readonly AirPlayService receiver;
     readonly AirPlaySettings settings;
     readonly AirPlayTabLocalized l;
+    readonly AirPlayPageLocalized words;
     readonly List<(AirPlayDevice Device, Label Label)> recordings = [];
 
-    public AirPlayTab(AirPlayService receiver, AirPlaySettings settings, Action openSettings, AirPlayTabLocalized l)
+    public AirPlayTab(AirPlayService receiver, AirPlaySettings settings, Action openSettings, AirPlayTabLocalized l, AirPlayPageLocalized words)
     {
         this.receiver = receiver;
         this.settings = settings;
         this.l = l;
+        this.words = words;
         this.Spacing = 8;
 
         if (!settings.AirPlayEnabled)
@@ -35,6 +39,7 @@ sealed class AirPlayTab : VerticalStackLayout, ILiveView
                     new HorizontalStackLayout { Spacing = 8, Children = { Ui.Chip(l.TurnOn, () => settings.AirPlayEnabled = true, selected: true, symbol: "power", id: "AirPlayTurnOn"), Ui.Chip(l.Settings, openSettings, symbol: "gearshape.fill") } }
                 }
             }, new Thickness(14, 12)));
+            this.AddSettings();
             return;
         }
 
@@ -45,6 +50,37 @@ sealed class AirPlayTab : VerticalStackLayout, ILiveView
 
         foreach (var device in receiver.Devices)
             this.Children.Add(this.DeviceCard(device));
+        this.AddSettings();
+    }
+
+    /// <summary>
+    /// The settings that are picked, not typed, under everything else: what devices are asked and sent, then how a device is
+    /// recorded, with its footer, as on the Settings page.
+    /// </summary>
+    void AddSettings()
+    {
+        var settings = this.settings;
+        var words = this.words;
+        this.Children.Add(TabSettings.Card(
+        [
+            TabSettings.Switch(words.AirPlayRequireCode, "lock.fill", Ui.Orange, settings.AirPlayRequireCode, on => settings.AirPlayRequireCode = on),
+            TabSettings.Choice(words.AirPlayResolution, "rectangle.on.rectangle", Ui.Teal, [("720", "720p"), ("1080", "1080p"), ("1440", "1440p"), ("2160", "4K")], settings.AirPlayResolution, v => settings.AirPlayResolution = v)
+        ]));
+        this.Children.Add(TabParts.Wrapped(Ui.Label(words.AirPlayRequireCodeHint, 11, color: Ui.Tertiary)));
+
+        this.Children.Add(Ui.Caption(words.AirPlayRecordingSection));
+        var rows = new List<View>
+        {
+            TabSettings.Choice(words.AirPlayRecordingMode, "record.circle", Ui.Red, [("Original", words.AirPlayModeOriginal), ("Canvas", words.AirPlayModeCanvas)], settings.AirPlayRecordingMode, v => settings.AirPlayRecordingMode = v)
+        };
+        // The canvas's size and colour mean nothing to a recording kept as the device sends it.
+        if (settings.AirPlayRecordingMode == "Canvas")
+        {
+            rows.Add(TabSettings.Choice(words.AirPlayCanvas, "aspectratio", Ui.Purple, [("1920x1080", "16:9"), ("1080x1920", "9:16"), ("1080x1080", "1:1"), ("1280x720", "720p")], settings.AirPlayCanvas, v => settings.AirPlayCanvas = v));
+            rows.Add(TabSettings.Choice(words.AirPlayBackground, "paintpalette.fill", Ui.Pink, [("#000000", words.AirPlayBlack), ("#FFFFFF", words.AirPlayWhite), ("#3A3A3C", words.AirPlayGrey), ("#00B140", words.AirPlayGreen)], settings.AirPlayBackground, v => settings.AirPlayBackground = v));
+        }
+        this.Children.Add(TabSettings.Card(rows));
+        this.Children.Add(TabParts.Wrapped(Ui.Label(words.AirPlayRecordingFooter, 11, color: Ui.Tertiary)));
     }
 
     /// <summary>The code a device is asking for, as big as it'll go: it's typed on the device from across the room.</summary>
