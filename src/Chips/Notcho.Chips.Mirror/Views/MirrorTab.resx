@@ -90,4 +90,28 @@
   <data name="CancelPhoto" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="ShowBubble" xml:space="preserve">
+    <value>Float as a bubble</value>
+    <comment>Chip: puts the camera in a round window over every app</comment>
+  </data>
+  <data name="HideBubble" xml:space="preserve">
+    <value>Put the bubble away</value>
+    <comment>Chip: takes the camera bubble away</comment>
+  </data>
+  <data name="BubbleHint" xml:space="preserve">
+    <value>The camera in a round window over every app, seen in screen shares and recordings; drag it anywhere.</value>
+    <comment>Hint on the bubble chip</comment>
+  </data>
+  <data name="BubbleSmall" xml:space="preserve">
+    <value>Small</value>
+    <comment>Bubble size</comment>
+  </data>
+  <data name="BubbleMedium" xml:space="preserve">
+    <value>Medium</value>
+    <comment>Bubble size</comment>
+  </data>
+  <data name="BubbleLarge" xml:space="preserve">
+    <value>Large</value>
+    <comment>Bubble size</comment>
+  </data>
 </root>

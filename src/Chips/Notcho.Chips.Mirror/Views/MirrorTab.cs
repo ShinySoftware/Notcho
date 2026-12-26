@@ -76,7 +76,7 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     /// <summary>The panel replaced this body: ConnectAsync, still awaiting, stops rather than starting a camera nobody sees.</summary>
     bool disposed;
 
-    public MirrorTab(MirrorSettings settings, FileTrayService tray, PhotoRequests photos, ChipTabHost host, ICameraControls? controls, ISystemEdgeLight? edgeLight, MirrorTabLocalized l)
+    public MirrorTab(MirrorSettings settings, FileTrayService tray, PhotoRequests photos, ChipTabHost host, ICameraControls? controls, ISystemEdgeLight? edgeLight, MirrorBubble bubble, MirrorTabLocalized l)
     {
         this.photos = photos;
         this.host = host;
@@ -237,6 +237,29 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
                 this.cameraPicker.At(column: 2)
             }
         });
+        if (bubble.IsSupported && host.InPanel)
+            this.Children.Add(this.BubbleRow(bubble));
+    }
+
+    /// <summary>
+    /// The camera bubble: lit while it floats over every app, a press putting it up or away; and its size while it's up.
+    /// The tab is built again when it comes or goes.
+    /// </summary>
+    View BubbleRow(MirrorBubble bubble)
+    {
+        var open = bubble.IsOpen;
+        var row = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Center };
+        var toggle = Ui.Chip(open ? this.l.HideBubble : this.l.ShowBubble, bubble.Toggle, selected: open, tint: Ui.Pink, symbol: "person.crop.circle", id: "MirrorBubble");
+        SemanticProperties.SetHint(toggle, this.l.BubbleHint);
+        row.Children.Add(toggle);
+        if (open)
+        {
+            View Size(string name, string text) => Ui.Chip(text, () => this.settings.MirrorBubbleSize = name, this.settings.MirrorBubbleSize == name, Ui.Pink);
+            row.Children.Add(Size("Small", this.l.BubbleSmall));
+            row.Children.Add(Size("Medium", this.l.BubbleMedium));
+            row.Children.Add(Size("Large", this.l.BubbleLarge));
+        }
+        return row;
     }
 
     /// <summary>

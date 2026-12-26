@@ -16,4 +16,7 @@
   <data name="MirrorAbout" xml:space="preserve">
     <value>Se voir avant un appel et prendre un selfie</value>
   </data>
+  <data name="CameraBubble" xml:space="preserve">
+    <value>Bulle caméra</value>
+  </data>
 </root>

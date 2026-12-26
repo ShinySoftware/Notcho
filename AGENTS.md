@@ -537,6 +537,15 @@ The design, so it isn't redone:
   that type nothing are shown (`KeyStrokes.IsWorthShowing`), never typing. Clicks are heard by the overlay itself
   (a global mouse monitor on macOS, a low-level mouse hook on Windows). Both show in shares and recordings.
 
+## Camera bubble (part of the Mirror)
+
+- `MirrorBubble` (Mirror chip): the camera in a round desktop widget window, floated over apps (`IDesktopWidgetWindows.Float`),
+  dragged by the whole bubble, mirrored with the tab's camera and look. Deck key `mirror.bubble`, quick tool
+  `mirror.bubble`, a chip on the Mirror tab (with its size while it's up). Only ever from a press; whether it's up is never a
+  setting. `MirrorBubbleSize` is a `MachineKey`, `MirrorBubblePlace` (kept as it's dragged, used again only while it's on a
+  display: `MirrorSettings.Fits`) is local. It's for the people watching: shown in shares and recordings and left up in
+  presentation mode. None without desktop widget windows (Wayland).
+
 ## Live captions (part of Presentation)
 
 - **Part of Presentation** (chip `presentation`), not a chip of their own: the code is the Presentation chip's

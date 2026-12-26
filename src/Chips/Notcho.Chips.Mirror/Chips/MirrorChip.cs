@@ -1,6 +1,8 @@
 using Shiny.Maui.Controls.Camera;
+using Notcho.Deck;
 using Notcho.Platform;
 using Notcho.Services;
+using Notcho.Services.Deck;
 using Notcho.Views;
 
 namespace Notcho.Chips;
@@ -19,7 +21,10 @@ public sealed class MirrorChip : NotchoChip
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<MirrorSettings>();
         chip.Services.AddSingleton<IPhotoSource, MirrorPhotoSource>();
-        chip.Tab((sp, host) => new MirrorTab(sp.GetRequiredService<MirrorSettings>(), sp.GetRequiredService<FileTrayService>(), sp.GetRequiredService<PhotoRequests>(), host, sp.GetService<ICameraControls>(), sp.GetService<ISystemEdgeLight>(), sp.GetRequiredService<MirrorTabLocalized>()), t =>
+        chip.Lifecycle<MirrorBubble>();
+        chip.DeckActions<MirrorDeckActions>();
+        chip.QuickTools<MirrorQuickTools>();
+        chip.Tab((sp, host) => new MirrorTab(sp.GetRequiredService<MirrorSettings>(), sp.GetRequiredService<FileTrayService>(), sp.GetRequiredService<PhotoRequests>(), host, sp.GetService<ICameraControls>(), sp.GetService<ISystemEdgeLight>(), sp.GetRequiredService<MirrorBubble>(), sp.GetRequiredService<MirrorTabLocalized>()), t =>
         {
             t.Id = MirrorPhotoSource.MirrorTabId;
             t.Symbol = "person.crop.square.fill";
@@ -29,8 +34,67 @@ public sealed class MirrorChip : NotchoChip
             t.Group = TabGroup.System;
             t.GroupOrder = 3;
             t.CanBeWidget = false;
+            t.RebuildOn<MirrorBubble>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
         });
     }
+}
+
+/// <summary>The camera bubble's Deck key: up or away, lit while it's up. Its id is saved in deck layouts: never renamed.</summary>
+sealed class MirrorDeckActions : IDeckActionSource
+{
+    readonly MirrorBubble bubble;
+    readonly IReadOnlyList<DeckAction> actions;
+
+    public MirrorDeckActions(MirrorBubble bubble, MirrorChipLocalized l)
+    {
+        this.bubble = bubble;
+        bubble.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
+        this.actions =
+        [
+            new DeckAction
+            {
+                Id = "mirror.bubble", Name = l.CameraBubble, Group = l.Mirror, Look = DeckKit.Look("video", "video", "#FF375F", stateful: true),
+                Available = () => bubble.IsSupported,
+                Run = (_, _) => DeckKit.Done(bubble.Toggle),
+                State = _ => new DeckActionState(bubble.IsOpen),
+                Describe = _ => l.CameraBubble
+            }
+        ];
+    }
+
+    public int Order => 87;
+
+    public event EventHandler? Changed;
+
+    public IEnumerable<DeckAction> Actions => this.actions;
+
+    public IEnumerable<DeckDialAction> Dials => [];
+}
+
+/// <summary>The camera bubble's button for the bar under every tab and the closed notch, lit while it's up.</summary>
+sealed class MirrorQuickTools : IQuickToolSource
+{
+    readonly MirrorBubble bubble;
+    readonly MirrorChipLocalized l;
+
+    public MirrorQuickTools(MirrorBubble bubble, MirrorChipLocalized l)
+    {
+        this.bubble = bubble;
+        this.l = l;
+        bubble.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public string Id => "mirror";
+
+    public string Name => this.l.Mirror;
+
+    public int Order => 30;
+
+    public event EventHandler? Changed;
+
+    public IReadOnlyList<QuickTool> Tools => this.bubble.IsSupported
+        ? [new QuickTool("mirror.bubble", this.l.CameraBubble, "person.crop.circle", Ui.Pink, _ => this.bubble.Toggle()) { IsOn = this.bubble.IsOpen }]
+        : [];
 }
 
 /// <summary>The Mirror as somewhere another feature can ask for a photo (a selfie for the Assistant): its tab's camera.</summary>
