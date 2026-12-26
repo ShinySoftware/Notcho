@@ -114,4 +114,8 @@
     <value>Measuring: drag from one point to another; Shift keeps it level or upright. Esc or the button again stops.</value>
     <comment>While the ruler is on</comment>
   </data>
+  <data name="Locate" xml:space="preserve">
+    <value>Locate</value>
+    <comment>The tool that plays rings closing in on the pointer, so it is found at once</comment>
+  </data>
 </root>

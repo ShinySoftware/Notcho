@@ -27,7 +27,12 @@ public enum DrawTool
     /// spans and its angle (Shift keeps it level or upright; see <see cref="ScreenRuler"/>). Shown until the next drag or
     /// the tool stops, and never kept.
     /// </summary>
-    Ruler
+    Ruler,
+    /// <summary>
+    /// A press plays rings closing in on the pointer (on the phone's laser dot while a phone points), so everyone watching
+    /// finds it at once; then they're gone (see <see cref="PointerLocate"/>). Never takes the mouse and never held.
+    /// </summary>
+    Locate
 }
 
 /// <summary>A point on one display, in points from its top-left corner.</summary>
@@ -134,6 +139,13 @@ public interface IScreenDrawing
     /// the app below while it's pinned. <see cref="Stop"/> unpins it. Nothing for any other tool. Any thread.
     /// </summary>
     void Pin(bool pinned);
+
+    /// <summary>
+    /// Plays the rings that find the pointer once (<see cref="PointerLocate"/>), following it while they play: on the mouse,
+    /// or on a paired phone's pointer while one is shown (<see cref="PointAt"/>). Another press starts them again. Nothing
+    /// takes the mouse and nothing stays. Any thread.
+    /// </summary>
+    void Locate(DrawStyle style);
 
     /// <summary>
     /// The person scrolled over the magnifier started with <see cref="Start"/> (not a phone's) and it zoomed or its lens

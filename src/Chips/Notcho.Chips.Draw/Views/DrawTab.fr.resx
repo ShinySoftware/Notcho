@@ -88,4 +88,7 @@
   <data name="MeasuringHint" xml:space="preserve">
     <value>Mesure : faites glisser d'un point à un autre ; Maj la garde horizontale ou verticale. Échap ou le bouton à nouveau arrête.</value>
   </data>
+  <data name="Locate" xml:space="preserve">
+    <value>Repérer</value>
+  </data>
 </root>

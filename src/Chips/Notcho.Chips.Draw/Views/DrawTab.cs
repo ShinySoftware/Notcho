@@ -187,6 +187,7 @@ sealed class DrawTab : VerticalStackLayout
         DrawTool.Magnifier => this.l.Magnifier,
         DrawTool.Laser => this.l.Laser,
         DrawTool.Ruler => this.l.Ruler,
+        DrawTool.Locate => this.l.Locate,
         _ => this.l.Rectangle
     };
 
@@ -199,6 +200,7 @@ sealed class DrawTab : VerticalStackLayout
         DrawTool.Magnifier => "plus.magnifyingglass",
         DrawTool.Laser => "laser.burst",
         DrawTool.Ruler => "ruler",
+        DrawTool.Locate => "scope",
         _ => "rectangle"
     };
 

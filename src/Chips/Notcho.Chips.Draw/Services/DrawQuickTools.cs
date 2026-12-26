@@ -62,6 +62,7 @@ sealed class DrawQuickTools : IQuickToolSource
         DrawTool.Magnifier => this.l.Magnifier,
         DrawTool.Laser => this.l.Laser,
         DrawTool.Ruler => this.l.Ruler,
+        DrawTool.Locate => this.l.Locate,
         _ => this.l.Rectangle
     };
 }

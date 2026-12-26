@@ -157,4 +157,10 @@
   <data name="RulerNote" xml:space="preserve">
     <value>S'affiche tant que sa touche est maintenue (ou d'un appui au suivant, si sa touche s'active et se désactive), ou depuis l'encoche jusqu'à Échap. Faites glisser d'un point à un autre pour le mesurer en pixels (et, sur un écran Retina ou mis à l'échelle, en points : pixels effectifs sous Windows), avec le rectangle couvert et l'angle ; maintenez Maj pour la garder horizontale ou verticale. Rien de ce qu'elle montre ne reste.</value>
   </data>
+  <data name="LocateKey" xml:space="preserve">
+    <value>Repérer</value>
+  </data>
+  <data name="LocateNote" xml:space="preserve">
+    <value>Chaque appui sur sa touche (ou sur son bouton dans l'encoche) fait se resserrer des cercles sur le pointeur, ou sur le point laser d'un téléphone pendant qu'il pointe, pour que tous ceux qui regardent le trouvent. Les clics passent au travers, et rien ne reste.</value>
+  </data>
 </root>

@@ -157,4 +157,10 @@
   <data name="RulerNote" xml:space="preserve">
     <value>Se muestra mientras se mantiene su tecla (o de una pulsación a la siguiente, si su tecla se activa y desactiva), o desde el notch hasta Esc. Arrastra de un punto a otro para medirlo en píxeles (y, en una pantalla Retina o escalada, en puntos: píxeles efectivos en Windows), con el rectángulo que abarca y su ángulo; mantén Mayús para dejarla horizontal o vertical. Nada de lo que muestra se queda.</value>
   </data>
+  <data name="LocateKey" xml:space="preserve">
+    <value>Localizar</value>
+  </data>
+  <data name="LocateNote" xml:space="preserve">
+    <value>Cada pulsación de su tecla (o de su botón en el notch) hace que unos círculos se cierren sobre el puntero, o sobre el punto láser de un teléfono mientras señala, para que todos los que miran lo encuentren. Los clics pasan a través y no queda nada.</value>
+  </data>
 </root>

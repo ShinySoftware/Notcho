@@ -88,4 +88,7 @@
   <data name="MeasuringHint" xml:space="preserve">
     <value>Midiendo: arrastra de un punto a otro; Mayús la deja horizontal o vertical. Esc o el botón otra vez lo detiene.</value>
   </data>
+  <data name="Locate" xml:space="preserve">
+    <value>Localizar</value>
+  </data>
 </root>

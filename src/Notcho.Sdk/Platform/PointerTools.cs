@@ -50,15 +50,21 @@ public static class PointerTools
     /// held or pressed on and off (<see cref="PointerKey"/>): the pointer tools, and the ruler, which takes drags but only
     /// measures them.
     /// </summary>
-    public static bool LeavesNothing(this DrawTool tool) => tool.FollowsPointer() || tool == DrawTool.Ruler;
+    public static bool LeavesNothing(this DrawTool tool) => tool.FollowsPointer() || tool is DrawTool.Ruler or DrawTool.Locate;
+
+    /// <summary>
+    /// A tool a press plays once rather than shows while held or toggled: finding the pointer. It's never the tool drawing,
+    /// so its key has no hold or toggle of its own.
+    /// </summary>
+    public static bool PlaysOnce(this DrawTool tool) => tool == DrawTool.Locate;
 
     /// <summary>A tool's colour shows in what it draws: every tool's but the spotlight's (it only dims) and the magnifier's.</summary>
     public static bool HasColour(this DrawTool tool) => tool is not (DrawTool.Spotlight or DrawTool.Magnifier);
 
     /// <summary>
     /// The one size a tool has, kept in its <see cref="DrawStyle.Width"/>: a drawing tool's line in points, the spotlight's
-    /// radius in points, the magnifier's zoom (2 is twice as big), the laser's dot across in points, and the ruler's line,
-    /// thin so it never hides what's measured.
+    /// radius in points, the magnifier's zoom (2 is twice as big), the laser's dot across in points, the ruler's line,
+    /// thin so it never hides what's measured, and how far out finding the pointer's rings start, in points.
     /// </summary>
     public static (double Min, double Max, double Step, double Default) Size(DrawTool tool) => tool switch
     {
@@ -66,6 +72,7 @@ public static class PointerTools
         DrawTool.Magnifier => (1.5, 6, 0.5, 2),
         DrawTool.Laser => (6, 30, 2, 12),
         DrawTool.Ruler => (1, 4, 1, 2),
+        DrawTool.Locate => (60, 300, 20, 160),
         _ => (DrawStyle.MinWidth, DrawStyle.MaxWidth, 1, DrawStyle.Default.Width)
     };
 
@@ -294,4 +301,72 @@ public static class InputEcho
         var fadeFrom = PillLife - PillFade;
         return elapsed <= fadeFrom ? 1 : 1 - (elapsed - fadeFrom) / PillFade;
     }
+}
+
+/// <summary>
+/// Finding the pointer, worked out from the time since the press alone so both heads draw the same: rings that start
+/// wide and close in on the pointer one after another, quick at the end, then a small ring popping out from it as they
+/// land. Plain arithmetic, tested.
+/// </summary>
+public static class PointerLocate
+{
+    /// <summary>How many rings close in.</summary>
+    public const int Rings = 3;
+
+    /// <summary>How long each ring takes to close in.</summary>
+    public static readonly TimeSpan Closing = TimeSpan.FromMilliseconds(550);
+
+    /// <summary>How long after one ring the next starts.</summary>
+    public static readonly TimeSpan Stagger = TimeSpan.FromMilliseconds(140);
+
+    /// <summary>How long the last ring's pop takes, once it lands.</summary>
+    public static readonly TimeSpan Pop = TimeSpan.FromMilliseconds(320);
+
+    /// <summary>How long the whole of it plays: then there's nothing left to draw.</summary>
+    public static readonly TimeSpan Life = Stagger * (Rings - 1) + Closing + Pop;
+
+    /// <summary>Where a ring ends, in points from the pointer: just round the arrow, so it's never hidden.</summary>
+    public const double Landing = 14;
+
+    /// <summary>How far the pop goes out from the pointer, in points.</summary>
+    const double PopTo = 46;
+
+    /// <summary>A ring's line, in points; drawn on a darker one a little wider, so it reads on a light slide and a dark one.</summary>
+    public const double Line = 4;
+
+    /// <summary>
+    /// The rings to draw this long after the press, for rings that start <paramref name="radius"/> points out: each one's
+    /// radius and alpha, the widest first. Empty before the press and once it's played.
+    /// </summary>
+    public static IReadOnlyList<(double Radius, double Alpha)> At(TimeSpan elapsed, double radius)
+    {
+        if (elapsed < TimeSpan.Zero || elapsed >= Life)
+            return [];
+        var from = Math.Max(radius, Landing * 2);
+        var rings = new List<(double Radius, double Alpha)>(Rings + 1);
+        for (var i = 0; i < Rings; i++)
+        {
+            var t = (elapsed - Stagger * i) / Closing;
+            if (t is >= 0 and < 1)
+            {
+                // Slow to start and quick to land, as if pulled in; each one a little smaller than the one before.
+                var eased = t * t * t;
+                var start = from * (1 - 0.12 * i);
+                var alpha = Math.Min(1, t / 0.12) * (t > 0.85 ? 0.6 + 0.4 * (1 - t) / 0.15 : 1);
+                rings.Add((start + (Landing - start) * eased, alpha));
+            }
+        }
+        var popped = (elapsed - (Stagger * (Rings - 1) + Closing)) / Pop;
+        if (popped is >= 0 and < 1)
+        {
+            var eased = 1 - (1 - popped) * (1 - popped);
+            rings.Add((Landing + (PopTo - Landing) * eased, 1 - popped));
+        }
+        // A later ring may be wider for a moment as the one before it speeds up: the widest is always first.
+        rings.Sort((x, y) => y.Radius.CompareTo(x.Radius));
+        return rings;
+    }
+
+    /// <summary>How far from the pointer anything is drawn, for rings that start <paramref name="radius"/> out, with their line.</summary>
+    public static double Reach(double radius) => Math.Max(Math.Max(radius, Landing * 2), PopTo) + Line * 2;
 }

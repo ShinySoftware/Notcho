@@ -876,6 +876,100 @@ public sealed class DrawTests
     }
 
     [Fact]
+    public async Task Locate_IsAdded_NumberedFromOne_AndPlaysAtEachPress_NeverTheToolDrawing()
+    {
+        var (service, drawing, keys, _) = await Make();
+        Assert.Contains(DrawTool.Locate, DrawService.Kinds);
+        var locate = service.Add(DrawTool.Locate);
+        Assert.Equal("locate-1", locate.Id);
+        Assert.Equal(PointerTools.Size(DrawTool.Locate).Default, locate.Width);
+        Assert.True(locate.LeavesNothing);
+        Assert.False(locate.FollowsPointer);
+        Assert.Equal(locate, DrawToolEntry.Parse(locate.Format()));
+
+        var owner = DrawService.KeyOwner(locate.Id);
+        service.SetKey(owner, "F13");
+        keys.Raise(owner, GlobalKeyEvent.Down);
+        Assert.Single(drawing.Located);
+        Assert.Equal(locate.Width, drawing.Located[0].Width);
+        Assert.Null(service.Active);
+        Assert.False(drawing.Drawing);
+
+        // Its key coming up does nothing; the next press plays it again.
+        keys.Raise(owner, GlobalKeyEvent.Up);
+        keys.Raise(owner, GlobalKeyEvent.Down);
+        Assert.Equal(2, drawing.Located.Count);
+
+        // From the notch too, as a toggle never lights it.
+        service.Toggle(locate.Id);
+        Assert.Equal(3, drawing.Located.Count);
+        Assert.Null(service.Active);
+    }
+
+    [Fact]
+    public async Task Locate_WhileTheLaserShows_LeavesTheLaserShowing()
+    {
+        var (service, drawing, _, _) = await Make();
+        var laser = service.Add(DrawTool.Laser);
+        var locate = service.Add(DrawTool.Locate);
+        service.Start(laser.Id);
+
+        service.Start(locate.Id);
+        Assert.Single(drawing.Located);
+        Assert.Equal(laser.Id, service.Active);
+        Assert.True(drawing.Drawing);
+        Assert.Equal(DrawTool.Laser, drawing.Tool);
+    }
+
+    [Fact]
+    public async Task Locate_TurnedOff_DoesNothing()
+    {
+        var (service, drawing, _, _) = await Make();
+        var locate = service.Add(DrawTool.Locate);
+        service.Update(locate.Id, t => t with { On = false });
+        service.Start(locate.Id);
+        Assert.Empty(drawing.Located);
+    }
+
+    [Fact]
+    public void LocatesRings_CloseInFromItsSize_ThenPop_AndAreGoneOnceItsPlayed()
+    {
+        const double radius = 160;
+        Assert.Empty(PointerLocate.At(TimeSpan.FromMilliseconds(-1), radius));
+        Assert.Empty(PointerLocate.At(PointerLocate.Life, radius));
+
+        // At the press the first ring is out at the tool's size, unseen yet; a moment on it shows.
+        var start = PointerLocate.At(TimeSpan.Zero, radius);
+        Assert.Single(start);
+        Assert.Equal(radius, start[0].Radius, 3);
+        Assert.Equal(0, start[0].Alpha, 3);
+        Assert.Equal(1, PointerLocate.At(TimeSpan.FromMilliseconds(100), radius)[0].Alpha, 3);
+
+        // What's widest only ever closes in, and the first ring lands just round the pointer.
+        var first = Enumerable.Range(0, 54).Select(ms => PointerLocate.At(TimeSpan.FromMilliseconds(ms * 10), radius)[0].Radius).ToList();
+        Assert.True(first.Zip(first.Skip(1)).All(p => p.Second <= p.First));
+        Assert.InRange(PointerLocate.At(PointerLocate.Closing - TimeSpan.FromMilliseconds(1), radius)[^1].Radius, PointerLocate.Landing, PointerLocate.Landing + 2);
+
+        // All three close in at once for a while, the widest first.
+        var together = PointerLocate.At(PointerLocate.Stagger * 2 + TimeSpan.FromMilliseconds(20), radius);
+        Assert.Equal(PointerLocate.Rings, together.Count);
+        Assert.True(together.Zip(together.Skip(1)).All(p => p.First.Radius >= p.Second.Radius));
+
+        // Then one ring pops out from the pointer and fades.
+        var pop = PointerLocate.At(PointerLocate.Life - PointerLocate.Pop / 2, radius);
+        Assert.Single(pop);
+        Assert.InRange(pop[0].Radius, PointerLocate.Landing, 50);
+        Assert.InRange(pop[0].Alpha, 0.3, 0.7);
+
+        // Nothing drawn is ever further out than it says to redraw.
+        var reach = PointerLocate.Reach(radius);
+        var all = Enumerable.Range(0, (int)PointerLocate.Life.TotalMilliseconds).SelectMany(ms => PointerLocate.At(TimeSpan.FromMilliseconds(ms), radius));
+        Assert.All(all, r => Assert.True(r.Radius + PointerLocate.Line <= reach));
+        Assert.True(DrawTool.Locate.PlaysOnce());
+        Assert.True(DrawTool.Locate.HasColour());
+    }
+
+    [Fact]
     public async Task OnlyAMagnifierShowing_Pins()
     {
         var (service, drawing, _, _) = await Make();
@@ -1031,6 +1125,11 @@ public sealed class DrawTests
         public event EventHandler<DrawStyle>? Restyled;
 
         public void Pin(bool pinned) => this.Pinned = pinned;
+
+        /// <summary>Every time finding the pointer was played, with its style.</summary>
+        public List<DrawStyle> Located { get; } = [];
+
+        public void Locate(DrawStyle style) => this.Located.Add(style);
 
         /// <summary>The person scrolled over the magnifier, as the overlay hears it: its zoom and lens now.</summary>
         public void Scroll(double zoom, double lens)

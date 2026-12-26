@@ -120,7 +120,8 @@ sealed class DrawPage : ChipSettingsPage
         if (this.draw.HasKeys)
         {
             this.AddKey(section, DrawService.KeyOwner(id));
-            if (tool.LeavesNothing)
+            // Finding the pointer plays at each press: its key is never held or toggled.
+            if (tool.LeavesNothing && !tool.Type.PlaysOnce())
             {
                 section.Cells.Add(ChoiceCell(this.l.KeyPress, "keyboard", Ui.Blue,
                     [(false, this.l.KeyHeld), (true, this.l.KeyToggles)], tool.Toggles,
@@ -140,6 +141,8 @@ sealed class DrawPage : ChipSettingsPage
     {
         if (tool.Type == DrawTool.Ruler)
             return this.l.RulerNote;
+        if (tool.Type == DrawTool.Locate)
+            return this.l.LocateNote;
         if (tool.Type != DrawTool.Magnifier)
             return tool.FollowsPointer ? this.l.PointerNote : null;
         var mac = OperatingSystem.IsMacOS();
@@ -162,6 +165,7 @@ sealed class DrawPage : ChipSettingsPage
             DrawTool.Magnifier => ChoiceCell(this.l.Zoom, "plus.magnifyingglass", Ui.Blue,
                 Zooms.Select(z => (z, $"{z:0.#}×")).ToList(), Zooms.MinBy(z => Math.Abs(z - value)), Set),
             DrawTool.Spotlight => StepperCell(this.l.Radius, "circle", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
+            DrawTool.Locate => StepperCell(this.l.Radius, "scope", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
             DrawTool.Laser => StepperCell(this.l.Dot, "circle", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
             _ => StepperCell(this.l.Width, "lineweight", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set)
         };
@@ -240,6 +244,7 @@ sealed class DrawPage : ChipSettingsPage
         DrawTool.Magnifier => this.l.MagnifierKey,
         DrawTool.Laser => this.l.LaserKey,
         DrawTool.Ruler => this.l.RulerKey,
+        DrawTool.Locate => this.l.LocateKey,
         _ => this.l.RectangleKey
     };
 }

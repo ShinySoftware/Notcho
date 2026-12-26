@@ -65,6 +65,8 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     DateTimeOffset readoutAt = DateTimeOffset.MinValue;
     /// <summary>The frame timer is running: something moves or fades.</summary>
     bool ticking;
+    /// <summary>Finding the pointer: when it was pressed and how it looks, while its rings play.</summary>
+    (DateTimeOffset From, DrawStyle Style)? locating;
     IntPtr mouseHook;
     static readonly WindowProc Procedure = Dispatch;
     static readonly HookProc MouseProcedure = OnMouse;
@@ -180,6 +182,18 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         this.Tick();
     });
 
+    public void Locate(DrawStyle style) => this.Post(() =>
+    {
+        if (this.sheets.Count == 0)
+        {
+            this.Layout();
+            foreach (var sheet in this.sheets)
+                sheet.Take(false);
+        }
+        this.locating = (DateTimeOffset.UtcNow, style.Clamped(DrawTool.Locate));
+        this.Tick();
+    });
+
     public void Pin(bool pinned) => this.Post(() =>
     {
         if (this.tool != DrawTool.Magnifier)
@@ -275,7 +289,7 @@ sealed class WindowsScreenDrawing : IScreenDrawing
     /// <summary>Lets the windows go once there's nothing on them and nothing to show.</summary>
     void DropIfIdle()
     {
-        if (this.tool == null && !this.showInput && this.remotePointer == null && this.sketchOn == null && this.sheets.All(s => s.IsEmpty))
+        if (this.tool == null && !this.showInput && this.remotePointer == null && this.sketchOn == null && this.locating == null && this.sheets.All(s => s.IsEmpty))
             this.Drop();
     }
 
@@ -315,6 +329,12 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         if (pointerTool == DrawTool.Laser && under != null)
             this.trail.Add(under.Local(cursor.X, cursor.Y), now);
         var trail = this.trail.Visible(now);
+        // Finding the pointer follows it (or the phone's dot) while its rings play, and is let go once they've played.
+        var rings = this.locating is { } locate ? PointerLocate.At(now - locate.From, locate.Style.Width) : [];
+        var played = this.locating != null && rings.Count == 0;
+        if (played)
+            this.locating = null;
+        (DrawStyle Style, IReadOnlyList<(double Radius, double Alpha)> Rings)? found = this.locating is { } going ? (going.Style, rings) : null;
 
         foreach (var sheet in this.sheets)
         {
@@ -328,15 +348,18 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                 loupe,
                 here ? readout : null,
                 this.ripples.Where(r => sheet.Contains(r.X, r.Y)).Select(r => (sheet.Local(r.X, r.Y), InputEcho.Ripple(now - r.When)!.Value)).ToArray(),
-                here && this.pill is { } shown ? (shown.Text, InputEcho.PillAlpha(now - shown.When)) : null));
+                here && this.pill is { } shown ? (shown.Text, InputEcho.PillAlpha(now - shown.When)) : null,
+                here ? found : null));
         }
 
-        var moving = pointerTool != null || this.ripples.Count > 0 || this.pill != null || !this.trail.IsEmpty;
+        var moving = pointerTool != null || this.ripples.Count > 0 || this.pill != null || !this.trail.IsEmpty || this.locating != null;
         if (moving && !this.ticking)
             SetTimer(this.waker, FrameTimer, (uint)PointerTools.Frame.TotalMilliseconds, IntPtr.Zero);
         else if (!moving && this.ticking)
             KillTimer(this.waker, FrameTimer);
         this.ticking = moving;
+        if (played)
+            this.DropIfIdle();
     }
 
     /// <summary>
@@ -554,12 +577,13 @@ sealed class WindowsScreenDrawing : IScreenDrawing
         (SKImage Image, SKRect Frame)? Loupe,
         (string Text, double Alpha)? Readout,
         IReadOnlyList<(DrawPoint At, (double Radius, double Alpha) Ring)> Ripples,
-        (string Text, double Alpha)? Pill)
+        (string Text, double Alpha)? Pill,
+        (DrawStyle Style, IReadOnlyList<(double Radius, double Alpha)> Rings)? Locate)
     {
-        public static readonly Moving None = new(null, DrawStyle.Default, null, [], null, null, [], null);
+        public static readonly Moving None = new(null, DrawStyle.Default, null, [], null, null, [], null, null);
 
         /// <summary>Anything to draw at all.</summary>
-        public bool IsShowing => this.Tool != null || this.Trail.Count > 0 || this.Ripples.Count > 0 || this.Pill != null;
+        public bool IsShowing => this.Tool != null || this.Trail.Count > 0 || this.Ripples.Count > 0 || this.Pill != null || this.Locate != null;
     }
 
     /// <summary>A layered window covering one monitor, its bitmap, what's drawn on it and the drag in progress.</summary>
@@ -870,8 +894,33 @@ sealed class WindowsScreenDrawing : IScreenDrawing
                 Laser(canvas, l.Trail, l.Tool == DrawTool.Laser ? l.Pointer : null, l.Style);
             foreach (var (at, ring) in l.Ripples)
                 Ripple(canvas, at, ring.Radius, ring.Alpha);
+            if (l.Pointer is { } centre && l.Locate is { } locate)
+                Locate(canvas, centre, locate.Style.Colour, locate.Rings);
             if (l.Pill is { } pill)
                 this.Pill(canvas, pill.Text, pill.Alpha);
+        }
+
+        /// <summary>
+        /// Finding the pointer: each ring in the tool's colour on a dark edge (so it reads on a light slide and a dark one),
+        /// with a faint wash of the colour inside the widest, so the eye is drawn to it before it lands.
+        /// </summary>
+        static void Locate(SKCanvas canvas, DrawPoint at, Color colour, IReadOnlyList<(double Radius, double Alpha)> rings)
+        {
+            var (x, y) = ((float)at.X, (float)at.Y);
+            if (rings.Count > 0)
+            {
+                using var wash = new SKPaint { Color = Ink(colour, 0.12 * rings[0].Alpha), IsAntialias = true };
+                canvas.DrawCircle(x, y, (float)rings[0].Radius, wash);
+            }
+            using var edge = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = (float)(PointerLocate.Line + 3) };
+            using var ring = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = (float)PointerLocate.Line };
+            foreach (var (radius, alpha) in rings)
+            {
+                edge.Color = new SKColor(0, 0, 0, (byte)(102 * alpha));
+                canvas.DrawCircle(x, y, (float)radius, edge);
+                ring.Color = Ink(colour, alpha);
+                canvas.DrawCircle(x, y, (float)radius, ring);
+            }
         }
 
         static SKColor Ink(Color c, double alpha) => new((byte)(c.Red * 255), (byte)(c.Green * 255), (byte)(c.Blue * 255), (byte)Math.Clamp(alpha * 255, 0, 255));

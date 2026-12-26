@@ -12,7 +12,8 @@ namespace Notcho.Services;
 /// pointer tools (spotlight, magnifier, laser) start and stop the same way but leave nothing behind, as does the ruler,
 /// which takes drags to measure them; their keys can be held or pressed on and off (<see cref="PointerKey"/>), and the magnifier can be pinned in place, its zoom and lens as
 /// scrolled over it kept for next time. And showing keys and clicks: while it's on, every shortcut pressed is shown in a
-/// pill and every click with a ring, for demos and recordings.
+/// pill and every click with a ring, for demos and recordings. Finding the pointer is a tool too, but a press plays it
+/// once (rings closing in on the pointer) and it's never the tool drawing.
 /// </summary>
 [Singleton]
 public sealed class DrawService : IChipLifecycle
@@ -30,7 +31,7 @@ public sealed class DrawService : IChipLifecycle
     /// with, then the pointer tools and the ruler, which are only there once they're added.
     /// </summary>
     public static readonly IReadOnlyList<DrawTool> Kinds =
-        [DrawTool.Pen, DrawTool.Circle, DrawTool.Arrow, DrawTool.Rectangle, DrawTool.Spotlight, DrawTool.Magnifier, DrawTool.Laser, DrawTool.Ruler];
+        [DrawTool.Pen, DrawTool.Circle, DrawTool.Arrow, DrawTool.Rectangle, DrawTool.Spotlight, DrawTool.Magnifier, DrawTool.Laser, DrawTool.Locate, DrawTool.Ruler];
 
     /// <summary>Esc heard by the overlay and by the keys within this is one press.</summary>
     static readonly TimeSpan SamePress = TimeSpan.FromMilliseconds(400);
@@ -223,6 +224,14 @@ public sealed class DrawService : IChipLifecycle
     {
         if (this.drawing == null || this.Find(id) is not { On: true } tool)
             return;
+        // Finding the pointer plays once and is never the tool drawing: whatever is drawing carries on under it.
+        if (tool.Type.PlaysOnce())
+        {
+            this.drawing.Locate(tool.Style);
+            Usage.Action("draw.locate");
+            this.guide?.Mark(DrawGuide.Drew);
+            return;
+        }
         // A loupe that can't see the screen would show only the desktop's picture: the tab and Settings say what it needs.
         if (tool.Type == DrawTool.Magnifier && !this.CanMagnify)
         {
@@ -458,6 +467,13 @@ public sealed class DrawService : IChipLifecycle
         if (!this.watching.Contains(e.Owner))
             return;
         var id = e.Owner == ClearOwner ? null : e.Owner[OwnerPrefix.Length..];
+        // Finding the pointer plays as its key goes down, and its key coming up does nothing.
+        if (id != null && e.Event is GlobalKeyEvent.Down or GlobalKeyEvent.Up && this.Find(id) is { Type: var kind } && kind.PlaysOnce())
+        {
+            if (e.Event == GlobalKeyEvent.Down)
+                this.Begin(id, held: false);
+            return;
+        }
         // A pointer tool's key, or the ruler's, is held or toggled, and may pin the magnifier: its own rules.
         if (id != null && e.Event is GlobalKeyEvent.Down or GlobalKeyEvent.Up && this.Find(id) is { LeavesNothing: true } pointer)
         {

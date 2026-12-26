@@ -81,6 +81,8 @@ sealed class MacScreenDrawing : IScreenDrawing
     CGPoint? pinnedAt;
     /// <summary>When the magnifier last zoomed or changed size, for its readout to fade after.</summary>
     DateTimeOffset readoutAt = DateTimeOffset.MinValue;
+    /// <summary>Finding the pointer: when it was pressed and how it looks, while its rings play.</summary>
+    (DateTimeOffset From, DrawStyle Style)? locating;
 
     public event EventHandler? Drawn;
 
@@ -214,6 +216,16 @@ sealed class MacScreenDrawing : IScreenDrawing
         this.Tick();
     });
 
+    public void Locate(DrawStyle style) => OnMain(() =>
+    {
+        if (this.panels.Count == 0)
+            this.Layout();
+        foreach (var panel in this.panels)
+            panel.OrderFrontRegardless();
+        this.locating = (DateTimeOffset.UtcNow, style.Clamped(DrawTool.Locate));
+        this.Tick();
+    });
+
     /// <summary>The scroll monitors are there while the magnifier shows and follows the pointer, and gone otherwise.</summary>
     void FollowScroll()
     {
@@ -335,6 +347,12 @@ sealed class MacScreenDrawing : IScreenDrawing
             this.trail.Add(Local(under.Frame, mouse), now);
         var trail = this.trail.Visible(now);
         var loupe = pointerTool == DrawTool.Magnifier && under != null ? this.Loupe(under, mouse, style) : null;
+        // Finding the pointer follows it (or the phone's dot) while its rings play, and is let go once they've played.
+        var rings = this.locating is { } locate ? PointerLocate.At(now - locate.From, locate.Style.Width) : [];
+        var played = this.locating != null && rings.Count == 0;
+        if (played)
+            this.locating = null;
+        (DrawStyle Style, IReadOnlyList<(double Radius, double Alpha)> Rings)? found = this.locating is { } shown ? (shown.Style, rings) : null;
 
         foreach (var panel in this.panels)
         {
@@ -348,10 +366,11 @@ sealed class MacScreenDrawing : IScreenDrawing
                 here ? loupe : null,
                 here ? readout : null,
                 [.. this.ripples.Where(r => Contains(frame, r.At)).Select(r => (Local(frame, r.At), InputEcho.Ripple(now - r.When)!.Value))],
-                here && this.pill is { } shown ? (shown.Text, InputEcho.PillAlpha(now - shown.When)) : null));
+                here && this.pill is { } pill ? (pill.Text, InputEcho.PillAlpha(now - pill.When)) : null,
+                here ? found : null));
         }
 
-        var moving = pointerTool != null || this.ripples.Count > 0 || this.pill != null || !this.trail.IsEmpty;
+        var moving = pointerTool != null || this.ripples.Count > 0 || this.pill != null || !this.trail.IsEmpty || this.locating != null;
         if (moving && this.ticker == null)
         {
             this.ticker = NSTimer.CreateRepeatingTimer(PointerTools.Frame, _ => this.Tick());
@@ -364,6 +383,8 @@ sealed class MacScreenDrawing : IScreenDrawing
             this.ticker.Dispose();
             this.ticker = null;
         }
+        if (played)
+            this.DropIfIdle();
     }
 
     /// <summary>
@@ -387,7 +408,7 @@ sealed class MacScreenDrawing : IScreenDrawing
     /// <summary>Lets the panels go once there's nothing on them and nothing to show.</summary>
     void DropIfIdle()
     {
-        if (this.tool == null && !this.showInput && this.remotePointer == null && this.sketchOn == null && this.panels.All(p => p.Canvas.IsEmpty))
+        if (this.tool == null && !this.showInput && this.remotePointer == null && this.sketchOn == null && this.locating == null && this.panels.All(p => p.Canvas.IsEmpty))
             this.Drop();
     }
 
@@ -455,9 +476,10 @@ sealed class MacScreenDrawing : IScreenDrawing
         (CGImage Image, CGRect Frame)? Loupe,
         (string Text, double Alpha)? Readout,
         IReadOnlyList<(DrawPoint At, (double Radius, double Alpha) Ring)> Ripples,
-        (string Text, double Alpha)? Pill)
+        (string Text, double Alpha)? Pill,
+        (DrawStyle Style, IReadOnlyList<(double Radius, double Alpha)> Rings)? Locate)
     {
-        public static readonly Live None = new(null, DrawStyle.Default, null, [], null, null, [], null);
+        public static readonly Live None = new(null, DrawStyle.Default, null, [], null, null, [], null, null);
     }
 
     /// <summary>A see-through panel covering one display that never becomes key, so it never takes the keyboard.</summary>
@@ -608,6 +630,8 @@ sealed class MacScreenDrawing : IScreenDrawing
                 area = Union(area, Around(point, l.Style.Width * 2));
             foreach (var (at, ring) in l.Ripples)
                 area = Union(area, Around(at, ring.Radius + 6));
+            if (l.Pointer is { } centre && l.Locate is { } locate)
+                area = Union(area, Around(centre, PointerLocate.Reach(locate.Style.Width)));
             if (l.Pill is { } pill)
             {
                 var (label, frame) = this.PillFrame(pill.Text, pill.Alpha);
@@ -762,8 +786,37 @@ sealed class MacScreenDrawing : IScreenDrawing
                 Laser(context, l.Trail, l.Tool == DrawTool.Laser ? l.Pointer : null, l.Style);
             foreach (var (at, ring) in l.Ripples)
                 Ripple(context, at, ring.Radius, ring.Alpha);
+            if (l.Pointer is { } centre && l.Locate is { } locate)
+                Locate(context, centre, locate.Style.Colour, locate.Rings);
             if (l.Pill is { } pill)
                 this.Pill(context, pill.Text, pill.Alpha);
+        }
+
+        /// <summary>
+        /// Finding the pointer: each ring in the tool's colour on a dark edge (so it reads on a light slide and a dark one),
+        /// with a faint wash of the colour inside the widest, so the eye is drawn to it before it lands.
+        /// </summary>
+        static void Locate(CGContext context, DrawPoint at, Color colour, IReadOnlyList<(double Radius, double Alpha)> rings)
+        {
+            var (red, green, blue) = ((nfloat)colour.Red, (nfloat)colour.Green, (nfloat)colour.Blue);
+            context.SaveState();
+            if (rings.Count > 0)
+            {
+                var (outer, alpha) = rings[0];
+                context.SetFillColor(new CGColor(red, green, blue, (nfloat)(0.12 * alpha)));
+                context.FillEllipseInRect(new CGRect(at.X - outer, at.Y - outer, outer * 2, outer * 2));
+            }
+            foreach (var (radius, alpha) in rings)
+            {
+                var ring = new CGRect(at.X - radius, at.Y - radius, radius * 2, radius * 2);
+                context.SetStrokeColor(new CGColor(0, 0, 0, (nfloat)(0.4 * alpha)));
+                context.SetLineWidth((nfloat)(PointerLocate.Line + 3));
+                context.StrokeEllipseInRect(ring);
+                context.SetStrokeColor(new CGColor(red, green, blue, (nfloat)alpha));
+                context.SetLineWidth((nfloat)PointerLocate.Line);
+                context.StrokeEllipseInRect(ring);
+            }
+            context.RestoreState();
         }
 
         /// <summary>The display dimmed but for a soft circle on the pointer: clear inside, fading to the dim at its edge.</summary>

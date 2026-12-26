@@ -505,6 +505,13 @@ The design, so it isn't redone:
   keeping it level or upright (`Snap`, through `DrawGeometry.End`), ticks every round 1/2/5×10ⁿ pixels never closer than
   `MinTickGap` points, and the readout's text and place past the line's end. Units are symbols, not translated: `px`,
   and `pt` on a Mac or `epx` on Windows. Not on the phone's Draw page (it measures the screen under the mouse).
+- **Finding the pointer** (`DrawTool.Locate`) is a kind in the same list, added (ids `locate-<n>` from 1) and on its own
+  `Draw.<id>` key, but it **plays once**: each press (the key going down, its tile, its quick tool) calls
+  `IScreenDrawing.Locate`, never `Start`, so it's never `Active`, never takes the mouse, and whatever tool is drawing
+  carries on under it (`PointerTools.PlaysOnce`; its key is never held or toggled, so Settings offers neither). Rings
+  close in on the pointer, or on a phone's pointer while one is shown through `PointAt`, then one pops out as they land:
+  all of it `PointerLocate.At(elapsed, Width)` in the SDK (tested), `Width` being how far out they start. It `LeavesNothing`
+  (stored `UntilReleased`), and isn't on the phone's Draw page.
 - **Show keys and clicks** is one setting (`DrawShowInput`), not a tool. Keys come from the same tap or hook as the
   watched keys (`IGlobalKey.WatchAll`/`Typed`, owner `Draw.ShowInput`), never a second one; only shortcuts and keys
   that type nothing are shown (`KeyStrokes.IsWorthShowing`), never typing. Clicks are heard by the overlay itself
