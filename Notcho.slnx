@@ -27,6 +27,7 @@
     <Project Path="src/Chips/Notcho.Chips.Processes/Notcho.Chips.Processes.csproj" />
     <Project Path="src/Chips/Notcho.Chips.MenuBar/Notcho.Chips.MenuBar.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Awake/Notcho.Chips.Awake.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.OnAir/Notcho.Chips.OnAir.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Media/Notcho.Chips.Media.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Sound/Notcho.Chips.Sound.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Sports/Notcho.Chips.Sports.csproj" />

@@ -20,6 +20,7 @@
         <!-- The features under test are chips now. -->
         <ProjectReference Include="../../src/Notcho.Chips/Notcho.Chips.csproj" />
         <ProjectReference Include="../../src/Chips/Notcho.Chips.Mirror/Notcho.Chips.Mirror.csproj" />
+        <ProjectReference Include="../../src/Chips/Notcho.Chips.OnAir/Notcho.Chips.OnAir.csproj" />
         <ProjectReference Include="../../src/Chips/Notcho.Chips.AirPlay/Notcho.Chips.AirPlay.csproj" />
         <!-- The phone app's SDK and pages, for their strings. -->
         <ProjectReference Include="../../src/Notcho.Deck.Web.Sdk/Notcho.Deck.Web.Sdk.csproj" />

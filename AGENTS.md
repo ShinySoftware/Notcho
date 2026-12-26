@@ -546,6 +546,19 @@ The design, so it isn't redone:
   display: `MirrorSettings.Fits`) is local. It's for the people watching: shown in shares and recordings and left up in
   presentation mode. None without desktop widget windows (Wayland).
 
+## On air (cards for streams)
+
+- Chip `onair`, tab and Settings page `OnAir` (group Presenting; never a widget), deck keys `onair.lowerthird` and `onair.brb`
+  (a `minutes` parameter, empty for Settings'), quick tools of the same ids, `IGlobalKey` owners `OnAir.LowerThird` and
+  `OnAir.Brb` (shortcuts, none to start with, never one another owner watches), `Usage` `onair.lowerthird.on`/`off`,
+  `onair.brb.on`/`off` (with `countdown`); never the words.
+- `OnAirService` puts up two cards, each a desktop widget window floated over apps, so every head with those has them and
+  they're in shares: the **lower third** (the name and a second line on a banner low on the main display, sized to its
+  words) and **be right back** (the main display's work area filled with a message and a countdown, its words set in
+  place each second). Only from a press; whether one is up is never a setting. They stay up in presentation mode: they're
+  for the people watching. A card up is made again when what it says changes. The sums are `OnAirRules` (tested). The
+  words are typed in Settings (a `SettingsForm`); the shortcuts are `MachineKeys`.
+
 ## Live captions (part of Presentation)
 
 - **Part of Presentation** (chip `presentation`), not a chip of their own: the code is the Presentation chip's

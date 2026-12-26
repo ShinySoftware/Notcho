@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OnAir" xml:space="preserve">
+    <value>À l'antenne</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>stream direct bandeau nom je reviens pause compte à rebours incrustation</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Un bandeau de nom et un écran « Je reviens » par-dessus votre écran, pour les directs et les enregistrements.</value>
+  </data>
+  <data name="LowerThird" xml:space="preserve">
+    <value>Bandeau de nom</value>
+  </data>
+  <data name="LowerThirdFooter" xml:space="preserve">
+    <value>Un bandeau en bas de l'écran principal avec votre nom et une deuxième ligne (un titre, un pseudo, un sujet). Il est visible dans les partages d'écran et les enregistrements.</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="NamePlaceholder" xml:space="preserve">
+    <value>Votre nom</value>
+  </data>
+  <data name="SecondLine" xml:space="preserve">
+    <value>Deuxième ligne</value>
+  </data>
+  <data name="SecondLinePlaceholder" xml:space="preserve">
+    <value>Un titre, un pseudo ou un sujet</value>
+  </data>
+  <data name="Side" xml:space="preserve">
+    <value>Côté</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Gauche</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Droite</value>
+  </data>
+  <data name="BeRightBack" xml:space="preserve">
+    <value>Je reviens</value>
+  </data>
+  <data name="BrbFooter" xml:space="preserve">
+    <value>Remplit l'écran principal d'un message et d'un compte à rebours pendant que vous vous absentez ; votre écran reste derrière.</value>
+  </data>
+  <data name="Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="MessagePlaceholder" xml:space="preserve">
+    <value>Je reviens tout de suite</value>
+  </data>
+  <data name="Countdown" xml:space="preserve">
+    <value>Compte à rebours</value>
+  </data>
+  <data name="NoCountdown" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
+  <data name="MinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Look" xml:space="preserve">
+    <value>Apparence</value>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Couleur</value>
+  </data>
+  <data name="Pink" xml:space="preserve">
+    <value>Rose</value>
+  </data>
+  <data name="Blue" xml:space="preserve">
+    <value>Bleu</value>
+  </data>
+  <data name="Orange" xml:space="preserve">
+    <value>Orange</value>
+  </data>
+  <data name="Green" xml:space="preserve">
+    <value>Vert</value>
+  </data>
+  <data name="Purple" xml:space="preserve">
+    <value>Violet</value>
+  </data>
+  <data name="Keys" xml:space="preserve">
+    <value>Raccourcis</value>
+  </data>
+  <data name="KeysFooter" xml:space="preserve">
+    <value>Afficher ou masquer chaque carte depuis n'importe quelle app.</value>
+  </data>
+  <data name="NoKey" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
+</root>

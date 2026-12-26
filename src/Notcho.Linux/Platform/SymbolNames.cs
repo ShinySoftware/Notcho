@@ -129,6 +129,8 @@ static class SymbolNames
         ["timer"] = ["alarm-symbolic", "preferences-system-time-symbolic"],
         // Closed captions (Episode, live captions) and bold text.
         ["captions.bubble"] = ["media-view-subtitles-symbolic", "format-text-symbolic"],
+        ["rectangle.bottomthird.inset.filled"] = ["media-view-subtitles-symbolic", "format-text-symbolic"],
+        ["dot.radiowaves.left.and.right"] = ["network-wireless-symbolic", "media-record-symbolic"],
         ["bold"] = ["format-text-bold-symbolic"],
         ["trash.fill"] = ["user-trash-symbolic"],
         ["trash"] = ["user-trash-symbolic"],

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="YourName" xml:space="preserve">
+    <value>Tu nombre</value>
+  </data>
+  <data name="BeRightBack" xml:space="preserve">
+    <value>Vuelvo enseguida</value>
+  </data>
+  <data name="BackInFormat" xml:space="preserve">
+    <value>De vuelta en {0}</value>
+  </data>
+  <data name="BackAnyMoment" xml:space="preserve">
+    <value>De vuelta en cualquier momento</value>
+  </data>
+</root>

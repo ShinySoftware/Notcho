@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="YourName" xml:space="preserve">
+    <value>Your name</value>
+    <comment>The lower third before a name is written</comment>
+  </data>
+  <data name="BeRightBack" xml:space="preserve">
+    <value>Be right back</value>
+    <comment>The card's own message</comment>
+  </data>
+  <data name="BackInFormat" xml:space="preserve">
+    <value>Back in {0}</value>
+    <comment>{0} is a countdown such as 4:59</comment>
+  </data>
+  <data name="BackAnyMoment" xml:space="preserve">
+    <value>Back any moment</value>
+    <comment>The countdown is over</comment>
+  </data>
+</root>

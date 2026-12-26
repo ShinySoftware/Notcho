@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OnAir" xml:space="preserve">
+    <value>En el aire</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>stream directo rótulo nombre vuelvo enseguida pausa cuenta atrás superposición</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Un rótulo con tu nombre y una pantalla de «Vuelvo enseguida» sobre tu pantalla, para directos y grabaciones.</value>
+  </data>
+  <data name="LowerThird" xml:space="preserve">
+    <value>Rótulo</value>
+  </data>
+  <data name="LowerThirdFooter" xml:space="preserve">
+    <value>Un rótulo en la parte baja de la pantalla principal con tu nombre y una segunda línea (un cargo, un usuario, un tema). Se ve al compartir pantalla y en las grabaciones.</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="NamePlaceholder" xml:space="preserve">
+    <value>Tu nombre</value>
+  </data>
+  <data name="SecondLine" xml:space="preserve">
+    <value>Segunda línea</value>
+  </data>
+  <data name="SecondLinePlaceholder" xml:space="preserve">
+    <value>Un cargo, un usuario o un tema</value>
+  </data>
+  <data name="Side" xml:space="preserve">
+    <value>Lado</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Izquierda</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Derecha</value>
+  </data>
+  <data name="BeRightBack" xml:space="preserve">
+    <value>Vuelvo enseguida</value>
+  </data>
+  <data name="BrbFooter" xml:space="preserve">
+    <value>Llena la pantalla principal con un mensaje y una cuenta atrás mientras te ausentas; tu pantalla sigue detrás.</value>
+  </data>
+  <data name="Message" xml:space="preserve">
+    <value>Mensaje</value>
+  </data>
+  <data name="MessagePlaceholder" xml:space="preserve">
+    <value>Vuelvo enseguida</value>
+  </data>
+  <data name="Countdown" xml:space="preserve">
+    <value>Cuenta atrás</value>
+  </data>
+  <data name="NoCountdown" xml:space="preserve">
+    <value>Ninguna</value>
+  </data>
+  <data name="MinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Look" xml:space="preserve">
+    <value>Aspecto</value>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Color</value>
+  </data>
+  <data name="Pink" xml:space="preserve">
+    <value>Rosa</value>
+  </data>
+  <data name="Blue" xml:space="preserve">
+    <value>Azul</value>
+  </data>
+  <data name="Orange" xml:space="preserve">
+    <value>Naranja</value>
+  </data>
+  <data name="Green" xml:space="preserve">
+    <value>Verde</value>
+  </data>
+  <data name="Purple" xml:space="preserve">
+    <value>Morado</value>
+  </data>
+  <data name="Keys" xml:space="preserve">
+    <value>Atajos</value>
+  </data>
+  <data name="KeysFooter" xml:space="preserve">
+    <value>Muestra u oculta cada tarjeta desde cualquier app.</value>
+  </data>
+  <data name="NoKey" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
+</root>

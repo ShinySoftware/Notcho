@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="LowerThird" xml:space="preserve">
+    <value>Lower third</value>
+    <comment>A name and title banner low on the screen</comment>
+  </data>
+  <data name="BeRightBack" xml:space="preserve">
+    <value>Be right back</value>
+    <comment>A card filling the screen while away</comment>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Show</value>
+    <comment>Button</comment>
+  </data>
+  <data name="Hide" xml:space="preserve">
+    <value>Hide</value>
+    <comment>Button</comment>
+  </data>
+  <data name="NoTitle" xml:space="preserve">
+    <value>No second line</value>
+    <comment>The lower third has no title</comment>
+  </data>
+  <data name="NoCountdown" xml:space="preserve">
+    <value>No countdown</value>
+    <comment>Chip</comment>
+  </data>
+  <data name="MinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+    <comment>A countdown's length</comment>
+  </data>
+  <data name="EditWords" xml:space="preserve">
+    <value>Change what they say in Settings</value>
+    <comment>Link to the Settings page</comment>
+  </data>
+</root>

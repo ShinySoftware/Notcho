@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OnAir" xml:space="preserve">
+    <value>On air</value>
+    <comment>Tab name: cards for streams</comment>
+  </data>
+  <data name="OnAirKeywords" xml:space="preserve">
+    <value>stream livestream lower third name banner be right back brb break countdown overlay</value>
+    <comment>Search words</comment>
+  </data>
+  <data name="OnAirAbout" xml:space="preserve">
+    <value>Your name on screen, or a be-right-back card, for streams</value>
+    <comment>What the tab is for</comment>
+  </data>
+  <data name="LowerThird" xml:space="preserve">
+    <value>Lower third</value>
+    <comment>Deck key and quick tool</comment>
+  </data>
+  <data name="BeRightBack" xml:space="preserve">
+    <value>Be right back</value>
+    <comment>Deck key and quick tool</comment>
+  </data>
+  <data name="CountdownMinutes" xml:space="preserve">
+    <value>Countdown (empty for Settings')</value>
+    <comment>Deck parameter</comment>
+  </data>
+</root>

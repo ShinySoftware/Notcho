@@ -318,6 +318,7 @@ static class SymbolGlyphs
         ["text.bubble"] = "\uE8BD",
         // Closed captions (Episode).
         ["captions.bubble"] = "\uE7F0",
+        ["rectangle.bottomthird.inset.filled"] = "\uE7F0",
         // Uptime: its tab (Segoe's Health, a pulse) and a watch's status dot.
         ["waveform.path.ecg"] = "\uE95E",
         ["circle.fill"] = "\uEA3B",

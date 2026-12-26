@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OnAir" xml:space="preserve">
+    <value>À l'antenne</value>
+  </data>
+  <data name="OnAirKeywords" xml:space="preserve">
+    <value>stream direct bandeau nom je reviens pause compte à rebours incrustation</value>
+  </data>
+  <data name="OnAirAbout" xml:space="preserve">
+    <value>Votre nom à l'écran, ou un écran « Je reviens », pour les directs</value>
+  </data>
+  <data name="LowerThird" xml:space="preserve">
+    <value>Bandeau de nom</value>
+  </data>
+  <data name="BeRightBack" xml:space="preserve">
+    <value>Je reviens</value>
+  </data>
+  <data name="CountdownMinutes" xml:space="preserve">
+    <value>Compte à rebours (vide pour celui des Réglages)</value>
+  </data>
+</root>

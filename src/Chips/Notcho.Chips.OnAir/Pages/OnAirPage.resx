@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="OnAir" xml:space="preserve">
+    <value>On air</value>
+    <comment>Page title</comment>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>stream livestream lower third name banner be right back brb break countdown overlay</value>
+    <comment>Search words</comment>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>A name banner and a be-right-back card over your screen, for streams and recordings.</value>
+    <comment>Header line</comment>
+  </data>
+  <data name="LowerThird" xml:space="preserve">
+    <value>Lower third</value>
+    <comment>Section</comment>
+  </data>
+  <data name="LowerThirdFooter" xml:space="preserve">
+    <value>A banner low on the main display with your name and a second line (a title, a handle, a topic). It's seen in screen shares and recordings.</value>
+    <comment>Footer</comment>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+    <comment>Box</comment>
+  </data>
+  <data name="NamePlaceholder" xml:space="preserve">
+    <value>Your name</value>
+    <comment>Placeholder</comment>
+  </data>
+  <data name="SecondLine" xml:space="preserve">
+    <value>Second line</value>
+    <comment>Box</comment>
+  </data>
+  <data name="SecondLinePlaceholder" xml:space="preserve">
+    <value>A title, a handle or a topic</value>
+    <comment>Placeholder</comment>
+  </data>
+  <data name="Side" xml:space="preserve">
+    <value>Side</value>
+    <comment>Which side of the display</comment>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Left</value>
+    <comment>Side</comment>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Right</value>
+    <comment>Side</comment>
+  </data>
+  <data name="BeRightBack" xml:space="preserve">
+    <value>Be right back</value>
+    <comment>Section</comment>
+  </data>
+  <data name="BrbFooter" xml:space="preserve">
+    <value>Fills the main display with a message and a countdown while you step away; your screen stays behind it.</value>
+    <comment>Footer</comment>
+  </data>
+  <data name="Message" xml:space="preserve">
+    <value>Message</value>
+    <comment>Box</comment>
+  </data>
+  <data name="MessagePlaceholder" xml:space="preserve">
+    <value>Be right back</value>
+    <comment>Placeholder</comment>
+  </data>
+  <data name="Countdown" xml:space="preserve">
+    <value>Countdown</value>
+    <comment>Choice</comment>
+  </data>
+  <data name="NoCountdown" xml:space="preserve">
+    <value>None</value>
+    <comment>No countdown</comment>
+  </data>
+  <data name="MinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+    <comment>Minutes</comment>
+  </data>
+  <data name="Look" xml:space="preserve">
+    <value>Look</value>
+    <comment>Section</comment>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>Colour</value>
+    <comment>Choice</comment>
+  </data>
+  <data name="Pink" xml:space="preserve">
+    <value>Pink</value>
+    <comment>Colour</comment>
+  </data>
+  <data name="Blue" xml:space="preserve">
+    <value>Blue</value>
+    <comment>Colour</comment>
+  </data>
+  <data name="Orange" xml:space="preserve">
+    <value>Orange</value>
+    <comment>Colour</comment>
+  </data>
+  <data name="Green" xml:space="preserve">
+    <value>Green</value>
+    <comment>Colour</comment>
+  </data>
+  <data name="Purple" xml:space="preserve">
+    <value>Purple</value>
+    <comment>Colour</comment>
+  </data>
+  <data name="Keys" xml:space="preserve">
+    <value>Shortcuts</value>
+    <comment>Section</comment>
+  </data>
+  <data name="KeysFooter" xml:space="preserve">
+    <value>Show or hide each card from any app.</value>
+    <comment>Footer</comment>
+  </data>
+  <data name="NoKey" xml:space="preserve">
+    <value>None</value>
+    <comment>No shortcut</comment>
+  </data>
+</root>
