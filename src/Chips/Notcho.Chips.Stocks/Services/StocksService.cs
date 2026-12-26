@@ -7,6 +7,7 @@ namespace Notcho.Services;
 /// <summary>A symbol's price now, against the last close, and the day so far for its sparkline.</summary>
 /// <param name="Points">Today's prices every five minutes, oldest first.</param>
 /// <param name="MarketOpen">Its exchange is in its regular session now.</param>
+/// <param name="MarketTimeUtc">When its price was last traded, so a move is known to be today's and not the last session's.</param>
 public sealed record StockQuote(
     string Symbol,
     string Name,
@@ -16,7 +17,8 @@ public sealed record StockQuote(
     double PreviousClose,
     IReadOnlyList<double> Points,
     bool MarketOpen,
-    DateTime FetchedUtc
+    DateTime FetchedUtc,
+    DateTime? MarketTimeUtc = null
 )
 {
     public double Change => this.Price - this.PreviousClose;
@@ -181,7 +183,8 @@ public sealed class StocksService
                 previous,
                 points,
                 open,
-                this.UtcNow
+                this.UtcNow,
+                Num(meta["regularMarketTime"]) is { } traded ? DateTimeOffset.FromUnixTimeSeconds((long)traded).UtcDateTime : null
             );
         }
         catch

@@ -4,13 +4,15 @@ namespace Notcho.Services;
 
 /// <summary>
 /// Today laid out: everything the sources offered, put where it goes. What's wrong first, then what's running, then the day
-/// itself (all day, then by the clock, with where now falls), what's to do, tomorrow and something to read.
+/// itself (all day, then by the clock, with where now falls), what's to do, what moved in the markets, tomorrow and something
+/// to read.
 /// </summary>
 /// <param name="AllDay">Today's birthdays and all-day events, birthdays first.</param>
 /// <param name="Timeline">Today's events and tasks at a time, in order.</param>
 /// <param name="NowAt">How many of <paramref name="Timeline"/> have started: the line for now goes after them.</param>
 /// <param name="ToDo">Tasks due today at no time, after the overdue ones, oldest first.</param>
 /// <param name="Tomorrow">Tomorrow's all-day things, then the rest by the clock, then its tasks at no time.</param>
+/// <param name="Markets">What moved today, in each source's own order (the biggest move first, for Stocks).</param>
 public sealed record TodayPlan(
     IReadOnlyList<TodayGlance> Glances,
     IReadOnlyList<TodayEntry> Alerts,
@@ -20,7 +22,8 @@ public sealed record TodayPlan(
     int NowAt,
     IReadOnlyList<TodayEntry> ToDo,
     IReadOnlyList<TodayEntry> Tomorrow,
-    IReadOnlyList<TodayEntry> Headlines)
+    IReadOnlyList<TodayEntry> Headlines,
+    IReadOnlyList<TodayEntry> Markets)
 {
     /// <summary>Nothing on today, by the clock or not.</summary>
     public bool DayIsEmpty => this.AllDay.Count == 0 && this.Timeline.Count == 0 && this.ToDo.Count == 0;
@@ -31,8 +34,8 @@ public sealed record TodayPlan(
     /// </summary>
     public string Key => String.Join('\n',
         this.Glances.Select(g => $"{g.Key}|{g.Value}|{g.Title}|{g.Detail}")
-            .Concat(new[] { this.Alerts, this.Running, this.AllDay, this.Timeline, this.ToDo, this.Tomorrow, this.Headlines }
-                .SelectMany((list, i) => list.Select(e => $"{i}|{e.Key}|{e.Title}|{e.Detail}|{e.Start:t}|{e.End:t}|{e.Urgent}|{e.Action?.Label}")))
+            .Concat(new[] { this.Alerts, this.Running, this.AllDay, this.Timeline, this.ToDo, this.Tomorrow, this.Headlines, this.Markets }
+                .SelectMany((list, i) => list.Select(e => $"{i}|{e.Key}|{e.Title}|{e.Detail}|{e.Start:t}|{e.End:t}|{e.Urgent}|{e.Action?.Label}|{e.Figure}")))
             .Append(this.NowAt.ToString(System.Globalization.CultureInfo.InvariantCulture)));
 
     /// <summary>
@@ -84,6 +87,7 @@ public sealed record TodayPlan(
             timeline.Count(e => e.Start <= now),
             toDo,
             tomorrows,
-            Of(TodayKind.Headline));
+            Of(TodayKind.Headline),
+            Of(TodayKind.Market));
     }
 }

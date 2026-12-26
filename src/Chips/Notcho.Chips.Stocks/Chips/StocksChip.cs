@@ -30,6 +30,7 @@ public sealed class StocksChip : NotchoChip
         });
         chip.SettingsPage<StocksPage>();
         chip.Item<StockItem>();
+        chip.Today<StocksToday>();
     }
 }
 

@@ -13,4 +13,11 @@ public sealed class StocksSettings : ChipSettings
         get => this.List(nameof(this.StockSymbols)) ?? StocksService.Defaults;
         set => this.Set(nameof(this.StockSymbols), value.Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
     }
+
+    /// <summary>How far a symbol has to move in a day, in percent either way, to be on Today; 0 for never.</summary>
+    public double StocksTodayMove
+    {
+        get => this.Double(nameof(this.StocksTodayMove), StocksToday.DefaultMove);
+        set => this.Set(nameof(this.StocksTodayMove), value);
+    }
 }

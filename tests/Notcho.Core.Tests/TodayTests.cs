@@ -94,7 +94,8 @@ public sealed class TodayTests
             (20, Entry("next week", TodayKind.Task, day: 7)),
             (40, Entry("timer", TodayKind.Running)),
             (50, Entry("api down", TodayKind.Alert)),
-            (60, Entry("story", TodayKind.Headline))
+            (60, Entry("story", TodayKind.Headline)),
+            (70, Entry("aapl", TodayKind.Market))
         ];
 
         var plan = TodayPlan.Arrange(offered, [], Now);
@@ -107,7 +108,38 @@ public sealed class TodayTests
         Assert.Equal(["timer"], plan.Running.Select(e => e.Key));
         Assert.Equal(["api down"], plan.Alerts.Select(e => e.Key));
         Assert.Equal(["story"], plan.Headlines.Select(e => e.Key));
+        Assert.Equal(["aapl"], plan.Markets.Select(e => e.Key));
         Assert.False(plan.DayIsEmpty);
+    }
+
+    /// <summary>A quote last traded at <paramref name="traded"/> (UTC), from a close of 100 to <paramref name="price"/>.</summary>
+    static StockQuote Quote(string symbol, double price, DateTime? traded) => new(symbol, symbol, "USD", null, price, 100, [], false, traded ?? Now, traded);
+
+    [Fact]
+    public void OnlyTodaysBigMovesAreMarketsBiggestFirst()
+    {
+        var today = DateTime.SpecifyKind(Now, DateTimeKind.Utc);
+        StockQuote[] quotes =
+        [
+            Quote("UP", 103, today),
+            Quote("DOWN", 95.5, today),
+            Quote("WOBBLE", 101, today),
+            Quote("FRIDAY", 110, today.AddDays(-3)),
+            Quote("NEVER", 120, null),
+            Quote("EXACT", 98, today)
+        ];
+
+        var movers = StocksToday.Movers(quotes, 2, Today, TimeZoneInfo.Utc);
+
+        Assert.Equal(["DOWN", "UP", "EXACT"], movers.Select(q => q.Symbol));
+        Assert.Empty(StocksToday.Movers(quotes, 0, Today, TimeZoneInfo.Utc));
+        Assert.Equal(StocksToday.MostShown, StocksToday.Movers(Enumerable.Range(0, 9).Select(i => Quote($"S{i}", 90, today)), 2, Today, TimeZoneInfo.Utc).Count);
+
+        var entry = StocksToday.Entry(Quote("^GSPC", 95.5, today), Today, CultureInfo.InvariantCulture);
+        Assert.Equal(TodayKind.Market, entry.Kind);
+        Assert.Equal("-4.5%", entry.Figure);
+        Assert.Equal("GSPC · 95.5 USD", entry.Detail);
+        Assert.Equal("Stocks", entry.Tab);
     }
 
     [Fact]

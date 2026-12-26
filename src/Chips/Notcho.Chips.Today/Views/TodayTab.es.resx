@@ -40,4 +40,7 @@
   <data name="More" xml:space="preserve">
     <value>{0} más</value>
   </data>
+  <data name="Markets" xml:space="preserve">
+    <value>Mercados</value>
+  </data>
 </root>

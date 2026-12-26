@@ -43,4 +43,16 @@
   <data name="Description" xml:space="preserve">
     <value>Los símbolos que sigues, en el orden que quieras.</value>
   </data>
+  <data name="TodaySection" xml:space="preserve">
+    <value>En Hoy</value>
+  </data>
+  <data name="TodayFooter" xml:space="preserve">
+    <value>Un símbolo que se ha movido tanto hoy, al alza o a la baja, aparece en Mercados en Hoy, el mayor movimiento primero. Un día tranquilo, un fin de semana o un mercado cerrado no muestra nada.</value>
+  </data>
+  <data name="TodayMove" xml:space="preserve">
+    <value>Movimiento de al menos</value>
+  </data>
+  <data name="TodayNever" xml:space="preserve">
+    <value>Nunca</value>
+  </data>
 </root>

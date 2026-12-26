@@ -48,6 +48,8 @@ sealed class TodayTab : VerticalStackLayout
         var right = new VerticalStackLayout { Spacing = 10 };
         if (plan.ToDo.Count > 0)
             right.Children.Add(this.Section(this.l.ToDo, plan.ToDo.Select(e => this.Row(e, compact: true, narrow: true))));
+        if (plan.Markets.Count > 0)
+            right.Children.Add(this.Section(this.l.Markets, plan.Markets.Select(this.Market)));
         if (plan.Headlines.Count > 0)
             right.Children.Add(this.Section(this.l.Headlines, plan.Headlines.Select(this.Headline)));
 
@@ -311,6 +313,30 @@ sealed class TodayTab : VerticalStackLayout
         title.MaxLines = 2;
         var body = new VerticalStackLayout { Spacing = 1, Padding = new Thickness(0, 2), Children = { title, Ui.Label(entry.Detail ?? "", 10, color: Ui.Tertiary) } };
         return this.Open(body, entry);
+    }
+
+    /// <summary>A market that moved: its arrow, its name over what it's at, and how far it moved at the end, in its colour.</summary>
+    View Market(TodayEntry entry)
+    {
+        var title = Ui.Label(entry.Title, 11, bold: true);
+        title.LineBreakMode = LineBreakMode.TailTruncation;
+        var detail = Ui.Label(entry.Detail ?? "", 10, color: Ui.Tertiary);
+        detail.LineBreakMode = LineBreakMode.TailTruncation;
+        var figure = Ui.Label(entry.Figure ?? "", 12, bold: true, color: entry.Tint);
+        figure.VerticalOptions = LayoutOptions.Center;
+        var row = new Grid
+        {
+            ColumnSpacing = 6,
+            Padding = new Thickness(0, 2),
+            ColumnDefinitions = [new ColumnDefinition(14), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children =
+            {
+                Ui.Symbol(entry.Symbol, 10, entry.Tint).CenteredVertically().At(column: 0),
+                new VerticalStackLayout { Spacing = 0, Children = { title, detail } }.At(column: 1),
+                figure.At(column: 2)
+            }
+        };
+        return this.Open(row, entry);
     }
 
     /// <summary>A click opens the entry's story, else its tab.</summary>

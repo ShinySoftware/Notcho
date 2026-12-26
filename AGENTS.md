@@ -711,6 +711,9 @@ The design, so it isn't redone:
 - Currency's part is the computer's own currency (`CurrencyCodes.Home`) in US dollars (`CurrencyOnToday`, on to start
   with, none where that's the dollar), fetched as Today refreshes and kept ten minutes. With three glances the date goes
   on a line of its own over them.
+- Stocks' part (`StocksToday`, a `Market` entry each, under Markets on the right) is the followed symbols last traded today
+  that moved at least `StocksTodayMove` percent (2 to start with, 0 for never), biggest first, at most five
+  (`StocksToday.Movers`, tested); Today's refresh fetches every stale symbol, as the tab does.
 - Sports' part (`SportsToday`, only with a favourite team) is read from the favourites' schedules, fetched as Today
   refreshes (`SportsService.RefreshFavouritesAsync`): a game on now is running, with its score; today's and tomorrow's
   are events at their start (all day while ESPN says TBD); each team's last result of the three days before today is a

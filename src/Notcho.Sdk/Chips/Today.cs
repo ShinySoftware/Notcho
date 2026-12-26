@@ -21,7 +21,10 @@ public enum TodayKind
     Alert,
 
     /// <summary>Something to read: last, under the day.</summary>
-    Headline
+    Headline,
+
+    /// <summary>A figure that moved today (a stock well up or down): beside the day, over the headlines, with its <c>Figure</c>.</summary>
+    Market
 }
 
 /// <summary>What a press on an entry's button does: join the meeting, check the task off.</summary>
@@ -44,6 +47,9 @@ public sealed record TodayEntry(string Key, TodayKind Kind, string Title, DateOn
 
     /// <summary>A second line: where, who, from which paper.</summary>
     public string? Detail { get; init; }
+
+    /// <summary>A short figure at its end, in its <see cref="Tint"/>: how far a market moved ("+3.2%").</summary>
+    public string? Figure { get; init; }
 
     /// <summary>The tab a click opens.</summary>
     public string? Tab { get; init; }

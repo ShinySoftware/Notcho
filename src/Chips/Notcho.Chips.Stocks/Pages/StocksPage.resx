@@ -45,4 +45,20 @@
   <data name="Description" xml:space="preserve">
     <value>The symbols you follow, in the order you want them.</value>
   </data>
+  <data name="TodaySection" xml:space="preserve">
+    <value>On Today</value>
+    <comment>Section header: which stocks show on the Today tab</comment>
+  </data>
+  <data name="TodayFooter" xml:space="preserve">
+    <value>A symbol that has moved this far today, up or down, shows under Markets on Today, the biggest move first. A quiet day, a weekend or a closed market shows nothing.</value>
+    <comment>Footer under the On Today section</comment>
+  </data>
+  <data name="TodayMove" xml:space="preserve">
+    <value>Moved at least</value>
+    <comment>Choice: how far a stock must move in a day to show on Today</comment>
+  </data>
+  <data name="TodayNever" xml:space="preserve">
+    <value>Never</value>
+    <comment>Choice: stocks never show on Today</comment>
+  </data>
 </root>

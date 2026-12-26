@@ -20,10 +20,12 @@ sealed class StocksPage : ChipSettingsPage
 {
     readonly StocksService stocks;
     readonly StocksPageLocalized l;
+    readonly StocksSettings settings;
     SettingsPageHost page = null!;
 
-    public StocksPage(StocksService stocks, Notcho.Pages.StocksPageLocalized l)
+    public StocksPage(StocksService stocks, StocksSettings settings, Notcho.Pages.StocksPageLocalized l)
     {
+        this.settings = settings;
         this.stocks = stocks;
         this.l = l;
     }
@@ -39,6 +41,17 @@ sealed class StocksPage : ChipSettingsPage
     {
         this.page = page;
         sections.Add(this.StocksSection(this.stocks));
+        sections.Add(this.TodaySection());
+    }
+
+    /// <summary>How far a symbol has to move to be on Today, or never.</summary>
+    TableSection TodaySection()
+    {
+        var section = Section(this.l.TodaySection, this.l.TodayFooter);
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        IReadOnlyList<(double Value, string Text)> moves = [(0, this.l.TodayNever), .. new[] { 1d, 2, 3, 5 }.Select(m => (m, $"{m.ToString("0", culture)}%"))];
+        section.Cells.Add(ChoiceCell(this.l.TodayMove, "chart.line.uptrend.xyaxis", Ui.Green, moves, this.settings.StocksTodayMove, v => this.settings.StocksTodayMove = v));
+        return section;
     }
     // Kept across rebuilds, like the RSS box: what the box last typed, and why it couldn't be added.
     static string stockText = "";

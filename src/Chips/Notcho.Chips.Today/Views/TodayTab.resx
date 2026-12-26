@@ -40,4 +40,8 @@
   <data name="More" xml:space="preserve">
     <value>{0} more</value>
   </data>
+  <data name="Markets" xml:space="preserve">
+    <value>Markets</value>
+    <comment>Today's section of the followed stocks that moved a lot today</comment>
+  </data>
 </root>
