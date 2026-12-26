@@ -22,6 +22,8 @@ public sealed class CurrencyChip : NotchoChip
         chip.Tab<CurrencyTab>(t =>
         {
             t.Id = CurrencyService.TabId;
+            // A part of Calculator's tab, under its switch, rather than a row of its own.
+            t.PartOf = "Calculator";
             t.Symbol = "dollarsign.circle";
             t.Name = sp => sp.GetRequiredService<CurrencyChipLocalized>().Currency;
             t.Keywords = sp => sp.GetRequiredService<CurrencyChipLocalized>().Keywords;

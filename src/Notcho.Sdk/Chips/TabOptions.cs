@@ -28,8 +28,16 @@ public sealed class TabOptions
     /// <summary>Where All tabs lists it.</summary>
     public TabGroup Group { get; set; } = TabGroup.Tools;
 
-    /// <summary>Its place within its group in All tabs.</summary>
+    /// <summary>Its place within its group in All tabs, and among the parts of the tab it's part of.</summary>
     public int GroupOrder { get; set; } = 100;
+
+    /// <summary>
+    /// The id of the tab it's a part of (Units of Calculator): it has no row of its own in the panel's list, and shows in
+    /// the panel under a switch along the top of that tab, a segment for each part. It's a tab all the same, by its own id
+    /// (a favourite of it is its host's; opening it, a tour, a Deck key or the search open the host on it), with its own
+    /// gear, widget and settings. Where the host isn't there it has a row of its own again.
+    /// </summary>
+    public string? PartOf { get; set; }
 
     /// <summary>
     /// Its own row at the top of the panel's list, above the favourites, for everyone: never a favourite and never in its

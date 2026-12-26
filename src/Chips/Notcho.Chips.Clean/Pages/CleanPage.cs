@@ -1,4 +1,5 @@
 using Notcho.Chips;
+using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Views;
 using static Notcho.Chips.SettingsKit;
@@ -8,18 +9,20 @@ using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 namespace Notcho.Pages;
 
 /// <summary>
-/// Clean in Settings: Accessibility while a Mac hasn't allowed it (nothing can be blocked without), and how long a clean
-/// lasts, with what can't be blocked on this computer beneath.
+/// Clean in Settings: Accessibility while a Mac hasn't allowed it (nothing can be blocked without), a button for each mode
+/// (there's no tab), and how long a clean lasts, with what can't be blocked on this computer beneath.
 /// </summary>
 sealed class CleanPage : ChipSettingsPage
 {
     readonly CleanService clean;
     readonly CleanPageLocalized l;
+    readonly CleanChipLocalized names;
 
-    public CleanPage(CleanService clean, CleanPageLocalized l)
+    public CleanPage(CleanService clean, CleanPageLocalized l, CleanChipLocalized names)
     {
         this.clean = clean;
         this.l = l;
+        this.names = names;
     }
 
     public override string Id => CleanService.TabId;
@@ -35,7 +38,17 @@ sealed class CleanPage : ChipSettingsPage
     {
         if (!this.clean.IsTrusted)
             sections.Add(this.AccessSection(page));
+        sections.Add(this.StartSection());
         sections.Add(this.LengthSection());
+    }
+
+    /// <summary>A button for each mode, starting that clean at once, as its quick tool and its deck key do.</summary>
+    TableSection StartSection()
+    {
+        var section = Section(this.l.StartTitle, this.l.StartFooter);
+        foreach (var mode in CleanModes.All)
+            section.Cells.Add(Button(CleanLook.Name(mode, this.names), () => this.clean.Toggle(mode)).Named($"clean.{mode.ToString().ToLowerInvariant()}"));
+        return section;
     }
 
     /// <summary>Why Accessibility is needed, and the way to allow it; the page looks again a moment later, as the system says nothing.</summary>

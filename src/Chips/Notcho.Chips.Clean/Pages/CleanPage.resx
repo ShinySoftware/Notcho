@@ -43,4 +43,12 @@
   <data name="Description" xml:space="preserve">
     <value>Block the keyboard and black out the screen to wipe them.</value>
   </data>
+  <data name="StartTitle" xml:space="preserve">
+    <value>Clean now</value>
+    <comment>Settings ▸ Clean: the section with a button for each kind of clean</comment>
+  </data>
+  <data name="StartFooter" xml:space="preserve">
+    <value>It ends by itself, or hold Esc for 3 seconds. Quick tools and Deck keys start one too.</value>
+    <comment>Under the buttons that start a clean</comment>
+  </data>
 </root>

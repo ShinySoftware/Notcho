@@ -22,6 +22,8 @@ public sealed class PortsChip : NotchoChip
         chip.Tab<PortsTab>(t =>
         {
             t.Id = TabId;
+            // A part of Processes's tab, under its switch, rather than a row of its own.
+            t.PartOf = "Processes";
             t.Symbol = "server.rack";
             t.Name = sp => sp.GetRequiredService<PortsChipLocalized>().Ports;
             t.Keywords = sp => sp.GetRequiredService<PortsChipLocalized>().PortsKeywords;

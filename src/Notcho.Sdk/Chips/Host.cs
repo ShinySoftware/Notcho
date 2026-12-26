@@ -9,8 +9,23 @@ namespace Notcho.Chips;
 /// the names they always had ("Media", "Rss").
 /// </param>
 /// <param name="AboveFavourites">Its own row at the top of the panel's list, above the favourites and never one of them (see <see cref="TabOptions.AboveFavourites"/>).</param>
-public sealed record NotchTabInfo(string Id, string Symbol, string Name, TabGroup Group, int GroupOrder = 0, bool AboveFavourites = false)
+/// <param name="PartOf">The tab it shows as a part of, under that tab's switch (see <see cref="TabOptions.PartOf"/>), when that one is here; else null.</param>
+public sealed record NotchTabInfo(string Id, string Symbol, string Name, TabGroup Group, int GroupOrder = 0, bool AboveFavourites = false, string? PartOf = null)
 {
+    /// <summary>The tab with the row in the list: its host for a part, itself otherwise.</summary>
+    public string Lead => this.PartOf ?? this.Id;
+
+    /// <summary>The tabs given, each in place of a part its host (once): favourites saved before a tab became a part.</summary>
+    public static IReadOnlyList<string> Leads(IEnumerable<string> ids, IReadOnlyList<NotchTabInfo> tabs)
+        => ids.Select(id => tabs.FirstOrDefault(t => t.Id == id)?.Lead ?? id).Distinct().ToList();
+
+    /// <summary>A tab's family, host first and its parts in their order; just the tab when it's neither.</summary>
+    public static IReadOnlyList<NotchTabInfo> Family(string id, IReadOnlyList<NotchTabInfo> tabs)
+    {
+        var lead = tabs.FirstOrDefault(t => t.Id == id)?.Lead ?? id;
+        return tabs.Where(t => t.Id == lead).Concat(tabs.Where(t => t.PartOf == lead).OrderBy(t => t.GroupOrder)).ToList();
+    }
+
     /// <summary>All tabs' launcher at the end of the strip: Notcho's own, not a chip's.</summary>
     public const string AllTabsId = "AllTabs";
 }

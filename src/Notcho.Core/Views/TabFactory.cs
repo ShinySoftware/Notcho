@@ -57,7 +57,11 @@ public sealed class TabFactory
 
         var registration = this.chips.Tab(tab) ?? throw new InvalidOperationException($"No running chip has a {tab} tab.");
         var chipHost = new ChipTabHost(() => this.OpenSettings(registration.ChipId, host), host.Rebuild, host.FoldAway) { OpenPage = page => this.OpenPage(page, host), OpenTab = host.OpenTab, DropTargets = host.DropTargets, InPanel = host.OpenPage != null };
-        return registration.Build(this.services, chipHost);
+        var body = registration.Build(this.services, chipHost);
+        // In the panel a tab with parts has its switch over it; a desktop widget is the one tab.
+        if (chipHost.InPanel && NotchTabInfo.Family(tab, this.chips.AvailableTabs()) is { Count: > 1 } family)
+            return new TabFamilyView(family, tab, body, host.OpenTab);
+        return body;
     }
 
     /// <summary>The open panel's menu: the list of tabs, and the search.</summary>

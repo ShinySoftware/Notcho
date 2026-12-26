@@ -28,4 +28,25 @@
   <data name="EditWords" xml:space="preserve">
     <value>Modifier ce qu'ils disent dans les Réglages</value>
   </data>
+  <data name="ShowBubble" xml:space="preserve">
+    <value>Flotter en bulle</value>
+  </data>
+  <data name="HideBubble" xml:space="preserve">
+    <value>Ranger la bulle</value>
+  </data>
+  <data name="BubbleHint" xml:space="preserve">
+    <value>La caméra dans une fenêtre ronde par-dessus toutes les apps, visible dans les partages d'écran et les enregistrements ; faites-la glisser où vous voulez.</value>
+  </data>
+  <data name="BubbleSmall" xml:space="preserve">
+    <value>Petite</value>
+  </data>
+  <data name="BubbleMedium" xml:space="preserve">
+    <value>Moyenne</value>
+  </data>
+  <data name="BubbleLarge" xml:space="preserve">
+    <value>Grande</value>
+  </data>
+  <data name="CameraBubble" xml:space="preserve">
+    <value>Bulle caméra</value>
+  </data>
 </root>

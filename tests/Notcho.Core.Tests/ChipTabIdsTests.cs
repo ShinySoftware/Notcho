@@ -16,7 +16,7 @@ public sealed class ChipTabIdsTests
         "Capture", "Mirror", "Notes", "Tasks", "Clipboard", "Calendar", "Contacts", "Timer", "Awake", "Calculator", "Units",
         "Converter", "Passwords", "Share", "Prompter", "Translation", "Post", "Display", "AirPlay",
         // Since chips.
-        "Presentation", "MenuBar", "Draw", "WorldClock", "Clean", "Snap", "Tidy", "InUse", "Hosts", "Assistant", "Pixels", "Decor", "Guide", "Episode", "Ports", "Uptime", "Minutes", "Currency", "Today", "OnAir"
+        "Presentation", "MenuBar", "Draw", "WorldClock", "Snap", "Tidy", "InUse", "Hosts", "Assistant", "Pixels", "Decor", "Guide", "Episode", "Ports", "Uptime", "Minutes", "Currency", "Today", "OnAir"
     ];
 
     [Fact]
@@ -32,6 +32,36 @@ public sealed class ChipTabIdsTests
         var ids = provider.GetServices<ChipDescriptor>().SelectMany(d => d.Tabs).Select(t => t.Id).Order().ToArray();
 
         Assert.Equal(BeforeChips.Order().ToArray(), ids);
+    }
+
+    /// <summary>
+    /// The tabs shown as parts of another, under its switch rather than with a row of their own: each names a tab that's
+    /// there and isn't a part itself, and the list is what was merged, so a part isn't added or lost by accident.
+    /// </summary>
+    [Fact]
+    public void PartsAreOfTabsThatAreThere()
+    {
+        var builder = MauiApp.CreateBuilder(useDefaults: false);
+        builder.AddNotchoDefaultChips();
+        builder.AddNotchoChip<MirrorChip>();
+        builder.AddNotchoChip<AirPlayChip>();
+        builder.AddNotchoChip<CoreChip>();
+        using var provider = builder.Services.BuildServiceProvider();
+
+        var tabs = provider.GetServices<ChipDescriptor>().SelectMany(d => d.Tabs).ToList();
+        var parts = tabs.Where(t => t.Options.PartOf != null).ToDictionary(t => t.Id, t => t.Options.PartOf!);
+
+        Assert.Equal(
+            new Dictionary<string, string>
+            {
+                ["Units"] = "Calculator", ["Currency"] = "Calculator",
+                ["Ports"] = "Processes", ["InUse"] = "Processes",
+                ["Rss"] = "News", ["Social"] = "News",
+                ["Minutes"] = "Episode",
+                ["WorldClock"] = "Timer"
+            }.OrderBy(p => p.Key),
+            parts.OrderBy(p => p.Key));
+        Assert.All(parts.Values, host => Assert.Contains(tabs, t => t.Id == host && t.Options.PartOf == null));
     }
 
     /// <summary>All tabs says what each tab is for under its name: a tab without a line is one nobody new will understand.</summary>

@@ -217,19 +217,24 @@ public sealed class NotchController : INotch, IDisposable
         get
         {
             var usable = this.UsableTabs;
-            return this.settings.StripTabs
+            // A favourite saved before its tab became a part is its host's.
+            return NotchTabInfo.Leads(this.settings.StripTabs, usable)
                 .Select(name => usable.FirstOrDefault(t => t.Id == name))
                 .OfType<NotchTabInfo>()
                 .ToList();
         }
     }
 
-    /// <summary>Makes a tab a favourite, the last of them, or takes it out of them (back to its group).</summary>
+    /// <summary>
+    /// Makes a tab a favourite, the last of them, or takes it out of them (back to its group). A part's is its host's, so
+    /// the host and every part of it come off together.
+    /// </summary>
     void ToggleStrip(string tab)
     {
+        var family = NotchTabInfo.Family(tab, this.UsableTabs).Select(t => t.Id).DefaultIfEmpty(tab).ToList();
         var strip = this.settings.StripTabs.ToList();
-        if (!strip.Remove(tab))
-            strip.Add(tab);
+        if (strip.RemoveAll(family.Contains) == 0)
+            strip.Add(family[0]);
         this.settings.StripTabs = strip;
     }
 
@@ -247,7 +252,8 @@ public sealed class NotchController : INotch, IDisposable
 
     string INotch.Tab => this.tab;
 
-    View? INotch.Body => (this.live as PanelView)?.Body;
+    /// <remarks>The tab's own view under a host's switch (see <see cref="TabFamilyView"/>), so a chip finds its own tab there.</remarks>
+    View? INotch.Body => (this.live as PanelView)?.Body is TabFamilyView family ? family.Tab : (this.live as PanelView)?.Body;
 
     bool INotch.IsPointerOver => this.IsPointerOver;
 

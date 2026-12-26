@@ -15,7 +15,7 @@ namespace Notcho.Services;
 /// and put away from the Mirror tab, a Deck key or a quick tool, never by itself. Mirrored as the tab is, with the
 /// tab's camera and look. Without desktop widget windows (Wayland) there's none.
 /// </summary>
-public sealed class MirrorBubble : IChipLifecycle
+public sealed class MirrorBubble : IChipLifecycle, ICameraBubble
 {
     /// <summary>How far in from the work area's bottom right a bubble opens the first time.</summary>
     const double Inset = 32;
@@ -39,6 +39,13 @@ public sealed class MirrorBubble : IChipLifecycle
 
     /// <summary>The bubble is up.</summary>
     public bool IsOpen => this.window != null;
+
+    /// <summary>How big it is: kept in this computer's settings, and a new size is a new window where the old one was.</summary>
+    public string Size
+    {
+        get => this.settings.MirrorBubbleSize;
+        set => this.settings.MirrorBubbleSize = value;
+    }
 
     /// <summary>The bubble came or went, or was made another size. On the main thread.</summary>
     public event EventHandler? Changed;

@@ -88,22 +88,4 @@
   <data name="CancelPhoto" xml:space="preserve">
     <value>Cancelar</value>
   </data>
-  <data name="ShowBubble" xml:space="preserve">
-    <value>Flotar como burbuja</value>
-  </data>
-  <data name="HideBubble" xml:space="preserve">
-    <value>Quitar la burbuja</value>
-  </data>
-  <data name="BubbleHint" xml:space="preserve">
-    <value>La cámara en una ventana redonda sobre todas las apps, visible al compartir pantalla y en las grabaciones; arrástrala a donde quieras.</value>
-  </data>
-  <data name="BubbleSmall" xml:space="preserve">
-    <value>Pequeña</value>
-  </data>
-  <data name="BubbleMedium" xml:space="preserve">
-    <value>Mediana</value>
-  </data>
-  <data name="BubbleLarge" xml:space="preserve">
-    <value>Grande</value>
-  </data>
 </root>

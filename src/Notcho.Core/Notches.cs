@@ -103,6 +103,11 @@ public sealed class Notches : INotches
         await this.chips.StartAsync();
         this.settings.DefaultStripTabs = this.chips.DefaultStrip();
         this.settings.AllTabIds = this.chips.Tabs.Select(t => t.Id).ToList();
+        // A favourite of a tab that's since become a part of another is its host's, written once so Settings ▸ Tabs agrees.
+        var strip = this.settings.StripTabs;
+        var leads = NotchTabInfo.Leads(strip, this.chips.AvailableTabs());
+        if (!leads.SequenceEqual(strip))
+            this.settings.StripTabs = leads;
         var items = this.chips.Items();
         this.settings.PlateDefaults = peek => PlateDefaults(items, peek);
 

@@ -19,6 +19,8 @@ public sealed class InUseChip : NotchoChip
         chip.Tab<InUseTab>(t =>
         {
             t.Id = InUseService.TabId;
+            // A part of Processes's tab, under its switch, rather than a row of its own.
+            t.PartOf = "Processes";
             t.Symbol = "lock.open.fill";
             t.Name = sp => sp.GetRequiredService<InUseChipLocalized>().InUse;
             t.Keywords = sp => sp.GetRequiredService<InUseChipLocalized>().InUseKeywords;

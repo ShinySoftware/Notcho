@@ -83,6 +83,8 @@ sealed class PanelMenu
     readonly BoxView divider;
     /// <summary>The favourites are folded away, kept while Notcho runs: open to start with.</summary>
     static bool favouritesFolded;
+    /// <summary>The part of each tab with parts that was open last, kept while Notcho runs: where its row opens it.</summary>
+    static readonly Dictionary<string, string> lastParts = [];
     /// <summary>Where each row that's showing starts down the list.</summary>
     readonly Dictionary<View, double> tops = [];
     /// <summary>The rows showing, in order, and how tall they are together: placed again only when they change.</summary>
@@ -148,7 +150,7 @@ sealed class PanelMenu
         }
         this.listButton = HeaderButton("list.bullet", () => this.ListAsked?.Invoke(), l.ShowList, "menu-list");
         this.listButton.Tour("panel.list");
-        this.star = HeaderButton("star", () => this.actions.Toggle(this.selected), "", "menu-star");
+        this.star = HeaderButton("star", () => this.actions.Toggle(this.Lead(this.selected)), "", "menu-star");
         this.pin = HeaderButton("pin", this.actions.TogglePin, l.KeepOpen, "menu-pin");
         this.pin.Tour("panel.pin");
         this.gear = HeaderButton("gearshape.fill", this.ToggleSettings, l.Settings, "menu-settings");
@@ -290,6 +292,7 @@ sealed class PanelMenu
     {
         var changed = tab != this.selected;
         this.selected = tab;
+        lastParts[this.Lead(tab)] = tab;
         this.settings = settings || notchoSettings;
         this.notchoSettings = notchoSettings;
         this.notchoRow.BackgroundColor = notchoSettings ? Ui.Raised : Colors.Transparent;
@@ -318,31 +321,38 @@ sealed class PanelMenu
     /// <summary>The favourites as they are now, in their order. The open tab's group opens if it's just gone back to it, and folds if it's just left it.</summary>
     public void ShowFavourites(IReadOnlyList<string> ids)
     {
-        var was = this.favourites.Contains(this.selected);
+        var lead = this.Lead(this.selected);
+        var was = this.favourites.Contains(lead);
         this.favourites = ids;
-        if (was != ids.Contains(this.selected))
+        if (was != ids.Contains(lead))
             this.OpenGroupOf(this.selected);
         this.Arrange();
     }
 
     /// <summary>The open tab's group, and only that: none for a favourite, so a group looked through folds away once done with.</summary>
     void OpenGroupOf(string tab)
-        => this.openGroup = this.favourites.Contains(tab) || this.Top().Any(r => r.Tab.Info.Id == tab) ? null : this.rows.FirstOrDefault(r => r.Tab.Info.Id == tab)?.Tab.Info.Group;
+    {
+        var lead = this.Lead(tab);
+        this.openGroup = this.favourites.Contains(lead) || this.Top().Any(r => r.Tab.Info.Id == lead) ? null : this.rows.FirstOrDefault(r => r.Tab.Info.Id == lead)?.Tab.Info.Group;
+    }
+
+    /// <summary>The tab whose row stands for this one: its host for a part (see <see cref="TabOptions.PartOf"/>), itself otherwise.</summary>
+    string Lead(string tab) => this.rows.FirstOrDefault(r => r.Tab.Info.Id == tab)?.Tab.Info.Lead ?? tab;
 
     /// <summary>The tabs with a row of their own at the top, above the favourites (Today).</summary>
-    List<TabRow> Top() => this.rows.Where(r => r.Tab.Info.AboveFavourites).OrderBy(r => r.Tab.Info.GroupOrder).ToList();
+    List<TabRow> Top() => this.rows.Where(r => r.Tab.Info.AboveFavourites && r.Tab.Info.PartOf == null).OrderBy(r => r.Tab.Info.GroupOrder).ToList();
 
     /// <summary>The favourites in their order, less a tab at the top, which is above them whether starred once or not.</summary>
     List<TabRow> Favourites() => this.favourites
         .Select(id => this.rows.FirstOrDefault(r => r.Tab.Info.Id == id))
         .OfType<TabRow>()
-        .Where(r => !r.Tab.Info.AboveFavourites)
+        .Where(r => !r.Tab.Info.AboveFavourites && r.Tab.Info.PartOf == null)
         .ToList();
 
-    /// <summary>A group's tabs in their order, less the favourites and the tabs at the top, which are above.</summary>
+    /// <summary>A group's tabs in their order, less the favourites, the tabs at the top, which are above, and parts, which are in their host.</summary>
     IEnumerable<TabRow> In(TabGroup group)
         => this.rows
-            .Where(r => r.Tab.Info.Group == group && !r.Tab.Info.AboveFavourites && !this.favourites.Contains(r.Tab.Info.Id))
+            .Where(r => r.Tab.Info.Group == group && !r.Tab.Info.AboveFavourites && r.Tab.Info.PartOf == null && !this.favourites.Contains(r.Tab.Info.Id))
             .OrderBy(r => r.Tab.Info.GroupOrder);
 
     /// <summary>Puts every row where it goes now, and hides the rest.</summary>
@@ -383,15 +393,16 @@ sealed class PanelMenu
             ((IView)this.sideScroll).InvalidateMeasure();
         }
 
+        var lit = this.Lead(this.selected);
         foreach (var row in this.rows)
         {
-            var on = row.Tab.Info.Id == this.selected && !this.notchoSettings;
+            var on = row.Tab.Info.Id == lit && !this.notchoSettings;
             row.Row.BackgroundColor = on ? Ui.Raised : Colors.Transparent;
             row.Name.TextColor = on ? Ui.Text : Quiet;
             row.Symbol.SetSymbol(row.Tab.Info.Symbol, 13, on ? HostTabs.GroupColor(row.Tab.Info.Group) : Ui.Secondary);
         }
 
-        var tab = this.rows.FirstOrDefault(r => r.Tab.Info.Id == this.selected)?.Tab;
+        var tab = this.rows.FirstOrDefault(r => r.Tab.Info.Id == lit)?.Tab;
         // A tab at the top is always there: there's nothing to star.
         this.star.IsVisible = tab != null && !tab.Info.AboveFavourites && !this.notchoSettings;
         if (tab != null)
@@ -439,7 +450,7 @@ sealed class PanelMenu
     /// <param name="always">Even if it seems to be in sight: the rows have moved, so where the list is scrolled to can't be relied on.</param>
     void ScrollTo(string tab, bool always)
     {
-        if (tab != this.selected || this.sideScroll.Height <= 0 || this.rows.FirstOrDefault(r => r.Tab.Info.Id == tab) is not { Row.IsVisible: true } row)
+        if (tab != this.selected || this.sideScroll.Height <= 0 || this.rows.FirstOrDefault(r => r.Tab.Info.Id == this.Lead(tab)) is not { Row.IsVisible: true } row)
             return;
         var top = this.tops[row.Row];
         var hidden = top < this.sideScroll.ScrollY || top + RowHeight > this.sideScroll.ScrollY + this.sideScroll.Height;
@@ -476,7 +487,8 @@ sealed class PanelMenu
             ColumnSpacing = 8,
             Children = { symbol.At(column: 0), name.At(column: 1) }
         });
-        row.Pressable(() => this.Open(tab.Info.Id));
+        // A tab with parts opens on the one that was open last.
+        row.Pressable(() => this.Open(lastParts.GetValueOrDefault(tab.Info.Id, tab.Info.Id)));
         SemanticProperties.SetDescription(row, this.l.OpenFormat(tab.Info.Name));
         ToolTipProperties.SetText(row, tab.About);
         return new TabRow(tab, row, symbol, name);

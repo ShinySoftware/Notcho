@@ -22,9 +22,11 @@ public sealed class MirrorChip : NotchoChip
         chip.Settings<MirrorSettings>();
         chip.Services.AddSingleton<IPhotoSource, MirrorPhotoSource>();
         chip.Lifecycle<MirrorBubble>();
+        // Offered to other features (On air's tab) without their knowing the Mirror.
+        chip.Services.AddSingleton<ICameraBubble>(sp => sp.GetRequiredService<MirrorBubble>());
         chip.DeckActions<MirrorDeckActions>();
         chip.QuickTools<MirrorQuickTools>();
-        chip.Tab((sp, host) => new MirrorTab(sp.GetRequiredService<MirrorSettings>(), sp.GetRequiredService<FileTrayService>(), sp.GetRequiredService<PhotoRequests>(), host, sp.GetService<ICameraControls>(), sp.GetService<ISystemEdgeLight>(), sp.GetRequiredService<MirrorBubble>(), sp.GetRequiredService<MirrorTabLocalized>()), t =>
+        chip.Tab((sp, host) => new MirrorTab(sp.GetRequiredService<MirrorSettings>(), sp.GetRequiredService<FileTrayService>(), sp.GetRequiredService<PhotoRequests>(), host, sp.GetService<ICameraControls>(), sp.GetService<ISystemEdgeLight>(), sp.GetRequiredService<MirrorTabLocalized>()), t =>
         {
             t.Id = MirrorPhotoSource.MirrorTabId;
             t.Symbol = "person.crop.square.fill";
@@ -34,7 +36,6 @@ public sealed class MirrorChip : NotchoChip
             t.Group = TabGroup.System;
             t.GroupOrder = 3;
             t.CanBeWidget = false;
-            t.RebuildOn<MirrorBubble>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
         });
     }
 }

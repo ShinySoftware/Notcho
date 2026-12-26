@@ -530,11 +530,16 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
             section.Cells.Add(head);
         }
 
+        // A part (Units of Calculator) is a favourite only as its host is, so it has a row here only for its widget, last.
+        var leads = tabs.Where(t => t.PartOf == null).ToList();
+        var parts = widgetsSupported ? tabs.Where(t => t.PartOf != null).ToList() : [];
+
         void Show()
         {
-            var strip = settings.StripTabs.Where(n => tabs.Any(t => t.Id == n)).ToList();
-            var placed = strip.Select((n, i) => (Tab: tabs.First(t => t.Id == n), Place: TabPlace.Strip, Index: i))
-                .Concat(tabs.Where(t => !strip.Contains(t.Id)).Select(t => (Tab: t, Place: TabPlace.All, Index: 0)))
+            var strip = NotchTabInfo.Leads(settings.StripTabs, tabs).Where(n => leads.Any(t => t.Id == n)).ToList();
+            var placed = strip.Select((n, i) => (Tab: leads.First(t => t.Id == n), Place: TabPlace.Strip, Index: i))
+                .Concat(leads.Where(t => !strip.Contains(t.Id)).Select(t => (Tab: t, Place: TabPlace.All, Index: 0)))
+                .Concat(parts.Select(t => (Tab: t, Place: TabPlace.Part, Index: 0)))
                 .ToList();
             foreach (var (row, at) in rows.Zip(placed))
                 row.Show(at.Tab, at.Place, at.Index, strip.Count, settings.DesktopWidgets.Contains(at.Tab.Id));
@@ -544,7 +549,7 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
         void Place(NotchTabInfo t, TabPlace place)
         {
             var name = t.Id;
-            var nowStrip = settings.StripTabs.Where(n => n != name).ToList();
+            var nowStrip = NotchTabInfo.Leads(settings.StripTabs, tabs).Where(n => n != name).ToList();
             if (place == TabPlace.Strip)
                 nowStrip.Add(name);
             settings.StripTabs = nowStrip;
@@ -553,7 +558,7 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
 
         void Move(NotchTabInfo t, int by)
         {
-            var order = settings.StripTabs.ToList();
+            var order = NotchTabInfo.Leads(settings.StripTabs, tabs).ToList();
             var at = order.IndexOf(t.Id);
             var to = at + by;
             if (at < 0 || to < 0 || to >= order.Count)
@@ -572,7 +577,7 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
             settings.DesktopWidgets = widgets;
         }
 
-        foreach (var slot in Enumerable.Range(0, tabs.Count))
+        foreach (var slot in Enumerable.Range(0, leads.Count + parts.Count))
         {
             var row = new TabRow(this.l, slot, widgetsSupported, factory.CanBeWidget, Place, Move, Widget);
             rows.Add(row);
@@ -598,6 +603,7 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
         readonly View down;
         readonly List<(TabPlace Place, Border Segment, Border Fill, Label Text)> segments = [];
         readonly Switch? widget;
+        readonly HorizontalStackLayout track;
         readonly SettingsPageLocalized l;
         readonly Func<string, bool> canBeWidget;
         NotchTabInfo? tab;
@@ -646,6 +652,7 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
                 track.Children.Add(segment);
             }
             // Rounded by a clip rather than a Border round it: a Border here threw the table's layout off.
+            this.track = track;
             track.BackgroundColor = Ui.Surface;
             track.Padding = new Thickness(2);
             track.SizeChanged += (_, _) => track.Clip = new Microsoft.Maui.Controls.Shapes.RoundRectangleGeometry(new CornerRadius(8), new Rect(0, 0, track.Width, track.Height));
@@ -683,6 +690,7 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
             this.Cell.Title = tab.Name;
             this.Cell.IconSource = Ui.SymbolSource(tab.Symbol, 16, Ui.Teal);
 
+            this.track.IsVisible = place != TabPlace.Part;
             this.up.IsVisible = place == TabPlace.Strip && index > 0;
             this.down.IsVisible = place == TabPlace.Strip && index < stripCount - 1;
             SemanticProperties.SetDescription(this.up, this.l.MoveTabLeftFormat(tab.Name));
@@ -713,7 +721,9 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
     enum TabPlace
     {
         Strip,
-        All
+        All,
+        /// <summary>A part of another tab: only its widget switch.</summary>
+        Part
     }
 
     /// <summary>

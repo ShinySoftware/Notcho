@@ -21,6 +21,8 @@ public sealed class WorldClockChip : NotchoChip
         chip.Tab<WorldClockTab>(t =>
         {
             t.Id = "WorldClock";
+            // A part of Timer's tab, under its switch, rather than a row of its own.
+            t.PartOf = "Timer";
             t.Symbol = "globe";
             t.Name = sp => sp.GetRequiredService<WorldClockChipLocalized>().WorldClock;
             t.Keywords = sp => sp.GetRequiredService<WorldClockChipLocalized>().WorldClockKeywords;

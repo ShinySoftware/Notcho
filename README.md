@@ -462,16 +462,16 @@ On Windows, external monitors use DDC/CI through the Monitor Configuration API a
 <img src="docs/screenshots/display.png" width="668" alt="Display tab: the built-in Retina display at 1800 × 1169 and 120 Hz, a brightness slider, a note that built-in displays have no contrast control, and its looks-like sizes as chips" />
 
 ### Clean
-On the **Clean** tab. Wipe the keyboard, the screen or the trackpad without typing into something or clicking on it. Pick one of three big buttons and the notch folds away:
+From a quick tool, a NotchoDeck key, the panel's search ("clean the keyboard") or Settings ▸ Clean: there's no tab. Wipe the keyboard, the screen or the trackpad without typing into something or clicking on it. Pick one of three and the notch folds away:
 
 - **Keyboard.** Every key is blocked, the media, volume and brightness keys too, while the screen and the pointer work as usual. A small pill at the top of the screen says the keyboard's off, counts down, and has a **Finish** button.
 - **Screen.** Every display goes black, over a slide show and full screen apps too, so smudges and dust show, and the keys are blocked. A faint countdown and "Hold Esc for 3 seconds to finish" sit in the middle, dim enough not to matter.
 - **Everything.** Screen, and the mouse and trackpad too: clicks, moving, scrolling and gestures.
-- **How long.** 30 seconds, 1, 2 or 5 minutes, on the tab and in Settings ▸ Clean; a minute to start with.
+- **How long.** 30 seconds, 1, 2 or 5 minutes, in Settings ▸ Clean; a minute to start with.
 - **Finishing.** It ends by itself when the time's up. To finish early, hold **Esc** on its own for 3 seconds (the overlay fills as you hold; any other key pressed with it starts the hold over, so a cloth across the keyboard never ends it), press **Finish** in Keyboard mode, or press the clean's key on NotchoDeck, as the phone's keys still work. It can never get stuck: 5 minutes is the most it can be set to, and the blocking itself stops a few seconds after the time's up even if Notcho stops answering. Quitting Notcho ends it too.
 - **What can't be blocked.** The power button and Touch ID, and anything the system keeps for itself: on a Mac, the login window, and keys while a password field has Secure Input on may get through; on Windows, Ctrl+Alt+Del, keys meant for an app run as administrator, and some precision touchpad and touchscreen gestures the shell handles itself.
-- NotchoDeck has a key for each mode: **Clean the keyboard**, **Clean the screen** and **Clean everything**. Pressed again (any of them), it finishes.
-- macOS and Windows. On a Mac it needs Accessibility, as Dictation's key does; the tab and Settings ▸ Clean ask for it. The Windows version is built but hasn't been tried on a PC yet. Not on Linux.
+- NotchoDeck has a key for each mode, and Settings ▸ Notch a quick tool for each, for the bar under the tabs or the closed notch: **Clean the keyboard**, **Clean the screen** and **Clean everything**. Pressed again (any of them), it finishes.
+- macOS and Windows. On a Mac it needs Accessibility, as Dictation's key does; Settings ▸ Clean asks for it. The Windows version is built but hasn't been tried on a PC yet. Not on Linux.
 
 ### Tidy
 On the **Tidy** tab. Disk space back from what can be made again, without a cleaner app that guesses. It measures only when you press **Scan** (then **Scan again**, beside how long ago the last scan was), never by itself, and lists everything it found, grouped, each with its size and a tick. Tick what you want (it's remembered; .NET's build output, DerivedData and temp files to start with), press **Clean**, and a confirmation lists every ticked row with its size and the total: nothing is deleted until you press **Delete** there, every time. It's deleted for good, not put in the Trash, since it's all made again. After a clean the rows cleaned show as emptied, without measuring again; **Scan again** measures afresh.
@@ -791,6 +791,8 @@ New in 5.0. Every tab, and the features with no tab (Dictation, Speech to Text, 
 
 ### The panel
 New in 4.0, and one size since 8.0: the panel is as wide on every tab and as tall as its bottom edge was last dragged to on that display (620 points to start with, 320 to 760), so nothing moves from under the pointer as you go from tab to tab. A tab's list grows into the room or gets shorter, and anything still too tall scrolls whole; never a scroller within a scroller. The Teleprompter keeps its own size, close under the camera. The open panel is frosted glass unless you pick another style.
+
+Some tabs are parts of another, with a switch along its top rather than a row of their own in the list: **Calculator** has Units and Currency, **Processes** has In use and Ports, **News** has RSS and Social, **Episode** has Meeting minutes, and **Timer** has the World clock. Each keeps its own settings, gear, Deck keys and desktop widget; the search still finds it by its name, a favourite of it is its host's, and the host's row opens on the part that was open last.
 
 The notch makes a soft sound as it opens and folds away (not when it pops open by itself for a new song): **Sound when it opens and folds** in Settings ▸ Notch turns it off. On macOS and Windows; Linux stays quiet.
 
@@ -1242,7 +1244,7 @@ rsvg-convert -w 1024 -h 1024 src/Notcho/Resources/AppIcon/appicon.svg -o src/Not
 | Presentation's slide keys, Press keys, and a phone's mouse and keyboard | Accessibility (macOS) | The first time one is used. A phone also needs **Let paired phones use the mouse and keyboard** on, and its own permission, in Settings ▸ Deck. A new build of Notcho may need allowing again. |
 | Menu Bar | Accessibility (macOS), and Screen Recording for the items' pictures | Asked from the Menu Bar tab or Settings ▸ Menu Bar. Without Screen Recording each item shows its app's icon instead. |
 | Draw's keys | Accessibility (macOS), and Screen Recording for the magnifier | Asked from Settings ▸ Draw. The Draw tab's buttons, and drawing itself, need nothing; showing keys needs Accessibility, clicks don't. |
-| Clean | Accessibility (macOS) | Asked from the Clean tab or Settings ▸ Clean. Nothing can be blocked without it. |
+| Clean | Accessibility (macOS) | Asked from Settings ▸ Clean. Nothing can be blocked without it. |
 | Snap | Accessibility (macOS) | Asked from the Snap tab or Settings ▸ Snap. Moving windows, the shortcuts and dragging all need it; Windows asks for nothing. |
 | Capture's Text and Colour | Screen Recording (macOS) | As screenshots do. |
 | Dictation, and the keys of your own (the Assistant's voice, the Screenshot key, the celebrations) | Accessibility (macOS), and the microphone for Dictation and the Assistant | Asked from each one's Settings page. On Linux under X11 they need nothing; under Wayland the desktop asks in its own windows instead, once to bind each key as a shortcut and once to let Dictation type. |

@@ -41,6 +41,8 @@ public sealed class NewsChip : NotchoChip
         }, t =>
         {
             t.Id = "Rss";
+            // A part of News's tab, under its switch, rather than a row of its own.
+            t.PartOf = "News";
             t.Symbol = "dot.radiowaves.up.forward";
             t.Name = sp => sp.GetRequiredService<NewsChipLocalized>().Rss;
             t.Keywords = sp => sp.GetRequiredService<NewsChipLocalized>().RssKeywords;

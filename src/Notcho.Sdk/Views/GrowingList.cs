@@ -66,6 +66,13 @@ public sealed class GrowingList
     public static void Attach(View tab, Func<double> maxExtra, Func<double, double> grow, bool scrolls = false, double least = 0)
         => lists.AddOrUpdate(tab, new GrowingList(maxExtra, grow, least, scrolls));
 
+    /// <summary>Gives <paramref name="to"/> the growing list of <paramref name="from"/>: a tab shown inside another view (a part under its host's switch).</summary>
+    public static void Carry(View from, View to)
+    {
+        if (lists.TryGetValue(from, out var list))
+            lists.AddOrUpdate(to, list);
+    }
+
     /// <summary>The growing list of a tab, if it has one.</summary>
     public static GrowingList? Of(View? tab) => tab != null && lists.TryGetValue(tab, out var list) ? list : null;
 

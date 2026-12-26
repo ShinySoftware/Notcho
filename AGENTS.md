@@ -263,6 +263,16 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 - **Every tab says what it's for**: `TabOptions.About`, one short line in each language (an `...About` key beside its
   `...Keywords`), what it does for the person, never its settings: a row's hint, and under its name in the search.
   `ChipTabIdsTests` fails on a tab without one.
+- **Tabs with parts** (`TabOptions.PartOf`): a tab can be shown as a part of another (Units and Currency of Calculator,
+  In use and Ports of Processes, RSS and Social of News, Minutes of Episode, the World clock of Timer; pinned in
+  `ChipTabIdsTests`), so the list is shorter without merging chips. A part has no row; in the panel its host has a switch
+  along the top (`TabFamilyView`, made by `TabFactory.Build`, host first, parts by `GroupOrder`), each segment opening that
+  tab. Otherwise a part is a whole tab by its own id: built, rebuilt, refreshed and given its gear as itself, opened by a
+  tour, a Deck key, the search or the last tab as itself, its own desktop widget (which has no switch). Its host's row is
+  lit while it's open and opens on the part last open; a favourite of it is its host's (`NotchTabInfo.Leads`, written once
+  at start, and the star takes the whole family off). `INotch.Body` is the tab's own view under the switch, so a chip
+  finds its tab there. A part whose host isn't here (not available on this head) has its own row again. Merging tabs is
+  done this way, never by renaming a tab id or moving a chip's settings.
 - **Above the favourites** is Today alone (`TabOptions.AboveFavourites`): its own row at the top, never starred, never in its
   group. It's where the day starts, not a tab that matters more; anything else that matters is a favourite.
 - **Favourites** (`StripTabs`, named for the strip they were on) have no limit, and their order is the person's, never
@@ -440,7 +450,7 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 
 ## Meeting minutes
 
-- Chip `minutes`, tab `Minutes` (the Settings page's id too; never a widget), Settings ▸ Meeting minutes in group Voice, the
+- Chip `minutes`, tab `Minutes` (a part of Episode's, under its switch; the Settings page's id too; never a widget), Settings ▸ Meeting minutes in group Voice, the
   item `MeetingRecording`, deck key `minutes.record`, `IGlobalKey` owner `"Minutes"` (a shortcut, none to start with), Get
   started step `minutes.recorded` (goal assistant). Tab names: Minutes, Comptes rendus, Actas. It holds no Focus.
 - **Recording** is the head's `IMeetingRecorder` (SDK): the microphone and the computer's sound into one file. macOS is
@@ -548,7 +558,7 @@ The design, so it isn't redone:
 
 - `MirrorBubble` (Mirror chip): the camera in a round desktop widget window, floated over apps (`IDesktopWidgetWindows.Float`),
   dragged by the whole bubble, mirrored with the tab's camera and look. Deck key `mirror.bubble`, quick tool
-  `mirror.bubble`, a chip on the Mirror tab (with its size while it's up). Only ever from a press; whether it's up is never a
+  `mirror.bubble`, and a card on the **On air** tab with its size, through the SDK's `ICameraBubble` (On air knows no Mirror). Only ever from a press; whether it's up is never a
   setting. `MirrorBubbleSize` is a `MachineKey`, `MirrorBubblePlace` (kept as it's dragged, used again only while it's on a
   display: `MirrorSettings.Fits`) is local. It's for the people watching: shown in shares and recordings and left up in
   presentation mode. None without desktop widget windows (Wayland).
@@ -562,7 +572,7 @@ The design, so it isn't redone:
 - `OnAirService` puts up two cards, each a desktop widget window floated over apps, so every head with those has them and
   they're in shares: the **lower third** (the name and a second line on a banner low on the main display, sized to its
   words) and **be right back** (the main display's work area filled with a message and a countdown, its words set in
-  place each second). Only from a press; whether one is up is never a setting. They stay up in presentation mode: they're
+  place each second). The tab has a third card for the camera bubble when there's an `ICameraBubble`. Only from a press; whether one is up is never a setting. They stay up in presentation mode: they're
   for the people watching. A card up is made again when what it says changes. The sums are `OnAirRules` (tested). The
   words are typed in Settings (a `SettingsForm`); the shortcuts are `MachineKeys`.
 
@@ -656,7 +666,7 @@ The design, so it isn't redone:
 
 ## Ports (what's listening)
 
-- Chip `ports`, tab `Ports` (no Settings page, no settings), usage actions `ports.open`, `ports.reveal`, `ports.stop` (with
+- Chip `ports`, tab `Ports` (a part of Processes', under its switch; no Settings page, no settings), usage actions `ports.open`, `ports.reveal`, `ports.stop` (with
   the result, never a port, process or path). `PortsService` reads the head's `IListeningPorts` (SDK) off the UI thread
   only while the tab shows (`PortsNotch` asks for seconds, the tab reads every third), never in the background, and the
   tab is rebuilt only when the rows change. A head without one has no tab (`IsAvailable`).
@@ -735,7 +745,7 @@ The design, so it isn't redone:
 
 ## Currency (exchange rates)
 
-- Chip `currency`, tab and Settings page `Currency` (group Tools, `ShowsInPanel`: no boxes), usage actions `currency.from`,
+- Chip `currency`, tab and Settings page `Currency` (the tab a part of Calculator's; group Tools, `ShowsInPanel`: no boxes), usage actions `currency.from`,
   `currency.day`, `currency.copy`; never an amount. `CurrencyFrom` and `CurrencyList` sync; the amount, the currency
   charted and the range are `MachineKeys`. The currencies offered are `CurrencyCodes.All` (a name for each in
   `CurrencyNames.resx`, tested in every language), the ECB's flagged.

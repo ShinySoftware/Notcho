@@ -28,8 +28,10 @@ public sealed class OnAirService : IChipLifecycle
     Label? countdown;
     IDispatcherTimer? ticker;
 
-    public OnAirService(OnAirSettings settings, IEnumerable<IDesktopWidgetWindows> platforms, IEnumerable<IGlobalKey> keys, IDispatcher dispatcher, Notcho.Services.OnAirServiceLocalized l, TimeProvider? time = null)
+    /// <param name="bubbles">The camera bubble (the Mirror's), offered on the tab beside the cards; none without one.</param>
+    public OnAirService(OnAirSettings settings, IEnumerable<IDesktopWidgetWindows> platforms, IEnumerable<IGlobalKey> keys, IDispatcher dispatcher, Notcho.Services.OnAirServiceLocalized l, TimeProvider? time = null, IEnumerable<ICameraBubble>? bubbles = null)
     {
+        this.Bubble = bubbles?.FirstOrDefault(b => b.IsSupported);
         this.settings = settings;
         this.platform = platforms.FirstOrDefault();
         this.keys = keys.FirstOrDefault();
@@ -48,6 +50,9 @@ public sealed class OnAirService : IChipLifecycle
     public bool KeyTaken(string shortcut, string owner)
         => this.keys?.Watched.Any(w => w.Key != owner && KeyShortcuts.Normalise(w.Value) == KeyShortcuts.Normalise(shortcut)) == true;
 
+    /// <summary>The camera bubble, for the tab; null where there's none.</summary>
+    public ICameraBubble? Bubble { get; }
+
     public bool LowerThirdShown => this.lowerThird != null;
 
     public bool BrbShown => this.brb != null;
@@ -60,6 +65,8 @@ public sealed class OnAirService : IChipLifecycle
 
     public Task StartAsync(CancellationToken ct)
     {
+        // The tab shows the bubble, so it's built again as that comes and goes.
+        this.Bubble?.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
         if (this.platform == null)
             return Task.CompletedTask;
         if (this.keys != null)

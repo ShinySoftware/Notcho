@@ -16,6 +16,8 @@ public sealed class UnitsChip : NotchoChip
         chip.Tab<UnitsTab>(t =>
         {
             t.Id = "Units";
+            // A part of Calculator's tab, under its switch, rather than a row of its own.
+            t.PartOf = "Calculator";
             t.Symbol = "ruler";
             t.Name = sp => sp.GetRequiredService<UnitsChipLocalized>().Units;
             t.Keywords = sp => sp.GetRequiredService<UnitsChipLocalized>().UnitsKeywords;

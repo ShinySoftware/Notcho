@@ -64,11 +64,16 @@ public sealed class ChipRegistry : IChipHost
     /// The tabs this platform has, in strip order: every running chip's, where it can show here (a camera, a contacts
     /// store). Named in the language Notcho shows.
     /// </summary>
+    /// <remarks>A part's <see cref="NotchTabInfo.PartOf"/> is its host only while that's here and not a part itself.</remarks>
     public IReadOnlyList<NotchTabInfo> AvailableTabs()
-        => this.Tabs
-            .Where(t => t.Options.IsAvailable(this.services))
-            .Select(t => new NotchTabInfo(t.Id, t.Options.Symbol, t.Options.Name(this.services), t.Options.Group, t.Options.GroupOrder, t.Options.AboveFavourites))
+    {
+        var available = this.Tabs.Where(t => t.Options.IsAvailable(this.services)).ToList();
+        var hosts = available.Where(t => t.Options.PartOf == null).Select(t => t.Id).ToHashSet();
+        return available
+            .Select(t => new NotchTabInfo(t.Id, t.Options.Symbol, t.Options.Name(this.services), t.Options.Group, t.Options.GroupOrder, t.Options.AboveFavourites,
+                t.Options.PartOf is { } host && hosts.Contains(host) ? host : null))
             .ToList();
+    }
 
     /// <summary>A new install's strip: every tab that asks to be on it, in the places they ask for.</summary>
     public IReadOnlyList<string> DefaultStrip()

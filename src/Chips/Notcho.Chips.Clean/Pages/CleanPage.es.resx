@@ -43,4 +43,10 @@
   <data name="Description" xml:space="preserve">
     <value>Bloquea el teclado y apaga la pantalla para limpiarlos.</value>
   </data>
+  <data name="StartTitle" xml:space="preserve">
+    <value>Limpiar ahora</value>
+  </data>
+  <data name="StartFooter" xml:space="preserve">
+    <value>Termina solo, o mantén Esc 3 segundos. Las herramientas rápidas y las teclas del Deck también lo inician.</value>
+  </data>
 </root>

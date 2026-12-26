@@ -18,6 +18,8 @@ public sealed class SocialChip : NotchoChip
         chip.Tab((sp, host) => new SocialTab(sp.GetRequiredService<SocialService>(), sp.GetRequiredService<RemoteImages>(), host.OpenSettings, sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<SocialTabLocalized>()), t =>
         {
             t.Id = "Social";
+            // A part of News's tab, under its switch, rather than a row of its own.
+            t.PartOf = "News";
             t.Symbol = "bubble.left.and.bubble.right.fill";
             t.Name = sp => sp.GetRequiredService<SocialChipLocalized>().Social;
             t.Keywords = sp => sp.GetRequiredService<SocialChipLocalized>().SocialKeywords;

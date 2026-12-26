@@ -43,4 +43,10 @@
   <data name="Description" xml:space="preserve">
     <value>Bloquer le clavier et éteindre l'écran pour les nettoyer.</value>
   </data>
+  <data name="StartTitle" xml:space="preserve">
+    <value>Nettoyer maintenant</value>
+  </data>
+  <data name="StartFooter" xml:space="preserve">
+    <value>Il s'arrête tout seul, ou maintenez Échap 3 secondes. Les outils rapides et les touches du Deck en lancent un aussi.</value>
+  </data>
 </root>

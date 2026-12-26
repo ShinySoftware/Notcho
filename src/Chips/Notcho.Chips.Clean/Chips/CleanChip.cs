@@ -9,8 +9,8 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// Clean: the keyboard blocked (and the screen black, and the mouse and trackpad too, as the mode says) for a minute or
-/// so, to wipe the computer without typing into anything. Its tab, its page, and a deck key for each mode. Only where the
-/// head can block input: macOS and Windows.
+/// so, to wipe the computer without typing into anything. No tab: its page, and a quick tool and a deck key for each mode,
+/// which the panel's search finds by name. Only where the head can block input: macOS and Windows.
 /// </summary>
 public sealed class CleanChip : NotchoChip
 {
@@ -21,19 +21,8 @@ public sealed class CleanChip : NotchoChip
         chip.Services.AddCleanChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<CleanSettings>();
-        chip.Tab<CleanTab>(t =>
-        {
-            t.Id = CleanService.TabId;
-            t.Symbol = "bubbles.and.sparkles";
-            t.Name = sp => sp.GetRequiredService<CleanChipLocalized>().Clean;
-            t.Keywords = sp => sp.GetRequiredService<CleanChipLocalized>().CleanKeywords;
-            t.About = sp => sp.GetRequiredService<CleanChipLocalized>().CleanAbout;
-            t.Group = TabGroup.System;
-            t.GroupOrder = 6;
-            t.IsAvailable = sp => sp.GetRequiredService<CleanService>().IsSupported;
-            t.RebuildOn<CleanService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
-            t.RebuildOnSettings<CleanSettings>(nameof(CleanSettings.CleanSeconds));
-        });
+        // No tab: a clean is started from a quick tool, a Deck key, the search or Settings ▸ Clean.
+        chip.QuickTools<CleanQuickTools>();
         chip.SettingsPage<CleanPage>();
         chip.DeckActions<CleanDeckActions>();
         chip.Lifecycle<CleanService>();
@@ -94,4 +83,59 @@ sealed class CleanDeckActions : IDeckActionSource
             Describe = _ => name
         };
     }
+}
+
+/// <summary>A quick tool for each mode, as the deck keys are: a press folds the panel away and starts that clean, or finishes the one running.</summary>
+sealed class CleanQuickTools : IQuickToolSource
+{
+    readonly CleanService clean;
+    readonly CleanChipLocalized l;
+
+    public CleanQuickTools(CleanService clean, CleanChipLocalized l)
+    {
+        this.clean = clean;
+        this.l = l;
+        clean.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public string Id => "clean";
+
+    public string Name => this.l.Clean;
+
+    public int Order => 80;
+
+    public event EventHandler? Changed;
+
+    public IReadOnlyList<QuickTool> Tools => this.clean.IsSupported
+        ? CleanModes.All.Select(mode => new QuickTool(CleanDeckActions.IdOf(mode), CleanLook.Name(mode, this.l), CleanLook.Symbol(mode), CleanLook.Tint(mode), fold =>
+        {
+            fold();
+            this.clean.Toggle(mode);
+        }) { IsOn = this.clean.Session?.Mode == mode }).ToList()
+        : [];
+}
+
+/// <summary>How each mode is shown wherever it's offered: its name, symbol and colour.</summary>
+static class CleanLook
+{
+    public static string Name(CleanMode mode, CleanChipLocalized l) => mode switch
+    {
+        CleanMode.Keyboard => l.CleanKeyboard,
+        CleanMode.Screen => l.CleanScreen,
+        _ => l.CleanEverything
+    };
+
+    public static string Symbol(CleanMode mode) => mode switch
+    {
+        CleanMode.Keyboard => "keyboard",
+        CleanMode.Screen => "display",
+        _ => "hand.raised.fill"
+    };
+
+    public static Color Tint(CleanMode mode) => mode switch
+    {
+        CleanMode.Keyboard => Ui.Blue,
+        CleanMode.Screen => Ui.Teal,
+        _ => Ui.Purple
+    };
 }

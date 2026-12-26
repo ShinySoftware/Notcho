@@ -5,7 +5,8 @@ namespace Notcho.Views;
 
 /// <summary>
 /// The two cards, each with what it says and a press to put it up or away: the lower third, and be right back with its
-/// countdown's length. What they say is written in Settings (the panel can't be typed in everywhere), which a link opens.
+/// countdown's length; and the camera bubble with its size, where there's one. What they say is written in Settings (the
+/// panel can't be typed in everywhere), which a link opens.
 /// </summary>
 sealed class OnAirTab : VerticalStackLayout
 {
@@ -69,8 +70,38 @@ sealed class OnAirTab : VerticalStackLayout
             }
         }));
 
+        if (onAir.Bubble is { } bubble && host.InPanel)
+            this.Children.Add(BubbleCard(bubble, l));
+
         var edit = Ui.Chip(l.EditWords, host.OpenSettings, symbol: "gearshape").Named("onair.edit");
         edit.HorizontalOptions = LayoutOptions.Start;
         this.Children.Add(edit);
+    }
+
+    /// <summary>The camera bubble (the Mirror's): lit while it floats over every app, a press putting it up or away; and its size.</summary>
+    static View BubbleCard(ICameraBubble bubble, OnAirTabLocalized l)
+    {
+        var open = bubble.IsOpen;
+        var toggle = Ui.Chip(open ? l.HideBubble : l.ShowBubble, bubble.Toggle, selected: open, tint: Ui.Pink, symbol: "person.crop.circle", id: "OnAirBubble");
+        var hint = Ui.Label(l.BubbleHint, 11, color: Ui.Secondary);
+        hint.LineBreakMode = LineBreakMode.WordWrap;
+        var sizes = new HorizontalStackLayout { Spacing = 6 };
+        foreach (var (size, text) in new[] { (CameraBubbleSizes.Small, l.BubbleSmall), (CameraBubbleSizes.Medium, l.BubbleMedium), (CameraBubbleSizes.Large, l.BubbleLarge) })
+            sizes.Children.Add(Ui.Chip(text, () => bubble.Size = size, bubble.Size == size, Ui.Pink).Named($"onair.bubble.{size.ToLowerInvariant()}"));
+        return Ui.Card(new VerticalStackLayout
+        {
+            Spacing = 8,
+            Children =
+            {
+                Ui.Caption(l.CameraBubble),
+                new Grid
+                {
+                    ColumnSpacing = 10,
+                    ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+                    Children = { hint.CenteredVertically().At(column: 0), toggle.At(column: 1) }
+                },
+                sizes
+            }
+        });
     }
 }
