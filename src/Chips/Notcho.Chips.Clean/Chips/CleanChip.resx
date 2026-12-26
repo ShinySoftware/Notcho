@@ -24,4 +24,8 @@
   <data name="CleanAbout" xml:space="preserve">
     <value>Block the keyboard and screen while you wipe them</value>
   </data>
+  <data name="KeyboardAndScreen" xml:space="preserve">
+    <value>Keyboard and screen</value>
+    <comment>The Clean tab's switch: this part, which blocks the keyboard and blacks out the screen to wipe them</comment>
+  </data>
 </root>

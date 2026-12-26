@@ -6,7 +6,7 @@
       ['index', 'Welcome', 'What Notcho is, and where to start.'],
       ['getting-started', 'Install and first run', 'Download, open, allow, and the tours.'],
       ['today', 'Today', 'Your day in one place: weather, events, tasks and more.'],
-      ['the-notch', 'The notch and its panel', 'Peek, tabs, favourites, All tabs, Liquid Glass and every display.'],
+      ['the-notch', 'The notch and its panel', 'Peek, the list, favourites, tabs with parts, Liquid Glass and every display.'],
       ['notcho-plate', 'Notcho Plate', 'Tiles along any edge of the desktop.'],
       ['settings', 'Settings, search and backups', 'Find any setting, choose your tabs, back up and restore.']
     ] },
@@ -14,14 +14,15 @@
       ['presentation', 'Presentation mode', 'One switch to get ready, a mode for a talk, a call or a recording, and live captions.'],
       ['present-a-deck', 'Present a deck', 'Show a PowerPoint deck on one screen or several, with a presenter window.'],
       ['audience', 'Audience view', 'The room follows your slides, asks and votes, from an invite on the screen.'],
-      ['draw', 'Draw, spotlight and magnifier', 'Arrows, circles, a laser and a lens over everything.'],
+      ['draw', 'Draw, spotlight and magnifier', 'Arrows, highlights, steps, words, a blur, a laser and a lens over everything.'],
+      ['on-air', 'On air', 'Your name on screen, a be-right-back card and a camera bubble, for streams.'],
       ['teleprompter', 'Teleprompter', 'Your script under the camera, following your voice, and on a screen of its own.'],
       ['celebrations', 'Celebrations', 'Confetti, nachos or fireworks over everything, slide shows too.']
     ] },
     { title: 'NotchoDeck and phones', pages: [
       ['deck', 'NotchoDeck', 'Keys and dials in the notch, live values on them, jog wheels, and the starting deck.'],
       ['phones', 'Paired devices', 'Settings ▸ Paired Devices, and what each one may do.'],
-      ['lights', 'Lights', 'Hue, Govee, Elgato and Litra on the Deck and your phone, and key lights for your talk.'],
+      ['lights', 'Lights', 'Hue, Govee, Elgato and Litra on the Deck and your phone, key lights for your talk, and lights that follow the music.'],
       ['phone-pages', 'Phone pages', 'Keys, Remote, Draw, Prompter, Music, Sound, Lights, Microphone and Scan.'],
       ['game-controllers', 'Game controllers', 'Phones as controllers every game sees.']
     ] },
@@ -50,7 +51,7 @@
       ['meeting-minutes', 'Meeting minutes', 'Record a meeting, get a transcript, a summary and the action items.']
     ] },
     { title: 'At a glance', pages: [
-      ['now-playing', 'Now Playing', 'The music, its artwork and its controls.'],
+      ['now-playing', 'Now Playing', 'The music, its artwork, its controls, and the music itself as bars or a wave.'],
       ['weather', 'Weather', 'Where you are and every place you add.'],
       ['calendar', 'Calendar', 'Today, tomorrow, the day by the hour, and Join for meetings.'],
       ['world-clock', 'World Clock', 'Your cities, and a time spoken aloud.'],
@@ -58,7 +59,7 @@
       ['scores-news', 'Scores, stocks and news', 'Sports, Stocks, News and RSS.'],
       ['system', 'System and processes', 'CPU, memory, disks, network, addresses and speed tests.'],
       ['uptime', 'Uptime', 'Your sites and certificates watched, the notch red when one is down.'],
-      ['tidy', 'Tidy', 'Disk space back from build output, caches, temp and the Trash.'],
+      ['tidy', 'Tidy', 'Disk space back from build output, caches, temp and the Trash, on the Clean tab.'],
       ['in-use', 'In Use', 'Which programs have a file, folder or disk open, and eject it.'],
       ['keep-awake', 'Keep Awake', 'Keep the computer up for as long as you like.'],
       ['pixel-pals', 'Pixel Pals', 'A little 8-bit scene that gets on with its day.'],

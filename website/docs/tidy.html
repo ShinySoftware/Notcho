@@ -35,12 +35,12 @@
 
       <figure class="shot">
         <img src="../assets/docs/tidy-tab.png" alt="The Tidy tab: Tick what to clean, with a Scan again button. Under PROJECTS, .NET bin and obj at 0 B, saying No folders to look in: add one in Settings. Under XCODE, DerivedData 3.1 GB, Device support 6.6 GB, Simulator caches and logs 24.4 MB and Unavailable simulators 226.3 MB (20 whose runtime is gone). Under DEVELOPER CACHES, NuGet packages 70.7 GB and NuGet downloads 1.2 GB. Each row has an empty tick circle and the folder it measured. Below, a note that everything here is made again by a build or downloaded again when needed, a blue Clean 117.2 KB button and a settings gear" loading="lazy">
-        <figcaption>The Tidy tab, grouped, each row with its tick, where it is and its size.</figcaption>
+        <figcaption>Disk space (the Tidy tab before 8.2), grouped, each row with its tick, where it is and its size.</figcaption>
       </figure>
 
       <h2>Getting started</h2>
       <ol class="steps">
-        <li>Open the notch and go to the <b>Tidy</b> tab (from the list down the side, or by typing its name in the search), and press <b>Scan</b>. Nothing is measured until you do.</li>
+        <li>Open the notch, go to the <b>Clean</b> tab and pick <b>Disk space</b> in the switch along its top (or type "tidy" or "disk space" in the search), and press <b>Scan</b>. Nothing is measured until you do.</li>
         <li>Tick the rows you want cleaned. Your ticks are remembered; to start with, .NET's build output, Xcode's DerivedData and temporary files are ticked.</li>
         <li>Press <b>Clean</b>, which says how much the ticked rows hold.</li>
         <li>A confirmation lists every ticked row with its size and the total. Press <b>Delete</b> to go ahead, or <b>Cancel</b>.</li>
@@ -49,9 +49,11 @@
 
       <div class="callout warn"><span class="callout-title">Deleted for good</span><p>What Tidy cleans isn't put in the Trash and can't be put back. It's all made again by a build or downloaded again when it's needed, so the next build may be slower. That's why nothing goes until you press <b>Delete</b>, every time.</p></div>
 
+      <div class="callout"><span class="callout-title">Now on the Clean tab</span><p>New in 8.2: Tidy is the <b>Disk space</b> part of the <b>Clean</b> tab, beside <a href="clean.html">Keyboard and screen</a>, rather than a row of its own in the list called Tidy. The tab opens on whichever part was open last. Its settings are Settings ▸ Disk space (Settings ▸ Tidy before 8.2), and the gear opens them while it shows.</p></div>
+
       <h2>What it cleans</h2>
       <h3>Projects</h3>
-      <p>Build output beside its project's file, in the folders you choose in Settings ▸ Tidy:</p>
+      <p>Build output beside its project's file, in the folders you choose in Settings ▸ Disk space:</p>
       <table>
         <tr><th>Row</th><th>What goes</th></tr>
         <tr><td>.NET bin and obj</td><td><code>bin</code> and <code>obj</code> beside a <code>.csproj</code>, <code>.fsproj</code> or <code>.vbproj</code>.</td></tr>
@@ -60,7 +62,7 @@
         <tr><td>Gradle and Android build</td><td><code>build</code> and <code>.gradle</code> beside a <code>build.gradle</code>.</td></tr>
         <tr><td>Xcode project build folders</td><td><code>build</code> beside an <code>.xcodeproj</code>, on a Mac.</td></tr>
       </table>
-      <p>A <code>bin</code> of scripts or a <code>build</code> of sources with no project beside it stays. Projects built in the last week are left alone, as they'd only be built again; the row says how many. Settings ▸ Tidy makes that a day, a month, or none.</p>
+      <p>A <code>bin</code> of scripts or a <code>build</code> of sources with no project beside it stays. Projects built in the last week are left alone, as they'd only be built again; the row says how many. Settings ▸ Disk space makes that a day, a month, or none.</p>
 
       <h3>Xcode (Mac)</h3>
       <ul>
@@ -86,7 +88,7 @@
       <p>Temp files, logs and app caches only go once they've been untouched for a week, so nothing an app is using now goes. They're measured again just before they're deleted, so anything touched since the scan stays.</p>
 
       <h2 id="automatic">Automatic cleaning</h2>
-      <p>Tidy can clean by itself, on a schedule, while you're away from the computer. In Settings ▸ Tidy ▸ <b>Automatic cleaning</b>:</p>
+      <p>Tidy can clean by itself, on a schedule, while you're away from the computer. In Settings ▸ Disk space ▸ <b>Automatic cleaning</b>:</p>
       <ol class="steps">
         <li>Click <b>Add an automatic clean</b>. It starts with the rows ticked on the tab, every week.</li>
         <li>Under <b>What it cleans</b>, turn rows on and off; under <b>How often</b>, pick <b>Every day</b>, <b>Every week</b> or <b>Every month</b>.</li>
@@ -112,7 +114,7 @@
       <h2>Settings</h2>
       <figure class="shot">
         <img src="../assets/docs/settings-tidy.png" alt="Settings, Tidy, with the line Get disk space back from build output, developer caches, Xcode, temp and the Trash. Folders to look in: No folders yet, and Add a folder. Folders to ignore: None, and Add a folder to ignore. Build output: Leave alone projects built in the last, with Clean them all, Day, Week and Month, Week picked. Everything else: Temporary files, app caches and old logs, only what's gone untouched for a week, and a note that Xcode's archives, iPhone backups and your Downloads are never offered" loading="lazy">
-        <figcaption>Settings ▸ Tidy.</figcaption>
+        <figcaption>Settings ▸ Disk space.</figcaption>
       </figure>
       <table>
         <tr><th>Setting</th><th>What it does</th></tr>
@@ -142,6 +144,6 @@
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=7"></script>
+<script src="docs.js?v=8"></script>
 </body>
 </html>

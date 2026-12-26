@@ -26,13 +26,13 @@
     <article class="doc">
       <p class="crumb">Presenting</p>
       <h1>Draw, spotlight and magnifier</h1>
-      <p class="lede">Draw lets you point at things while you present: hold a key of your own and drag to draw an arrow, a freehand line, a circle or a rectangle over everything on the screen, a slide show and full-screen apps too. A spotlight, a magnifier and a laser follow the pointer, a ruler measures anything on the screen, and Show keys and clicks lets people see what you press. All of it shows in screen shares, so the people on the call see it too.</p>
+      <p class="lede">Draw lets you point at things while you present: hold a key of your own and drag to draw an arrow, a freehand line, a circle or a rectangle over everything on the screen, a slide show and full-screen apps too. A highlighter, numbered steps, words and a blur for anything private mark up the screen; a spotlight, a magnifier and a laser follow the pointer, rings find it, a ruler measures anything on the screen, confetti celebrates, and Show keys and clicks lets people see what you press. All of it shows in screen shares, so the people on the call see it too.</p>
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows (built, not yet tried on a PC)</li>
         <li class="no">Not on Linux</li>
         <li class="needs">Keys need Accessibility on a Mac</li>
-        <li class="needs">Magnifier needs Screen Recording on a Mac</li>
+        <li class="needs">Magnifier and blur need Screen Recording on a Mac</li>
       </ul>
 
       <figure class="shot">
@@ -63,6 +63,25 @@
       </table>
       <p>Tools you add can be removed with <strong>Remove this tool</strong>; the first four can only be turned off. Letting go of one tool takes away only what that tool drew, so drawings another tool keeps until cleared stay put.</p>
 
+      <h2 id="markup">Highlighter, steps, text and blur</h2>
+      <p>New in 8.2. Four more drawing tools for marking up what's on the screen, added under <strong>Add a tool</strong> in Settings ▸ Draw, each with its own key. Like the pen, they take the mouse while they're on, and <strong>Drawings stay</strong> applies.</p>
+      <table>
+        <tr><th>Tool</th><th>What it does</th><th>Its size</th></tr>
+        <tr><td>Highlighter</td><td>A wide, see-through freehand stroke, as a marker pen does over text. Also on the phone's Draw page.</td><td><strong>Line</strong></td></tr>
+        <tr><td>Steps</td><td>Each click puts the next numbered badge there (1, 2, 3…), following the drag until you let go, so you can walk through a screen in order. Steps are counted on each display, and taking one away or clearing renumbers none of those before it.</td><td><strong>Size</strong>: the badge's.</td></tr>
+        <tr><td>Text</td><td>Words on a label in the tool's colour, wherever you click (see below).</td><td><strong>Text size</strong>, from 16 to 96 points.</td></tr>
+        <tr><td>Blur</td><td>Drag a box over something private, a name, an address, a message, and what's under it is pixelated. The box is taken again four times a second, so whatever changes under it stays hidden, in screen shares and recordings too.</td><td><strong>Pixel size</strong>: how coarse the blocks are.</td></tr>
+      </table>
+      <p>Steps, text and blurs stay until cleared to start with, as you'll usually want them to; change <strong>Drawings stay</strong> if not. On a Mac the blur needs Screen Recording to see what's under it, as the magnifier does, and doesn't start without it (<strong>Allow Screen Recording…</strong> asks). The blur is drawn under everything else, so an arrow or a step over a blurred box stays sharp.</p>
+      <h3>Writing on the screen</h3>
+      <ol class="steps">
+        <li>Tap the Text tool's key on its own, or click <strong>Text</strong> on the Draw tab.</li>
+        <li><strong>Write on the screen</strong> asks <strong>What to write</strong>, with the last words you wrote there to start with. Type them (Return starts a new line) and click <strong>Add</strong>.</li>
+        <li>Click where they go: each click puts them there on a label, a line for each line you typed. Drag to move one before you let go.</li>
+        <li>Press <kbd>Esc</kbd> or right-click to stop. Tap the key again for other words.</li>
+      </ol>
+      <p>The words are kept only while Notcho runs, never saved with your settings. Text isn't on the phone's Draw page.</p>
+
       <h2>Clear</h2>
       <p>There's one <strong>Clear</strong>, with a key of its own in Settings ▸ Draw ▸ Clear and a button on the Draw tab. It takes away everything every tool drew. <kbd>Esc</kbd> does too, once drawing has stopped: the first press stops drawing, the next clears.</p>
 
@@ -74,12 +93,12 @@
         <tr><td>Magnifier</td><td>Enlarges what's under the pointer in a round lens.</td><td><strong>Zoom</strong>, and <strong>Lens</strong> for its size.</td></tr>
         <tr><td>Laser</td><td>A bright dot with a short trail.</td><td><strong>Dot</strong>: the dot's size.</td></tr>
       </table>
-      <p>They show while the key is held, or from the Draw tab until <kbd>Esc</kbd> or the button again. Clicks go through them, and nothing they show stays, so there's nothing to keep or clear. <strong>Its key</strong> can be <strong>Hold to show</strong> or <strong>Press on, press off</strong>.</p>
+      <p>They show while the key is held, or from the Draw tab until <kbd>Esc</kbd> or the button again. New in 8.2: a right click or <strong>Clear</strong> puts one away too, as they stop a drawing tool. Clicks go through them, and nothing they show stays, so there's nothing to keep or clear. <strong>Its key</strong> can be <strong>Hold to show</strong> or <strong>Press on, press off</strong>.</p>
       <h3>Using the magnifier</h3>
       <ul>
         <li><strong>Zoom:</strong> scroll over the lens, from 1.5× to 6×. A small readout shows the zoom.</li>
         <li><strong>Lens size:</strong> hold the left <kbd>⌥</kbd> (the left <kbd>Ctrl</kbd> on Windows) while scrolling.</li>
-        <li><strong>Pin:</strong> leave the lens where it is, still live, while the pointer moves on. With a held key, tap it quickly; with press on, press off, hold the key for half a second. The next press picks it up, and <kbd>Esc</kbd> puts it away.</li>
+        <li><strong>Pin:</strong> leave the lens where it is, still live, while the pointer moves on. With a held key, tap it quickly; with press on, press off, hold the key for half a second. The next press picks it up, and <kbd>Esc</kbd> puts it away. While it's pinned every click, a right click too, goes to the app below.</li>
       </ul>
       <p>The zoom and the lens size are kept for next time. On a Mac the magnifier needs Screen Recording to see what's under it, and doesn't start without it (<strong>Allow Screen Recording…</strong> asks; macOS may ask to reopen Notcho).</p>
       <div class="callout"><span class="callout-title">Scrolling on a Mac</span><p>On Windows the scroll goes to the magnifier only. On a Mac the app under it may scroll as well, as macOS lets Notcho see a scroll but not keep it.</p></div>
@@ -100,6 +119,14 @@
       </ul>
       <p>A ruler has a <strong>Colour</strong> and a <strong>Line</strong> from 1 to 4, and its key can be <strong>Hold to show</strong> or <strong>Press on, press off</strong>. It takes the mouse while it's on, as a drawing tool does, but what it drags out is only a measurement, never a drawing: nothing is kept, so <strong>Drawings stay</strong> doesn't apply and Clear has nothing of it to take away. It isn't on the phone's Draw page, as it measures the screen under the mouse.</p>
 
+      <h2 id="locate">Locate: finding the pointer</h2>
+      <p>New in 8.2. Lost the pointer on a big screen, or want the room to see where you're pointing? Add <strong>Locate</strong> under <strong>Add a tool</strong> in Settings ▸ Draw and give it a key. Each tap of its key on its own, its button on the Draw tab or its quick tool plays rings closing in on the pointer, and one pops out as they land. While a phone points with the laser, they close in on the phone's dot instead.</p>
+      <p>It plays once and goes, so there's nothing to hold, keep or clear, and clicks go through it. Whatever you're drawing carries on underneath. Its <strong>Size</strong> is how far out the rings start. It isn't on the phone's Draw page.</p>
+
+      <h2 id="celebrations">Confetti, nachos and fireworks</h2>
+      <p>New in 8.2. The <a href="celebrations.html">celebrations</a> are Draw's tools: add <strong>Confetti</strong>, <strong>Nachos</strong> or <strong>Fireworks</strong> under <strong>Add a tool</strong> and give each a key. A tap of its key on its own, its button on the Draw tab or its quick tool plays it over everything for a few seconds, on the slide show's display while one runs, and in screen shares; <kbd>Esc</kbd> takes it away. How long it plays and how much falls are in Settings ▸ Decorations. A key you'd given one in Settings ▸ Decorations was carried over here once. They aren't on Linux.</p>
+      <div class="callout"><span class="callout-title">A tap, not a press</span><p>Locate and the celebrations play when their key goes down and comes back up with nothing pressed in between, so a key you also use in shortcuts (right <kbd>⌘</kbd>, say) plays nothing when it's part of one.</p></div>
+
       <h2>Show keys and clicks</h2>
       <p>Settings ▸ Draw ▸ <strong>Show keys and clicks</strong> (or <strong>Keys</strong> on the Draw tab) puts each shortcut you press, such as ⇧ ⌘ 4 or Ctrl + C, in a pill at the bottom of the screen, and a ring at each click. Both show in screen shares and recordings. Typing is never shown: only shortcuts, and keys like Return, Esc and the arrows. On a Mac, clicks are shown straight away; keys once Notcho has Accessibility.</p>
 
@@ -108,13 +135,14 @@
       <ul>
         <li><strong>Hold to point</strong> moves the laser as you tilt the phone, so you can look at the screen rather than the phone. On an iPhone, tilting needs the Deck over HTTPS.</li>
         <li><strong>Magnify</strong>, after the tools, puts the magnifier where your finger is on the pad, and it goes when you lift. Pinch or use the zoom buttons to zoom from 1.5× to 6×, and the lens buttons to make it bigger or smaller. <strong>Pin</strong> leaves it where it is after you lift. It starts from your magnifier tool's zoom and lens, if you've added one, and the phone keeps its own for next time. On a Mac it needs Screen Recording, as above; until Notcho has it, the page says so.</li>
+        <li><strong>Highlighter</strong> tools are there with the rest (new in 8.2); steps, text, blur, locate and the celebrations aren't, as they work from the computer's mouse and screen.</li>
         <li><strong>Clear</strong> takes away what's been drawn. Drawings follow each tool's own setting: one that stays until cleared stays until Clear; one that goes when released stays while that tool is picked on the phone.</li>
         <li>With more than one display, <strong>Display</strong> picks which one to draw on; a running slide show's display always wins.</li>
       </ul>
       <p>The phone draws straight onto the drawing, so it never moves the mouse or presses a key, and needs none of the Remote page's permissions. Each phone needs <strong>Draw on the screen</strong> on in Settings ▸ Paired Devices (on for a new phone), and Settings ▸ Draw ▸ <strong>Drawing from phones</strong> turns it off for every phone. See <a href="phone-pages.html">Phone pages</a>.</p>
 
       <h2 id="quick-tools">From any tab, or the closed notch</h2>
-      <p>Settings ▸ Notch ▸ <strong>Quick tools: Draw</strong> puts any tool that's on, and <strong>Clear</strong>, in the bar under every tab, on the closed notch, or both, each in its colour. A click starts drawing with it, as the tab's buttons do; it's lit while it draws, and a click then stops it. See <a href="the-notch.html#quick-tools">Quick tools</a>.</p>
+      <p>Settings ▸ Notch ▸ <strong>Quick tools: Draw</strong> puts any tool that's on (locate and the celebrations too), and <strong>Clear</strong>, in the bar under every tab, on the closed notch, or both, each in its colour. A click starts drawing with it, as the tab's buttons do; it's lit while it draws, and a click then stops it. See <a href="the-notch.html#quick-tools">Quick tools</a>.</p>
 
       <h2>Seen by everyone, in nobody's way</h2>
       <p>Drawings show in screen shares and recordings. Drawing never takes the keyboard or brings Notcho to the front, so a slide show keeps its clicker and arrow keys, and while you're not drawing every click goes through to the app below.</p>
@@ -127,6 +155,6 @@
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=7"></script>
+<script src="docs.js?v=8"></script>
 </body>
 </html>

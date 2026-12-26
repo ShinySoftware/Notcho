@@ -35,7 +35,9 @@ public sealed class TidyChip : NotchoChip
         {
             t.Id = TidyService.TabId;
             t.Symbol = "externaldrive.fill";
-            t.Name = sp => sp.GetRequiredService<TidyChipLocalized>().Tidy;
+            // Clean in the list, for both kinds of cleaning: this part is the disk space, Keyboard and screen beside it.
+            t.Name = sp => sp.GetRequiredService<TidyChipLocalized>().CleanTab;
+            t.PartName = sp => sp.GetRequiredService<TidyChipLocalized>().DiskSpace;
             t.Keywords = sp => sp.GetRequiredService<TidyChipLocalized>().TidyKeywords;
             t.About = sp => sp.GetRequiredService<TidyChipLocalized>().TidyAbout;
             t.Group = TabGroup.System;

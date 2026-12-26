@@ -2575,6 +2575,51 @@ section h2 { font-size: clamp(36px, 5.2vw, 62px); line-height: 1.02; }
 @keyframes ws-beam { 0%, 18% { opacity: 0; } 24%, 32% { opacity: 1; } 40%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .wn-lists *, .wn-remind *, .wn-tsync * { animation: none !important; } .wl-row.new, .wr-card, .ws-scr i.new { opacity: 1; } }
 
+/* 8.2: On air (a lower third sliding in low on a screen, the camera bubble in the corner), Draw marking up a slide
+   (a highlighted line, numbered steps popping in, a blurred box and a label) and the music seen and lit (bars
+   dancing under the artwork, bulbs above pulsing in its colours). */
+.wn-onair { background: radial-gradient(120% 100% at 30% 0%, #ff375f 0%, #8a1430 52%, #2b0610 100%); }
+.wo-screen { position: absolute; left: 16px; right: 16px; top: 14px; bottom: 14px; border-radius: 8px; overflow: hidden; border: 2px solid #1d1d24; background: radial-gradient(90% 120% at 70% 100%, #3a4a6a 0%, #1c2436 55%, #0e1220 100%); }
+.wo-bubble { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #fff; background: radial-gradient(60% 60% at 50% 38%, #f2c9a0 0 34%, transparent 35%), radial-gradient(80% 60% at 50% 100%, #5e7bd6 0 60%, transparent 61%), #24304a; box-shadow: 0 6px 14px rgba(0, 0, 0, .45); animation: wo-float 6s ease-in-out infinite; }
+.wo-third { position: absolute; left: 12px; bottom: 14px; padding: 6px 12px 6px 10px; border-left: 4px solid #ff375f; border-radius: 4px; background: rgba(12, 12, 16, .88); display: flex; flex-direction: column; gap: 3px; box-shadow: 0 8px 16px rgba(0, 0, 0, .45); animation: wo-in 6s var(--ease) infinite; }
+.wo-third b { font: 700 11px/1 var(--body); color: #fff; white-space: nowrap; }
+.wo-third em { font: 500 8.5px/1 var(--body); font-style: normal; color: rgba(255, 255, 255, .7); white-space: nowrap; }
+@keyframes wo-in { 0%, 12% { opacity: 0; transform: translateX(-24px); } 22%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(-24px); } }
+@keyframes wo-float { 0%, 100% { transform: none; } 50% { transform: translate(-6px, 4px); } }
+
+.wn-mark { background: radial-gradient(120% 100% at 60% 0%, #ffd60a 0%, #8a6a00 52%, #2b2000 100%); }
+.wm2-slide { position: absolute; left: 16px; right: 16px; top: 14px; bottom: 14px; border-radius: 8px; overflow: hidden; background: #f4efe6; box-shadow: 0 10px 20px rgba(0, 0, 0, .4); }
+.wm2-text { position: absolute; left: 14px; top: 16px; width: 52%; display: flex; flex-direction: column; gap: 9px; }
+.wm2-text i { height: 6px; border-radius: 3px; background: #b9b1a3; }
+.wm2-text i.hl { position: relative; }
+.wm2-text i.hl::after { content: ""; position: absolute; left: -3px; top: -4px; height: 14px; border-radius: 4px; background: rgba(255, 214, 10, .6); width: 0; animation: wm2-hl 6s var(--ease) infinite; }
+.wm2-step { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #0a84ff; color: #fff; font: 700 10px/18px var(--body); text-align: center; box-shadow: 0 3px 8px rgba(0, 0, 0, .3); opacity: 0; animation: wm2-pop 6s var(--spring) infinite; }
+.wm2-step.s1 { left: 18px; top: 66px; animation-delay: .4s; }
+.wm2-step.s2 { left: 64px; top: 84px; animation-delay: .9s; }
+.wm2-step.s3 { left: 112px; top: 70px; animation-delay: 1.4s; }
+.wm2-blur { position: absolute; right: 14px; top: 14px; width: 30%; height: 42px; border-radius: 4px; background: repeating-conic-gradient(#8e8a82 0 25%, #c4bdb0 0 50%) 0 0 / 10px 10px; }
+.wm2-label { position: absolute; right: 14px; bottom: 14px; padding: 4px 8px; border-radius: 6px; background: #ff375f; color: #fff; font: 700 9px/1 var(--body); box-shadow: 0 4px 10px rgba(0, 0, 0, .3); opacity: 0; animation: wm2-pop 6s var(--spring) infinite; animation-delay: 2s; }
+@keyframes wm2-hl { 0%, 6% { width: 0; } 24%, 94% { width: calc(100% + 6px); } 100% { width: 0; } }
+@keyframes wm2-pop { 0%, 4% { opacity: 0; transform: scale(.4); } 10%, 86% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; } }
+
+.wn-music { background: radial-gradient(120% 100% at 40% 0%, #bf5af2 0%, #5e1f86 52%, #1f0830 100%); }
+.wu-bulbs { position: absolute; left: 0; right: 0; top: 14px; display: flex; justify-content: center; gap: 22px; }
+.wu-bulbs i { width: 16px; height: 16px; border-radius: 50%; background: #ff9f0a; box-shadow: 0 0 14px #ff9f0a; animation: wu-pulse 1.2s ease-in-out infinite, wu-hue 4.8s steps(1) infinite; }
+.wu-bulbs i:nth-child(2) { animation-delay: .15s, -1.2s; }
+.wu-bulbs i:nth-child(3) { animation-delay: .3s, -2.4s; }
+.wu-bulbs i:nth-child(4) { animation-delay: .45s, -3.6s; }
+.wu-player { position: absolute; left: 18px; right: 18px; bottom: 14px; height: 92px; padding: 10px; border-radius: 12px; background: #1c1c20; display: flex; gap: 10px; align-items: flex-end; box-shadow: 0 10px 20px rgba(0, 0, 0, .4); }
+.wu-art { flex: none; align-self: flex-start; width: 52px; height: 52px; border-radius: 8px; background: linear-gradient(135deg, #ff9f0a, #ff375f 60%, #bf5af2); }
+.wu-bars { flex: 1; height: 56px; display: flex; align-items: flex-end; gap: 3px; }
+.wu-bars i { flex: 1; height: 30%; border-radius: 2px; background: linear-gradient(#ff9f0a, #ff375f); animation: wu-bar 1s ease-in-out infinite alternate; }
+.wu-bars i:nth-child(3n) { animation-duration: .7s; }
+.wu-bars i:nth-child(3n+1) { animation-duration: 1.3s; animation-delay: -.4s; }
+.wu-bars i:nth-child(4n) { animation-duration: .9s; animation-delay: -.2s; }
+@keyframes wu-bar { 0% { height: 18%; } 100% { height: 95%; } }
+@keyframes wu-pulse { 0%, 100% { transform: scale(.85); opacity: .7; } 40% { transform: scale(1.1); opacity: 1; } }
+@keyframes wu-hue { 0% { background: #ff9f0a; box-shadow: 0 0 14px #ff9f0a; } 25% { background: #ff375f; box-shadow: 0 0 14px #ff375f; } 50% { background: #bf5af2; box-shadow: 0 0 14px #bf5af2; } 75% { background: #ffd60a; box-shadow: 0 0 14px #ffd60a; } }
+@media (prefers-reduced-motion: reduce) { .wn-onair *, .wn-mark *, .wn-music * { animation: none !important; } .wo-third, .wm2-step, .wm2-label { opacity: 1; } .wm2-text i.hl::after { width: calc(100% + 6px); } .wu-bars i { height: 60%; } }
+
 /* Window snapping: a window dragged to the left edge, the preview, and it snaps to the half */
 .wn-snap { background: radial-gradient(120% 100% at 50% 0%, #0a84ff 0%, #1d3f8a 50%, #081230 100%); }
 .wsn-screen { position: absolute; left: 16px; right: 16px; top: 14px; bottom: 42px; border-radius: 8px; overflow: hidden; border: 2px solid #1d1d24; background: radial-gradient(90% 120% at 80% 100%, #ff9f1c 0%, #b4451f 40%, #3a1a4a 100%); }

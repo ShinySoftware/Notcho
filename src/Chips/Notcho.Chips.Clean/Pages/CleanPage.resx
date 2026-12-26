@@ -5,7 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Title" xml:space="preserve">
-    <value>Clean</value>
+    <value>Keyboard and screen</value>
   </data>
   <data name="Keywords" xml:space="preserve">
     <value>clean, cleaning, wipe, keyboard, screen, mouse, trackpad, how long, accessibility</value>
@@ -42,13 +42,5 @@
   </data>
   <data name="Description" xml:space="preserve">
     <value>Block the keyboard and black out the screen to wipe them.</value>
-  </data>
-  <data name="StartTitle" xml:space="preserve">
-    <value>Clean now</value>
-    <comment>Settings ▸ Clean: the section with a button for each kind of clean</comment>
-  </data>
-  <data name="StartFooter" xml:space="preserve">
-    <value>It ends by itself, or hold Esc for 3 seconds. Quick tools and Deck keys start one too.</value>
-    <comment>Under the buttons that start a clean</comment>
   </data>
 </root>

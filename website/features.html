@@ -25,15 +25,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Lilita+One&family=Monoton&family=Pacifico&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=8.1.1">
-<link rel="stylesheet" href="deck.css?v=8.1.1">
+<link rel="stylesheet" href="styles.css?v=8.2.0">
+<link rel="stylesheet" href="deck.css?v=8.2.0">
 <link rel="canonical" href="https://shinysoftware.github.io/Notcho/features.html">
 <link rel="alternate" hreflang="en" href="https://shinysoftware.github.io/Notcho/features.html?lang=en">
 <link rel="alternate" hreflang="fr" href="https://shinysoftware.github.io/Notcho/features.html?lang=fr">
 <link rel="alternate" hreflang="es" href="https://shinysoftware.github.io/Notcho/features.html?lang=es">
 <link rel="alternate" hreflang="x-default" href="https://shinysoftware.github.io/Notcho/features.html">
 <!-- English, French or Spanish (see i18n.js): picks the language and loads its table before the page is drawn. -->
-<script src="i18n.js?v=8.1.1"></script>
+<script src="i18n.js?v=8.2.0"></script>
 </head>
 <body data-page="features">
 
@@ -273,6 +273,52 @@
   <!-- NEW IN 8: the cards each 8.x release had on the home page -->
   <section class="five-sec" id="new-in-8">
     <div class="wrap">
+      <div class="wn wn-six reveal" role="region" aria-labelledby="wnTitle81">
+          <p class="wn-title" id="wnTitle81"><b>New in 8.1</b> List it, plan it, sync it.</p>
+          <div class="wn-cards">
+            <a class="wn-card" href="./#tasks">
+              <div class="wn-shot wn-lists" aria-hidden="true">
+                <div class="wl-panel">
+                  <span class="wl-chips"><b class="on">My Day</b><b style="--c:#ff375f">Important</b><b style="--c:#64d2ff">Planned</b><b style="--c:#bf5af2">Groceries</b></span>
+                  <span class="wl-add">Add a task, then Return</span>
+                  <span class="wl-row new"><i></i><span>Call Sam back</span><em>4:00 PM</em></span>
+                  <span class="wl-row done"><i></i><span>Bins out</span></span>
+                  <span class="wl-row today"><i></i><span>Send the report</span><em>Today</em></span>
+                </div>
+              </div>
+              <h3>Lists of your own</h3>
+              <p>Lists in their colours under My Day, Important, Planned and All. Type one task after another right on the tab, and open one for its steps and its note.</p>
+            </a>
+            <a class="wn-card" href="./#task-reminders">
+              <div class="wn-shot wn-remind" aria-hidden="true">
+                <span class="wr-notch"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>9:00</span>
+                <div class="wr-card">
+                  <span class="wr-task"><i></i>Send the quarterly report</span>
+                  <span class="wr-meta"><b>Remind 9:00 AM</b><b>Due 3:00 PM</b><b>Every week</b></span>
+                </div>
+              </div>
+              <h3>Reminders and repeats</h3>
+              <p>A sound, and the notch opens on the task when it's time. Check off one that repeats and the next is there, due the next time.</p>
+            </a>
+            <a class="wn-card" href="./#tasks-sync">
+              <div class="wn-shot wn-tsync" aria-hidden="true">
+                <span class="ws-scr ws-a"><i></i><i class="short"></i><i class="new"></i></span>
+                <span class="ws-beam"></span>
+                <span class="ws-scr ws-b"><i></i><i class="short"></i><i class="new"></i></span>
+              </div>
+              <h3>On every computer</h3>
+              <p>With Settings sync on, your tasks and lists are the same on all your computers. Add on one, check off on the other: both are kept.</p>
+            </a>
+          </div>
+          <ul class="wn-list">
+            <li><a href="docs/tasks.html#views"><span data-ic="sun"></span><b>My Day</b> today's tasks, with suggestions of what's due</a></li>
+            <li><a href="docs/tasks.html#opened"><span data-ic="list-checks"></span><b>Steps and notes</b> in every task</a></li>
+            <li><a href="docs/tasks.html#adding"><span data-ic="keyboard"></span><b>Typed on the tab</b> one task after another, on a Mac</a></li>
+            <li><a href="docs/tasks.html#search"><span data-ic="search"></span><b>Search and sort</b> through tasks, steps and notes</a></li>
+            <li><a href="docs/tasks.html#assistant"><span data-ic="sparkles"></span><b>The Assistant</b> reads, adds and checks off tasks</a></li>
+            <li><a href="releases.html"><span data-ic="life-buoy"></span><b>Better crash reports</b> say what was done just before</a></li>
+          </ul>
+      </div>
       <div class="wn wn-six reveal" role="region" aria-labelledby="wnTitle80">
         <p class="wn-title" id="wnTitle80"><b>New in 8.0</b> Cross it, record it, caption it.</p>
         <div class="wn-cards">
@@ -820,7 +866,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 <script>NotchoI18n.apply();</script>
-<script src="downloads.js?v=8.1.1"></script>
-<script src="app.js?v=8.1.1"></script>
+<script src="downloads.js?v=8.2.0"></script>
+<script src="app.js?v=8.2.0"></script>
 </body>
 </html>

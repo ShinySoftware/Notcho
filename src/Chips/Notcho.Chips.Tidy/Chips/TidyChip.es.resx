@@ -33,4 +33,10 @@
   <data name="TidyAbout" xml:space="preserve">
     <value>Recupera espacio en disco</value>
   </data>
+  <data name="CleanTab" xml:space="preserve">
+    <value>Limpieza</value>
+  </data>
+  <data name="DiskSpace" xml:space="preserve">
+    <value>Espacio en disco</value>
+  </data>
 </root>

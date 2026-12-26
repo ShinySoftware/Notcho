@@ -264,8 +264,9 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   `...Keywords`), what it does for the person, never its settings: a row's hint, and under its name in the search.
   `ChipTabIdsTests` fails on a tab without one.
 - **Tabs with parts** (`TabOptions.PartOf`): a tab can be shown as a part of another (Units and Currency of Calculator,
-  In use and Ports of Processes, RSS and Social of News, Minutes of Episode, the World clock of Timer; pinned in
-  `ChipTabIdsTests`), so the list is shorter without merging chips. A part has no row; in the panel its host has a switch
+  In use and Ports of Processes, RSS and Social of News, Minutes of Episode, the World clock of Timer, Clean's keyboard
+  and screen of Tidy; pinned in `ChipTabIdsTests`), so the list is shorter without merging chips. A host named for the
+  whole family says its own segment's name with `PartName` (Tidy is Clean in the list, Disk space on its switch). A part has no row; in the panel its host has a switch
   along the top (`TabFamilyView`, made by `TabFactory.Build`, host first, parts by `GroupOrder`), each segment opening that
   tab. Otherwise a part is a whole tab by its own id: built, rebuilt, refreshed and given its gear as itself, opened by a
   tour, a Deck key, the search or the last tab as itself, its own desktop widget (which has no switch). Its host's row is

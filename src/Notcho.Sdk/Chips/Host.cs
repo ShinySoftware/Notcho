@@ -10,7 +10,8 @@ namespace Notcho.Chips;
 /// </param>
 /// <param name="AboveFavourites">Its own row at the top of the panel's list, above the favourites and never one of them (see <see cref="TabOptions.AboveFavourites"/>).</param>
 /// <param name="PartOf">The tab it shows as a part of, under that tab's switch (see <see cref="TabOptions.PartOf"/>), when that one is here; else null.</param>
-public sealed record NotchTabInfo(string Id, string Symbol, string Name, TabGroup Group, int GroupOrder = 0, bool AboveFavourites = false, string? PartOf = null)
+/// <param name="PartName">Its name on its family's switch, when that isn't <paramref name="Name"/> (see <see cref="TabOptions.PartName"/>).</param>
+public sealed record NotchTabInfo(string Id, string Symbol, string Name, TabGroup Group, int GroupOrder = 0, bool AboveFavourites = false, string? PartOf = null, string? PartName = null)
 {
     /// <summary>The tab with the row in the list: its host for a part, itself otherwise.</summary>
     public string Lead => this.PartOf ?? this.Id;

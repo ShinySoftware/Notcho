@@ -22,4 +22,7 @@
   <data name="CleanAbout" xml:space="preserve">
     <value>Bloquer le clavier et l'écran pendant que vous les nettoyez</value>
   </data>
+  <data name="KeyboardAndScreen" xml:space="preserve">
+    <value>Clavier et écran</value>
+  </data>
 </root>

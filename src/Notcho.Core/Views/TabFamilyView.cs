@@ -22,7 +22,7 @@ sealed class TabFamilyView : Grid, ILiveView, IShownView, IDisposable
         foreach (var tab in family)
         {
             var id = tab.Id;
-            var chip = Ui.Chip(tab.Name, () =>
+            var chip = Ui.Chip(tab.PartName ?? tab.Name, () =>
             {
                 if (id != open)
                     openTab(id);

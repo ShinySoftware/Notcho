@@ -9,8 +9,8 @@ namespace Notcho.Chips;
 
 /// <summary>
 /// Clean: the keyboard blocked (and the screen black, and the mouse and trackpad too, as the mode says) for a minute or
-/// so, to wipe the computer without typing into anything. No tab: its page, and a quick tool and a deck key for each mode,
-/// which the panel's search finds by name. Only where the head can block input: macOS and Windows.
+/// so, to wipe the computer without typing into anything. Its tab (Keyboard and screen, a part of the Clean tab beside the
+/// disk space), its page, and a quick tool and a deck key for each mode. Only where the head can block input: macOS and Windows.
 /// </summary>
 public sealed class CleanChip : NotchoChip
 {
@@ -21,7 +21,21 @@ public sealed class CleanChip : NotchoChip
         chip.Services.AddCleanChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<CleanSettings>();
-        // No tab: a clean is started from a quick tool, a Deck key, the search or Settings ▸ Clean.
+        chip.Tab<CleanTab>(t =>
+        {
+            t.Id = CleanService.TabId;
+            // A part of the Clean tab (Tidy's, by id), beside the disk space, under its switch.
+            t.PartOf = "Tidy";
+            t.Symbol = "bubbles.and.sparkles";
+            t.Name = sp => sp.GetRequiredService<CleanChipLocalized>().KeyboardAndScreen;
+            t.Keywords = sp => sp.GetRequiredService<CleanChipLocalized>().CleanKeywords;
+            t.About = sp => sp.GetRequiredService<CleanChipLocalized>().CleanAbout;
+            t.Group = TabGroup.System;
+            t.GroupOrder = 6;
+            t.IsAvailable = sp => sp.GetRequiredService<CleanService>().IsSupported;
+            t.RebuildOn<CleanService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
+            t.RebuildOnSettings<CleanSettings>(nameof(CleanSettings.CleanSeconds));
+        });
         chip.QuickTools<CleanQuickTools>();
         chip.SettingsPage<CleanPage>();
         chip.DeckActions<CleanDeckActions>();

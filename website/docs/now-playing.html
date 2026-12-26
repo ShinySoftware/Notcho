@@ -26,12 +26,13 @@
     <article class="doc">
       <p class="crumb">At a glance</p>
       <h1>Now Playing</h1>
-      <p class="lede">What's playing on your computer, right under the notch: the artwork, the title and artist, a scrubber, and previous, play/pause and next. The card takes on the colour of the artwork, and the closed notch shows the artwork and a few bars while the music plays.</p>
+      <p class="lede">What's playing on your computer, right under the notch: the artwork, the title and artist, a scrubber, and previous, play/pause and next. The card takes on the colour of the artwork, and the closed notch shows the artwork and a few bars while the music plays. While a track plays, the music itself moves across the bottom of the player, as bars or a wave.</p>
       <ul class="d-facts">
         <li class="yes">macOS: Apple Music and Spotify</li>
         <li class="yes">Windows: any app with media controls</li>
         <li class="yes">Linux: any MPRIS player</li>
         <li class="needs">Needs Automation on a Mac</li>
+        <li class="needs">Showing the music needs Screen Recording on a Mac</li>
       </ul>
 
       <figure class="shot">
@@ -53,6 +54,15 @@
         <li><b>Previous</b>, <b>Play or pause</b> and <b>Next</b>. Skipping keeps a playing song playing.</li>
       </ul>
 
+      <h2 id="visualizer">Seeing the music</h2>
+      <p>New in 8.2. While a track plays, the music moves across the bottom of the player in the artwork's colour: bars from the bass on the left to the treble on the right, or the sound itself as a wave. Settings ▸ Now Playing ▸ <b>Visualizer</b> picks <b>Bars</b> or <b>Wave</b>, and <b>Show the music as it plays</b> turns it off. It's on, as bars, to start with.</p>
+      <ul>
+        <li>It listens to what the computer plays, never the microphone, and only while the Now Playing tab shows in the panel and something is playing; nothing is recorded or kept. It isn't on the tab's desktop widget.</li>
+        <li>On a Mac, hearing the computer needs Screen Recording. Until it's allowed, a quiet line on the tab says so: <b>Tap to see the music as it plays: Notcho needs to hear the computer</b>. Tap it, or <b>Allow Notcho to hear the computer</b> in Settings ▸ Now Playing, and macOS asks; once you've said no, the button opens System Settings instead. Nothing on the screen is recorded.</li>
+        <li>On Windows it hears the speakers or headphones you're playing through, and on Linux the default output through PulseAudio or PipeWire, with nothing to allow.</li>
+      </ul>
+      <p>The same hearing makes the <a href="lights.html#music">lights follow the music</a>, so allowing it once is enough for both.</p>
+
       <h2>On the closed notch and the plate</h2>
       <p>While something plays, the closed notch shows its artwork on the left with bars in the artwork's colour (flat when it's paused). You can also turn on previous, play/pause and next buttons for the closed notch in Settings ▸ Notch: they show while <b>Click the notch to open it</b> is on there too, since with hovering the notch would open before you could reach them. Clicking one never opens the notch. See <a href="the-notch.html">The notch and its panel</a>.</p>
       <p>On <a href="notcho-plate.html">Notcho Plate</a>, the music tile has the artwork, the title, the artist and the buttons.</p>
@@ -66,6 +76,6 @@
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=7"></script>
+<script src="docs.js?v=8"></script>
 </body>
 </html>

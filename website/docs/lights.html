@@ -26,12 +26,13 @@
     <article class="doc">
       <p class="crumb">Presenting</p>
       <h1>Lights</h1>
-      <p class="lede">Your Philips Hue, Govee and Elgato lights and your Logitech Litra, on NotchoDeck and in presentation mode: a key to turn the office lights on, a dial to dim them for a call, the key light on by itself when a talk starts, a warm white for the evening, any colour from your phone. Notcho talks to the lights directly, on your network or over USB, never through any company's cloud.</p>
+      <p class="lede">Your Philips Hue, Govee and Elgato lights and your Logitech Litra, on NotchoDeck and in presentation mode: a key to turn the office lights on, a dial to dim them for a call, the key light on by itself when a talk starts, a warm white for the evening, any colour from your phone, or the whole room following the music. Notcho talks to the lights directly, on your network or over USB, never through any company's cloud.</p>
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows</li>
         <li class="yes">Linux</li>
         <li class="needs">A Hue bridge, Govee lights with LAN Control, Elgato lights, or a Litra plugged in</li>
+        <li class="needs">Following the music needs Screen Recording on a Mac</li>
       </ul>
 
       <figure class="shot">
@@ -83,6 +84,18 @@
       <p>A key light is mostly turned on for a talk or a call, so <a href="presentation.html">presentation mode</a> can do it for you. Settings ▸ Lights sits with Deck and Paired Devices under <b>NotchoDeck and phones</b> in Settings. On the Presentation tab, turn on <b>Turn on lights</b> and pick <b>Which lights</b> (every light, a room, or one), a <b>Brightness</b> and a <b>White</b>. Each <a href="presentation.html#presentation-modes">presentation mode</a> has its own: the key light bright and cool for a talk, softer for a video call.</p>
       <p>When the mode starts, Notcho reads what each light is doing and writes it down before turning them on. When it stops, each goes back as it was: off, or on at its own brightness, in its own white or colour. A Notcho that quits mid-talk puts the lights back the next time it starts. A Litra can't say what it's doing, so one Notcho hadn't lit before goes off again afterwards.</p>
 
+      <h2 id="music">Following the music</h2>
+      <p>New in 8.2. Your lights pulse with the beat of whatever the computer plays and take the colours of the song's artwork, moving on to a new one at each beat. Neighbouring lights are a colour apart, so the room is never one flat wash, and a light with only a white (an Elgato Key Light, a Litra, a white Hue bulb) just pulses.</p>
+      <ol class="steps">
+        <li>Open Settings ▸ Lights and find <b>Music</b>.</li>
+        <li>Pick <b>Which lights</b>: <b>All lights</b>, a room, or one light.</li>
+        <li>Set the <b>Intensity</b>, how hard they follow, from 20% to 100% (70% to start with).</li>
+        <li>Press <b>Follow the music</b>, and play something. <b>Stop following the music</b> stops it.</li>
+      </ol>
+      <p>It only ever starts when you press something: that button, the Deck's <b>Lights follow the music</b> key, or the quick tool of the same name, which Settings ▸ Notch ▸ <b>Quick tools: Lights</b> puts in the bar under every tab or on the closed notch (see <a href="the-notch.html#quick-tools">Quick tools</a>). Each lights up while the music is followed, and pressing it again stops it.</p>
+      <p>Before it starts, Notcho writes down what each light was doing, and puts every one back as it was when it stops: by a press, when Notcho quits, or at the next launch if Notcho quit before it could. <a href="presentation.html">Presentation mode</a> starting stops it too, so your key light is yours for the talk.</p>
+      <p>It hears what the computer plays, never the microphone, and nothing is recorded or kept. On a Mac that needs Screen Recording, the same permission <a href="now-playing.html#visualizer">Now Playing's visualizer</a> uses; if it hasn't been allowed, Settings says so (<b>Allow Notcho to hear the computer, then start again</b>). Nothing on the screen is recorded. On Windows and Linux there's nothing to allow.</p>
+
       <h2>On the Deck</h2>
       <p>Add light keys and dials in Settings ▸ Deck, under <b>Lights</b>. Each works on one light, a room, or <b>Every light</b>.</p>
       <table>
@@ -94,6 +107,7 @@
         <tr><td>Lights to a white</td><td>Any white from 2000 K to 6500 K at a brightness: warm white, neutral white, daylight or cool white with a click, or type the kelvin. A light that can't go that far shows the nearest white it can.</td></tr>
         <tr><td>Light scene</td><td>A look you save in the key: a colour or a white at a brightness, the brightness alone, or off, with a fade of up to a minute. Say, the office warm and dim over ten seconds at the end of the day.</td></tr>
         <tr><td>Hue scene</td><td>Recalls a scene you made in the Hue app, for its room or zone. Offered once a Hue bridge is paired.</td></tr>
+        <tr><td>Lights follow the music</td><td>New in 8.2. Starts or stops the lights <a href="#music">following the music</a>, with the lights and intensity picked in Settings ▸ Lights. Lit while they follow.</td></tr>
         <tr><td>Brightness dial</td><td>One for each light, each room and every light. Drag to set the brightness; press it to turn them on or off.</td></tr>
         <tr><td>Warmth dial</td><td>From warm to cool white, for each light, room and every light that have colour or a white.</td></tr>
         <tr><td>Colour dial</td><td>Round the colour wheel, for each light, room and every light that have colour. Press it to turn them on or off.</td></tr>
@@ -115,6 +129,6 @@
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=7"></script>
+<script src="docs.js?v=8"></script>
 </body>
 </html>

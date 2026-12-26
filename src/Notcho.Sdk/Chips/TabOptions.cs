@@ -40,6 +40,12 @@ public sealed class TabOptions
     public string? PartOf { get; set; }
 
     /// <summary>
+    /// Its name on its family's switch, when that isn't its name in the list: a host named for the whole family (Clean, in the
+    /// list) says which part it is itself (Disk space, beside Keyboard and screen). Null for its name.
+    /// </summary>
+    public Func<IServiceProvider, string>? PartName { get; set; }
+
+    /// <summary>
     /// Its own row at the top of the panel's list, above the favourites, for everyone: never a favourite and never in its
     /// group's list. For the one tab that's where a day starts (Today); a tab that merely matters is a favourite.
     /// </summary>

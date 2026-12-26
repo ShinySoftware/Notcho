@@ -16,7 +16,7 @@ public sealed class ChipTabIdsTests
         "Capture", "Mirror", "Notes", "Tasks", "Clipboard", "Calendar", "Contacts", "Timer", "Awake", "Calculator", "Units",
         "Converter", "Passwords", "Share", "Prompter", "Translation", "Post", "Display", "AirPlay",
         // Since chips.
-        "Presentation", "MenuBar", "Draw", "WorldClock", "Snap", "Tidy", "InUse", "Hosts", "Assistant", "Pixels", "Decor", "Guide", "Episode", "Ports", "Uptime", "Minutes", "Currency", "Today", "OnAir"
+        "Presentation", "MenuBar", "Draw", "WorldClock", "Clean", "Snap", "Tidy", "InUse", "Hosts", "Assistant", "Pixels", "Decor", "Guide", "Episode", "Ports", "Uptime", "Minutes", "Currency", "Today", "OnAir"
     ];
 
     [Fact]
@@ -58,7 +58,8 @@ public sealed class ChipTabIdsTests
                 ["Ports"] = "Processes", ["InUse"] = "Processes",
                 ["Rss"] = "News", ["Social"] = "News",
                 ["Minutes"] = "Episode",
-                ["WorldClock"] = "Timer"
+                ["WorldClock"] = "Timer",
+                ["Clean"] = "Tidy"
             }.OrderBy(p => p.Key),
             parts.OrderBy(p => p.Key));
         Assert.All(parts.Values, host => Assert.Contains(tabs, t => t.Id == host && t.Options.PartOf == null));

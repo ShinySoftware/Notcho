@@ -5,7 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Title" xml:space="preserve">
-    <value>Limpieza</value>
+    <value>Teclado y pantalla</value>
   </data>
   <data name="Keywords" xml:space="preserve">
     <value>limpiar, limpieza, pasar un paño, teclado, pantalla, ratón, trackpad, duración, accesibilidad</value>
@@ -42,11 +42,5 @@
   </data>
   <data name="Description" xml:space="preserve">
     <value>Bloquea el teclado y apaga la pantalla para limpiarlos.</value>
-  </data>
-  <data name="StartTitle" xml:space="preserve">
-    <value>Limpiar ahora</value>
-  </data>
-  <data name="StartFooter" xml:space="preserve">
-    <value>Termina solo, o mantén Esc 3 segundos. Las herramientas rápidas y las teclas del Deck también lo inician.</value>
   </data>
 </root>

@@ -33,4 +33,12 @@
   <data name="TidyAbout" xml:space="preserve">
     <value>Get disk space back</value>
   </data>
+  <data name="CleanTab" xml:space="preserve">
+    <value>Clean</value>
+    <comment>The tab's name in the panel's list: disk space, and the keyboard and screen</comment>
+  </data>
+  <data name="DiskSpace" xml:space="preserve">
+    <value>Disk space</value>
+    <comment>The Clean tab's switch: this part, which gets disk space back</comment>
+  </data>
 </root>

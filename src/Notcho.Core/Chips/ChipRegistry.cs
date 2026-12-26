@@ -71,7 +71,7 @@ public sealed class ChipRegistry : IChipHost
         var hosts = available.Where(t => t.Options.PartOf == null).Select(t => t.Id).ToHashSet();
         return available
             .Select(t => new NotchTabInfo(t.Id, t.Options.Symbol, t.Options.Name(this.services), t.Options.Group, t.Options.GroupOrder, t.Options.AboveFavourites,
-                t.Options.PartOf is { } host && hosts.Contains(host) ? host : null))
+                t.Options.PartOf is { } host && hosts.Contains(host) ? host : null, t.Options.PartName?.Invoke(this.services)))
             .ToList();
     }
 
