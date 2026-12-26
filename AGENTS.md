@@ -526,6 +526,10 @@ The design, so it isn't redone:
   `DrawMarks.BlurRefresh` while any blur is up (the timer stops with none). It needs to see the screen as the magnifier
   does (`SeesScreen`, `CanMagnify`). Steps and blurs start kept until cleared (`KeepsUntilCleared`). Neither is on the
   phone's Draw page; the highlighter is.
+- **The text tool** (`DrawTool.Text`, `AsksFirst`) asks for its words in the shared quick entry popup (`DrawTextEntry`,
+  behind `IDrawTextAsk`) on a tap of its key or its button, the last words to start with; once added it's the tool drawing
+  (`DrawStyle.Text`), and each click puts a label there in its colour, `Width` the text's size, following the drag until
+  let go (`DrawMarks.Lines`, `LabelPadding`). Words are kept in memory only, never in settings. Not on the phone.
 - **Tools that play once** (`PointerTools.PlaysOnce`: Locate and the celebrations) play on a tap of their key (down and
   up with nothing pressed between, so a modifier used in a shortcut plays nothing), never on the way down.
 - **Show keys and clicks** is one setting (`DrawShowInput`), not a tool. Keys come from the same tap or hook as the

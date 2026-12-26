@@ -112,4 +112,7 @@
   <data name="BlurAccess" xml:space="preserve">
     <value>Le flou a besoin de l'enregistrement de l'écran pour voir ce qu'il couvre.</value>
   </data>
+  <data name="Text" xml:space="preserve">
+    <value>Texte</value>
+  </data>
 </root>

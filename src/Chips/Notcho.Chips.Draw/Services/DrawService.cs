@@ -31,7 +31,7 @@ public sealed class DrawService : IChipLifecycle
     /// with, then the pointer tools and the ruler, which are only there once they're added.
     /// </summary>
     public static readonly IReadOnlyList<DrawTool> Kinds =
-        [DrawTool.Pen, DrawTool.Circle, DrawTool.Arrow, DrawTool.Rectangle, DrawTool.Highlighter, DrawTool.Steps, DrawTool.Blur, DrawTool.Spotlight, DrawTool.Magnifier, DrawTool.Laser, DrawTool.Locate, DrawTool.Ruler, DrawTool.Confetti, DrawTool.Nachos, DrawTool.Fireworks];
+        [DrawTool.Pen, DrawTool.Circle, DrawTool.Arrow, DrawTool.Rectangle, DrawTool.Highlighter, DrawTool.Steps, DrawTool.Text, DrawTool.Blur, DrawTool.Spotlight, DrawTool.Magnifier, DrawTool.Laser, DrawTool.Locate, DrawTool.Ruler, DrawTool.Confetti, DrawTool.Nachos, DrawTool.Fireworks];
 
     /// <summary>Esc heard by the overlay and by the keys within this is one press.</summary>
     static readonly TimeSpan SamePress = TimeSpan.FromMilliseconds(400);
@@ -46,6 +46,10 @@ public sealed class DrawService : IChipLifecycle
     readonly ICelebrationPlayer? celebrations;
     /// <summary>A key of a tool that plays once, down with nothing else pressed since: up now, it's a tap, and it plays.</summary>
     string? tapping;
+    /// <summary>What asks for the text tool's words; null in tests that don't, where the tool doesn't start.</summary>
+    readonly IDrawTextAsk? texts;
+    /// <summary>The words each text tool last wrote, by its id: asked for again with them, and drawn with them.</summary>
+    readonly Dictionary<string, string> written = [];
     readonly DrawSettings settings;
     readonly IDispatcher dispatcher;
     readonly ILogger logger;
@@ -68,8 +72,9 @@ public sealed class DrawService : IChipLifecycle
     /// <summary>Tells Get started when the person has done one of its steps.</summary>
     readonly GuideMarks? guide;
 
-    public DrawService(IEnumerable<IScreenDrawing> drawings, IEnumerable<IGlobalKey> keys, IEnumerable<IScreenCapture> captures, DrawSettings settings, IDispatcher dispatcher, ILogger<DrawService> logger, TimeProvider? time = null, GuideMarks? guide = null, IEnumerable<ICelebrationPlayer>? celebrations = null)
+    public DrawService(IEnumerable<IScreenDrawing> drawings, IEnumerable<IGlobalKey> keys, IEnumerable<IScreenCapture> captures, DrawSettings settings, IDispatcher dispatcher, ILogger<DrawService> logger, TimeProvider? time = null, GuideMarks? guide = null, IEnumerable<ICelebrationPlayer>? celebrations = null, IEnumerable<IDrawTextAsk>? texts = null)
     {
+        this.texts = texts?.FirstOrDefault();
         this.guide = guide;
         this.celebrations = celebrations?.FirstOrDefault(c => c.CanPlay);
         this.drawing = drawings.FirstOrDefault();
@@ -219,7 +224,13 @@ public sealed class DrawService : IChipLifecycle
 
     /// <summary>A tool's style as the overlay should have it now: the magnifier's as scrolled to, while it shows.</summary>
     DrawStyle StyleOf(DrawToolEntry tool)
-        => this.scrolled is { } s && s.Id == tool.Id ? tool.Style with { Width = s.Style.Width, Lens = s.Style.Lens } : tool.Style;
+    {
+        var style = this.scrolled is { } s && s.Id == tool.Id ? tool.Style with { Width = s.Style.Width, Lens = s.Style.Lens } : tool.Style;
+        return tool.Type.AsksFirst() ? style with { Text = this.written.GetValueOrDefault(tool.Id) } : style;
+    }
+
+    /// <summary>The words a text tool last wrote; null before it's written any.</summary>
+    public string? WrittenBy(string id) => this.written.GetValueOrDefault(id);
 
     /// <summary>
     /// Takes away everything drawn, by every tool, and a spotlight, loupe, laser or ruler showing now, which is all such a
@@ -241,6 +252,16 @@ public sealed class DrawService : IChipLifecycle
     {
         if (this.drawing == null || this.Find(id) is not { On: true } tool)
             return;
+        // The text tool asks what to write first (the last words to start with), and starts once they're added.
+        if (tool.Type.AsksFirst())
+        {
+            this.texts?.Ask(this.written.GetValueOrDefault(id), words => this.dispatcher.Dispatch(() =>
+            {
+                this.written[id] = words;
+                this.Write(id);
+            }));
+            return;
+        }
         // A celebration, played over everything by the decorations, whatever's drawing; nothing where nothing plays them.
         if (tool.Type.Celebration() is { } kind)
         {
@@ -272,6 +293,21 @@ public sealed class DrawService : IChipLifecycle
         this.Active = id;
         this.IsHeld = held;
         this.drawing.Start(tool.Type, this.StyleOf(tool));
+        this.guide?.Mark(DrawGuide.Drew);
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The text tool starts (or carries on) with its words, a click putting them where it is.</summary>
+    void Write(string id)
+    {
+        if (this.drawing == null || this.Find(id) is not { On: true } tool)
+            return;
+        if (this.Active is { } other && other != id)
+            this.drawing.Stop(this.End(other));
+        this.Active = id;
+        this.IsHeld = false;
+        this.drawing.Start(tool.Type, this.StyleOf(tool));
+        Usage.Action("draw.text");
         this.guide?.Mark(DrawGuide.Drew);
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -517,7 +553,7 @@ public sealed class DrawService : IChipLifecycle
         var id = e.Owner == ClearOwner ? null : e.Owner[OwnerPrefix.Length..];
         // Finding the pointer or a celebration plays on a tap: down and up with nothing pressed between, so a modifier
         // used in a shortcut plays nothing.
-        if (id != null && e.Event is GlobalKeyEvent.Down or GlobalKeyEvent.Up or GlobalKeyEvent.OtherKey && this.Find(id) is { Type: var kind } && kind.PlaysOnce())
+        if (id != null && e.Event is GlobalKeyEvent.Down or GlobalKeyEvent.Up or GlobalKeyEvent.OtherKey && this.Find(id) is { Type: var kind } && (kind.PlaysOnce() || kind.AsksFirst()))
         {
             var tapped = e.Event == GlobalKeyEvent.Up && this.tapping == id;
             this.tapping = e.Event == GlobalKeyEvent.Down ? id : null;

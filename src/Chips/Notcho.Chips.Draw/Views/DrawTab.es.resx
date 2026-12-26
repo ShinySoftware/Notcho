@@ -112,4 +112,7 @@
   <data name="BlurAccess" xml:space="preserve">
     <value>Difuminar necesita la grabación de pantalla para ver lo que hay debajo.</value>
   </data>
+  <data name="Text" xml:space="preserve">
+    <value>Texto</value>
+  </data>
 </root>

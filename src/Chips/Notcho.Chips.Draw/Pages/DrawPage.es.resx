@@ -199,4 +199,13 @@
   <data name="BlurAccess" xml:space="preserve">
     <value>Para pixelar lo que hay bajo el recuadro, Notcho tiene que ver la pantalla. Hasta que se permita, Difuminar no empieza. macOS puede pedir que vuelvas a abrir Notcho.</value>
   </data>
+  <data name="TextKey" xml:space="preserve">
+    <value>Texto</value>
+  </data>
+  <data name="TextSize" xml:space="preserve">
+    <value>Tamaño del texto</value>
+  </data>
+  <data name="TextNote" xml:space="preserve">
+    <value>Una pulsación sola de su tecla, o de su botón en el notch, pregunta qué escribir; después cada clic lo pone en una etiqueta del color de la herramienta (arrastra para moverla antes de soltar), hasta Esc o un clic derecho. Pulsa otra vez para otras palabras.</value>
+  </data>
 </root>

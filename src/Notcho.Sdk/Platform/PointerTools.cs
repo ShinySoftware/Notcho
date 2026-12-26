@@ -100,6 +100,7 @@ public static class PointerTools
         DrawTool.Highlighter => (8, 40, 2, 18),
         DrawTool.Steps => (12, 32, 2, 18),
         DrawTool.Blur => (6, 32, 2, 14),
+        DrawTool.Text => (16, 96, 4, 32),
         _ => (DrawStyle.MinWidth, DrawStyle.MaxWidth, 1, DrawStyle.Default.Width)
     };
 
@@ -174,7 +175,10 @@ public static class PointerTools
     /// How long a new tool's drawings stay to start with: numbered badges and blurs until cleared (a walkthrough, and what
     /// mustn't be seen), everything else until released.
     /// </summary>
-    public static bool KeepsUntilCleared(this DrawTool tool) => tool is DrawTool.Steps or DrawTool.Blur;
+    public static bool KeepsUntilCleared(this DrawTool tool) => tool is DrawTool.Steps or DrawTool.Blur or DrawTool.Text;
+
+    /// <summary>A tool that asks for words before it draws (the text tool): its key or button asks, and Add starts it.</summary>
+    public static bool AsksFirst(this DrawTool tool) => tool == DrawTool.Text;
 
     /// <summary>A tool that can be left where it is while the pointer moves on: only the magnifier, as a lens over one spot.</summary>
     public static bool Pins(this DrawTool tool) => tool == DrawTool.Magnifier;
@@ -430,6 +434,20 @@ public static class DrawMarks
 
     /// <summary>The badge's number in black on a light colour and white on a dark one, so it's read on any.</summary>
     public static bool DarkInk(Color colour) => 0.2126 * colour.Red + 0.7152 * colour.Green + 0.0722 * colour.Blue > 0.6;
+
+    /// <summary>The text tool's words as lines: trimmed, empty lines kept between others but none at either end; empty for none.</summary>
+    public static IReadOnlyList<string> Lines(string? text)
+    {
+        var lines = (text ?? "").Replace("\r\n", "\n").Split('\n').Select(l => l.TrimEnd()).ToList();
+        var first = lines.FindIndex(l => l.Length > 0);
+        if (first < 0)
+            return [];
+        var last = lines.FindLastIndex(l => l.Length > 0);
+        return lines.GetRange(first, last - first + 1);
+    }
+
+    /// <summary>The label round the text: this much of the text's size inside its edge, across and down.</summary>
+    public static (double Across, double Down) LabelPadding(double size) => (size * 0.45, size * 0.25);
 
     /// <summary>
     /// How many blocks across and down a blur of <paramref name="width"/> by <paramref name="height"/> points is drawn in,

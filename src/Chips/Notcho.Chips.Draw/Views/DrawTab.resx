@@ -146,4 +146,8 @@
     <value>The blur needs Screen Recording to see what's under it.</value>
     <comment>Warning on the Draw tab</comment>
   </data>
+  <data name="Text" xml:space="preserve">
+    <value>Text</value>
+    <comment>Drawing tool: words put on the screen</comment>
+  </data>
 </root>

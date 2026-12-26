@@ -150,6 +150,8 @@ sealed class DrawPage : ChipSettingsPage
             return this.l.StepsNote;
         if (tool.Type == DrawTool.Blur)
             return this.l.BlurNote;
+        if (tool.Type == DrawTool.Text)
+            return this.l.TextNote;
         if (tool.Type != DrawTool.Magnifier)
             return tool.FollowsPointer ? this.l.PointerNote : null;
         var mac = OperatingSystem.IsMacOS();
@@ -173,6 +175,7 @@ sealed class DrawPage : ChipSettingsPage
                 Zooms.Select(z => (z, $"{z:0.#}×")).ToList(), Zooms.MinBy(z => Math.Abs(z - value)), Set),
             DrawTool.Spotlight => StepperCell(this.l.Radius, "circle", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
             DrawTool.Steps => StepperCell(this.l.Radius, "list.number", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
+            DrawTool.Text => StepperCell(this.l.TextSize, "textformat.size", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
             DrawTool.Blur => StepperCell(this.l.PixelSize, "eye.slash", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
             DrawTool.Locate => StepperCell(this.l.Radius, "scope", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
             DrawTool.Laser => StepperCell(this.l.Dot, "circle", Ui.Blue, value, size.Min, size.Max, size.Step, this.l.Points, Set),
@@ -258,6 +261,7 @@ sealed class DrawPage : ChipSettingsPage
         DrawTool.Highlighter => this.l.HighlighterKey,
         DrawTool.Steps => this.l.StepsKey,
         DrawTool.Blur => this.l.BlurKey,
+        DrawTool.Text => this.l.TextKey,
         DrawTool.Confetti => this.l.ConfettiKey,
         DrawTool.Nachos => this.l.NachosKey,
         DrawTool.Fireworks => this.l.FireworksKey,

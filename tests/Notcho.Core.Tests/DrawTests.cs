@@ -1047,6 +1047,55 @@ public sealed class DrawTests
     }
 
     [Fact]
+    public void TheTextToolsWords_AreLines_TrimmedAtTheEnds()
+    {
+        Assert.Empty(DrawMarks.Lines(null));
+        Assert.Empty(DrawMarks.Lines(" \n  \n"));
+        Assert.Equal(["Step one"], DrawMarks.Lines("Step one  "));
+        Assert.Equal(["Live", "", "now"], DrawMarks.Lines("\nLive\r\n\nnow\n\n"));
+    }
+
+    [Fact]
+    public async Task TheTextTool_AsksWhatToWrite_ThenStartsWithIt_AndAsksAgainWithTheLastWords()
+    {
+        var ask = new FakeAsk();
+        var (service, drawing, keys, _) = await Make(ask: ask);
+        var text = service.Add(DrawTool.Text);
+        Assert.Equal(DrawKeep.UntilCleared, text.Keep);
+        var owner = DrawService.KeyOwner(text.Id);
+        service.SetKey(owner, "F13");
+
+        keys.Raise(owner, GlobalKeyEvent.Down);
+        keys.Raise(owner, GlobalKeyEvent.Up);
+        var (start, done) = Assert.Single(ask.Asked);
+        Assert.Null(start);
+        Assert.Null(service.Active);
+
+        done("Hello\nworld");
+        Assert.Equal(text.Id, service.Active);
+        Assert.Equal(DrawTool.Text, drawing.Tool);
+        Assert.Equal("Hello\nworld", drawing.Style!.Text);
+        Assert.Equal("Hello\nworld", service.WrittenBy(text.Id));
+
+        // Asked again, with the last words, from the notch's button too.
+        service.Stop();
+        service.Toggle(text.Id);
+        Assert.Equal("Hello\nworld", ask.Asked[^1].Start);
+        ask.Asked[^1].Done("Bye");
+        Assert.Equal("Bye", drawing.Style!.Text);
+    }
+
+    [Fact]
+    public async Task TheTextTool_WithNothingToAsk_DoesntStart()
+    {
+        var (service, drawing, _, _) = await Make();
+        var text = service.Add(DrawTool.Text);
+        service.Start(text.Id);
+        Assert.Null(service.Active);
+        Assert.False(drawing.Drawing);
+    }
+
+    [Fact]
     public async Task Locate_WhileTheLaserShows_LeavesTheLaserShowing()
     {
         var (service, drawing, _, _) = await Make();
@@ -1216,7 +1265,7 @@ public sealed class DrawTests
         Assert.Empty(keys.All);
     }
 
-    static async Task<(DrawService Service, FakeDrawing Drawing, FakeKeys Keys, DrawSettings Settings)> Make(TimeProvider? time = null, bool allOn = true, MemorySettings? stored = null, FakeCapture? capture = null, FakePlayer? player = null)
+    static async Task<(DrawService Service, FakeDrawing Drawing, FakeKeys Keys, DrawSettings Settings)> Make(TimeProvider? time = null, bool allOn = true, MemorySettings? stored = null, FakeCapture? capture = null, FakePlayer? player = null, FakeAsk? ask = null)
     {
         var settings = new DrawSettings();
         settings.Bind(stored ?? new MemorySettings());
@@ -1229,7 +1278,7 @@ public sealed class DrawTests
         var keys = new FakeKeys();
         IScreenCapture[] captures = capture == null ? [] : [capture];
         ICelebrationPlayer[] players = player == null ? [] : [player];
-        var service = new DrawService([drawing], [keys], captures, settings, new Inline(), NullLogger<DrawService>.Instance, time, celebrations: players);
+        var service = new DrawService([drawing], [keys], captures, settings, new Inline(), NullLogger<DrawService>.Instance, time, celebrations: players, texts: ask == null ? [] : [ask]);
         await service.StartAsync(CancellationToken.None);
         return (service, drawing, keys, settings);
     }
@@ -1250,6 +1299,13 @@ public sealed class DrawTests
             this.old = [];
             return given;
         }
+    }
+
+    /// <summary>Asks for the text tool's words as the popup would: each ask kept, answered when the test says.</summary>
+    internal sealed class FakeAsk : IDrawTextAsk
+    {
+        public List<(string? Start, Action<string> Done)> Asked { get; } = [];
+        public void Ask(string? start, Action<string> done) => this.Asked.Add((start, done));
     }
 
     sealed class Clock : TimeProvider

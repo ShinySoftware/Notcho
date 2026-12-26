@@ -255,4 +255,16 @@
     <value>To pixelate what's under the box, Notcho has to see the screen. Until that's allowed the blur doesn't start. macOS may ask to reopen Notcho.</value>
     <comment>Explains why the blur needs Screen Recording</comment>
   </data>
+  <data name="TextKey" xml:space="preserve">
+    <value>Text</value>
+    <comment>Kind of tool: words on the screen</comment>
+  </data>
+  <data name="TextSize" xml:space="preserve">
+    <value>Text size</value>
+    <comment>The text tool's size</comment>
+  </data>
+  <data name="TextNote" xml:space="preserve">
+    <value>A tap of its key on its own, or its button in the notch, asks what to write; then each click puts it on a label in the tool's colour (drag to move it before letting go), until Esc or a right click. Tap again for other words.</value>
+    <comment>Footer under the Text tool</comment>
+  </data>
 </root>

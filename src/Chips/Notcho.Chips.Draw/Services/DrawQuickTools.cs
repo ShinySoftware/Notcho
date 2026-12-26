@@ -66,6 +66,7 @@ sealed class DrawQuickTools : IQuickToolSource
         DrawTool.Highlighter => this.l.Highlighter,
         DrawTool.Steps => this.l.Steps,
         DrawTool.Blur => this.l.Blur,
+        DrawTool.Text => this.l.Text,
         DrawTool.Confetti => this.l.Confetti,
         DrawTool.Nachos => this.l.Nachos,
         DrawTool.Fireworks => this.l.Fireworks,

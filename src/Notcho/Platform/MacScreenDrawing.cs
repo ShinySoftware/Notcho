@@ -1197,6 +1197,45 @@ sealed class MacScreenDrawing : IScreenDrawing
             label.DrawAtPoint(new CGPoint(at.X - size.Width / 2, at.Y - size.Height / 2));
         }
 
+        /// <summary>
+        /// The text tool's words on a rounded label in its colour, centred where it was put, a line at each new line, in
+        /// black or white as reads best on the colour, with a soft shadow so the label stands off the slide.
+        /// </summary>
+        static void Label(CGContext context, DrawPoint at, DrawStyle style)
+        {
+            var lines = DrawMarks.Lines(style.Text);
+            if (lines.Count == 0)
+                return;
+            var c = style.Colour;
+            var attributes = new NSStringAttributes
+            {
+                Font = NSFont.SystemFontOfSize((nfloat)style.Width, NSFontWeight.Bold),
+                ForegroundColor = DrawMarks.DarkInk(c) ? NSColor.Black : NSColor.White
+            };
+            var labels = lines.Select(line => new NSAttributedString(line.Length == 0 ? " " : line, attributes)).ToList();
+            var width = labels.Max(l => (double)l.Size.Width);
+            var lineHeight = labels.Max(l => (double)l.Size.Height);
+            var (padAcross, padDown) = DrawMarks.LabelPadding(style.Width);
+            var box = new CGRect(at.X - width / 2 - padAcross, at.Y - lineHeight * labels.Count / 2 - padDown, width + padAcross * 2, lineHeight * labels.Count + padDown * 2);
+            context.SaveState();
+            using (var shadow = new CGColor(0, 0, 0, (nfloat)0.4))
+                context.SetShadow(new CGSize(0, 2), 8, shadow);
+            context.SetFillColor(new CGColor((nfloat)c.Red, (nfloat)c.Green, (nfloat)c.Blue, 1));
+            var corner = (nfloat)Math.Min(style.Width * 0.4, box.Height / 2);
+            using (var path = CGPath.FromRoundedRect(box, corner, corner))
+            {
+                context.AddPath(path);
+                context.FillPath();
+            }
+            context.RestoreState();
+            for (var i = 0; i < labels.Count; i++)
+            {
+                var line = labels[i];
+                line.DrawAtPoint(new CGPoint(at.X - line.Size.Width / 2, box.Y + padDown + lineHeight * i));
+                line.Dispose();
+            }
+        }
+
         /// <summary>Each blur's picture of what's under it, pixelated, by the shape (kept by reference, as shapes may be alike).</summary>
         readonly Dictionary<DrawShape, CGImage> blurred = new(ReferenceEqualityComparer.Instance);
 
@@ -1295,6 +1334,11 @@ sealed class MacScreenDrawing : IScreenDrawing
             if (shape.Tool == DrawTool.Steps)
             {
                 Badge(context, points[^1], shape.Style, number);
+                return;
+            }
+            if (shape.Tool == DrawTool.Text)
+            {
+                Label(context, points[^1], shape.Style);
                 return;
             }
             var width = (nfloat)shape.Style.Width;

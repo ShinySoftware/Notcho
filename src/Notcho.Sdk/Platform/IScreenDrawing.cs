@@ -50,7 +50,12 @@ public enum DrawTool
     /// A box dragged out over something private, shown pixelated from what's under it as that changes, until it goes as
     /// the tool's keep says (see <see cref="DrawMarks.Blocks"/>). Needs to see the screen, as the magnifier does.
     /// </summary>
-    Blur
+    Blur,
+    /// <summary>
+    /// Words typed first (<see cref="DrawStyle.Text"/>), put on a label in the tool's colour at each click, following the
+    /// drag until let go; <see cref="DrawStyle.Width"/> is the text's size.
+    /// </summary>
+    Text
 }
 
 /// <summary>A point on one display, in points from its top-left corner.</summary>
@@ -69,6 +74,9 @@ public sealed record DrawStyle(Color Colour, double Width)
 
     /// <summary>The magnifier's lens, its radius in points (<see cref="PointerTools.Lens"/>); nothing else has one.</summary>
     public double Lens { get; init; } = PointerTools.LoupeRadius;
+
+    /// <summary>What the text tool writes, a line at each new line; nothing else has any.</summary>
+    public string? Text { get; init; }
 
     /// <summary>The same style, its width (or a pointer tool's size) and lens kept to what the overlay draws for that tool.</summary>
     public DrawStyle Clamped(DrawTool tool)

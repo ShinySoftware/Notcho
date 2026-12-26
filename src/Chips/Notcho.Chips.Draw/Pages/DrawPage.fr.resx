@@ -199,4 +199,13 @@
   <data name="BlurAccess" xml:space="preserve">
     <value>Pour pixeliser ce que couvre le cadre, Notcho doit voir l'écran. Tant que ce n'est pas autorisé, le flou ne démarre pas. macOS peut demander de rouvrir Notcho.</value>
   </data>
+  <data name="TextKey" xml:space="preserve">
+    <value>Texte</value>
+  </data>
+  <data name="TextSize" xml:space="preserve">
+    <value>Taille du texte</value>
+  </data>
+  <data name="TextNote" xml:space="preserve">
+    <value>Un appui seul sur sa touche, ou sur son bouton dans l'encoche, demande quoi écrire ; chaque clic le pose ensuite sur une étiquette de la couleur de l'outil (faites glisser pour la déplacer avant de relâcher), jusqu'à Échap ou un clic droit. Appuyez de nouveau pour d'autres mots.</value>
+  </data>
 </root>

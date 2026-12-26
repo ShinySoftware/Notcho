@@ -51,7 +51,7 @@ public static class DrawGeometry
 
     /// <summary>A drag far enough to draw something; a pen stroke always is, so a click leaves a dot.</summary>
     public static bool IsShape(DrawTool tool, DrawPoint from, DrawPoint to)
-        => tool.IsFreehand() || tool == DrawTool.Steps || Distance(from, to) >= MinDrag;
+        => tool.IsFreehand() || tool is DrawTool.Steps or DrawTool.Text || Distance(from, to) >= MinDrag;
 
     /// <summary>A tool that keeps every point the pointer passes (the pen, the highlighter), rather than where a drag starts and ends.</summary>
     public static bool IsFreehand(this DrawTool tool) => tool is DrawTool.Pen or DrawTool.Highlighter;

@@ -1207,6 +1207,30 @@ sealed class WindowsScreenDrawing : IScreenDrawing
             canvas.DrawText(text, x, y - (metrics.Ascent + metrics.Descent) / 2, SKTextAlign.Center, font, ink);
         }
 
+        /// <summary>
+        /// The text tool's words on a rounded label in its colour, centred where it was put, a line at each new line, in
+        /// black or white as reads best on the colour, with a soft shadow so the label stands off the slide.
+        /// </summary>
+        static void Label(SKCanvas canvas, DrawPoint at, DrawStyle style)
+        {
+            var lines = DrawMarks.Lines(style.Text);
+            if (lines.Count == 0)
+                return;
+            using var font = new SKFont(PillTypeface.Value, (float)style.Width);
+            var metrics = font.Metrics;
+            var lineHeight = metrics.Descent - metrics.Ascent;
+            var width = lines.Max(l => font.MeasureText(l));
+            var (padAcross, padDown) = DrawMarks.LabelPadding(style.Width);
+            var box = SKRect.Create((float)(at.X - width / 2 - padAcross), (float)(at.Y - lineHeight * lines.Count / 2 - padDown), (float)(width + padAcross * 2), (float)(lineHeight * lines.Count + padDown * 2));
+            var corner = (float)Math.Min(style.Width * 0.4, box.Height / 2);
+            using (var shadow = SKImageFilter.CreateDropShadow(0, 2, 6, 6, new SKColor(0, 0, 0, 102)))
+            using (var fill = new SKPaint { Color = Ink(style.Colour, 1), IsAntialias = true, ImageFilter = shadow })
+                canvas.DrawRoundRect(box, corner, corner, fill);
+            using var ink = new SKPaint { Color = DrawMarks.DarkInk(style.Colour) ? SKColors.Black : SKColors.White, IsAntialias = true };
+            for (var i = 0; i < lines.Count; i++)
+                canvas.DrawText(lines[i], (float)at.X, (float)(box.Top + padDown + lineHeight * i - metrics.Ascent), SKTextAlign.Center, font, ink);
+        }
+
         /// <summary>Each blur's picture of what's under it, pixelated, by the shape (kept by reference, as shapes may be alike).</summary>
         readonly Dictionary<DrawShape, SKImage> blurred = new(ReferenceEqualityComparer.Instance);
 
@@ -1317,6 +1341,11 @@ sealed class WindowsScreenDrawing : IScreenDrawing
             if (shape.Tool == DrawTool.Steps)
             {
                 Badge(canvas, points[^1], shape.Style, number);
+                return;
+            }
+            if (shape.Tool == DrawTool.Text)
+            {
+                Label(canvas, points[^1], shape.Style);
                 return;
             }
             var c = shape.Style.Colour;
