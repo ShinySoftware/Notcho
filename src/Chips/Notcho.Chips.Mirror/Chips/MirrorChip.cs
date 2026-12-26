@@ -33,8 +33,8 @@ public sealed class MirrorChip : NotchoChip
             t.Name = sp => sp.GetRequiredService<MirrorChipLocalized>().Mirror;
             t.Keywords = sp => sp.GetRequiredService<MirrorChipLocalized>().MirrorKeywords;
             t.About = sp => sp.GetRequiredService<MirrorChipLocalized>().MirrorAbout;
-            t.Group = TabGroup.System;
-            t.GroupOrder = 3;
+            t.Group = TabGroup.Now;
+            t.GroupOrder = 10;
             t.CanBeWidget = false;
         });
     }
