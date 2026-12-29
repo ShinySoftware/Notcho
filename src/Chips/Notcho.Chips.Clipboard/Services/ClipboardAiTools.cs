@@ -31,6 +31,12 @@ sealed class ClipboardAiTools(ClipboardService clipboard, IDispatcher dispatcher
     public bool IsAvailable => true;
     public bool HasWriteTools => true;
 
+    /// <summary>
+    /// Off until switched on in Settings ▸ Assistant: what's copied is often private (a message, an address, a code), so
+    /// the model sees it only once the person has chosen to let it.
+    /// </summary>
+    public bool OnByDefault => false;
+
     public string? Instructions =>
         "The clipboard history is private: use clipboard_history only when the user refers to something they copied, " +
         "and quote no more of it than they need. Times are the user's local time.";

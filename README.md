@@ -562,7 +562,7 @@ On the **Assistant** tab. Chat with an AI that can use the rest of Notcho: your 
   - **Today**: what your day holds, as the Today tab shows it, and what got done, your meetings and what's still open, for it to wrap up the day in its own words.
   - **Uptime**: how each site, port, name and certificate is doing; once allowed, check them now and add a watch, read as Settings reads what's typed.
   - **Ports**: what's listening on your computer, with its process and project; once allowed, stop one, as the tab's Stop does, after it asks you. Never Notcho itself.
-  - **Clipboard**: what you've copied lately (text only, each clip cut short), used only when you mention something you copied; never anything a password manager hid. With **Allow changes**, it copies text for you, ready to paste.
+  - **Clipboard** (off until you turn it on, as what you copy is often private): what you've copied lately (text only, each clip cut short), used only when you mention something you copied; never anything a password manager hid. With **Allow changes**, it copies text for you, ready to paste.
   - **File Tray**: the files in the tray, and the text of one: a text file's, a PDF's, a Word or Excel document's, or a picture's where your computer reads the text in pictures (macOS and Windows). With **Allow changes**, it saves text into the tray as a file (in Documents/Notcho).
   - **Weather**: the conditions now and the forecast for your places in the Weather tab.
   - **Currency**: an amount converted at today's rate, or a past day's.

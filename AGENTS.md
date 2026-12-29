@@ -209,7 +209,7 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   - `minutes` (`minutes_search`, `minutes_get`; read only, never starting a recording), `today` (`today_overview`,
     `today_wrapup`; read only), `uptime` (`uptime_status`; `uptime_check_now`, `uptime_add_watch`) and `ports`
     (`ports_list`; `ports_stop`, never Notcho's own process, one read on demand that never starts the tab's reading).
-  - `clipboard` (the recent text clips, cut short, never a picture; `clipboard_copy` to write, through
+  - `clipboard` (off until switched on, `OnByDefault` false: the recent text clips, cut short, never a picture; `clipboard_copy` to write, through
     `ClipboardService.Copy`: what a password manager marks concealed never reaches the history, so never the model);
     `tray` (`tray_list`, `tray_read` giving a file's text: a text file's, a PDF's or an office document's through
     Shiny.DocumentConvert as Markdown, a picture's through `IScreenCapture.RecogniseFileTextAsync` where `ReadsFileText`,

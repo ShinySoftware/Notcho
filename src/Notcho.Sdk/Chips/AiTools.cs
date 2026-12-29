@@ -37,7 +37,7 @@ public interface IAiToolSource
 
     /// <summary>
     /// Whether its tools are given before the person has said anything in Settings ▸ Assistant. Most are (a new chip's
-    /// tools start on); one that sees more than a chip's own things (the screen) says false, and is off until switched on.
+    /// tools start on); one that sees more than a chip's own things (the screen) or what's private (the clipboard's history) says false, and is off until switched on.
     /// </summary>
     bool OnByDefault => true;
 

@@ -45,6 +45,7 @@ public sealed class ChipAiToolsTests : IDisposable
         var (tools, _, _) = Clipboard();
         Assert.Equal("clipboard", tools.Id);
         Assert.True(tools.HasWriteTools);
+        Assert.False(((IAiToolSource)tools).OnByDefault);
         Assert.Equal(["clipboard_history"], Names(tools, write: false));
         Assert.Equal(["clipboard_history", "clipboard_copy"], Names(tools, write: true));
     }
