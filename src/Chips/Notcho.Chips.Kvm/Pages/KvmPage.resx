@@ -118,4 +118,10 @@
   <data name="CarriedFooter" xml:space="preserve">
     <value>What you copy goes across as the pointer does, ready to paste on the other computer, and what you copy there comes back with it: text and pictures. A computer the Clipboard switch already shares with has every copy as it's made.</value>
   </data>
+  <data name="DraggedFiles" xml:space="preserve">
+    <value>Files dragged over the edge</value>
+  </data>
+  <data name="CarriedFilesFooter" xml:space="preserve">
+    <value>Files dragged over the edge go into the other computer's File Tray through Notcho Drop.</value>
+  </data>
 </root>

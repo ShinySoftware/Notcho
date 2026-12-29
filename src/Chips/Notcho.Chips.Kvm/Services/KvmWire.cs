@@ -30,7 +30,12 @@ public enum KvmFrameKind : byte
     /// <summary>Home to guest: let go of everything held, the pointer isn't coming back for now.</summary>
     Release = 9,
     /// <summary>Guest to home: driven from another computer now, so this one's turned away.</summary>
-    Busy = 10
+    Busy = 10,
+    /// <summary>
+    /// Home to guest, after Enter: files were being dragged as the pointer crossed, this many, and they're on their way
+    /// through Notcho Drop. The drag's button was held at home before the crossing, so nothing's pressed for it here.
+    /// </summary>
+    Files = 11
 }
 
 /// <summary>Why the pointer left a guest.</summary>
@@ -64,6 +69,7 @@ public readonly record struct KvmFrame(
     public static KvmFrame Pong(int number) => new(KvmFrameKind.Pong, Number: number);
     public static readonly KvmFrame Release = new(KvmFrameKind.Release);
     public static readonly KvmFrame Busy = new(KvmFrameKind.Busy);
+    public static KvmFrame Files(int count) => new(KvmFrameKind.Files, Number: count);
 }
 
 /// <summary>
@@ -78,7 +84,7 @@ public static class KvmWire
 
     /// <summary>
     /// A frame as bytes. Enter: x, y, edge (10). Move: dx, dy (9). Button: which, down (3). Wheel: dx, dy, lines (10).
-    /// Key: down, the code's length, the code (3 and up). Leave: edge, along, why (7). Ping and Pong: the number (5).
+    /// Key: down, the code's length, the code (3 and up). Leave: edge, along, why (7). Ping, Pong and Files: the number (5).
     /// </summary>
     public static byte[] Write(KvmFrame frame)
     {
@@ -90,7 +96,7 @@ public static class KvmWire
             KvmFrameKind.Button => 3,
             KvmFrameKind.Key => 3 + Math.Min(code.Length, MaxCode),
             KvmFrameKind.Leave => 7,
-            KvmFrameKind.Ping or KvmFrameKind.Pong => 5,
+            KvmFrameKind.Ping or KvmFrameKind.Pong or KvmFrameKind.Files => 5,
             _ => 1
         }];
         var span = bytes.AsSpan();
@@ -121,6 +127,7 @@ public static class KvmWire
                 break;
             case KvmFrameKind.Ping:
             case KvmFrameKind.Pong:
+            case KvmFrameKind.Files:
                 BinaryPrimitives.WriteInt32LittleEndian(span[1..], frame.Number);
                 break;
         }
@@ -146,6 +153,7 @@ public static class KvmWire
                 => KvmFrame.Leave((KvmEdge)bytes[1], Single(bytes, 2), bytes[6] == 1 ? KvmLeaving.TakenBack : KvmLeaving.Edge),
             KvmFrameKind.Ping when bytes.Length >= 5 => KvmFrame.Ping(BinaryPrimitives.ReadInt32LittleEndian(bytes[1..])),
             KvmFrameKind.Pong when bytes.Length >= 5 => KvmFrame.Pong(BinaryPrimitives.ReadInt32LittleEndian(bytes[1..])),
+            KvmFrameKind.Files when bytes.Length >= 5 => KvmFrame.Files(BinaryPrimitives.ReadInt32LittleEndian(bytes[1..])),
             KvmFrameKind.Release => KvmFrame.Release,
             KvmFrameKind.Busy => KvmFrame.Busy,
             _ => null

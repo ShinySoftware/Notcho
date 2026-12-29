@@ -314,7 +314,7 @@ public sealed class DropServer : IAsyncDisposable
         var now = this.options.Time.GetUtcNow();
         var id = Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-        var transfer = new DropTransfer(id, DropDirection.Receiving, name, now) { Files = files, State = DropTransferState.Moving };
+        var transfer = new DropTransfer(id, DropDirection.Receiving, name, now) { Files = files, State = DropTransferState.Moving, PeerFingerprint = fingerprint };
         var entry = new Inbound(transfer, fingerprint, SHA256.HashData(Encoding.UTF8.GetBytes(token)), folder)
         {
             Done = new bool[files.Count],

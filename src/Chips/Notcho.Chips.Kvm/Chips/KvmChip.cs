@@ -30,6 +30,7 @@ public sealed class KvmChip : NotchoChip
         chip.Permission<KvmPermission>();
         chip.SettingsPage<KvmPage>();
         chip.Item<KvmItem>();
+        chip.Notch<KvmNotch>();
         chip.DeckActions<KvmDeckActions>();
         chip.Lifecycle<KvmService>();
         chip.GuideStep(KvmGuide.TurnedOn, GuideGoals.Computers, s => s
@@ -143,6 +144,15 @@ sealed class KvmItem : NotchItem
 
     public override PeekPart? Peek(PeekKit kit)
         => this.Text is { } text ? PeekKit.BadgePart(this.kvm.Away != null ? "cursorarrow" : "keyboard", Ui.Blue, text, Ui.Text) : null;
+}
+
+/// <summary>Files dragged over the edge from the computer driving this one pop the notch open on the tray they landed in.</summary>
+sealed class KvmNotch(KvmService kvm) : NotchBehaviour
+{
+    static readonly TimeSpan Hold = TimeSpan.FromSeconds(4);
+
+    public override void Attach(INotch notch)
+        => this.On(h => kvm.FilesLanded += h, h => kvm.FilesLanded -= h, () => notch.PopOpen(KvmService.TrayTabId, Hold));
 }
 
 /// <summary>

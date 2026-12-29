@@ -248,6 +248,11 @@ The one thing a KVM must never do is leave a computer with a key held down or a 
   channel as the pointer crosses (home's) and as it leaves (the guest's), only when the other computer doesn't have it
   yet (`KvmClipboard`), text and pictures, never to a computer whose Clipboard switch already shares every copy. A
   switch in Settings ▸ Keyboard and Mouse, on to start with.
+- Files dragged over the edge (from Phase 7) are in: a Mac reads a drag's files off the drag pasteboard as the pointer
+  crosses with the button held (`IFileDrag`, `MacFileDrag`), calls the drag off with Escape, says so with a `Files` stream
+  frame, and sends them through Notcho Drop (`IComputerFiles`, the tray chip's), into the other computer's tray, which
+  pops open. Windows has no `IFileDrag` yet: another app's OLE drag can't be read without being a drop target under the
+  pointer, which a capture parks.
 
 ## Phases
 
@@ -267,5 +272,5 @@ The one thing a KVM must never do is leave a computer with a key held down or a 
    English, French and Spanish, the README's How it works.
 6. **Linux**: `LinuxRemoteInput` (guest) on XTest and the RemoteDesktop portal, then capture on X11, then the
    InputCapture portal under Wayland.
-7. **Later**: dragging files over the edge through Notcho Drop; the screen saver and lock following across (lock one,
+7. **Later**: dragging files over the edge through Notcho Drop (built from a Mac; a PC's drags still to come); the screen saver and lock following across (lock one,
    lock all); a guest without a monitor shown in a window (a virtual display there and AirPlay or a stream here: the V).

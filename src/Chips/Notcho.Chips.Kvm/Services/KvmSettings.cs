@@ -72,6 +72,16 @@ public sealed class KvmSettings : ChipSettings
         set => this.Set(nameof(this.KvmShareClipboard), value);
     }
 
+    /// <summary>
+    /// Files dragged to an edge onto another computer go across with the pointer, into its File Tray through Notcho Drop.
+    /// On to start with.
+    /// </summary>
+    public bool KvmSendDraggedFiles
+    {
+        get => this.Bool(nameof(this.KvmSendDraggedFiles), true);
+        set => this.Set(nameof(this.KvmSendDraggedFiles), value);
+    }
+
     /// <summary>The shortcut home (<see cref="KeyShortcuts"/>), or empty for none.</summary>
     public string KvmHomeKey
     {

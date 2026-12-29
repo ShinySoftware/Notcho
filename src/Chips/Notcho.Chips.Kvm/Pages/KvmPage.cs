@@ -147,12 +147,14 @@ sealed class KvmPage : ChipSettingsPage
     /// <summary>What goes across with the pointer: the clipboard.</summary>
     TableSection CarriedSection(SettingsPageHost page)
     {
-        var section = Section(this.l.CarriedTitle, this.l.CarriedFooter);
+        var section = Section(this.l.CarriedTitle, this.kvm.CanDragFiles ? $"{this.l.CarriedFooter} {this.l.CarriedFilesFooter}" : this.l.CarriedFooter);
         section.Cells.Add(Switch(this.l.ClipboardFollows, "doc.on.clipboard", Ui.Teal, this.settings.KvmShareClipboard, on =>
         {
             this.settings.KvmShareClipboard = on;
             page.RebuildPage();
         }));
+        if (this.kvm.CanDragFiles)
+            section.Cells.Add(Switch(this.l.DraggedFiles, "doc.on.doc", Ui.Teal, this.settings.KvmSendDraggedFiles, on => this.settings.KvmSendDraggedFiles = on));
         return section;
     }
 

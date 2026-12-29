@@ -118,4 +118,10 @@
   <data name="CarriedFooter" xml:space="preserve">
     <value>Lo que copias pasa con el puntero, listo para pegar en el otro ordenador, y lo que copias allí vuelve con él: texto e imágenes. Un ordenador con el que el interruptor Portapapeles ya comparte recibe cada copia en cuanto se hace.</value>
   </data>
+  <data name="DraggedFiles" xml:space="preserve">
+    <value>Archivos arrastrados más allá del borde</value>
+  </data>
+  <data name="CarriedFilesFooter" xml:space="preserve">
+    <value>Los archivos arrastrados más allá del borde van a la Bandeja de archivos del otro ordenador, mediante Notcho Drop.</value>
+  </data>
 </root>

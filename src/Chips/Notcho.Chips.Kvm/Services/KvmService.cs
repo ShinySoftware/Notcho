@@ -32,6 +32,12 @@ public sealed class KvmService : IChipLifecycle, IDisposable
     /// </summary>
     public const string ClipboardFeatureId = "clipboard";
 
+    /// <summary>The File Tray's tab, popped open for a moment when files dragged over the edge land in it.</summary>
+    public const string TrayTabId = "Tray";
+
+    /// <summary>How long the main thread has to say what's being dragged before the pointer crosses without it.</summary>
+    static readonly TimeSpan DragAskFor = TimeSpan.FromMilliseconds(500);
+
     /// <summary>How long a capture lasts without the other computer answering a ping: then the pointer comes home by itself.</summary>
     static readonly TimeSpan Limit = TimeSpan.FromMilliseconds(1500);
     static readonly TimeSpan PingEvery = TimeSpan.FromMilliseconds(250);
@@ -45,6 +51,8 @@ public sealed class KvmService : IChipLifecycle, IDisposable
     readonly IDispatcher dispatcher;
     readonly GuideMarks? guide;
     readonly ClipboardService clipboard;
+    readonly IFileDrag? drag;
+    readonly IComputerFiles? files;
     readonly ILogger<KvmService> logger;
     readonly Lock gate = new();
     readonly KvmPush push;
@@ -79,10 +87,14 @@ public sealed class KvmService : IChipLifecycle, IDisposable
         IEnumerable<IGlobalKey> keys,
         IDispatcher dispatcher,
         ClipboardService clipboard,
+        IEnumerable<IFileDrag> drags,
+        IEnumerable<IComputerFiles> files,
         ILogger<KvmService> logger,
         GuideMarks? guide = null)
     {
         this.clipboard = clipboard;
+        this.drag = drags.FirstOrDefault();
+        this.files = files.FirstOrDefault();
         this.pairing = pairing;
         this.settings = settings;
         this.capture = captures.FirstOrDefault(c => c.IsSupported);
@@ -98,6 +110,12 @@ public sealed class KvmService : IChipLifecycle, IDisposable
 
     /// <summary>Something below changed. On the main thread.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>Files dragged over the edge from the computer driving this one reached the tray. On the main thread.</summary>
+    public event EventHandler? FilesLanded;
+
+    /// <summary>Files dragged to an edge can go across: this head sees a drag's files, and Notcho Drop runs to send them.</summary>
+    public bool CanDragFiles => this.drag != null && this.files != null;
 
     /// <summary>This computer can drive others: it can capture, and see its own displays.</summary>
     public bool CanDrive => this.capture != null && this.snapper != null;
@@ -220,6 +238,8 @@ public sealed class KvmService : IChipLifecycle, IDisposable
         // What's on the clipboard here, copied or put there from another computer, to take across with the pointer.
         this.clipboard.Copied += (_, copy) => this.clips.Now(KvmClip.From(copy.Text, copy.Png));
         this.clipboard.Received += (_, copy) => this.clips.Now(KvmClip.From(copy.Text, copy.Png));
+        if (this.files != null)
+            this.files.Arrived += this.OnFilesArrived;
 
         this.ReadOwnScreens();
         this.timer = this.dispatcher.CreateTimer();
@@ -425,6 +445,7 @@ public sealed class KvmService : IChipLifecycle, IDisposable
         {
             this.watching = watch;
             this.capture?.WatchPointer(watch);
+            this.drag?.Watch(watch);
         }
         this.WatchKeys();
         this.Changed?.Invoke(this, EventArgs.Empty);
@@ -464,6 +485,14 @@ public sealed class KvmService : IChipLifecycle, IDisposable
             this.away = next;
         }
         this.held.Clear();
+        // Files dragged to the edge go across instead: the drag is called off here before the capture takes the mouse.
+        var dragged = await this.DraggedAsync(crossing.ComputerId);
+        // Brought home (or on) while the drag was asked about: this crossing is over before it began.
+        if (this.away != next)
+        {
+            next.Dispose();
+            return;
+        }
         if (!this.capture.Start(Limit))
         {
             this.away = null;
@@ -471,6 +500,11 @@ public sealed class KvmService : IChipLifecycle, IDisposable
             return;
         }
         next.Send(KvmFrame.Enter(crossing.Entry, crossing.EntryEdge));
+        if (dragged.Count > 0)
+        {
+            next.Send(KvmFrame.Files(dragged.Count));
+            _ = Task.Run(() => this.SendFilesAsync(crossing.ComputerId, dragged));
+        }
         _ = Task.Run(() => this.ShareClipboardAsync(crossing.ComputerId));
         Usage.Action("kvm.cross", ("from", this.OsName), ("to", this.ScreensOf(crossing.ComputerId)?.Os));
         this.guide?.Mark(KvmGuide.Crossed);
@@ -714,6 +748,65 @@ public sealed class KvmService : IChipLifecycle, IDisposable
             _ = pipe.SendAsync(KvmWire.Write(back.Frame)).AsTask();
         this.DrivenChanged();
         _ = Task.Run(() => this.ShareClipboardAsync(back.To));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Files dragged over the edge
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The files being dragged as the pointer crosses, asked on the main thread, the drag called off here when there are
+    /// some; none when it's off, the head can't see drags, Drop can't reach the computer, or the main thread is too slow
+    /// to say (the drag then stays as it is).
+    /// </summary>
+    async Task<IReadOnlyList<string>> DraggedAsync(string computerId)
+    {
+        if (this.drag is not { } drag || this.files is not { } files || !this.settings.KvmSendDraggedFiles || !files.CanSend(computerId))
+            return [];
+        IReadOnlyList<string> dragged = [];
+        using var late = new CancellationTokenSource();
+        var asked = this.dispatcher.DispatchAsync(() =>
+        {
+            if (late.IsCancellationRequested)
+                return;
+            dragged = drag.Dragged();
+            if (dragged.Count > 0)
+                drag.Cancel();
+        });
+        try
+        {
+            await asked.WaitAsync(DragAskFor);
+            return dragged;
+        }
+        catch (TimeoutException)
+        {
+            late.Cancel();
+            return [];
+        }
+    }
+
+    /// <summary>Files dragged over the edge, sent through Notcho Drop into the other computer's tray.</summary>
+    async Task SendFilesAsync(string computerId, IReadOnlyList<string> dragged)
+    {
+        try
+        {
+            var sent = await this.files!.SendAsync(computerId, dragged);
+            Usage.Action("kvm.files", ("count", dragged.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("sent", sent ? "yes" : "no"));
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Keyboard and Mouse: files dragged over the edge didn't reach {Computer}", computerId);
+        }
+    }
+
+    /// <summary>Files reached the tray here: the ones dragged over the edge from the computer driving this one pop it open.</summary>
+    void OnFilesArrived(object? sender, ComputerFilesArrived arrived)
+    {
+        bool landed;
+        lock (this.gate)
+            landed = this.guest.Landed(arrived.ComputerId);
+        if (landed)
+            this.FilesLanded?.Invoke(this, EventArgs.Empty);
     }
 
     // ---------------------------------------------------------------------------------------------

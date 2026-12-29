@@ -118,4 +118,10 @@
   <data name="CarriedFooter" xml:space="preserve">
     <value>Ce que vous copiez passe avec le pointeur, prêt à être collé sur l'autre ordinateur, et ce que vous y copiez revient avec lui : du texte et des images. Un ordinateur avec qui l'interrupteur Presse-papiers partage déjà reçoit chaque copie au moment où elle est faite.</value>
   </data>
+  <data name="DraggedFiles" xml:space="preserve">
+    <value>Fichiers glissés au-delà du bord</value>
+  </data>
+  <data name="CarriedFilesFooter" xml:space="preserve">
+    <value>Les fichiers glissés au-delà du bord vont dans le Plateau de fichiers de l'autre ordinateur, par Notcho Drop.</value>
+  </data>
 </root>

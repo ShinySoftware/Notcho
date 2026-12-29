@@ -19,12 +19,18 @@ public sealed class KvmGuest(IRemoteInput input, Func<KvmScreens> screens, Func<
     /// <summary>How long a driven computer waits without a frame before letting go of everything.</summary>
     public const long Quiet = 1000;
 
+    /// <summary>How long files dragged over the edge are looked out for after the drag crossed: a big folder takes a while.</summary>
+    public const long FilesFor = 10 * 60 * 1000;
+
     readonly HashSet<string> keys = [];
     readonly HashSet<int> buttons = [];
     readonly ClickCounter clicks = new();
     Point at;
     KvmEdge facing;
     long last;
+    /// <summary>The computer whose dragged files are on their way, and when the drag crossed.</summary>
+    string? filesFrom;
+    long filesAt;
 
     /// <summary>The computer driving this one now, by id; null when none is.</summary>
     public string? Driver { get; private set; }
@@ -54,6 +60,12 @@ public sealed class KvmGuest(IRemoteInput input, Func<KvmScreens> screens, Func<
                 return [KvmFrame.Pong(frame.Number)];
             case KvmFrameKind.Release:
                 this.LetGo();
+                return [];
+            case KvmFrameKind.Files when frame.Number > 0:
+                // The drag's button went down at home before the crossing: nothing's pressed for it here, so its up
+                // (which home keeps) has nothing to let go of. The files come through Notcho Drop.
+                this.filesFrom = from;
+                this.filesAt = milliseconds();
                 return [];
             default:
                 return [];
@@ -129,6 +141,18 @@ public sealed class KvmGuest(IRemoteInput input, Func<KvmScreens> screens, Func<
         if (this.Driver == null || milliseconds() - this.last < Quiet)
             return false;
         this.LetGo();
+        return true;
+    }
+
+    /// <summary>
+    /// Files from a computer reached this one's tray: true when they're the ones dragged over the edge from it (so the
+    /// tray is shown), once. Kept whether or not it's still driving, as the pointer may be back before they land.
+    /// </summary>
+    public bool Landed(string from)
+    {
+        if (this.filesFrom != from || milliseconds() - this.filesAt > FilesFor)
+            return false;
+        this.filesFrom = null;
         return true;
     }
 

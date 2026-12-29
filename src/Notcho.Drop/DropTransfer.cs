@@ -37,6 +37,9 @@ public sealed class DropTransfer
     public string Id { get; internal set; }
     public DropDirection Direction { get; }
     public string PeerName { get; }
+
+    /// <summary>On the receiving side, the sender's certificate's fingerprint: who it really is, whatever it calls itself.</summary>
+    public string? PeerFingerprint { get; init; }
     public DateTimeOffset Started { get; }
     public IReadOnlyList<DropFile> Files { get; internal set; } = [];
     public long TotalBytes => this.Files.Sum(f => f.Size);

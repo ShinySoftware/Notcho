@@ -699,6 +699,14 @@ The design, so it isn't redone:
   text's UTF-8 or a PNG, at most `KvmClipboard.MaxTextBytes`/`MaxImageBytes`), answered with an empty `clip` once it's
   on the clipboard there; no answer (an older Notcho, offline) and it's sent again next time. Never to a computer the
   Clipboard chip's own switch is on for (`ClipboardFeatureId`): it has every copy already.
+- **Files dragged over the edge** (`KvmSendDraggedFiles`, on to start with): as the pointer crosses, home asks the head's
+  `IFileDrag` (SDK; `MacFileDrag`, the drag pasteboard while the button's held and changed since the last mouse down;
+  none on Windows or Linux yet) on the main thread, calls the drag off there (Escape, with Notcho's mark, which the
+  capture passes through), sends a `Files` frame after `Enter`, and sends the files through `IComputerFiles` (SDK; the
+  tray chip's `DropComputerFiles`, Notcho Drop found by the pairing's certificate, so a paired computer with Drop on takes
+  them without asking, into its tray). The guest pops the tray open (`KvmNotch`, `PopOpen("Tray")`) when files from the
+  computer that sent `Files` land (`KvmGuest.Landed`, within `FilesFor`). The guest never presses the drag's button: it
+  went down at home before the crossing and its up stays there (`CapturedButtons`). Never a reference to the Tray chip.
 - **Units**: each side's own (`SnapDisplay` frames: points on a Mac, pixels on Windows), with `UnitsPerPoint` on the
   channel's `screens` message; moves travel in points. Placing is kept in points, so it's the same at either end; the
   other side keeps the mirror (`KvmPlacement.Mirror`, sent as `place`). `KvmPlaces`, `KvmSwaps` and `KvmLocked` are

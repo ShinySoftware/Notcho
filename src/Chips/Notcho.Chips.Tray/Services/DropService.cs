@@ -21,6 +21,8 @@ public sealed class DropService
     /// <summary>How long a finished transfer stays in the tray, saying how it went.</summary>
     static readonly TimeSpan FinishedShown = TimeSpan.FromSeconds(10);
     static readonly TimeSpan AskFor = TimeSpan.FromSeconds(60);
+    /// <summary>How long a computer files are sent to without the picker is looked for on the network.</summary>
+    static readonly TimeSpan FindFor = TimeSpan.FromSeconds(6);
     const int MaxTransfersKept = 4;
 
     readonly DropSettings settings;
@@ -57,6 +59,9 @@ public sealed class DropService
 
     /// <summary>Something the tray shows changed: the others nearby, an offer waiting, a transfer starting or ending. On the main thread.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>Files from another Notcho arrived and went into the tray. On the main thread.</summary>
+    public event EventHandler<DropTransfer>? Received;
 
     /// <summary>This platform can find the others (mDNS is registered).</summary>
     public bool IsSupported => this.mdns != null;
@@ -263,9 +268,12 @@ public sealed class DropService
     void OnReceiving(DropTransfer transfer)
     {
         this.Keep(transfer);
-        if (transfer.State == DropTransferState.Done && transfer.Saved.Count > 0)
+        var arrived = transfer.State == DropTransferState.Done && transfer.Saved.Count > 0;
+        if (arrived)
             this.tray.Add(transfer.Saved);
         this.Raise();
+        if (arrived)
+            this.Received?.Invoke(this, transfer);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -328,6 +336,59 @@ public sealed class DropService
                 this.Raise();
             });
         }
+    }
+
+    /// <summary>
+    /// Sends files to the Notcho with this certificate, without the picker: found on the network (for a few seconds at
+    /// most), then sent as the picker would, the transfer shown in the tray. True once they've all arrived. For a paired
+    /// computer, which takes them without asking where Drop is on for this one.
+    /// </summary>
+    public async Task<bool> SendToAsync(string fingerprint, IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
+    {
+        if (!this.IsSupported || paths.Count == 0)
+            return false;
+        var peer = await this.FindAsync(fingerprint, cancellationToken);
+        if (peer == null)
+        {
+            this.logger.LogInformation("Drop: the computer to send to wasn't found nearby");
+            return false;
+        }
+        var client = new DropClient(this.Identity(), this.Name, this.time, this.logger);
+        var transfer = client.Prepare(peer);
+        var cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        await this.dispatcher.DispatchAsync(() =>
+        {
+            this.sending[transfer] = cancel;
+            this.Keep(transfer);
+            this.Raise();
+        });
+        await this.SendAsync(client, peer, paths, transfer, cancel);
+        return transfer.State == DropTransferState.Done;
+    }
+
+    /// <summary>The Notcho nearby with this certificate, looked for until it's found or a few seconds have passed.</summary>
+    async Task<DropPeer?> FindAsync(string fingerprint, CancellationToken cancellationToken)
+    {
+        using var looking = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        looking.CancelAfter(FindFor);
+        try
+        {
+            var config = new MdnsBrowseConfig(DropProtocol.ServiceType) { ResolveServices = true, ResolveTimeout = TimeSpan.FromSeconds(3) };
+            await foreach (var result in this.mdns!.Browse(config, looking.Token))
+            {
+                var found = result.Status == MdnsBrowseStatus.Found ? Peer(result.Service) : null;
+                if (found is { Compatible: true } && String.Equals(found.Fingerprint, fingerprint, StringComparison.OrdinalIgnoreCase))
+                    return found;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "Drop: looking for a paired computer failed");
+        }
+        return null;
     }
 
     /// <summary>Stops a transfer: one being sent is called off on both sides.</summary>

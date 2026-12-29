@@ -298,6 +298,9 @@ sealed class MacInputCapture : IInputCapture
         // Past the limit, everything goes through, though the tap is still there for a moment.
         if (Environment.TickCount64 >= Interlocked.Read(ref this.deadline))
             return evt;
+        // What Notcho posted itself (Escape calling a drag off as the pointer crosses) is this Mac's, never the other's.
+        if (CGEventGetIntegerValueField(evt, SourceUserDataField) == MacRemoteInput.PostedMark)
+            return evt;
         var taken = Read(type, evt);
         // A button held as the pointer crossed (a drag reaching the edge) is let go of here, and not sent: the other
         // computer never had its down, and this Mac would otherwise think it still held when the pointer came back.

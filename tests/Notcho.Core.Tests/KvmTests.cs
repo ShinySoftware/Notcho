@@ -17,7 +17,8 @@ public sealed class KvmWireTests
         KvmFrame.Ping(70000),
         KvmFrame.Pong(-1),
         KvmFrame.Release,
-        KvmFrame.Busy
+        KvmFrame.Busy,
+        KvmFrame.Files(3)
     };
 
     [Theory]
@@ -220,6 +221,34 @@ public sealed class KvmGuestTests
         this.now += 100;
         guest.Received("home", KvmFrame.Button(0, true));
         Assert.Equal(2, this.input.LastClicks);
+    }
+
+    [Fact]
+    public void FilesDraggedOverTheEdgeLandOnceFromTheComputerThatDraggedThem()
+    {
+        var guest = this.Guest();
+        Assert.False(guest.Landed("home"));
+        guest.Received("home", KvmFrame.Enter(new Point(0, 500), KvmEdge.Left));
+        guest.Received("home", KvmFrame.Files(2));
+        // Nothing's pressed for the drag here: its button went down at home.
+        Assert.Empty(this.input.Buttons);
+        // The pointer may be home again before they land.
+        guest.Received("home", KvmFrame.Release);
+        Assert.False(guest.Landed("other"));
+        Assert.True(guest.Landed("home"));
+        Assert.False(guest.Landed("home"));
+    }
+
+    [Fact]
+    public void FilesFromAComputerNotDrivingOrLongAgoArentWaitedFor()
+    {
+        var guest = this.Guest();
+        guest.Received("home", KvmFrame.Files(1));
+        Assert.False(guest.Landed("home"));
+        guest.Received("home", KvmFrame.Enter(new Point(0, 500), KvmEdge.Left));
+        guest.Received("home", KvmFrame.Files(1));
+        this.now += KvmGuest.FilesFor + 1;
+        Assert.False(guest.Landed("home"));
     }
 
     sealed class FakeInput : IRemoteInput
