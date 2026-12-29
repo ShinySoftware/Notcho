@@ -35,5 +35,5 @@ public sealed class AssistantChatClients(AssistantSettings settings, AiClients c
         return client;
     }
 
-    public int? ContextWindow => settings.CurrentProvider() is { } provider ? AiProviderInfo.For(provider.Kind).ContextWindow : null;
+    public int? ContextWindow => settings.CurrentProvider() is { } provider ? clients.ContextWindow(provider) : null;
 }

@@ -16,4 +16,40 @@
   <data name="ModelNeeded" xml:space="preserve">
     <value>Necesita un modelo.</value>
   </data>
+  <data name="OnDeviceAbout" xml:space="preserve">
+    <value>Funciona en este Mac: gratis, privado y sin conexión. Responde solo con texto, sin las herramientas de los chips, y recuerda menos de una conversación larga.</value>
+  </data>
+  <data name="OnDeviceUnsupported" xml:space="preserve">
+    <value>No está en este ordenador: necesita un Mac con macOS 26 o posterior y Apple Intelligence.</value>
+  </data>
+  <data name="OnDeviceNotEligible" xml:space="preserve">
+    <value>Este Mac no puede usar Apple Intelligence.</value>
+  </data>
+  <data name="OnDeviceIntelligenceOff" xml:space="preserve">
+    <value>Activa Apple Intelligence en Ajustes del Sistema ▸ Apple Intelligence y Siri.</value>
+  </data>
+  <data name="OnDeviceNotReady" xml:space="preserve">
+    <value>Apple Intelligence aún se está preparando (puede que su modelo se esté descargando). Vuelve a intentarlo más tarde.</value>
+  </data>
+  <data name="OnDeviceTooLong" xml:space="preserve">
+    <value>Esta conversación es demasiado larga para el modelo de este Mac. Empieza una nueva.</value>
+  </data>
+  <data name="OnDeviceGuardrail" xml:space="preserve">
+    <value>El modelo de este Mac no responderá a eso: los controles de seguridad del sistema lo rechazaron.</value>
+  </data>
+  <data name="OnDeviceLanguage" xml:space="preserve">
+    <value>El modelo de este Mac no habla el idioma de esta conversación.</value>
+  </data>
+  <data name="OnDeviceRateLimited" xml:space="preserve">
+    <value>El modelo de este Mac está ocupado por ahora. Vuelve a intentarlo en un momento.</value>
+  </data>
+  <data name="OnDeviceBusy" xml:space="preserve">
+    <value>El modelo de este Mac está respondiendo a otra cosa. Vuelve a intentarlo en un momento.</value>
+  </data>
+  <data name="OnDeviceRefusal" xml:space="preserve">
+    <value>El modelo de este Mac se negó a responder a eso.</value>
+  </data>
+  <data name="OnDeviceFailed" xml:space="preserve">
+    <value>El modelo de este Mac no pudo responder.</value>
+  </data>
 </root>

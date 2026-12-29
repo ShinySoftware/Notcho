@@ -15,7 +15,12 @@ public enum AiProviderKind
     Ollama,
     LmStudio,
     /// <summary>Any other service that speaks OpenAI's chat completions, at an address given.</summary>
-    Custom
+    Custom,
+    /// <summary>
+    /// The language model that comes with the system and runs on this computer (<see cref="Notcho.Platform.IOnDeviceModel"/>):
+    /// on a Mac, macOS 26's with Apple Intelligence. No key, no address, no model to pick.
+    /// </summary>
+    OnDevice
 }
 
 /// <summary>
@@ -52,6 +57,7 @@ public sealed record AiProvider(string Id, AiProviderKind Kind, string Model, st
 /// <param name="TakesKey">An API key can be given at all (Copilot signs in instead).</param>
 /// <param name="KeysUrl">Where the person gets a key.</param>
 /// <param name="ContextWindow">Tokens the model can take, for the conversation's "getting long" warning; null when it varies too much to say.</param>
+/// <param name="TakesTools">The chips' tools are given to it; the on-device model answers from text alone (see <see cref="OnDeviceChatClient"/>).</param>
 public sealed record AiProviderInfo(
     AiProviderKind Kind,
     string? Name,
@@ -61,7 +67,8 @@ public sealed record AiProviderInfo(
     bool TakesKey,
     string DefaultModel,
     string? KeysUrl,
-    int? ContextWindow)
+    int? ContextWindow,
+    bool TakesTools = true)
 {
     public static readonly IReadOnlyList<AiProviderInfo> All =
     [
@@ -76,8 +83,14 @@ public sealed record AiProviderInfo(
         new(AiProviderKind.AzureOpenAi, "Azure OpenAI", null, true, true, true, "gpt-5", null, 128_000),
         new(AiProviderKind.Ollama, "Ollama", "http://localhost:11434/v1", true, false, true, "llama3.2", null, null),
         new(AiProviderKind.LmStudio, "LM Studio", "http://localhost:1234/v1", true, false, true, "", null, null),
+        // The system's model, whose context is 4,096 tokens on macOS 26 (more on later systems, which the model says:
+        // AiClients.ContextWindow asks it). Its one model is the system's own.
+        new(AiProviderKind.OnDevice, "Apple Intelligence", null, false, false, false, OnDeviceModelId, null, 4_096, TakesTools: false),
         new(AiProviderKind.Custom, null, null, true, false, true, "", null, null)
     ];
+
+    /// <summary>The on-device service's one model: the system's own, so there's nothing to pick.</summary>
+    public const string OnDeviceModelId = "system";
 
     public static AiProviderInfo For(AiProviderKind kind) => All.First(i => i.Kind == kind);
 }

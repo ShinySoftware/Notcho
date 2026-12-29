@@ -163,6 +163,16 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   a canned-HTTP test in `ClaudeChatClientTests`. Keys are `Secrets` (`AssistantKey|<id>`), so they sync;
   Copilot's GitHub token too (`CopilotSignIn`, the device flow, exchanged for Copilot's short-lived token per call).
   `IChatClientProvider` has no session, so the answering service is global, from the next message on.
+  The computer's own model is the kind `OnDevice` (stored by name: never renamed), the head's `IOnDeviceModel` (SDK;
+  `MacOnDeviceModel` only, so Windows and Linux never offer it): macOS 26's FoundationModels, which is Swift only, so it's
+  reached through Notcho's own Swift library (`src/Notcho.OnDevice`, `@_cdecl` C functions, built by `swiftc` in the Mac
+  csproj, FoundationModels weakly linked for macOS 14, in MonoBundle as a `PluginLibrary` so it's signed with the app),
+  loaded by its path under `AppContext.BaseDirectory` and called through function pointers with an `UnmanagedCallersOnly`
+  callback. `OnDeviceChatClient` is its `IChatClient`: a fresh session given the whole conversation each call, snapshots
+  handed on as what they add, tokens the system's count or an estimate (so compaction works), and no tools
+  (`AiProviderInfo.TakesTools` false: the framework runs tools inside its own session, outside the session's loop).
+  `OnDeviceRules` says when it's offered (the system has it and this computer can run it, even while it's off or getting
+  ready) and why it can't answer; its context is the model's own `ContextSize` (`AiClients.ContextWindow`).
 - **Other chips that want a model to write** (Episode's titles and chapters, Meeting minutes' summary, Translation with AI picked) take `IEnumerable<IAiChat>` (SDK; the
   Assistant registers `AssistantAiChat`, its answering service's client) and go without when there's none or it isn't
   `IsReady`. Never a reference to the Assistant chip, and never a client of their own.

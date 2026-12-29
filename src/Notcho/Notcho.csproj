@@ -145,6 +145,24 @@
         </ItemGroup>
     </Target>
 
+    <!-- The on-device model's library (src/Notcho.OnDevice, Notcho's own Swift): FoundationModels is Swift only, so
+         MacOnDeviceModel reaches it through this library's C functions. Built with swiftc when it changed, and put in the
+         bundle beside the managed code (Contents/MonoBundle) as a plug-in library: copied and signed with the app, never
+         linked to its executable, as it's loaded by its path only on macOS 26 and later. -->
+    <PropertyGroup>
+        <OnDeviceDir>$(MSBuildThisFileDirectory)../Notcho.OnDevice/</OnDeviceDir>
+        <OnDeviceLibrary>$(MSBuildThisFileDirectory)obj/ondevice/libNotchoOnDevice.dylib</OnDeviceLibrary>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <OnDeviceSources Include="$(OnDeviceDir)*.swift;$(OnDeviceDir)build.sh" />
+        <None Include="$(OnDeviceLibrary)" Link="libNotchoOnDevice.dylib" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" PublishFolderType="PluginLibrary" />
+    </ItemGroup>
+
+    <Target Name="BuildOnDeviceLibrary" BeforeTargets="BeforeBuild" Inputs="@(OnDeviceSources)" Outputs="$(OnDeviceLibrary)">
+        <Exec Command="&quot;$(OnDeviceDir)build.sh&quot; &quot;$(OnDeviceLibrary)&quot;" />
+    </Target>
+
     <!-- The local checkout of shinyorg/speech instead of the packages above (see Directory.Build.props). -->
     <ItemGroup Condition="'$(UseLocalShinySpeech)' == 'true'">
         <ProjectReference Include="$(ShinyAudioProject)" />

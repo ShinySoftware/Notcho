@@ -16,4 +16,40 @@
   <data name="ModelNeeded" xml:space="preserve">
     <value>Needs a model.</value>
   </data>
+  <data name="OnDeviceAbout" xml:space="preserve">
+    <value>Runs on this Mac: free, private and offline. It answers in words only, without the chips’ tools, and remembers less of a long conversation.</value>
+  </data>
+  <data name="OnDeviceUnsupported" xml:space="preserve">
+    <value>Not on this computer: it needs a Mac with macOS 26 or later and Apple Intelligence.</value>
+  </data>
+  <data name="OnDeviceNotEligible" xml:space="preserve">
+    <value>This Mac can’t run Apple Intelligence.</value>
+  </data>
+  <data name="OnDeviceIntelligenceOff" xml:space="preserve">
+    <value>Turn on Apple Intelligence in System Settings ▸ Apple Intelligence &amp; Siri.</value>
+  </data>
+  <data name="OnDeviceNotReady" xml:space="preserve">
+    <value>Apple Intelligence is still getting ready (its model may be downloading). Try again in a while.</value>
+  </data>
+  <data name="OnDeviceTooLong" xml:space="preserve">
+    <value>This conversation is too long for the model on this Mac. Start a new one.</value>
+  </data>
+  <data name="OnDeviceGuardrail" xml:space="preserve">
+    <value>The model on this Mac won’t answer that: the system’s safety checks turned it down.</value>
+  </data>
+  <data name="OnDeviceLanguage" xml:space="preserve">
+    <value>The model on this Mac doesn’t speak this conversation’s language.</value>
+  </data>
+  <data name="OnDeviceRateLimited" xml:space="preserve">
+    <value>The model on this Mac is busy for now. Try again in a moment.</value>
+  </data>
+  <data name="OnDeviceBusy" xml:space="preserve">
+    <value>The model on this Mac is answering something else. Try again in a moment.</value>
+  </data>
+  <data name="OnDeviceRefusal" xml:space="preserve">
+    <value>The model on this Mac declined to answer that.</value>
+  </data>
+  <data name="OnDeviceFailed" xml:space="preserve">
+    <value>The model on this Mac couldn’t answer.</value>
+  </data>
 </root>

@@ -3,6 +3,7 @@ using System.ClientModel.Primitives;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
+using Notcho.Platform;
 using OpenAI;
 
 namespace Notcho.Services;
@@ -11,12 +12,15 @@ namespace Notcho.Services;
 /// Makes the chat client for a service set up in Settings ▸ Assistant, and lists the models it offers: Notcho's own
 /// client for Claude (<see cref="ClaudeChatClient"/>: Anthropic's SDK can't run under NativeAOT), OpenAI's for
 /// everything else (OpenAI, Azure, and every service that speaks its chat completions at an address of its own:
-/// Copilot, Grok, Muse, Gemini, Mistral, OpenRouter and the local servers). Both as Microsoft.Extensions.AI's
-/// <see cref="IChatClient"/>.
+/// Copilot, Grok, Muse, Gemini, Mistral, OpenRouter and the local servers), and the computer's own model where the head
+/// has one (<see cref="OnDeviceChatClient"/>). All as Microsoft.Extensions.AI's <see cref="IChatClient"/>.
 /// </summary>
 [Singleton]
-public sealed class AiClients(Secrets secrets, CopilotSignIn copilot, Notcho.Services.AiClientsLocalized l)
+public sealed class AiClients(Secrets secrets, CopilotSignIn copilot, IEnumerable<IOnDeviceModel> onDevice, Notcho.Services.AiClientsLocalized l)
 {
+    /// <summary>The head's on-device model; null on a head without one (Windows, Linux).</summary>
+    readonly IOnDeviceModel? model = onDevice.FirstOrDefault();
+
     /// <summary>A reply's longest: Claude's API needs one, and a long answer shouldn't be cut off.</summary>
     const int MaxOutputTokens = 16_000;
 
@@ -24,6 +28,8 @@ public sealed class AiClients(Secrets secrets, CopilotSignIn copilot, Notcho.Ser
     public string? Problem(AiProvider provider)
     {
         var info = AiProviderInfo.For(provider.Kind);
+        if (provider.Kind == AiProviderKind.OnDevice)
+            return OnDeviceRules.Problem(this.model?.State) is { } state ? this.Why(state) : null;
         if (provider.Kind == AiProviderKind.GitHubCopilot && !copilot.IsSignedIn(provider.Id))
             return l.SignInFirst;
         if (info.NeedsKey && String.IsNullOrWhiteSpace(secrets.AssistantKey(provider.Id)))
@@ -40,6 +46,8 @@ public sealed class AiClients(Secrets secrets, CopilotSignIn copilot, Notcho.Ser
         if (this.Problem(provider) is { } problem)
             throw new InvalidOperationException(problem);
         var model = provider.Model.Trim();
+        if (provider.Kind == AiProviderKind.OnDevice)
+            return new OnDeviceChatClient(this.model!, model, this.Describe);
         if (provider.Kind == AiProviderKind.Anthropic)
             return new ClaudeChatClient(secrets.AssistantKey(provider.Id)!, model, MaxOutputTokens);
         var openAi = await this.OpenAiAsync(provider, ct).ConfigureAwait(false);
@@ -53,6 +61,8 @@ public sealed class AiClients(Secrets secrets, CopilotSignIn copilot, Notcho.Ser
     public async Task<IReadOnlyList<string>> ModelsAsync(AiProvider provider, string? key = null, CancellationToken ct = default)
     {
         var info = AiProviderInfo.For(provider.Kind);
+        if (provider.Kind == AiProviderKind.OnDevice)
+            return [info.DefaultModel];
         if (provider.Kind == AiProviderKind.GitHubCopilot && !copilot.IsSignedIn(provider.Id))
             throw new InvalidOperationException(l.SignInFirst);
         key = String.IsNullOrWhiteSpace(key) ? secrets.AssistantKey(provider.Id) : key.Trim();
@@ -67,6 +77,44 @@ public sealed class AiClients(Secrets secrets, CopilotSignIn copilot, Notcho.Ser
         };
         return ids.Where(id => !String.IsNullOrWhiteSpace(id)).Distinct().Order(StringComparer.OrdinalIgnoreCase).ToList();
     }
+
+    /// <summary>Whether Settings ▸ Assistant offers a kind to add: every kind, but the on-device model only where it's here.</summary>
+    public bool Offers(AiProviderInfo info) => info.Kind != AiProviderKind.OnDevice || OnDeviceRules.Offers(this.model?.State);
+
+    /// <summary>
+    /// The tokens the service's model takes, for the session's compaction: the on-device model's own count where it gives
+    /// one (it's larger on later systems), else what Notcho knows of the kind.
+    /// </summary>
+    public int? ContextWindow(AiProvider provider)
+        => provider.Kind == AiProviderKind.OnDevice && this.model?.ContextSize is > 0 and var size
+            ? size
+            : AiProviderInfo.For(provider.Kind).ContextWindow;
+
+    /// <summary>A line under the service in Settings saying what it is, for a kind that needs one; null for the rest.</summary>
+    public string? About(AiProvider provider) => provider.Kind == AiProviderKind.OnDevice ? l.OnDeviceAbout : null;
+
+    /// <summary>Why the on-device model can't answer, for the person.</summary>
+    string Why(OnDeviceModelState state) => state switch
+    {
+        OnDeviceModelState.NotEligible => l.OnDeviceNotEligible,
+        OnDeviceModelState.IntelligenceOff => l.OnDeviceIntelligenceOff,
+        OnDeviceModelState.NotReady => l.OnDeviceNotReady,
+        _ => l.OnDeviceUnsupported
+    };
+
+    /// <summary>What went wrong with an answer from the on-device model, for the person.</summary>
+    string Describe(OnDeviceModelError error) => error switch
+    {
+        OnDeviceModelError.ContextExceeded => l.OnDeviceTooLong,
+        OnDeviceModelError.AssetsUnavailable => l.OnDeviceNotReady,
+        OnDeviceModelError.Guardrail => l.OnDeviceGuardrail,
+        OnDeviceModelError.UnsupportedLanguage => l.OnDeviceLanguage,
+        OnDeviceModelError.RateLimited => l.OnDeviceRateLimited,
+        OnDeviceModelError.Busy => l.OnDeviceBusy,
+        OnDeviceModelError.Refusal => l.OnDeviceRefusal,
+        OnDeviceModelError.Unavailable when OnDeviceRules.Problem(this.model?.State) is { } state => this.Why(state),
+        _ => l.OnDeviceFailed
+    };
 
     /// <summary>Copilot's models: its own list, with the headers its API wants and the short-lived Copilot token.</summary>
     async Task<IEnumerable<string>> CopilotModelsAsync(AiProvider provider, CancellationToken ct)

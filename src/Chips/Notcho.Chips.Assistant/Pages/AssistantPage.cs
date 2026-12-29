@@ -190,8 +190,14 @@ sealed class AssistantPage : ChipSettingsPage
         else if (info.TakesKey)
             this.AddKey(section, provider, info);
 
-        section.Cells.Add(form.Entry(ModelField(provider), this.l.Model, provider.Model, info.DefaultModel.Length > 0 ? info.DefaultModel : this.l.ModelPlaceholder, model => this.Update(provider.Id, p => p with { Model = model })));
-        this.AddModels(section, provider);
+        if (this.clients.About(provider) is { } about)
+            section.Cells.Add(new LabelCell { Title = about, TitleColor = Ui.Secondary, IsSelectable = false });
+        // The on-device model is the system's one: no model to pick.
+        if (provider.Kind != AiProviderKind.OnDevice)
+        {
+            section.Cells.Add(form.Entry(ModelField(provider), this.l.Model, provider.Model, info.DefaultModel.Length > 0 ? info.DefaultModel : this.l.ModelPlaceholder, model => this.Update(provider.Id, p => p with { Model = model })));
+            this.AddModels(section, provider);
+        }
         form.AddSaveRow(section, this.page.RebuildPage);
     }
 
@@ -311,7 +317,8 @@ sealed class AssistantPage : ChipSettingsPage
     TableSection AddSection()
     {
         var section = Section(this.l.AddService, this.l.AddServiceFooter);
-        var chips = AiProviderInfo.All.Select(info => Chip(this.KindName(info), () => this.Add(info), symbol: "plus"));
+        // Only the kinds this computer has (the on-device model only where the system has it).
+        var chips = AiProviderInfo.All.Where(this.clients.Offers).Select(info => Chip(this.KindName(info), () => this.Add(info), symbol: "plus"));
         section.Cells.Add(Captioned(this.l.Kinds, ChipRows(chips)));
         return section;
     }
