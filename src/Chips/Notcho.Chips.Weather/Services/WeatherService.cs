@@ -72,7 +72,7 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
 
     readonly WeatherSettings settings;
     readonly TimeProvider time;
-    readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    HttpClient? http;
     readonly Dictionary<string, WeatherReport> reports = new();
     readonly IGeocoder geocoder;
     readonly IGpsManager? gps;
@@ -94,6 +94,11 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
         this.geocoder = geocoder;
         this.gps = gps;
     }
+
+    /// <summary>Makes the handler forecasts are asked through: the system's here, a made-up one in the tests.</summary>
+    internal Func<HttpMessageHandler> Handler { get; init; } = () => new HttpClientHandler();
+
+    HttpClient Http => LazyInitializer.EnsureInitialized(ref this.http, () => new HttpClient(this.Handler()) { Timeout = TimeSpan.FromSeconds(15) });
 
     /// <summary>Read fresh each time, so a change made in system settings shows on the next look.</summary>
     AccessState LocationStatus => this.gps?.GetCurrentStatus(GpsRequest.Foreground) ?? AccessState.NotSupported;
@@ -331,7 +336,7 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
         var url = $"https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name={Uri.EscapeDataString(query.Trim())}";
         try
         {
-            using var doc = JsonDocument.Parse(await this.http.GetStringAsync(url).ConfigureAwait(true));
+            using var doc = JsonDocument.Parse(await this.Http.GetStringAsync(url).ConfigureAwait(true));
             if (!doc.RootElement.TryGetProperty("results", out var results))
                 return [];
 
@@ -487,7 +492,7 @@ public sealed class WeatherService : IRefreshable, IChipLifecycle
                   (this.UsesFahrenheit ? "&temperature_unit=fahrenheit" : "");
         try
         {
-            using var doc = JsonDocument.Parse(await this.http.GetStringAsync(url).ConfigureAwait(true));
+            using var doc = JsonDocument.Parse(await this.Http.GetStringAsync(url).ConfigureAwait(true));
             var root = doc.RootElement;
             var offset = TimeSpan.FromSeconds(root.GetProperty("utc_offset_seconds").GetInt32());
             var localNow = this.time.GetUtcNow().UtcDateTime + offset;

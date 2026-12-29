@@ -11,21 +11,28 @@ public sealed class FileTrayService
 {
     readonly TraySettings settings;
     readonly List<string> files;
+    readonly Dictionary<string, DateTimeOffset> added;
     readonly FileTrayServiceLocalized l;
+    readonly TimeProvider time;
 
     /// <summary>Tells Get started when the person has done one of its steps.</summary>
     readonly GuideMarks? guide;
 
-    public FileTrayService(TraySettings settings, IFileActions actions, Notcho.Services.FileTrayServiceLocalized l, GuideMarks? guide = null)
+    public FileTrayService(TraySettings settings, IFileActions actions, Notcho.Services.FileTrayServiceLocalized l, GuideMarks? guide = null, TimeProvider? time = null)
     {
         this.guide = guide;
         this.settings = settings;
         this.l = l;
+        this.time = time ?? TimeProvider.System;
         this.Actions = actions;
         this.files = settings.TrayFiles.Where(Exists).ToList();
+        this.added = ReadAdded(settings.TrayAdded);
     }
 
     public IReadOnlyList<string> Files => this.files;
+
+    /// <summary>When a file was put in the tray; null for one put there before that was kept.</summary>
+    public DateTimeOffset? AddedAt(string path) => this.added.TryGetValue(path, out var at) ? at : null;
 
     public event EventHandler? Changed;
 
@@ -37,6 +44,7 @@ public sealed class FileTrayService
             if (Exists(path) && !this.files.Contains(path))
             {
                 this.files.Add(path);
+                this.added[path] = this.time.GetUtcNow();
                 added = true;
             }
         }
@@ -98,7 +106,25 @@ public sealed class FileTrayService
     void Save()
     {
         this.settings.TrayFiles = this.files.ToList();
+        // Only the files still there keep their time, so the list never outgrows the tray.
+        this.settings.TrayAdded = this.files
+            .Where(this.added.ContainsKey)
+            .Select(p => $"{this.added[p].ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)}|{p}")
+            .ToList();
         this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The times kept with the tray's files, read back; a line that doesn't read is left out.</summary>
+    static Dictionary<string, DateTimeOffset> ReadAdded(IEnumerable<string> lines)
+    {
+        var added = new Dictionary<string, DateTimeOffset>();
+        foreach (var line in lines)
+        {
+            var bar = line.IndexOf('|');
+            if (bar > 0 && Int64.TryParse(line.AsSpan(0, bar), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var seconds))
+                added[line[(bar + 1)..]] = DateTimeOffset.FromUnixTimeSeconds(seconds);
+        }
+        return added;
     }
 }
 

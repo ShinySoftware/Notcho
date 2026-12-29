@@ -48,7 +48,7 @@ public sealed class StocksService
 
     readonly StocksSettings settings;
     readonly TimeProvider time;
-    readonly HttpClient http;
+    HttpClient? http;
     readonly StocksServiceLocalized l;
     readonly Dictionary<string, StockQuote> quotes = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>When a symbol last failed, so it's tried again after a minute rather than at once.</summary>
@@ -63,9 +63,6 @@ public sealed class StocksService
         this.settings = settings;
         this.l = l;
         this.time = time;
-        this.http = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(15) };
-        // Yahoo turns away requests that don't look like a browser.
-        this.http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Notcho/1.0");
 
         settings.Changed += (_, key) =>
         {
@@ -77,6 +74,17 @@ public sealed class StocksService
             _ = this.RefreshFirstAsync();
         };
     }
+
+    /// <summary>Makes the handler prices are asked through: the system's here, a made-up one in the tests.</summary>
+    internal Func<HttpMessageHandler> Handler { get; init; } = () => new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All };
+
+    HttpClient Http => LazyInitializer.EnsureInitialized(ref this.http, () =>
+    {
+        var client = new HttpClient(this.Handler()) { Timeout = TimeSpan.FromSeconds(15) };
+        // Yahoo turns away requests that don't look like a browser.
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Notcho/1.0");
+        return client;
+    });
 
     DateTime UtcNow => this.time.GetUtcNow().UtcDateTime;
 
@@ -158,7 +166,7 @@ public sealed class StocksService
     {
         try
         {
-            var text = await this.http.GetStringAsync($"{Chart}{Uri.EscapeDataString(symbol)}?range=1d&interval=5m").ConfigureAwait(true);
+            var text = await this.Http.GetStringAsync($"{Chart}{Uri.EscapeDataString(symbol)}?range=1d&interval=5m").ConfigureAwait(true);
             var result = JsonNode.Parse(text)?["chart"]?["result"]?[0];
             var meta = result?["meta"];
             if (meta == null || Num(meta["regularMarketPrice"]) is not { } price)
@@ -194,6 +202,27 @@ public sealed class StocksService
     }
 
     /// <summary>
+    /// Any symbol's price now, followed or not (for the Assistant): a followed one's last quote while it's fresh, else
+    /// fetched, and kept when it's followed. Null when it can't be read. On the main thread, as the rest of the service is.
+    /// </summary>
+    public async Task<StockQuote?> QuoteAsync(string symbol)
+    {
+        var wanted = symbol.Trim().ToUpperInvariant();
+        var followed = this.Symbols.FirstOrDefault(s => String.Equals(s, wanted, StringComparison.OrdinalIgnoreCase));
+        if (followed != null && !this.IsStale(followed) && this.Get(followed) is { } kept)
+            return kept;
+
+        var fresh = await this.FetchAsync(wanted).ConfigureAwait(true);
+        if (fresh != null && followed != null)
+        {
+            this.failures.Remove(followed);
+            this.quotes[followed] = fresh;
+            this.Raise();
+        }
+        return fresh;
+    }
+
+    /// <summary>
     /// Adds a symbol - typed as a symbol ("shop.to"), or as a name ("shopify"), which is looked up and its
     /// best match added. Null when added; otherwise why not.
     /// </summary>
@@ -221,7 +250,7 @@ public sealed class StocksService
     {
         try
         {
-            var json = await this.http.GetStringAsync($"{Search}?q={Uri.EscapeDataString(text)}&quotesCount=5&newsCount=0").ConfigureAwait(true);
+            var json = await this.Http.GetStringAsync($"{Search}?q={Uri.EscapeDataString(text)}&quotesCount=5&newsCount=0").ConfigureAwait(true);
             return (JsonNode.Parse(json)?["quotes"] as JsonArray ?? [])
                 .Select(q => Str(q?["symbol"]))
                 .FirstOrDefault(s => s != null);

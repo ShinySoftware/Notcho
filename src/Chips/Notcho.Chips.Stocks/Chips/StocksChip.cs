@@ -31,6 +31,8 @@ public sealed class StocksChip : NotchoChip
         chip.SettingsPage<StocksPage>();
         chip.Item<StockItem>();
         chip.Today<StocksToday>();
+        // The Assistant reads prices: the followed symbols' and any other's.
+        chip.AiTools<StocksAiTools>();
     }
 }
 

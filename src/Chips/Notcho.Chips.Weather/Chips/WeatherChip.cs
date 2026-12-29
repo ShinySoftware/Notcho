@@ -40,6 +40,8 @@ public sealed class WeatherChip : NotchoChip
         chip.Refresh<WeatherService>(TimeSpan.FromMinutes(5));
         chip.Lifecycle<WeatherService>();
         chip.Today<WeatherToday>();
+        // The Assistant reads the conditions and the forecast for the places here.
+        chip.AiTools<WeatherAiTools>();
     }
 }
 

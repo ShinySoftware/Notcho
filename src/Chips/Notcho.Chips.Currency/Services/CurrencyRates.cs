@@ -198,16 +198,21 @@ public sealed class CurrencyRates
     const string Yahoo = "https://query1.finance.yahoo.com/v8/finance/chart/";
     const string Ecb = "https://api.frankfurter.dev/v1/";
 
-    readonly HttpClient http;
     readonly TimeProvider time;
+    HttpClient? http;
 
-    public CurrencyRates(TimeProvider time)
+    public CurrencyRates(TimeProvider time) => this.time = time;
+
+    /// <summary>Makes the handler rates are asked through: the system's here, a made-up one in the tests.</summary>
+    internal Func<HttpMessageHandler> Handler { get; init; } = () => new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All };
+
+    HttpClient Http => LazyInitializer.EnsureInitialized(ref this.http, () =>
     {
-        this.time = time;
-        this.http = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(15) };
+        var client = new HttpClient(this.Handler()) { Timeout = TimeSpan.FromSeconds(15) };
         // Yahoo turns away requests that don't look like a browser.
-        this.http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Notcho/1.0");
-    }
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Notcho/1.0");
+        return client;
+    });
 
     DateTime UtcNow => this.time.GetUtcNow().UtcDateTime;
 
@@ -259,7 +264,7 @@ public sealed class CurrencyRates
     {
         try
         {
-            return await this.http.GetStringAsync(url).ConfigureAwait(true);
+            return await this.Http.GetStringAsync(url).ConfigureAwait(true);
         }
         catch (HttpRequestException)
         {

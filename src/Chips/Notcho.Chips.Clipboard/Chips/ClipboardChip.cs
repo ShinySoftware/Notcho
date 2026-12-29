@@ -55,6 +55,8 @@ public sealed class ClipboardChip : NotchoChip
         // Snippets: text expansion from launch, and a deck key.
         chip.Lifecycle<SnippetService>();
         chip.DeckActions<SnippetDeckActions>();
+        // The Assistant reads what was copied (text only, never what a password manager hid) and copies for the person.
+        chip.AiTools<ClipboardAiTools>();
         chip.Tab<ClipboardTab>(t =>
         {
             t.Id = "Clipboard";

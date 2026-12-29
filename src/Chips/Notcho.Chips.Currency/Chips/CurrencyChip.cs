@@ -36,6 +36,8 @@ public sealed class CurrencyChip : NotchoChip
         });
         chip.SettingsPage<CurrencyPage>();
         chip.Today<CurrencyToday>();
+        // The Assistant converts amounts, at today's rates or a past day's.
+        chip.AiTools<CurrencyAiTools>();
     }
 }
 

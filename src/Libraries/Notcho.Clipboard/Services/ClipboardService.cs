@@ -216,6 +216,18 @@ public sealed class ClipboardService
         this.Add(text, from);
     }
 
+    /// <summary>
+    /// Puts text on the clipboard as if the person had copied it here (the Assistant copying something for them): into
+    /// the history at the top, and <see cref="Copied"/> raised, so it's shared as their own copies are.
+    /// </summary>
+    public void Copy(string text)
+    {
+        if (String.IsNullOrWhiteSpace(text))
+            return;
+        this.clipboard.SetText(text);
+        this.Record(text);
+    }
+
     /// <summary>An image copied on another Notcho, as <see cref="Receive"/>.</summary>
     public void ReceiveImage(byte[] png, string from)
     {

@@ -168,7 +168,19 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   `IsReady`. Never a reference to the Assistant chip, and never a client of their own.
 - **Tools** come from chips: an `IAiToolSource` (`chip.AiTools<T>()`) gives its read tools always and its writing ones
   only with `AssistantToolsWrite` on for it. `AssistantInterceptor` adds them per turn, so Settings and permissions
-  apply at once. A tool source never adds approval cards: read or write is the Settings switch.
+  apply at once. A tool source never adds approval cards: read or write is the Settings switch. A tool is written by hand
+  (`HandMadeTool`, a JSON schema and a function, its arguments read with `ToolArgs`; never made from a method by
+  reflection) and answers compact JSON built from `JsonNode`s, its name prefixed with its chip (`clipboard_history`,
+  `tray_read`, `weather_now`, `currency_convert`, `stocks_quote`). Nothing a tool is asked or answers goes in `Usage` or
+  the breadcrumbs. The sources so far: `contacts`, `calendar`, `tasks`; `clipboard` (the recent text clips, cut short, never
+  a picture; `clipboard_copy` to write, through `ClipboardService.Copy`: what a password manager marks concealed never
+  reaches the history, so never the model); `tray` (`tray_list`, `tray_read` giving a file's text: a text file's, a PDF's
+  or an office document's through Shiny.DocumentConvert as Markdown, a picture's through `IScreenCapture.RecogniseFileTextAsync`
+  where `ReadsFileText`, cut to `TrayAiTools.MostText`; `tray_add_text` to write, a file in Documents/Notcho put in the
+  tray); `weather` (`weather_now`, the chip's own places only, fetched only when stale); `currency` (`currency_convert`);
+  `stocks` (`stocks_quote` for any symbol, `stocks_followed`). A file is given as its text, never its bytes: a tool's
+  answer can carry a picture to Notcho's Claude client, but other services would get it as base64 text, and
+  `AssistantAttachments` is the Assistant's own.
   - **Every Deck action** is one source, `deck` (`DeckAiTools`, the Deck chip's): `list_actions` (a query, over the
     catalogue, or the chips' own `IDeckActionSource`s without it) and, with writing, `run_action` (an id, a `value`,
     `parameters` by name), run through `DeckService.RunActionAsync` as a key's press is (`Usage` `deck/<id>` with
@@ -869,6 +881,8 @@ The design, so it isn't redone:
   `Changed` only when something shown changed; typing raises `AmountChanged`, and the tab redraws its numbers in place.
 - The amount is typed on the tab's own keys (`AmountInput`), as the panel can't be typed in everywhere. A day not before
   today is live.
+- **The Assistant's `currency_convert`** (`CurrencyAiTools`, source `currency`, read only) asks `CurrencyRates` itself as it's
+  called, tab or no tab, and changes nothing the tab shows; a day not before today is live there too.
 
 ## Pixel Pals (8-bit scenes)
 

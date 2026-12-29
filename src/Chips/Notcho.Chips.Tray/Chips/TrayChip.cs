@@ -59,6 +59,8 @@ public sealed class TrayChip : NotchoChip
         chip.DropTarget<TrayDropTarget>();
         chip.DropTarget<TrustDropTarget>();
         chip.SettingsPage<DropPage>();
+        // The Assistant sees what's in the tray, reads a file's text and saves text into it.
+        chip.AiTools<TrayAiTools>();
         chip.Tour("tray", 1, t =>
         {
             t.Named<TrayChipLocalized>(l => l.TourName);

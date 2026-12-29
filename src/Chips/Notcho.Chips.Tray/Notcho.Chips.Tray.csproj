@@ -8,5 +8,7 @@
         <ProjectReference Include="../../Notcho.Drop/Notcho.Drop.csproj" />
         <!-- Notcho pairing: a paired computer with Drop on is trusted. -->
         <ProjectReference Include="../../Libraries/Notcho.Computers/Notcho.Computers.csproj" />
+        <!-- The text of a PDF or an office document in the tray, for the Assistant's tray_read. -->
+        <ProjectReference Include="../../Shiny.DocumentConvert/Shiny.DocumentConvert.csproj" />
     </ItemGroup>
 </Project>
