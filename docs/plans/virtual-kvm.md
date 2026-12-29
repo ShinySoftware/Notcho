@@ -227,7 +227,7 @@ The one thing a KVM must never do is leave a computer with a key held down or a 
 2. **Arrangement**: a dragged picture, with the side also a choice per computer in the list under it.
 3. **Swap ⌘ and Ctrl**: on by default between a Mac and anything else, off between two of a kind; a switch per computer.
 4. **Get started**: a new `computers` goal in `GuideGoals`.
-5. **Linux**: later. Mac first: a Mac drives; a Mac or a Windows PC can be driven. Windows' capture after.
+5. **Linux**: later. Mac first: a Mac drives; a Mac or a Windows PC can be driven. Windows' capture after (now built).
 
 ## As built (differences from the plan above)
 
@@ -239,6 +239,11 @@ The one thing a KVM must never do is leave a computer with a key held down or a 
 - Enter doesn't carry the modifiers held: instead a key or modifier let go of while captured goes through at home as
   well as on, so nothing stays held at home.
 - No spike: the stream went in tested on loopback instead.
+- Windows drives too (`WindowsInputCapture`): the hooks swallow and Raw Input gives the moves, as planned, but the pointer
+  is held by putting it back on a timer and on each move rather than parked in the middle, and hidden under a near-clear
+  window with no cursor of its own; never `ClipCursor`, which would outlast a stuck thread. Edges are watched with Raw
+  Input beside `GetCursorPos` (the low-level hook's positions stop at the edge). Type-checked on a Mac, untried on a PC.
+- A button held as the pointer crosses goes through at home on its way up and isn't sent (`CapturedButtons`).
 
 ## Phases
 
@@ -252,8 +257,8 @@ The one thing a KVM must never do is leave a computer with a key held down or a 
    test.
 3. **Home on a Mac**: `IInputCapture` for macOS, the edge watch, `KvmLayout` (tested), the protocol, the safety rules,
    Mac to Mac end to end.
-4. **Windows**: capture (hooks and Raw Input) and the edge watch; Mac to PC and PC to Mac; Swap ⌘ and Ctrl. Type-checked
-   on the Mac, untried until a PC runs it.
+4. **Windows** (built): capture (hooks and Raw Input) and the edge watch; Mac to PC and PC to Mac; Swap ⌘ and Ctrl.
+   Type-checked on the Mac, untried until a PC runs it.
 5. **The person's side**: the chip, Settings page and arrangement, peeks, keys, Deck keys, Get started, strings in
    English, French and Spanish, the README's How it works.
 6. **Linux**: `LinuxRemoteInput` (guest) on XTest and the RemoteDesktop portal, then capture on X11, then the

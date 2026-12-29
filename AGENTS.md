@@ -701,8 +701,15 @@ The design, so it isn't redone:
   work whatever the other computer is doing. ⌘ and Ctrl are swapped at home, never on the guest.
 - A frame kind (`KvmFrameKind`) is never renumbered; a new one, or a new field at the end of one, is passed over by an
   older Notcho.
+- **A button held as the pointer crosses** (a drag reaching the edge) is let go of at home and never sent
+  (`CapturedButtons`, both heads): its up goes through there, as a key's does, so home doesn't think it still held.
 - Heads: `MacInputCapture` (an active HID tap while capturing, the pointer unhooked from the mouse; a listen-only session
-  tap for the watches). Windows is driven (`WindowsRemoteInput`) but has no capture yet; Linux has neither.
+  tap for the watches). `WindowsInputCapture` (low-level keyboard and mouse hooks swallowing while capturing, the moves
+  from Raw Input (`RawPointerMotion`: the mouse's counts times Windows' pointer speed, absolute reports diffed), the
+  pointer held by putting it back (never `ClipCursor`, which would outlast a stuck thread) and hidden under a near-clear
+  window of its own; the edges watched with Raw Input beside `GetCursorPos`, so a push against an edge is seen; the
+  person's own hands with the hooks taking nothing). Both drive and are driven; Windows' is untried on a PC. Linux has
+  neither.
 
 ## Ports (what's listening)
 

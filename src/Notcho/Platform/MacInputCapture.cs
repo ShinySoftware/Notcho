@@ -152,6 +152,8 @@ sealed class MacInputCapture : IInputCapture
     readonly Lock gate = new();
     readonly TapLoop capture;
     readonly TapLoop watch;
+    /// <summary>The buttons this capture took, so one held as the pointer crossed is let go of here (on the tap's thread).</summary>
+    readonly CapturedButtons buttons = new();
     /// <summary>When the capture lets everything through and goes, on <see cref="Environment.TickCount64"/>'s clock.</summary>
     long deadline;
     /// <summary>Where the pointer was when capturing started, so it's put back there by default.</summary>
@@ -252,6 +254,7 @@ sealed class MacInputCapture : IInputCapture
         if (!this.IsTrusted)
             return false;
         this.Extend(limit);
+        this.buttons.Clear();
         using (var now = new CGEvent((CGEventSource?)null))
             this.parked = now.Location;
         this.capture.Expired = () =>
@@ -296,6 +299,10 @@ sealed class MacInputCapture : IInputCapture
         if (Environment.TickCount64 >= Interlocked.Read(ref this.deadline))
             return evt;
         var taken = Read(type, evt);
+        // A button held as the pointer crossed (a drag reaching the edge) is let go of here, and not sent: the other
+        // computer never had its down, and this Mac would otherwise think it still held when the pointer came back.
+        if (taken is { Kind: CapturedKind.Button } click && !this.buttons.Take(click.Button, click.Down))
+            return evt;
         if (taken is { } input)
             this.Captured?.Invoke(input);
         // A key let go of goes through here too: one held as the pointer crossed (a Shift) would otherwise stay down on
