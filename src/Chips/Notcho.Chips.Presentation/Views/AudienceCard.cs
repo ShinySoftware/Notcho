@@ -9,8 +9,8 @@ namespace Notcho.Views;
 /// <summary>
 /// The Presentation tab's audience card: the audience view's switch, the address and its code with the code on the slides
 /// and the public link, the poll (made, opened, closed, its results on screen; or one of the polls saved before the talk
-/// loaded, or the next of them) and the questions as they come (each to put on screen, mark answered or dismiss). The
-/// presenter window has the same questions and poll during a show.
+/// loaded, or the next of them) and the questions as they come, the most upvoted first (each to put on screen or on On
+/// air's lower third, mark answered or dismiss). The presenter window has the same questions and poll during a show.
 /// </summary>
 /// <remarks>Built again whole with the tab when <see cref="AudienceService.Changed"/> says so (a few times a second at most).</remarks>
 sealed class AudienceCard
@@ -36,7 +36,7 @@ sealed class AudienceCard
         if (audience.IsRunning)
         {
             body.Children.Add(Joining(audience, l));
-            body.Children.Add(Questions(audience.Room, l));
+            body.Children.Add(Questions(audience, l));
         }
         // The invite screen: the code and address big on displays of their own, show or no show.
         if (invite is { IsAvailable: true })
@@ -113,6 +113,7 @@ sealed class AudienceCard
         var linkOn = tunnel is not (QuickTunnelState.Stopped or QuickTunnelState.Failed);
         chips.Add(Ui.Chip(l.PublicLink, audience.ToggleTunnel, selected: linkOn, tint: Ui.Blue, symbol: "globe", id: "AudiencePublic"));
         chips.Add(Ui.Chip(l.TakeQuestions, () => audience.QuestionsOn = !audience.QuestionsOn, selected: audience.QuestionsOn, tint: Ui.Green, symbol: "questionmark.bubble"));
+        chips.Add(Ui.Chip(l.QuestionList, () => audience.QuestionListOn = !audience.QuestionListOn, selected: audience.QuestionListOn, tint: Ui.Green, symbol: "hand.thumbsup"));
         if (audience.CanShowReactions)
             chips.Add(Ui.Chip(l.TakeReactions, () => audience.ReactionsOn = !audience.ReactionsOn, selected: audience.ReactionsOn, tint: Ui.Pink, symbol: "heart"));
         info.Children.Add(ChipRows(chips, Ui.ContentWidth - CodeSize - 52));
@@ -240,11 +241,15 @@ sealed class AudienceCard
         return $"{option}: {(count == 1 ? l.OneVote : l.VotesFormat(count))} ({share:P0})";
     }
 
-    /// <summary>The questions, newest first: each to put on screen, mark answered or dismiss.</summary>
-    static View Questions(AudienceRoom room, AudienceCardLocalized l)
+    /// <summary>
+    /// The questions, as <see cref="AudienceRoom.Ranked"/> puts them (waiting before answered, the most upvoted first, then
+    /// the newest): each to put on screen or on the lower third, mark answered or dismiss.
+    /// </summary>
+    static View Questions(AudienceService audience, AudienceCardLocalized l)
     {
+        var room = audience.Room;
         var section = new VerticalStackLayout { Spacing = 6 };
-        var questions = room.Questions;
+        var questions = room.Ranked;
         var fresh = room.NewQuestions;
         section.Children.Add(Ui.Caption(fresh > 0 ? l.QuestionsNewFormat(fresh) : l.Questions));
         if (questions.Count == 0)
@@ -254,32 +259,33 @@ sealed class AudienceCard
         }
 
         var shown = room.ShownQuestion?.Id;
-        foreach (var question in questions.Reverse().Take(ListedQuestions))
-            section.Children.Add(Row(room, question, question.Id == shown, l));
+        var lowerThird = audience.LowerThirdQuestion;
+        foreach (var question in questions.Take(ListedQuestions))
+            section.Children.Add(Row(audience, question, question.Id == shown, question.Id == lowerThird, l));
         if (questions.Count > ListedQuestions)
             section.Children.Add(Wrapped(l.MoreFormat(questions.Count - ListedQuestions), Ui.Tertiary));
         section.Children.Add(ChipRows([Ui.Chip(l.ClearQuestions, room.ClearQuestions, symbol: "trash")]));
         return section;
     }
 
-    static View Row(AudienceRoom room, AudienceQuestion question, bool onScreen, AudienceCardLocalized l)
+    static View Row(AudienceService audience, AudienceQuestion question, bool onScreen, bool onLowerThird, AudienceCardLocalized l)
     {
+        var room = audience.Room;
         var answered = question.State == QuestionState.Answered;
         var text = Wrapped(question.Text, answered ? Ui.Tertiary : Ui.Text, 13);
-        var who = Ui.Label($"{question.Name ?? l.Anonymous} · {question.Asked.ToLocalTime():t}", 11, color: Ui.Tertiary);
-        var chips = new HorizontalStackLayout
+        var votes = question.Votes > 0 ? $"{(question.Votes == 1 ? l.OneUpvote : l.UpvotesFormat(question.Votes))} · " : "";
+        var who = Ui.Label($"{votes}{question.Name ?? l.Anonymous} · {question.Asked.ToLocalTime():t}", 11, color: question.Votes > 0 ? Ui.Secondary : Ui.Tertiary);
+        var chips = new List<View>
         {
-            Spacing = 6,
-            Children =
-            {
-                onScreen
-                    ? Ui.Chip(l.OffScreen, room.Hide, selected: true, tint: Ui.Yellow, symbol: "eye.slash")
-                    : Ui.Chip(l.OnScreen, () => room.ShowQuestion(question.Id), symbol: "play.rectangle.fill"),
-                Ui.Chip(answered ? l.NotAnswered : l.Answered, () => room.Answer(question.Id), selected: answered, tint: Ui.Green, symbol: "checkmark"),
-                Ui.Chip(l.Dismiss, () => room.Dismiss(question.Id), symbol: "xmark")
-            }
+            onScreen
+                ? Ui.Chip(l.OffScreen, room.Hide, selected: true, tint: Ui.Yellow, symbol: "eye.slash")
+                : Ui.Chip(l.OnScreen, () => room.ShowQuestion(question.Id), symbol: "play.rectangle.fill")
         };
-        return new VerticalStackLayout { Spacing = 3, Children = { text, who, chips } };
+        if (audience.CanShowLowerThird)
+            chips.Add(Ui.Chip(l.LowerThird, () => audience.ToggleLowerThird(question, l.FromTheAudience), selected: onLowerThird, tint: Ui.Pink, symbol: "rectangle.bottomthird.inset.filled"));
+        chips.Add(Ui.Chip(answered ? l.NotAnswered : l.Answered, () => room.Answer(question.Id), selected: answered, tint: Ui.Green, symbol: "checkmark"));
+        chips.Add(Ui.Chip(l.Dismiss, () => room.Dismiss(question.Id), symbol: "xmark"));
+        return new VerticalStackLayout { Spacing = 3, Children = { text, who, ChipRows(chips) } };
     }
 
     static Label Wrapped(string text, Color color, double size = 12, bool bold = false)

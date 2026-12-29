@@ -94,4 +94,10 @@
   <data name="AddTime" xml:space="preserve">
     <value>Añadir 30 s</value>
   </data>
+  <data name="OneUpvote" xml:space="preserve">
+    <value>1 voto</value>
+  </data>
+  <data name="UpvotesFormat" xml:space="preserve">
+    <value>{0} votos</value>
+  </data>
 </root>

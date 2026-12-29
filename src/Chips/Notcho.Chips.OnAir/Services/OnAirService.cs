@@ -12,7 +12,12 @@ namespace Notcho.Services;
 /// the person (the tab, a Deck key, a quick tool, a shortcut), never by itself; whether one is up is never a setting. They
 /// stay up in presentation mode: they're for the people watching.
 /// </summary>
-public sealed class OnAirService : IChipLifecycle
+/// <remarks>
+/// The lower third is another feature's too, through <see cref="ILowerThird"/>: Presentation puts a question from the
+/// audience on it, with words of its own for that showing (<see cref="ILowerThird.Show"/>), wrapping to a few lines, while
+/// Settings' name and title wait for the next time it's put up from here.
+/// </remarks>
+public sealed class OnAirService : IChipLifecycle, ILowerThird
 {
     public const string LowerThirdKeyOwner = "OnAir.LowerThird";
     public const string BrbKeyOwner = "OnAir.Brb";
@@ -24,6 +29,8 @@ public sealed class OnAirService : IChipLifecycle
     readonly TimeProvider time;
     readonly OnAirServiceLocalized l;
     Window? lowerThird;
+    /// <summary>Another feature's words on the lower third while it's up (see <see cref="ILowerThird.Show"/>); null for Settings'.</summary>
+    (string Title, string Line)? asked;
     Window? brb;
     Label? countdown;
     IDispatcherTimer? ticker;
@@ -143,6 +150,26 @@ public sealed class OnAirService : IChipLifecycle
             this.ShowLowerThird();
     }
 
+    bool ILowerThird.IsAvailable => this.IsSupported;
+
+    bool ILowerThird.IsShowing => this.LowerThirdShown;
+
+    /// <summary>The lower third with another feature's words, in place of what it showed, made again to fit them.</summary>
+    void ILowerThird.Show(string title, string line)
+    {
+        if (this.platform == null)
+            return;
+        var was = this.LowerThirdShown;
+        this.HideLowerThird(quietly: true);
+        this.asked = (title, line);
+        this.ShowLowerThird(quietly: was);
+        // Shown again over what was up: the change is said once, as the card's words changed.
+        if (was)
+            this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    void ILowerThird.Hide() => this.HideLowerThird();
+
     /// <summary>Shows or hides the be-right-back card; <paramref name="minutes"/> is its countdown, Settings' when null.</summary>
     public void ToggleBrb(int? minutes)
     {
@@ -158,23 +185,32 @@ public sealed class OnAirService : IChipLifecycle
     /// <summary>What the be-right-back card says: Settings', else its own words.</summary>
     public string BrbMessage => this.settings.OnAirBrbMessage is { Length: > 0 } message ? message : this.l.BeRightBack;
 
-    public void ShowLowerThird(bool quietly = false)
+    /// <summary>The lower third with Settings' name and title.</summary>
+    public void ShowLowerThird() => this.ShowLowerThird(quietly: false, settingsWords: true);
+
+    /// <param name="settingsWords">Settings' words, in place of another feature's that were on it.</param>
+    void ShowLowerThird(bool quietly, bool settingsWords = false)
     {
         if (this.lowerThird != null || this.platform is not { } platform)
             return;
+        if (settingsWords)
+            this.asked = null;
         var area = platform.WorkArea;
-        var name = this.Name;
-        var title = this.settings.OnAirTitle;
+        var name = this.asked?.Title ?? this.Name;
+        var title = this.asked?.Line ?? this.settings.OnAirTitle;
         var hasTitle = title.Length > 0;
+        var nameWidth = Ui.Platform.TextWidth(name, OnAirRules.NameSize, true);
+        // Settings' name is a line, cut if it must be; another feature's words (a question) wrap to a few.
+        var nameLines = this.asked != null ? OnAirRules.NameLines(nameWidth, area) : 1;
         var size = OnAirRules.LowerThirdSize(
-            Ui.Platform.TextWidth(name, OnAirRules.NameSize, true),
+            nameWidth,
             hasTitle ? Ui.Platform.TextWidth(title, OnAirRules.TitleSize, false) : 0,
-            hasTitle, area);
+            hasTitle, area, nameLines);
         var accent = Color.FromArgb(this.settings.OnAirColour);
 
         var nameLabel = Ui.Label(name, OnAirRules.NameSize, bold: true, color: Colors.White);
-        nameLabel.LineBreakMode = LineBreakMode.TailTruncation;
-        nameLabel.MaxLines = 1;
+        nameLabel.LineBreakMode = nameLines > 1 ? LineBreakMode.WordWrap : LineBreakMode.TailTruncation;
+        nameLabel.MaxLines = nameLines;
         var lines = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { nameLabel } };
         if (hasTitle)
         {
@@ -219,6 +255,7 @@ public sealed class OnAirService : IChipLifecycle
         Application.Current?.CloseWindow(open);
         if (quietly)
             return;
+        this.asked = null;
         Usage.Action("onair.lowerthird.off");
         this.Changed?.Invoke(this, EventArgs.Empty);
     }

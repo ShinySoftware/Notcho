@@ -142,4 +142,31 @@
   <data name="ReactParty" xml:space="preserve">
     <value>Celebrar</value>
   </data>
+  <data name="BoardTitle" xml:space="preserve">
+    <value>Preguntas del público</value>
+  </data>
+  <data name="BoardHint" xml:space="preserve">
+    <value>Vota por las que quieres que se respondan.</value>
+  </data>
+  <data name="BoardEmpty" xml:space="preserve">
+    <value>Aún no hay preguntas: haz la primera.</value>
+  </data>
+  <data name="BoardClosed" xml:space="preserve">
+    <value>Las preguntas están cerradas por ahora, y los votos también.</value>
+  </data>
+  <data name="Answered" xml:space="preserve">
+    <value>Respondida</value>
+  </data>
+  <data name="UpvoteFormat" xml:space="preserve">
+    <value>Votar ({0} por ahora)</value>
+  </data>
+  <data name="UpvotedFormat" xml:space="preserve">
+    <value>Votado ({0}): toca para retirarlo</value>
+  </data>
+  <data name="BoardGone" xml:space="preserve">
+    <value>Esa pregunta se ha quitado de la lista.</value>
+  </data>
+  <data name="BoardAnswered" xml:space="preserve">
+    <value>Esa ya se ha respondido.</value>
+  </data>
 </root>

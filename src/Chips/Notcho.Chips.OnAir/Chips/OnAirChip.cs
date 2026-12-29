@@ -22,6 +22,8 @@ public sealed class OnAirChip : NotchoChip
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<OnAirSettings>();
         chip.Lifecycle<OnAirService>();
+        // The lower third for other features' words (Presentation's questions from the audience), which never reference On air.
+        chip.Services.AddSingleton<ILowerThird>(sp => sp.GetRequiredService<OnAirService>());
         chip.SettingsPage<OnAirPage>();
         chip.DeckActions<OnAirDeckActions>();
         chip.QuickTools<OnAirQuickTools>();

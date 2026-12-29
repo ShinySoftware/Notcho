@@ -38,9 +38,18 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
     bool busy;
     int pending;
 
-    public AudienceService(PresenterShowService shows, AudienceRoom room, PollLibrary polls, DesktopSettings settings, IDispatcher dispatcher, ILoggerFactory loggers, Notcho.Services.AudiencePageLocalized pageStrings, IEnumerable<IReactionPlayer>? players = null)
+    /// <param name="lowerThirds">On air's lower third, to put a question on; none without it.</param>
+    public AudienceService(PresenterShowService shows, AudienceRoom room, PollLibrary polls, DesktopSettings settings, IDispatcher dispatcher, ILoggerFactory loggers, Notcho.Services.AudiencePageLocalized pageStrings, IEnumerable<IReactionPlayer>? players = null, IEnumerable<ILowerThird>? lowerThirds = null)
     {
         this.reactions = players?.FirstOrDefault(p => p.CanPlay);
+        this.lowerThird = lowerThirds?.FirstOrDefault();
+        // Taken down (from On air, or by anyone): no question is on it any more.
+        this.lowerThird?.Changed += (_, _) =>
+        {
+            if (this.lowerThird is { IsShowing: false })
+                this.lowerThirdQuestion = null;
+            this.Soon();
+        };
         this.polls = polls;
         this.shows = shows;
         this.Room = room;
@@ -48,6 +57,7 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
         this.dispatcher = dispatcher;
         this.logger = loggers.CreateLogger<AudienceService>();
         room.QuestionsOn = settings.PresentationAudienceQuestions;
+        room.QuestionListOn = settings.PresentationAudienceQuestionList;
         room.ReactionsOn = this.ReactionsOn;
         // A reaction floats up the slide show's display, or the main one; the overlay takes it on its own thread.
         room.Reacted += (_, reaction) => this.reactions?.Play(reaction, shows.Screen?.Id);
@@ -135,6 +145,57 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
         }
     }
 
+    /// <summary>The phones list the questions asked and upvote them; the page shows none when they can't.</summary>
+    public bool QuestionListOn
+    {
+        get => this.settings.PresentationAudienceQuestionList;
+        set
+        {
+            this.settings.PresentationAudienceQuestionList = value;
+            this.Room.QuestionListOn = value;
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // A question as a lower third
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>On air's lower third, or null where there's none.</summary>
+    readonly ILowerThird? lowerThird;
+
+    /// <summary>The question put on the lower third last, while it's still up.</summary>
+    int? lowerThirdQuestion;
+
+    /// <summary>A question can go on a lower third here (On air runs, on a head that floats its cards).</summary>
+    public bool CanShowLowerThird => this.lowerThird is { IsAvailable: true };
+
+    /// <summary>The question on the lower third now, by id; null when there's none, or it shows something else.</summary>
+    public int? LowerThirdQuestion => this.lowerThird is { IsShowing: true } ? this.lowerThirdQuestion : null;
+
+    /// <summary>
+    /// Puts a question on the lower third (its words, and its asker's name or <paramref name="anonymous"/> under them), or
+    /// takes it down if that question is on it already.
+    /// </summary>
+    public void ToggleLowerThird(AudienceQuestion question, string anonymous)
+    {
+        if (this.lowerThird is not { IsAvailable: true } card)
+            return;
+        if (this.LowerThirdQuestion == question.Id)
+        {
+            this.lowerThirdQuestion = null;
+            card.Hide();
+            Usage.Action("presentation.question.lowerthird", ("to", "off"));
+        }
+        else
+        {
+            // Set first: putting it up says it changed, and the card's built again knowing which it is.
+            this.lowerThirdQuestion = question.Id;
+            card.Show(question.Text, question.Name ?? anonymous);
+            Usage.Action("presentation.question.lowerthird", ("to", "on"));
+        }
+        this.Soon();
+    }
+
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>Turns the audience view on (a fresh room: no questions, no poll) or off.</summary>
@@ -150,6 +211,7 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
         {
             this.Room.Reset();
             this.Room.QuestionsOn = this.settings.PresentationAudienceQuestions;
+            this.Room.QuestionListOn = this.settings.PresentationAudienceQuestionList;
             this.Room.ReactionsOn = this.ReactionsOn;
             await this.server.StartAsync();
         }
@@ -277,6 +339,7 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
     public void ApplySettings()
     {
         this.Room.QuestionsOn = this.settings.PresentationAudienceQuestions;
+        this.Room.QuestionListOn = this.settings.PresentationAudienceQuestionList;
         this.Room.ReactionsOn = this.ReactionsOn;
     }
 

@@ -371,6 +371,23 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   picks.
 - **Never early on a phone**: `AudienceServer.Wire` leaves the counts out while they're hidden and the right answer out
   until the poll closes. The time left goes as seconds, counted down by the phone's own clock, never as a time of day.
+- **Questions the room upvotes** (`PresentationAudienceQuestionList`, on to start with; the card's Upvoting chip): the
+  phones list every question not dismissed, answered ones marked, a name only where it was given; each phone upvotes one
+  once (`AudienceRoom.Upvote`, `up: false` takes it back), only a waiting question, only while questions are taken and
+  listed. Upvotes have their own limiters (`UpvotesPerPhonePerMinute`, `UpvotesPerAddressPerMinute`) and an address's
+  share of a question (`UpvotesPerAddress`, as `VotesPerAddress` holds a poll), never the questions', votes' or reactions'
+  share. `AudienceRoom.Ranked` is the one order (waiting before answered, upvotes, then newest), for the card, the
+  presenter window and the phones.
+- **What a room change touches** (`RoomChange`): `Changed` always (the presenter's views), `StateChanged` for what
+  `/api/state` shows, `QuestionsChanged` for the list. The phones follow the list at `/api/questions` with a version of
+  its own (`AudienceSignal`, at most one answer a `QuestionsEvery`, a second), so a question or an upvote never sends
+  every phone the state again; the list (at most `ListedQuestions`) is made once a version and only each phone's
+  `upvoted` is its own. Anything new the phones follow many times a second gets its own `AudienceSignal` too.
+- **A question as a lower third**: the card's Lower third puts it on the SDK's `ILowerThird` (On air's, through
+  `AudienceService.ToggleLowerThird`, taken as `IEnumerable<>`; Presentation never references On air): the question,
+  and its asker's name or "From the audience". Only from a press.
+- **Questions don't close with the slide show**: nothing turns them on with one (taking them is a saved choice,
+  `PresentationAudienceQuestions`, not a state a show sets), so there's nothing for a show's end to undo.
 - **Reactions**: the page's buttons send one of `AudienceReactions.All` by its name (`/api/react`, `heart`), never text;
   `AudienceRoom.React` holds them to `ReactionsPerPhonePerSecond` and `ReactionsPerAddressPerSecond` (their own limiters,
   never the questions' share) and raises `Reacted`, which changes nothing a page waits on. `AudienceService` hands each to
@@ -582,6 +599,10 @@ The design, so it isn't redone:
   place each second). The tab has a third card for the camera bubble when there's an `ICameraBubble`. Only from a press; whether one is up is never a setting. They stay up in presentation mode: they're
   for the people watching. A card up is made again when what it says changes. The sums are `OnAirRules` (tested). The
   words are typed in Settings (a `SettingsForm`); the shortcuts are `MachineKeys`.
+- **The lower third is another feature's too**: `OnAirService` is the SDK's `ILowerThird` (registered by the chip), whose
+  `Show(title, line)` puts another feature's words on it for that showing (the audience's questions), the first line
+  wrapping to `OnAirRules.MaxNameLines` (`NameLines`); Settings' words are never changed, and come back the next time it's
+  put up from On air. A feature never references On air for it.
 
 ## Live captions (part of Presentation)
 

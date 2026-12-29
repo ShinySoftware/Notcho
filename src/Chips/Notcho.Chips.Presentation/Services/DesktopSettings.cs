@@ -266,6 +266,16 @@ public sealed partial class DesktopSettings : ChipSettings
     }
 
     /// <summary>
+    /// The audience page lists the questions the room asked (never a dismissed one, a name only where it was given) for
+    /// each phone to upvote once, and the presenter's list goes by their votes. On until turned off.
+    /// </summary>
+    public bool PresentationAudienceQuestionList
+    {
+        get => this.Bool(nameof(this.PresentationAudienceQuestionList), true);
+        set => this.Set(nameof(this.PresentationAudienceQuestionList), value);
+    }
+
+    /// <summary>
     /// The audience view takes reactions from the audience page, floating them up the slide show's display. On until
     /// turned off; only a fixed set of emoji, never anything typed.
     /// </summary>

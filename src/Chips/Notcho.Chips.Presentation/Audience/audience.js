@@ -32,7 +32,9 @@
         already: S.PollAlready,
         closed: S.PollClosed,
         tooMany: S.ErrTooMany,
-        picks: S.ErrPicks
+        picks: S.ErrPicks,
+        gone: S.BoardGone,
+        answered: S.BoardAnswered
     };
 
     let version = 0;
@@ -348,6 +350,115 @@
         }
     }
 
+    // ---------------------------------------------------------------- the room's questions
+
+    // Followed on their own, with a version of their own, once the state first says they're listed.
+    let board = null;
+    let boardVersion = 0;
+    let followingBoard = false;
+    // Upvotes on their way: the button shows them at once, and the list as the server last said waits for them.
+    const sending = new Map();
+
+    function renderBoard(b) {
+        board = b;
+        const card = $('board');
+        if (!b || !b.on) {
+            card.classList.add('hidden');
+            return;
+        }
+        card.classList.remove('hidden');
+        $('boardHint').textContent = b.questions.length === 0 ? S.BoardEmpty : b.open ? S.BoardHint : S.BoardClosed;
+        const mine = new Set(b.upvoted);
+        $('boardList').replaceChildren(...b.questions.map(q => asked(q, mine, b.open)));
+    }
+
+    function asked(q, mine, open) {
+        const item = document.createElement('li');
+        item.className = 'asked' + (q.answered ? ' answered' : '');
+        const words = document.createElement('div');
+        words.className = 'words';
+        const text = document.createElement('div');
+        text.className = 'text';
+        text.textContent = q.text;
+        words.append(text);
+        if (q.name || q.answered) {
+            const who = document.createElement('div');
+            who.className = 'who';
+            if (q.answered) {
+                const done = document.createElement('span');
+                done.className = 'done';
+                done.textContent = '\u2713 ' + S.Answered;
+                who.append(done);
+            }
+            if (q.name)
+                who.append(document.createTextNode((q.answered ? ' \u00B7 ' : '') + q.name));
+            words.append(who);
+        }
+
+        // What this phone has said, before the server says it back.
+        const up = sending.has(q.id) ? sending.get(q.id) : mine.has(q.id);
+        const had = mine.has(q.id);
+        const votes = q.votes + (up === had ? 0 : up ? 1 : -1);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'upvote';
+        button.setAttribute('aria-pressed', up ? 'true' : 'false');
+        button.setAttribute('aria-label', format(up ? S.UpvotedFormat : S.UpvoteFormat, Math.max(0, votes)));
+        button.disabled = !open || q.answered;
+        const arrow = document.createElement('span');
+        arrow.className = 'arrow';
+        arrow.textContent = '\u25B2';
+        const count = document.createElement('span');
+        count.textContent = String(Math.max(0, votes));
+        button.append(arrow, count);
+        button.addEventListener('click', () => upvote(q.id, !up));
+        item.append(words, button);
+        return item;
+    }
+
+    async function upvote(id, up) {
+        if (sending.has(id))
+            return;
+        sending.set(id, up);
+        renderBoard(board);
+        const error = await send('/api/upvote', { client, question: id, up });
+        sending.delete(id);
+        $('boardNote').textContent = error || '';
+        // Taken: kept as said until the list comes back with it; refused, the button goes back.
+        if (!error && board) {
+            const upvoted = board.upvoted.filter(x => x !== id);
+            const was = board.upvoted.includes(id);
+            board = {
+                ...board,
+                upvoted: up ? [...upvoted, id] : upvoted,
+                questions: board.questions.map(q => q.id === id && was !== up ? { ...q, votes: q.votes + (up ? 1 : -1) } : q)
+            };
+        }
+        renderBoard(board);
+    }
+
+    async function followBoard() {
+        if (followingBoard)
+            return;
+        followingBoard = true;
+        for (;;) {
+            try {
+                const response = await fetch(`/api/questions?since=${boardVersion}&client=${encodeURIComponent(client)}`, { cache: 'no-store' });
+                if (!response.ok)
+                    throw new Error(String(response.status));
+                const list = await response.json();
+                const changed = list.version !== boardVersion;
+                boardVersion = list.version;
+                renderBoard(list);
+                // A whole room is answered at once: each phone asks again after a moment of its own, so they don't all
+                // arrive together; an answer with nothing new waits a little longer.
+                await sleep(changed ? Math.random() * 600 : 500);
+            } catch {
+                await sleep(3000);
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- following the show
 
     async function follow() {
@@ -364,6 +475,10 @@
                 renderPoll(state.poll);
                 renderAsk(state.questions);
                 renderReact(state.live && state.reactions);
+                if (state.questionList)
+                    followBoard();
+                else if (board)
+                    renderBoard(null);
                 // The server holds the request until something changes; an answer with nothing new waits a moment.
                 if (!changed)
                     await sleep(500);

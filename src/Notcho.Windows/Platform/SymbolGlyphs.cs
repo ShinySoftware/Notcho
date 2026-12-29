@@ -208,6 +208,7 @@ static class SymbolGlyphs
         ["arrow.left.arrow.right"] = "\uE8AB",
         ["keyboard"] = "\uE765",
         ["hand.raised.fill"] = "\uE768",
+        ["hand.thumbsup"] = "\uE8E1",
         ["terminal.fill"] = "\uE756",
         ["lock.fill"] = "\uE72E",
         ["arrow.up.right"] = "\uE8A7",

@@ -160,4 +160,19 @@
   <data name="TakeReactions" xml:space="preserve">
     <value>Accepter les réactions</value>
   </data>
+  <data name="QuestionList" xml:space="preserve">
+    <value>Votes sur les questions</value>
+  </data>
+  <data name="OneUpvote" xml:space="preserve">
+    <value>1 vote</value>
+  </data>
+  <data name="UpvotesFormat" xml:space="preserve">
+    <value>{0} votes</value>
+  </data>
+  <data name="LowerThird" xml:space="preserve">
+    <value>Bandeau</value>
+  </data>
+  <data name="FromTheAudience" xml:space="preserve">
+    <value>Question du public</value>
+  </data>
 </root>

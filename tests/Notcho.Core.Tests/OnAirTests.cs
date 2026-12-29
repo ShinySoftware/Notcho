@@ -31,6 +31,19 @@ public class OnAirTests
     }
 
     [Fact]
+    public void AnotherFeaturesWords_WrapToAFewLines_AndTheCardGrowsForThem()
+    {
+        var across = OnAirRules.MaxWordsWidth(Area);
+        Assert.Equal(1, OnAirRules.NameLines(across - 1, Area));
+        Assert.Equal(2, OnAirRules.NameLines(across * 1.5, Area));
+        Assert.Equal(OnAirRules.MaxNameLines, OnAirRules.NameLines(across * 20, Area));
+        var one = OnAirRules.LowerThirdSize(across * 2, 100, true, Area);
+        var two = OnAirRules.LowerThirdSize(across * 2, 100, true, Area, nameLines: 2);
+        Assert.Equal(one.Width, two.Width);
+        Assert.Equal(OnAirRules.LineHeight(OnAirRules.NameSize), two.Height - one.Height);
+    }
+
+    [Fact]
     public void TheLowerThird_SitsLowOnTheSidePicked_InsideTheDisplay()
     {
         var size = new Size(400, 90);

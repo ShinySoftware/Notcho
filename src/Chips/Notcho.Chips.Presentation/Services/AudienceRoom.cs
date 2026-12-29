@@ -18,6 +18,16 @@ public enum AskResult { Sent, Off, Empty, TooLong, TooSoon, Full, BadClient }
 /// <summary>What came of a vote sent from the audience page.</summary>
 public enum VoteResult { Counted, AlreadyVoted, NotOpen, NoSuchOption, TooManyPicks, TooMany, BadClient }
 
+/// <summary>What came of an upvote (or one taken back) sent from the audience page.</summary>
+public enum UpvoteResult { Counted, Off, NoSuchQuestion, Answered, TooMany, BadClient }
+
+/// <summary>
+/// What a change to the room touches, so each kind of page hears only of its own: the state every phone follows, the
+/// question list the phones vote on, or neither (what's over the slides, which only the presenter's views show).
+/// </summary>
+[Flags]
+public enum RoomChange { None = 0, State = 1, Questions = 2 }
+
 /// <summary>What came of a reaction sent from the audience page.</summary>
 public enum ReactResult { Sent, Off, TooMany, BadClient }
 
@@ -26,7 +36,8 @@ public enum PollProblem { None, NoQuestion, TooFewOptions, TooManyOptions, TooLo
 
 /// <summary>A question from someone in the room, as the presenter sees it.</summary>
 /// <param name="Name">The name they gave, or null when they gave none.</param>
-public sealed record AudienceQuestion(int Id, string? Name, string Text, DateTimeOffset Asked, QuestionState State);
+/// <param name="Votes">How many phones upvoted it, once each.</param>
+public sealed record AudienceQuestion(int Id, string? Name, string Text, DateTimeOffset Asked, QuestionState State, int Votes = 0);
 
 /// <summary>
 /// How a poll runs, beyond its question and options: kept with a saved poll and carried by the room's.
@@ -152,6 +163,15 @@ public sealed class AudienceRoom
     /// <summary>How many votes one address may cast in one poll.</summary>
     public const int VotesPerAddress = 40;
 
+    /// <summary>How many upvotes (and taking them back) one phone may send a minute: plenty for a room's questions, never a script's.</summary>
+    public const int UpvotesPerPhonePerMinute = 30;
+
+    /// <summary>How many upvotes one address may send a minute (a room on one network shares it), apart from its questions and votes.</summary>
+    public const int UpvotesPerAddressPerMinute = 300;
+
+    /// <summary>How many phones from one address may upvote one question, as <see cref="VotesPerAddress"/> holds a poll.</summary>
+    public const int UpvotesPerAddress = 40;
+
     /// <summary>How many reactions one phone may send a second: a few taps in a row, never a stream.</summary>
     public const int ReactionsPerPhonePerSecond = 3;
 
@@ -166,7 +186,14 @@ public sealed class AudienceRoom
     readonly Limiter addressSends = new(SendsPerAddressPerMinute, TimeSpan.FromMinutes(1));
     readonly Limiter phoneReactions = new(ReactionsPerPhonePerSecond, TimeSpan.FromSeconds(1));
     readonly Limiter addressReactions = new(ReactionsPerAddressPerSecond, TimeSpan.FromSeconds(1));
+    readonly Limiter phoneUpvotes = new(UpvotesPerPhonePerMinute, TimeSpan.FromMinutes(1));
+    readonly Limiter addressUpvotes = new(UpvotesPerAddressPerMinute, TimeSpan.FromMinutes(1));
+    /// <summary>The questions each phone upvoted, by its id.</summary>
+    readonly Dictionary<string, HashSet<int>> upvotedByPhone = new(StringComparer.Ordinal);
+    /// <summary>How many phones from each address upvoted each question, by the question's id.</summary>
+    readonly Dictionary<int, Dictionary<string, int>> upvotesByAddress = [];
     bool reactionsOn = true;
+    bool questionListOn = true;
     Ballot? poll;
     /// <summary>Closes the poll when its time is up; null while no open poll has a limit.</summary>
     ITimer? closer;
@@ -183,8 +210,18 @@ public sealed class AudienceRoom
     /// <summary>The room's clock: what a poll's time left is counted from.</summary>
     public DateTimeOffset Now => this.time.GetUtcNow();
 
-    /// <summary>A question, a vote, the poll, the screen or the address changed. Any thread.</summary>
+    /// <summary>A question, a vote, the poll, the screen or the address changed: anything at all. Any thread.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>
+    /// Something the state every phone follows shows changed (the poll, whether questions or reactions are taken, the
+    /// address): never a question or an upvote, so a room voting on its questions doesn't send every phone the state again.
+    /// Any thread.
+    /// </summary>
+    public event EventHandler? StateChanged;
+
+    /// <summary>The questions as the phones list them changed: one asked, answered, dismissed or upvoted. Any thread.</summary>
+    public event EventHandler? QuestionsChanged;
 
     /// <summary>A reaction was taken, to float up the screen. Any thread. Never changes the room, so pages aren't answered for it.</summary>
     public event EventHandler<AudienceReaction>? Reacted;
@@ -205,7 +242,7 @@ public sealed class AudienceRoom
                     return;
                 this.reactionsOn = value;
             }
-            this.Raise();
+            this.Raise(RoomChange.State);
         }
     }
 
@@ -261,7 +298,30 @@ public sealed class AudienceRoom
                     return;
                 this.questionsOn = value;
             }
-            this.Raise();
+            this.Raise(RoomChange.State | RoomChange.Questions);
+        }
+    }
+
+    /// <summary>
+    /// The phones see the questions others asked (never a dismissed one, and a name only where its asker gave one) and
+    /// upvote them, once each. Off, the page lists none and the room refuses upvotes.
+    /// </summary>
+    public bool QuestionListOn
+    {
+        get
+        {
+            lock (this.gate)
+                return this.questionListOn;
+        }
+        set
+        {
+            lock (this.gate)
+            {
+                if (this.questionListOn == value)
+                    return;
+                this.questionListOn = value;
+            }
+            this.Raise(RoomChange.State | RoomChange.Questions);
         }
     }
 
@@ -294,6 +354,28 @@ public sealed class AudienceRoom
                 return this.questions.Where(q => q.State != QuestionState.Dismissed).ToList();
         }
     }
+
+    /// <summary>
+    /// Every question that hasn't been dismissed, as the presenter and the phones list them: those waiting before those
+    /// answered, the most upvoted first, and the newest first among as many votes, so a new question is seen before it has any.
+    /// </summary>
+    public IReadOnlyList<AudienceQuestion> Ranked
+    {
+        get
+        {
+            lock (this.gate)
+                return Rank(this.questions).ToList();
+        }
+    }
+
+    /// <summary>The order <see cref="Ranked"/> lists questions in, dismissed ones left out.</summary>
+    public static IEnumerable<AudienceQuestion> Rank(IEnumerable<AudienceQuestion> questions)
+        => questions
+            .Where(q => q.State != QuestionState.Dismissed)
+            .OrderBy(q => q.State == QuestionState.Answered)
+            .ThenByDescending(q => q.Votes)
+            .ThenByDescending(q => q.Asked)
+            .ThenByDescending(q => q.Id);
 
     /// <summary>How many questions are waiting: neither answered nor dismissed.</summary>
     public int NewQuestions
@@ -343,7 +425,7 @@ public sealed class AudienceRoom
             if (joinAt == null)
                 this.screen = AudienceScreen.None;
         }
-        this.Raise();
+        this.Raise(RoomChange.State | RoomChange.Questions);
     }
 
     /// <summary>A fresh room for a new audience: no questions, no poll, the slides on screen.</summary>
@@ -362,8 +444,12 @@ public sealed class AudienceRoom
             this.addressSends.Clear();
             this.phoneReactions.Clear();
             this.addressReactions.Clear();
+            this.phoneUpvotes.Clear();
+            this.addressUpvotes.Clear();
+            this.upvotedByPhone.Clear();
+            this.upvotesByAddress.Clear();
         }
-        this.Raise();
+        this.Raise(RoomChange.State | RoomChange.Questions);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -379,7 +465,7 @@ public sealed class AudienceRoom
                 return;
             this.screen = this.screen == AudienceScreen.Code ? AudienceScreen.None : AudienceScreen.Code;
         }
-        this.Raise();
+        this.Raise(RoomChange.None);
     }
 
     /// <summary>The code to join on screen. Only while the audience view is on.</summary>
@@ -391,7 +477,7 @@ public sealed class AudienceRoom
                 return;
             this.screen = AudienceScreen.Code;
         }
-        this.Raise();
+        this.Raise(RoomChange.None);
     }
 
     /// <summary>One question on screen, large, for the room to read while it's answered.</summary>
@@ -404,7 +490,7 @@ public sealed class AudienceRoom
             this.screen = AudienceScreen.Question;
             this.shownQuestion = id;
         }
-        this.Raise();
+        this.Raise(RoomChange.None);
     }
 
     /// <summary>The poll's results on screen, or the slides again if they're already there.</summary>
@@ -416,7 +502,7 @@ public sealed class AudienceRoom
                 return;
             this.screen = this.screen == AudienceScreen.Poll ? AudienceScreen.None : AudienceScreen.Poll;
         }
-        this.Raise();
+        this.Raise(RoomChange.None);
     }
 
     /// <summary>The slides again, whatever was over them.</summary>
@@ -428,7 +514,7 @@ public sealed class AudienceRoom
                 return;
             this.screen = AudienceScreen.None;
         }
-        this.Raise();
+        this.Raise(RoomChange.None);
     }
 
     /// <summary>
@@ -477,7 +563,7 @@ public sealed class AudienceRoom
             this.addressSends.Take(sender, now);
             this.questions.Add(new AudienceQuestion(this.nextQuestion++, who.Length == 0 ? null : who, question, now, QuestionState.New));
         }
-        this.Raise();
+        this.Raise(RoomChange.Questions);
         return AskResult.Sent;
     }
 
@@ -493,10 +579,12 @@ public sealed class AudienceRoom
         lock (this.gate)
         {
             this.questions.Clear();
+            this.upvotedByPhone.Clear();
+            this.upvotesByAddress.Clear();
             if (this.screen == AudienceScreen.Question)
                 this.screen = AudienceScreen.None;
         }
-        this.Raise();
+        this.Raise(RoomChange.Questions);
     }
 
     void SetState(int id, Func<AudienceQuestion, QuestionState> next)
@@ -512,7 +600,74 @@ public sealed class AudienceRoom
             if (state == QuestionState.Dismissed && this.screen == AudienceScreen.Question && this.shownQuestion == id)
                 this.screen = AudienceScreen.None;
         }
-        this.Raise();
+        this.Raise(RoomChange.Questions);
+    }
+
+    /// <summary>
+    /// An upvote from the audience page (or, with <paramref name="up"/> false, one taken back): counted once per phone a
+    /// question, only on a question waiting to be answered, while questions are taken and listed. Held to
+    /// <see cref="UpvotesPerPhonePerMinute"/> from a phone, <see cref="UpvotesPerAddressPerMinute"/> from an address (a
+    /// share of their own, never the questions', the votes' or the reactions'), and <see cref="UpvotesPerAddress"/>
+    /// phones from an address on one question. Asking for what's already so changes nothing.
+    /// </summary>
+    public UpvoteResult Upvote(string? client, string sender, int id, bool up = true)
+    {
+        if (!IsClientId(client))
+            return UpvoteResult.BadClient;
+        var now = this.time.GetUtcNow();
+        lock (this.gate)
+        {
+            if (!this.questionsOn || !this.questionListOn || this.address == null)
+                return UpvoteResult.Off;
+            var at = this.questions.FindIndex(q => q.Id == id && q.State != QuestionState.Dismissed);
+            if (at < 0)
+                return UpvoteResult.NoSuchQuestion;
+            var question = this.questions[at];
+            if (question.State == QuestionState.Answered)
+                return UpvoteResult.Answered;
+            var mine = this.upvotedByPhone.GetValueOrDefault(client!);
+            var had = mine?.Contains(id) == true;
+            if (had == up)
+                return UpvoteResult.Counted;
+            if (!this.upvotesByAddress.TryGetValue(id, out var byAddress))
+            {
+                byAddress = new Dictionary<string, int>(StringComparer.Ordinal);
+                this.upvotesByAddress[id] = byAddress;
+            }
+            var fromAddress = byAddress.GetValueOrDefault(sender);
+            if ((up && fromAddress >= UpvotesPerAddress) || !this.phoneUpvotes.CanTake(client!, now) || !this.addressUpvotes.CanTake(sender, now))
+                return UpvoteResult.TooMany;
+            this.phoneUpvotes.Take(client!, now);
+            this.addressUpvotes.Take(sender, now);
+            if (mine == null)
+            {
+                mine = [];
+                this.upvotedByPhone[client!] = mine;
+            }
+            if (up)
+            {
+                mine.Add(id);
+                byAddress[sender] = fromAddress + 1;
+            }
+            else
+            {
+                mine.Remove(id);
+                // Taken back from wherever it was given: the address's count never goes below nothing.
+                byAddress[sender] = Math.Max(0, fromAddress - 1);
+            }
+            this.questions[at] = question with { Votes = Math.Max(0, question.Votes + (up ? 1 : -1)) };
+        }
+        this.Raise(RoomChange.Questions);
+        return UpvoteResult.Counted;
+    }
+
+    /// <summary>The questions a phone upvoted, by id; empty when it upvoted none.</summary>
+    public IReadOnlySet<int> UpvotedBy(string? client)
+    {
+        if (!IsClientId(client))
+            return new HashSet<int>();
+        lock (this.gate)
+            return this.upvotedByPhone.TryGetValue(client!, out var mine) ? mine.ToHashSet() : new HashSet<int>();
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -557,7 +712,7 @@ public sealed class AudienceRoom
             if (this.screen == AudienceScreen.Poll)
                 this.screen = AudienceScreen.None;
         }
-        this.Raise();
+        this.Raise(RoomChange.State);
         return PollProblem.None;
     }
 
@@ -575,7 +730,7 @@ public sealed class AudienceRoom
             if (open.Rules.TimeLimit > 0)
                 this.Arm(this.time.GetUtcNow() + TimeSpan.FromSeconds(open.Rules.TimeLimit));
         }
-        this.Raise();
+        this.Raise(RoomChange.State);
     }
 
     /// <summary>
@@ -592,7 +747,7 @@ public sealed class AudienceRoom
             var until = at + by;
             this.Arm(until < now ? now : until > now.AddSeconds(PollRules.MaxTimeLimit) ? now.AddSeconds(PollRules.MaxTimeLimit) : until);
         }
-        this.Raise();
+        this.Raise(RoomChange.State);
     }
 
     /// <summary>
@@ -606,7 +761,7 @@ public sealed class AudienceRoom
             if (!this.CloseLocked())
                 return;
         }
-        this.Raise();
+        this.Raise(RoomChange.State);
     }
 
     /// <summary>The poll gone, and its results off the screen.</summary>
@@ -619,7 +774,7 @@ public sealed class AudienceRoom
             if (this.screen == AudienceScreen.Poll)
                 this.screen = AudienceScreen.None;
         }
-        this.Raise();
+        this.Raise(RoomChange.State);
     }
 
     /// <summary>Under the lock: closes an open or ready poll. False when there's none, or it's closed already.</summary>
@@ -671,7 +826,7 @@ public sealed class AudienceRoom
             }
             this.CloseLocked();
         }
-        this.Raise();
+        this.Raise(RoomChange.State);
     }
 
     /// <summary>A vote for one option: see <see cref="Vote(string?, string, string?, IReadOnlyList{int})"/>.</summary>
@@ -712,7 +867,7 @@ public sealed class AudienceRoom
             if (before == null)
                 open.ByAddress[sender] = fromAddress + 1;
         }
-        this.Raise();
+        this.Raise(RoomChange.State);
         return VoteResult.Counted;
     }
 
@@ -753,7 +908,15 @@ public sealed class AudienceRoom
         return tidy.ToString().Trim();
     }
 
-    void Raise() => this.Changed?.Invoke(this, EventArgs.Empty);
+    /// <summary>Says what changed: always <see cref="Changed"/>, and the phones' events for what they show.</summary>
+    void Raise(RoomChange change)
+    {
+        this.Changed?.Invoke(this, EventArgs.Empty);
+        if (change.HasFlag(RoomChange.State))
+            this.StateChanged?.Invoke(this, EventArgs.Empty);
+        if (change.HasFlag(RoomChange.Questions))
+            this.QuestionsChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>The poll and who voted in it, kept under the room's lock.</summary>
     sealed class Ballot(string id, string question, string[] options, string? savedId, PollRules rules)

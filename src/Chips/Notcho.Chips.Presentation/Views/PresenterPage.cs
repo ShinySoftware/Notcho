@@ -234,7 +234,10 @@ sealed class PresenterPage : ContentPage
         });
     }
 
-    /// <summary>The audience controls shown while the audience view is on, and its questions listed, newest first.</summary>
+    /// <summary>
+    /// The audience controls shown while the audience view is on, and its questions listed as the tab lists them (see
+    /// <see cref="AudienceRoom.Ranked"/>): waiting before answered, the most upvoted first, then the newest.
+    /// </summary>
     void RefreshAudience()
     {
         if (this.audience is not { } room)
@@ -252,11 +255,11 @@ sealed class PresenterPage : ContentPage
             this.ToggleQuestions();
 
         var shown = room.ShownQuestion?.Id;
-        var questions = room.Questions;
+        var questions = room.Ranked;
         this.questionList.Children.Clear();
         if (questions.Count == 0)
             this.questionList.Children.Add(Ui.Label(this.l.NoQuestions, 15, color: Ui.Tertiary));
-        foreach (var question in questions.Reverse())
+        foreach (var question in questions)
             this.questionList.Children.Add(this.QuestionRow(room, question, question.Id == shown));
     }
 
@@ -266,7 +269,13 @@ sealed class PresenterPage : ContentPage
         var text = Ui.Label(question.Text, 18, color: answered ? Ui.Tertiary : Ui.Text);
         text.LineBreakMode = LineBreakMode.WordWrap;
         text.MaxLines = 8;
-        var who = Ui.Label(question.Name ?? this.l.Anonymous, 12, color: Ui.Tertiary);
+        var votes = question.Votes switch
+        {
+            0 => "",
+            1 => this.l.OneUpvote + " · ",
+            var n => this.l.UpvotesFormat(n) + " · "
+        };
+        var who = Ui.Label(votes + (question.Name ?? this.l.Anonymous), 12, color: question.Votes > 0 ? Ui.Secondary : Ui.Tertiary);
         var buttons = new HorizontalStackLayout
         {
             Spacing = 8,

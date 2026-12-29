@@ -205,4 +205,19 @@
     <value>Take reactions</value>
     <comment>Chip: the audience's phones may send emoji reactions that float up the screen</comment>
   </data>
+  <data name="QuestionList" xml:space="preserve">
+    <value>Upvoting</value>
+  </data>
+  <data name="OneUpvote" xml:space="preserve">
+    <value>1 upvote</value>
+  </data>
+  <data name="UpvotesFormat" xml:space="preserve">
+    <value>{0} upvotes</value>
+  </data>
+  <data name="LowerThird" xml:space="preserve">
+    <value>Lower third</value>
+  </data>
+  <data name="FromTheAudience" xml:space="preserve">
+    <value>From the audience</value>
+  </data>
 </root>

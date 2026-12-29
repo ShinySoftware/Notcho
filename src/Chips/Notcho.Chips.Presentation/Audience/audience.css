@@ -274,6 +274,57 @@ h2 { font-size: 21px; line-height: 1.2; margin: 2px 0 12px; }
     .react.sent { animation: none; }
 }
 
+/* ---------------------------------------------------------------- the room's questions */
+
+.hint { color: var(--secondary); font-size: 14px; margin: -6px 0 12px; }
+
+.board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+
+.asked {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--well);
+}
+
+.asked .words { flex: 1; min-width: 0; }
+
+.asked .text { overflow-wrap: anywhere; }
+
+.asked .who { margin-top: 4px; color: var(--faint); font-size: 13px; overflow-wrap: anywhere; }
+
+.asked.answered .text { color: var(--faint); }
+
+.asked .done { color: var(--guac); font-weight: 600; }
+
+.upvote {
+    flex: none;
+    min-width: 58px;
+    min-height: 52px;
+    padding: 4px 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--raised);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.1;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.upvote .arrow { font-size: 15px; color: var(--secondary); }
+
+.upvote[aria-pressed="true"] { background: var(--cheese); color: var(--cheese-ink); border-color: var(--cheese); }
+
+.upvote[aria-pressed="true"] .arrow { color: var(--cheese-ink); }
+
+.upvote:disabled { opacity: .55; cursor: default; }
+
 /* ---------------------------------------------------------------- the bottom */
 
 .made {

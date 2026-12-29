@@ -15,15 +15,34 @@ public static class OnAirRules
     /// <summary>How tall a line is for its text's size.</summary>
     public static double LineHeight(double size) => Math.Ceiling(size * 1.3);
 
+    /// <summary>The most lines the lower third's first line wraps to, for words another feature puts on it (a question).</summary>
+    public const int MaxNameLines = 3;
+
+    /// <summary>The room for the words across the widest lower third, inside its padding and past its bar.</summary>
+    public static double MaxWordsWidth(Rect area) => area.Width * MaxWidthShare - (PadAcross * 2 + Bar + BarGap + 4);
+
+    /// <summary>
+    /// How many lines the first line's words take, wrapped across the widest lower third: one when they fit, else enough
+    /// for them with a little over for where the words break, never past <see cref="MaxNameLines"/> (then they're cut).
+    /// </summary>
+    public static int NameLines(double nameWidth, Rect area)
+    {
+        var across = MaxWordsWidth(area);
+        if (nameWidth <= across || across <= 0)
+            return 1;
+        return Math.Clamp((int)Math.Ceiling(nameWidth * 1.15 / across), 1, MaxNameLines);
+    }
+
     /// <summary>
     /// The lower third's size for its words' measured widths: the wider line, the bar and the padding; one line high when
-    /// there's no title. Never wider than <see cref="MaxWidthShare"/> of <paramref name="area"/>, where the words are cut.
+    /// there's no title, and <paramref name="nameLines"/> high for a first line that wraps. Never wider than
+    /// <see cref="MaxWidthShare"/> of <paramref name="area"/>, where the words are cut or wrap.
     /// </summary>
-    public static Size LowerThirdSize(double nameWidth, double titleWidth, bool hasTitle, Rect area)
+    public static Size LowerThirdSize(double nameWidth, double titleWidth, bool hasTitle, Rect area, int nameLines = 1)
     {
         var words = Math.Max(nameWidth, hasTitle ? titleWidth : 0);
         var width = Math.Ceiling(PadAcross * 2 + Bar + BarGap + words + 4);
-        var height = PadDown * 2 + LineHeight(NameSize) + (hasTitle ? LineHeight(TitleSize) : 0);
+        var height = PadDown * 2 + LineHeight(NameSize) * Math.Clamp(nameLines, 1, MaxNameLines) + (hasTitle ? LineHeight(TitleSize) : 0);
         return new Size(Math.Min(width, area.Width * MaxWidthShare), height);
     }
 

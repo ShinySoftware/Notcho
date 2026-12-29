@@ -31,7 +31,22 @@ interface IAudienceShow
 /// <param name="Screen">"slide", "black", "white" or "end".</param>
 /// <param name="Questions">Questions are being taken.</param>
 /// <param name="Reactions">Reactions are being taken: the page shows its buttons while the show runs.</param>
-public sealed record AudienceState(long Version, bool Live, string? Title, string? Deck, int Slide, int Position, int Count, string Screen, bool Questions, AudiencePollWire? Poll, bool Reactions = false);
+/// <param name="QuestionList">The questions asked are listed for the room to upvote: the page follows them at <c>/api/questions</c>.</param>
+public sealed record AudienceState(long Version, bool Live, string? Title, string? Deck, int Slide, int Position, int Count, string Screen, bool Questions, AudiencePollWire? Poll, bool Reactions = false, bool QuestionList = false);
+
+/// <summary>
+/// The questions as the room sees them, followed on their own (<c>/api/questions</c>) with a version of their own, so a
+/// room upvoting never sends every phone the slide's state again.
+/// </summary>
+/// <param name="Version">Grows with the list's changes, a few times a second at most: the page asks to wait for the one after it.</param>
+/// <param name="On">The list is shown at all.</param>
+/// <param name="Open">Upvotes are taken (questions are being taken).</param>
+/// <param name="Questions">The questions, most upvoted first, at most <see cref="AudienceServer.ListedQuestions"/>.</param>
+/// <param name="Upvoted">The ids of those this phone upvoted.</param>
+public sealed record AudienceQuestionsWire(long Version, bool On, bool Open, IReadOnlyList<AudienceQuestionWire> Questions, IReadOnlyList<int> Upvoted);
+
+/// <summary>A question as the room sees it: never a dismissed one, and a name only where its asker gave one.</summary>
+public sealed record AudienceQuestionWire(int Id, string Text, string? Name, int Votes, bool Answered);
 
 /// <summary>The poll, once it's open (and after it closes), with the votes so far and this phone's own.</summary>
 /// <param name="Counts">The votes for each option; null while the poll hides them, so a phone can't read them early.</param>
@@ -63,6 +78,9 @@ public sealed record AudienceAsk(string? Client, string? Name, string? Text);
 /// <summary>A vote sent from the page: the options picked, or one option alone.</summary>
 public sealed record AudienceVote(string? Client, string? Poll, int Option, IReadOnlyList<int>? Options = null);
 
+/// <summary>An upvote sent from the page for a question, or (<paramref name="Up"/> false) taken back.</summary>
+public sealed record AudienceUpvote(string? Client, int Question, bool Up = true);
+
 /// <summary>A reaction sent from the page, by its name (<c>heart</c>).</summary>
 public sealed record AudienceReact(string? Client, string? Reaction);
 
@@ -74,5 +92,7 @@ public sealed record AudienceRefusal(string Error);
 [JsonSerializable(typeof(AudienceAsk))]
 [JsonSerializable(typeof(AudienceVote))]
 [JsonSerializable(typeof(AudienceReact))]
+[JsonSerializable(typeof(AudienceUpvote))]
+[JsonSerializable(typeof(AudienceQuestionsWire))]
 [JsonSerializable(typeof(AudienceRefusal))]
 partial class AudienceJson : JsonSerializerContext;

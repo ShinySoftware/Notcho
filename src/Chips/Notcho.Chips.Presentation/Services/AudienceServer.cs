@@ -32,6 +32,12 @@ namespace Notcho.Services;
 /// asking every second. At most <see cref="MaxWaiting"/> wait at once; past that they're answered straight away.
 /// </para>
 /// <para>
+/// The questions the room upvotes are followed the same way at <c>/api/questions</c>, with a version of their own that
+/// moves at most once every <see cref="QuestionsEvery"/>: an upvote never sends anyone the state again, and a room
+/// upvoting at once sends each phone the list a second at most, as it is by then. The list is the same for every phone
+/// but for its own upvotes, so it's made once a version.
+/// </para>
+/// <para>
 /// Anything sent needs the page's own header (a page on another site can't add one without asking first, and this
 /// server never says yes), a JSON body of at most <see cref="MaxBody"/> bytes, and passes <see cref="AudienceRoom"/>'s
 /// rules. Every response carries a strict Content-Security-Policy; the page writes all text with textContent.
@@ -54,6 +60,9 @@ sealed class AudienceServer : IAsyncDisposable
     /// <summary>The width the slide's picture is drawn at for phones.</summary>
     public const int PictureWidth = 960;
 
+    /// <summary>The most questions sent to a phone: the most upvoted, which is all a phone's screen has room for.</summary>
+    public const int ListedQuestions = 50;
+
     /// <summary>How long a page's request for the state waits for a change before it's answered anyway.</summary>
     public static readonly TimeSpan Wait = TimeSpan.FromSeconds(20);
 
@@ -67,10 +76,12 @@ sealed class AudienceServer : IAsyncDisposable
     readonly ILoggerFactory loggers;
     readonly ILogger logger;
     readonly SemaphoreSlim lifecycle = new(1, 1);
-    readonly Lock gate = new();
-    long version = 1;
-    TaskCompletionSource next = NewSignal();
-    int waiting;
+    readonly AudienceSignal state = new(TimeSpan.Zero);
+    readonly AudienceSignal questions = new(TimeSpan.FromSeconds(1));
+    readonly Lock listGate = new();
+    /// <summary>The question list as every phone is sent it, made once for <see cref="listVersion"/>.</summary>
+    IReadOnlyList<AudienceQuestionWire> list = [];
+    long listVersion = -1;
     HttpServer? server;
     QuickTunnel? tunnel;
 
@@ -81,8 +92,16 @@ sealed class AudienceServer : IAsyncDisposable
         this.page = page;
         this.loggers = loggers ?? NullLoggerFactory.Instance;
         this.logger = this.loggers.CreateLogger<AudienceServer>();
-        this.room.Changed += this.OnChanged;
+        this.room.StateChanged += this.OnChanged;
+        this.room.QuestionsChanged += this.OnQuestionsChanged;
         this.show.Changed += this.OnChanged;
+    }
+
+    /// <summary>The least time between two answers to the pages following the questions: a second, or less in the tests.</summary>
+    public TimeSpan QuestionsEvery
+    {
+        get => this.questions.Every;
+        set => this.questions.Every = value;
     }
 
     /// <summary>The port asked for: <see cref="DefaultPort"/>, or 0 for any (the tests').</summary>
@@ -107,8 +126,11 @@ sealed class AudienceServer : IAsyncDisposable
     /// <summary>The tunnel's trouble, in its own words.</summary>
     public string? TunnelError => this.tunnel?.LastError;
 
-    /// <summary>The version the page is told; grows with every change to the room or the show.</summary>
-    public long Version => Interlocked.Read(ref this.version);
+    /// <summary>The version the page is told; grows with every change to the room's state or the show.</summary>
+    public long Version => this.state.Version;
+
+    /// <summary>The question list's version; grows with the questions' changes, gathered up.</summary>
+    public long QuestionsVersion => this.questions.Version;
 
     // ---------------------------------------------------------------------------------------------
     // Starting and stopping
@@ -174,7 +196,8 @@ sealed class AudienceServer : IAsyncDisposable
             this.lifecycle.Release();
         }
         // Pages still waiting are answered, and find the server gone on their next ask.
-        this.Bump();
+        this.state.Bump();
+        this.questions.Bump();
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -250,7 +273,8 @@ sealed class AudienceServer : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        this.room.Changed -= this.OnChanged;
+        this.room.StateChanged -= this.OnChanged;
+        this.room.QuestionsChanged -= this.OnQuestionsChanged;
         this.show.Changed -= this.OnChanged;
         await this.StopAsync();
     }
@@ -315,12 +339,17 @@ sealed class AudienceServer : IAsyncDisposable
             await this.StateAsync(ctx);
             return;
         }
+        if (reads && path == "/api/questions")
+        {
+            await this.QuestionsAsync(ctx);
+            return;
+        }
         if (reads && path.StartsWith("/api/slide/", StringComparison.Ordinal))
         {
             await this.PictureAsync(ctx, path["/api/slide/".Length..]);
             return;
         }
-        if (HttpMethods.IsPost(method) && path is "/api/question" or "/api/vote" or "/api/react")
+        if (HttpMethods.IsPost(method) && path is "/api/question" or "/api/vote" or "/api/react" or "/api/upvote")
         {
             await this.SendAsync(ctx, path);
             return;
@@ -335,31 +364,49 @@ sealed class AudienceServer : IAsyncDisposable
     /// </summary>
     async Task StateAsync(HttpContext ctx)
     {
-        var known = Int64.TryParse(ctx.Request.Query["since"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var since);
-        var signal = this.Signal();
-        if (known && since >= this.Version)
-        {
-            var mayWait = Interlocked.Increment(ref this.waiting) <= MaxWaiting;
-            try
-            {
-                if (mayWait)
-                    await signal.WaitAsync(Wait, ctx.RequestAborted);
-            }
-            catch (TimeoutException)
-            {
-                // Nothing changed: the same state again, and the page asks again.
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-            finally
-            {
-                Interlocked.Decrement(ref this.waiting);
-            }
-        }
+        if (!await this.state.WaitAsync(Since(ctx), Wait, MaxWaiting, ctx.RequestAborted))
+            return;
         ctx.Response.Headers.Set("Cache-Control", "no-store");
         await WriteAsync(ctx, 200, this.State(ctx.Request.Query["client"].ToString()), AudienceJson.Default.AudienceState);
+    }
+
+    /// <summary>The questions, once their version is newer than <c>since</c>, as <see cref="StateAsync"/> waits for the state.</summary>
+    async Task QuestionsAsync(HttpContext ctx)
+    {
+        if (!await this.questions.WaitAsync(Since(ctx), Wait, MaxWaiting, ctx.RequestAborted))
+            return;
+        ctx.Response.Headers.Set("Cache-Control", "no-store");
+        await WriteAsync(ctx, 200, this.Questions(ctx.Request.Query["client"].ToString()), AudienceJson.Default.AudienceQuestionsWire);
+    }
+
+    /// <summary>The version a page has, from its <c>since</c>; 0 (older than any) when it has none.</summary>
+    static long Since(HttpContext ctx)
+        => Int64.TryParse(ctx.Request.Query["since"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var since) ? since : 0;
+
+    /// <summary>
+    /// The questions as the room sees them, with this phone's own upvotes: none while they aren't listed. The list is made
+    /// once a version and shared by every phone; only the upvotes are each phone's.
+    /// </summary>
+    internal AudienceQuestionsWire Questions(string? client)
+    {
+        var version = this.questions.Version;
+        if (!this.room.QuestionListOn || !this.room.IsOpen)
+            return new AudienceQuestionsWire(version, false, false, [], []);
+        IReadOnlyList<AudienceQuestionWire> listed;
+        lock (this.listGate)
+        {
+            if (this.listVersion != version)
+            {
+                this.list = this.room.Ranked.Take(ListedQuestions)
+                    .Select(q => new AudienceQuestionWire(q.Id, q.Text, q.Name, q.Votes, q.State == QuestionState.Answered))
+                    .ToList();
+                this.listVersion = version;
+            }
+            listed = this.list;
+        }
+        var mine = this.room.UpvotedBy(client);
+        var upvoted = mine.Count == 0 ? [] : listed.Select(q => q.Id).Where(mine.Contains).ToList();
+        return new AudienceQuestionsWire(version, true, this.room.QuestionsOn, listed, upvoted);
     }
 
     /// <summary>The state now, with this phone's own vote.</summary>
@@ -368,12 +415,13 @@ sealed class AudienceServer : IAsyncDisposable
         var version = this.Version;
         var now = this.show.Now();
         var questions = this.room.QuestionsOn;
+        var list = this.room.QuestionListOn;
         // The poll is the audience's once it opens; a poll still being got ready isn't shown.
         var poll = this.room.Poll is { State: not PollState.Ready } p ? Wire(p, this.room.VotedFor(client), this.room.Now) : null;
         if (now == null)
-            return new AudienceState(version, false, null, null, 0, 0, 0, "slide", questions, poll, this.room.ReactionsOn);
+            return new AudienceState(version, false, null, null, 0, 0, 0, "slide", questions, poll, this.room.ReactionsOn, list);
         var screen = now.AtEnd ? "end" : now.Screen switch { ShowScreen.Black => "black", ShowScreen.White => "white", _ => "slide" };
-        return new AudienceState(version, true, now.Title, now.DeckId, now.Slide, now.Position, now.Count, screen, questions, poll, this.room.ReactionsOn);
+        return new AudienceState(version, true, now.Title, now.DeckId, now.Slide, now.Position, now.Count, screen, questions, poll, this.room.ReactionsOn, list);
     }
 
     /// <summary>
@@ -441,6 +489,7 @@ sealed class AudienceServer : IAsyncDisposable
         {
             "/api/question" => this.Ask(body, sender),
             "/api/react" => this.React(body, sender),
+            "/api/upvote" => this.Upvote(body, sender),
             _ => this.Vote(body, sender)
         };
         if (error == null)
@@ -449,7 +498,7 @@ sealed class AudienceServer : IAsyncDisposable
             return;
         }
         if (status == 429)
-            ctx.Response.Headers.Set("Retry-After", path == "/api/react" ? "1" : "60");
+            ctx.Response.Headers.Set("Retry-After", path is "/api/react" ? "1" : "60");
         await WriteAsync(ctx, status, new AudienceRefusal(error), AudienceJson.Default.AudienceRefusal);
     }
 
@@ -480,6 +529,22 @@ sealed class AudienceServer : IAsyncDisposable
             ReactResult.Sent => (204, null),
             ReactResult.Off => (403, "off"),
             ReactResult.TooMany => (429, "tooMany"),
+            _ => (400, "bad")
+        };
+    }
+
+    (int Status, string? Error) Upvote(byte[] body, string sender)
+    {
+        var upvote = Read(body, AudienceJson.Default.AudienceUpvote);
+        if (upvote == null)
+            return (400, "bad");
+        return this.room.Upvote(upvote.Client, sender, upvote.Question, upvote.Up) switch
+        {
+            UpvoteResult.Counted => (204, null),
+            UpvoteResult.Off => (403, "off"),
+            UpvoteResult.NoSuchQuestion => (404, "gone"),
+            UpvoteResult.Answered => (409, "answered"),
+            UpvoteResult.TooMany => (429, "tooMany"),
             _ => (400, "bad")
         };
     }
@@ -554,26 +619,7 @@ sealed class AudienceServer : IAsyncDisposable
     // Changes
     // ---------------------------------------------------------------------------------------------
 
-    void OnChanged(object? sender, EventArgs e) => this.Bump();
+    void OnChanged(object? sender, EventArgs e) => this.state.Bump();
 
-    /// <summary>A new version, and every page waiting for one is answered.</summary>
-    void Bump()
-    {
-        TaskCompletionSource done;
-        lock (this.gate)
-        {
-            Interlocked.Increment(ref this.version);
-            done = this.next;
-            this.next = NewSignal();
-        }
-        done.TrySetResult();
-    }
-
-    Task Signal()
-    {
-        lock (this.gate)
-            return this.next.Task;
-    }
-
-    static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+    void OnQuestionsChanged(object? sender, EventArgs e) => this.questions.Bump();
 }

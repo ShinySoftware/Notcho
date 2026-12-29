@@ -492,6 +492,198 @@ public class AudienceTests
         Assert.Equal(JsonValueKind.Null, someoneElse.GetProperty("voted").ValueKind);
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // The room's questions, upvoted
+    // ---------------------------------------------------------------------------------------------
+
+    static int AskOne(AudienceRoom room, Clock clock, string phone, string text, string? name = null)
+    {
+        Assert.Equal(AskResult.Sent, room.Ask(phone, $"10.1.{phone.Length}.{text.Length}", name, text));
+        clock.Advance(TimeSpan.FromSeconds(1));
+        return room.Questions.Last().Id;
+    }
+
+    [Fact]
+    public void EachPhoneUpvotesAQuestionOnce_AndMayTakeItBack()
+    {
+        var (room, clock) = Room();
+        var id = AskOne(room, clock, Phone, "Why nachos?");
+
+        Assert.Equal(UpvoteResult.Counted, room.Upvote(OtherPhone, Address, id));
+        Assert.Equal(UpvoteResult.Counted, room.Upvote(OtherPhone, Address, id));
+        Assert.Equal(1, room.Questions.Single().Votes);
+        Assert.Contains(id, room.UpvotedBy(OtherPhone));
+        Assert.Empty(room.UpvotedBy(Phone));
+
+        Assert.Equal(UpvoteResult.Counted, room.Upvote(OtherPhone, Address, id, up: false));
+        Assert.Equal(0, room.Questions.Single().Votes);
+        Assert.Empty(room.UpvotedBy(OtherPhone));
+        // Taking back what was never given changes nothing.
+        Assert.Equal(UpvoteResult.Counted, room.Upvote(Phone, Address, id, up: false));
+        Assert.Equal(0, room.Questions.Single().Votes);
+
+        Assert.Equal(UpvoteResult.BadClient, room.Upvote("short", Address, id));
+        Assert.Equal(UpvoteResult.NoSuchQuestion, room.Upvote(Phone, Address, 999));
+    }
+
+    [Fact]
+    public void UpvotesAreTakenOnlyOnWaitingQuestions_WhileTheyreListedAndTaken()
+    {
+        var (room, clock) = Room();
+        var id = AskOne(room, clock, Phone, "First?");
+        var other = AskOne(room, clock, OtherPhone, "Second?");
+
+        room.Answer(id);
+        Assert.Equal(UpvoteResult.Answered, room.Upvote(PhoneNumber(1), Address, id));
+        room.Dismiss(other);
+        Assert.Equal(UpvoteResult.NoSuchQuestion, room.Upvote(PhoneNumber(1), Address, other));
+
+        var third = AskOne(room, clock, PhoneNumber(2), "Third?");
+        room.QuestionListOn = false;
+        Assert.Equal(UpvoteResult.Off, room.Upvote(PhoneNumber(1), Address, third));
+        room.QuestionListOn = true;
+        room.QuestionsOn = false;
+        Assert.Equal(UpvoteResult.Off, room.Upvote(PhoneNumber(1), Address, third));
+        room.QuestionsOn = true;
+        room.SetAddress(null);
+        Assert.Equal(UpvoteResult.Off, room.Upvote(PhoneNumber(1), Address, third));
+    }
+
+    [Fact]
+    public void UpvotesHaveAShareOfTheirOwn_FromAPhoneAndFromAnAddress()
+    {
+        var (room, clock) = Room();
+        var ids = Enumerable.Range(0, 3).Select(n => AskOne(room, clock, PhoneNumber(100 + n), $"Question {n}?")).ToList();
+
+        // One address shares its phones' upvotes of a question, as it shares a poll's votes.
+        var crowd = Enumerable.Range(1, AudienceRoom.UpvotesPerAddress + 10).Count(n => room.Upvote(PhoneNumber(n), Address, ids[0]) == UpvoteResult.Counted);
+        Assert.Equal(AudienceRoom.UpvotesPerAddress, crowd);
+        Assert.Equal(UpvoteResult.Counted, room.Upvote(PhoneNumber(500), "10.9.9.9", ids[0]));
+
+        // A phone toggling over and over is held to its own pace.
+        var toggles = Enumerable.Range(0, AudienceRoom.UpvotesPerPhonePerMinute + 10).Select(n => room.Upvote(OtherPhone, "10.8.8.8", ids[1], up: n % 2 == 0)).ToList();
+        Assert.Equal(AudienceRoom.UpvotesPerPhonePerMinute, toggles.TakeWhile(r => r == UpvoteResult.Counted).Count());
+        Assert.Equal(UpvoteResult.TooMany, toggles[AudienceRoom.UpvotesPerPhonePerMinute]);
+
+        // None of it took from the questions' or the reactions' share.
+        clock.Advance(AudienceRoom.QuestionGap);
+        Assert.Equal(AskResult.Sent, room.Ask(OtherPhone, "10.8.8.8", null, "Still asking?"));
+        Assert.Equal(ReactResult.Sent, room.React(PhoneNumber(1), Address, AudienceReaction.Clap));
+        clock.Advance(TimeSpan.FromMinutes(1.1));
+        Assert.Equal(UpvoteResult.Counted, room.Upvote(OtherPhone, "10.8.8.8", ids[2]));
+    }
+
+    [Fact]
+    public void TheListGoesByUpvotes_ThenTheNewest_WithAnsweredOnesLast()
+    {
+        var (room, clock) = Room();
+        var old = AskOne(room, clock, PhoneNumber(1), "Old?");
+        var popular = AskOne(room, clock, PhoneNumber(2), "Popular?");
+        var answered = AskOne(room, clock, PhoneNumber(3), "Answered?");
+        var fresh = AskOne(room, clock, PhoneNumber(4), "Fresh?");
+        foreach (var n in Enumerable.Range(10, 3))
+            room.Upvote(PhoneNumber(n), $"10.0.0.{n}", popular);
+        room.Upvote(PhoneNumber(20), "10.0.0.20", answered);
+        room.Upvote(PhoneNumber(21), "10.0.0.21", answered);
+        room.Answer(answered);
+
+        Assert.Equal([popular, fresh, old, answered], room.Ranked.Select(q => q.Id));
+        Assert.Equal(3, room.Ranked[0].Votes);
+    }
+
+    [Fact]
+    public void AnUpvoteNeverSaysTheStateChanged()
+    {
+        var (room, clock) = Room();
+        var id = AskOne(room, clock, Phone, "Why?");
+        var state = 0;
+        var list = 0;
+        room.StateChanged += (_, _) => state++;
+        room.QuestionsChanged += (_, _) => list++;
+
+        room.Upvote(OtherPhone, Address, id);
+        AskOne(room, clock, PhoneNumber(7), "And?");
+        room.Answer(id);
+        Assert.Equal(0, state);
+        Assert.Equal(3, list);
+
+        room.QuestionListOn = false;
+        Assert.Equal(1, state);
+        Assert.Equal(4, list);
+    }
+
+    [Fact]
+    public async Task ThePhonesFollowTheQuestionsOnTheirOwn_AndUpvoteThem()
+    {
+        var (app, server, room, _) = Serve();
+        await using var _app = app;
+        server.QuestionsEvery = TimeSpan.FromMilliseconds(100);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(app.Client, "/api/question", $"{{\"client\":\"{Phone}\",\"name\":\"Ada\",\"text\":\"Why nachos?\"}}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(app.Client, "/api/question", $"{{\"client\":\"{OtherPhone}\",\"text\":\"And salsa?\"}}")).StatusCode);
+        var stateVersion = server.Version;
+        // The second question's change, gathered up behind the first, is said before the list is read.
+        await Task.Delay(250);
+
+        var list = await Json(await app.Client.GetAsync($"/api/questions?client={OtherPhone}"));
+        Assert.True(list.GetProperty("on").GetBoolean());
+        Assert.True(list.GetProperty("open").GetBoolean());
+        var questions = list.GetProperty("questions").EnumerateArray().ToList();
+        Assert.Equal(2, questions.Count);
+        var nachos = questions.Single(q => q.GetProperty("text").GetString() == "Why nachos?");
+        Assert.Equal("Ada", nachos.GetProperty("name").GetString());
+        Assert.Equal(JsonValueKind.Null, questions.Single(q => q.GetProperty("text").GetString() == "And salsa?").GetProperty("name").ValueKind);
+        var id = nachos.GetProperty("id").GetInt32();
+
+        var version = list.GetProperty("version").GetInt64();
+        var waiting = app.Client.GetAsync($"/api/questions?since={version}&client={OtherPhone}");
+        await Task.Delay(150);
+        Assert.False(waiting.IsCompleted);
+
+        var upvote = $"{{\"client\":\"{OtherPhone}\",\"question\":{id},\"up\":true}}";
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(app.Client, "/api/upvote", upvote, header: false)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(app.Client, "/api/upvote", upvote)).StatusCode);
+        var after = await Json(await waiting.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.True(after.GetProperty("version").GetInt64() > version);
+        Assert.Equal([id], after.GetProperty("upvoted").EnumerateArray().Select(v => v.GetInt32()));
+        var first = after.GetProperty("questions").EnumerateArray().First();
+        Assert.Equal(id, first.GetProperty("id").GetInt32());
+        Assert.Equal(1, first.GetProperty("votes").GetInt32());
+        // The state every phone follows never moved for any of it.
+        Assert.Equal(stateVersion, server.Version);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(app.Client, "/api/upvote", $"{{\"client\":\"{OtherPhone}\",\"question\":999}}")).StatusCode);
+        room.QuestionListOn = false;
+        Assert.False(server.State(Phone).QuestionList);
+        var off = await Json(await app.Client.GetAsync($"/api/questions?client={OtherPhone}"));
+        Assert.False(off.GetProperty("on").GetBoolean());
+        Assert.Empty(off.GetProperty("questions").EnumerateArray());
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(app.Client, "/api/upvote", upvote)).StatusCode);
+    }
+
+    [Fact]
+    public async Task AStormOfUpvotesAnswersTheWaitingPhonesOnce_WithTheLatest()
+    {
+        var (app, server, room, _) = Serve();
+        await using var _app = app;
+        server.QuestionsEvery = TimeSpan.FromMilliseconds(400);
+        room.Ask(Phone, Address, null, "Why?");
+        var id = room.Questions.Single().Id;
+        // Past any change said moments ago, so the next is gathered up with the rest.
+        await Task.Delay(450);
+        var before = server.QuestionsVersion;
+
+        room.Upvote(PhoneNumber(1), "10.0.0.1", id);
+        var first = server.QuestionsVersion;
+        foreach (var n in Enumerable.Range(2, 20))
+            room.Upvote(PhoneNumber(n), $"10.0.0.{n}", id);
+        Assert.Equal(before + 1, first);
+        Assert.Equal(first, server.QuestionsVersion);
+
+        var list = await Json(await app.Client.GetAsync($"/api/questions?since={first}").WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal(first + 1, list.GetProperty("version").GetInt64());
+        Assert.Equal(21, list.GetProperty("questions")[0].GetProperty("votes").GetInt32());
+    }
+
     /// <summary>A clock that stands still until told.</summary>
     sealed class Clock : TimeProvider
     {

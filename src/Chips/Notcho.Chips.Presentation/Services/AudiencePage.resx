@@ -178,4 +178,31 @@
     <value>Celebrate</value>
     <comment>Reaction button label (party popper)</comment>
   </data>
+  <data name="BoardTitle" xml:space="preserve">
+    <value>Questions from the room</value>
+  </data>
+  <data name="BoardHint" xml:space="preserve">
+    <value>Upvote the ones you'd like answered.</value>
+  </data>
+  <data name="BoardEmpty" xml:space="preserve">
+    <value>No questions yet: ask the first one.</value>
+  </data>
+  <data name="BoardClosed" xml:space="preserve">
+    <value>Questions are closed for now, and so is upvoting.</value>
+  </data>
+  <data name="Answered" xml:space="preserve">
+    <value>Answered</value>
+  </data>
+  <data name="UpvoteFormat" xml:space="preserve">
+    <value>Upvote ({0} so far)</value>
+  </data>
+  <data name="UpvotedFormat" xml:space="preserve">
+    <value>Upvoted ({0}): tap to take it back</value>
+  </data>
+  <data name="BoardGone" xml:space="preserve">
+    <value>That question has been taken off the list.</value>
+  </data>
+  <data name="BoardAnswered" xml:space="preserve">
+    <value>That one has been answered already.</value>
+  </data>
 </root>
