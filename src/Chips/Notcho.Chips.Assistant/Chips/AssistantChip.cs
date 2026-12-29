@@ -37,6 +37,7 @@ public sealed class AssistantChip : NotchoChip
             o.AddSessionTitles();
             o.AddConversationSearch();
             o.AddInterceptor<AssistantInterceptor>();
+            o.AddInterceptor<AssistantUsageInterceptor>();
         });
         chip.Settings<AssistantSettings>();
         chip.GuideStep(AssistantGuide.Service, GuideGoals.Assistant, s => s
@@ -85,6 +86,7 @@ public sealed class AssistantChip : NotchoChip
         });
         chip.SettingsPage<AssistantPage>();
         chip.Services.AddTransient<AssistantPromptsSections>();
+        chip.Services.AddTransient<AssistantCostsSection>();
         chip.Notch<AssistantNotch>();
         chip.DropTarget<AssistantDropTarget>();
         // Photos a phone's Scan page sends here unasked: they wait with the next message, as a drop does.

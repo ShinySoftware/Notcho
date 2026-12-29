@@ -33,6 +33,8 @@ sealed class AssistantPage : ChipSettingsPage
     readonly AssistantPageLocalized l;
     /// <summary>The person's own instructions and saved prompts.</summary>
     readonly AssistantPromptsSections prompts;
+    /// <summary>This month's use of each service, and each service's prices.</summary>
+    readonly AssistantCostsSection costs;
     SettingsPageHost page = null!;
 
     // Kept across rebuilds (as the Hosts page keeps its form): the service being edited, the models its service listed
@@ -60,8 +62,10 @@ sealed class AssistantPage : ChipSettingsPage
         SpeechOutput speakers,
         SpeechSettingsPlace speechPlace,
         AssistantPageLocalized l,
-        AssistantPromptsSections prompts)
+        AssistantPromptsSections prompts,
+        AssistantCostsSection costs)
     {
+        this.costs = costs;
         this.prompts = prompts;
         this.speakers = speakers;
         this.speech = speech;
@@ -112,6 +116,7 @@ sealed class AssistantPage : ChipSettingsPage
 
         sections.Add(this.ServicesSection(providers));
         sections.Add(this.AddSection());
+        sections.Add(this.costs.Build(providers));
         this.prompts.Build(sections, page);
         if (this.voice.IsSupported)
             sections.Add(this.VoiceSection());
@@ -203,6 +208,7 @@ sealed class AssistantPage : ChipSettingsPage
             section.Cells.Add(form.Entry(ModelField(provider), this.l.Model, provider.Model, info.DefaultModel.Length > 0 ? info.DefaultModel : this.l.ModelPlaceholder, model => this.Update(provider.Id, p => p with { Model = model })));
             this.AddModels(section, provider);
         }
+        this.costs.AddPriceFields(section, provider, form);
         form.AddSaveRow(section, this.page.RebuildPage);
     }
 

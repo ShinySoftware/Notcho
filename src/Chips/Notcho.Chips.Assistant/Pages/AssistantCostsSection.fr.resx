@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ThisMonth" xml:space="preserve">
+    <value>Ce mois-ci</value>
+  </data>
+  <data name="ThisMonthFooter" xml:space="preserve">
+    <value>Les jetons indiqués par chaque service pour les réponses envoyées depuis cet ordinateur, comptés ici et jamais synchronisés. Une estimation n’apparaît que pour un service dont vous avez donné le prix (Modifier, puis Prix en entrée et Prix en sortie, par million de jetons, dans la devise où il vous facture) : elle ne vaut que ce que vaut ce prix.</value>
+  </data>
+  <data name="NothingYet" xml:space="preserve">
+    <value>Rien d’utilisé ce mois-ci.</value>
+  </data>
+  <data name="TokensFormat" xml:space="preserve">
+    <value>{0} jetons en entrée · {1} en sortie · {2} réponses</value>
+  </data>
+  <data name="EstimateFormat" xml:space="preserve">
+    <value>Environ {0} à vos prix (une estimation)</value>
+  </data>
+  <data name="NoPrice" xml:space="preserve">
+    <value>Coût inconnu : aucun prix indiqué</value>
+  </data>
+  <data name="Local" xml:space="preserve">
+    <value>Tourne sur cet ordinateur : rien à payer</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>Un service retiré depuis</value>
+  </data>
+  <data name="PriceIn" xml:space="preserve">
+    <value>Prix en entrée</value>
+  </data>
+  <data name="PriceOut" xml:space="preserve">
+    <value>Prix en sortie</value>
+  </data>
+  <data name="PricePlaceholder" xml:space="preserve">
+    <value>par million de jetons</value>
+  </data>
+</root>

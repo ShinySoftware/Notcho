@@ -441,7 +441,13 @@ sealed class AssistantTab : VerticalStackLayout
         var title = Ui.Label(this.TitleOf(session.Title), 12);
         title.MaxLines = 1;
         title.LineBreakMode = LineBreakMode.TailTruncation;
-        var detail = Ui.Label(this.l.WhenFormat(session.LastActivity.ToLocalTime().ToString("g"), session.MessageCount), 10, color: Ui.Tertiary);
+        // When, how many messages, and the tokens it took each way as its services reported them (none for a conversation from
+        // before they were counted).
+        var when = this.l.WhenFormat(session.LastActivity.ToLocalTime().ToString("g"), session.MessageCount);
+        var usage = session.Usage;
+        if (usage.InputTokens + usage.OutputTokens > 0)
+            when += " · " + this.l.TokensFormat(AssistantCosts.Tokens(usage.InputTokens), AssistantCosts.Tokens(usage.OutputTokens));
+        var detail = Ui.Label(when, 10, color: Ui.Tertiary);
         detail.MaxLines = 1;
         var words = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { title, detail } };
         var delete = Ui.SymbolButton("trash", () => _ = this.assistant.DeleteAsync(session.SessionId), 12, Ui.Secondary, this.l.Delete, id: $"Assistant delete {session.SessionId}");

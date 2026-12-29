@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ThisMonth" xml:space="preserve">
+    <value>This month</value>
+  </data>
+  <data name="ThisMonthFooter" xml:space="preserve">
+    <value>Tokens each service reported for the replies sent from this computer, counted here and never synced. An estimate shows only for a service you’ve given a price (Edit, then Price in and Price out, per million tokens, in the currency it bills you in): it’s only as right as that price.</value>
+  </data>
+  <data name="NothingYet" xml:space="preserve">
+    <value>Nothing used yet this month.</value>
+  </data>
+  <data name="TokensFormat" xml:space="preserve">
+    <value>{0} tokens in · {1} out · {2} replies</value>
+  </data>
+  <data name="EstimateFormat" xml:space="preserve">
+    <value>About {0} at your prices (an estimate)</value>
+  </data>
+  <data name="NoPrice" xml:space="preserve">
+    <value>Cost unknown: no price given</value>
+  </data>
+  <data name="Local" xml:space="preserve">
+    <value>Runs on this computer: no bill</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>A service since removed</value>
+  </data>
+  <data name="PriceIn" xml:space="preserve">
+    <value>Price in</value>
+  </data>
+  <data name="PriceOut" xml:space="preserve">
+    <value>Price out</value>
+  </data>
+  <data name="PricePlaceholder" xml:space="preserve">
+    <value>per million tokens</value>
+  </data>
+</root>

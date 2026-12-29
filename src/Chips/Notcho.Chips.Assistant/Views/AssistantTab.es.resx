@@ -100,4 +100,7 @@
   <data name="NothingFound" xml:space="preserve">
     <value>Ninguna conversación tiene esas palabras.</value>
   </data>
+  <data name="TokensFormat" xml:space="preserve">
+    <value>{0} entrada · {1} salida</value>
+  </data>
 </root>

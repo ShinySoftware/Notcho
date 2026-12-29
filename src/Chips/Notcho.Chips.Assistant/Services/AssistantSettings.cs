@@ -89,6 +89,16 @@ public sealed class AssistantSettings : ChipSettings
         set => this.Set(nameof(this.AssistantPrompts), value.DistinctBy(p => p.Id).Select(p => p.Format()).ToArray());
     }
 
+    /// <summary>
+    /// Each service's price per million tokens in and out, as the person typed it (<c>id|in|out</c>, see
+    /// <see cref="AssistantCosts.PriceOf"/>), for the month's estimate. Synced, as the services are; what was used isn't.
+    /// </summary>
+    public IReadOnlyList<string> AssistantPrices
+    {
+        get => this.List(nameof(this.AssistantPrices)) ?? [];
+        set => this.Set(nameof(this.AssistantPrices), value.ToArray());
+    }
+
     /// <summary>The conversation the tab has open, by its session id; null for the list of conversations.</summary>
     public string? AssistantOpenSession
     {

@@ -186,6 +186,13 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   (`SearchText`, `Found`), as the tab is built again for each result; `AssistantSearchBox` follows `TaskBox`'s keyboard
   rules and takes the keyboard back in the rebuilt tab (`SearchTakesOver`), and holds the panel open (`IsTyping`); where
   the panel can't be typed in, `AssistantSearchEntry` asks in the quick entry popup. The words are never in `Usage`.
+- **What it costs**: a conversation's tokens are the library's (`AiSessionDocument.Usage`, on its row). The month's per
+  service are Notcho's: `AssistantUsageInterceptor` takes the answering service as a turn starts and adds the turn's
+  `AiTurnResult.Usage` to `AssistantUsageLog` (`usage.json` beside the conversations, source-generated JSON, never a
+  setting, so never synced or backed up); the title interceptor's own requests aren't counted. An estimate is made only
+  from the person's own price per service (`AssistantPrices`, `id|in|out` per million, synced, typed in the service's
+  form); Notcho has no price table, and the services on this computer take none. All of the arithmetic is
+  `AssistantCosts` (tested).
 - **Other chips that want a model to write** (Episode's titles and chapters, Meeting minutes' summary, Translation with AI picked) take `IEnumerable<IAiChat>` (SDK; the
   Assistant registers `AssistantAiChat`, its answering service's client) and go without when there's none or it isn't
   `IsReady`. Never a reference to the Assistant chip, and never a client of their own.
