@@ -26,7 +26,9 @@ and back when it starts.
 Learned while building: **macOS remembers a display's mode by vendor, product and serial**, and a remembered mode wins
 over the one asked for (serial 1 made plain, then HiDPI, came back plain, even after being removed). So the serial macOS
 sees carries the size too (`MacVirtualDisplays.SystemSerial`): each size of each display keeps its own arrangement and
-mode. Not built yet: Custom sizes, the pointer (Phase 3b), and the Words of Phase 7 beyond the README. The window's
+mode. The pointer (Phase 3b) is built: a ⌘-click on the window's picture puts the pointer on that spot of the display,
+and a window dragged by its title bar over the picture is moved onto the display. **Still not built: Custom sizes, and
+the Deck key to add or remove one (Phase 7).** The window's
 capture is untested on a build with Screen Recording allowed (Debug builds lose it at every rebuild).
 
 **Windows and Linux (Phases 4 to 6) are built, and untried**: neither head can run on the Mac they were written on
