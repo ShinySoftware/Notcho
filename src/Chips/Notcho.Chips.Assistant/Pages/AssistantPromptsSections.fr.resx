@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Instructions" xml:space="preserve">
+    <value>Vos instructions</value>
+  </data>
+  <data name="InstructionsFooter" xml:space="preserve">
+    <value>Données à chaque conversation, après celles de l’Assistant : comment vous voulez qu’il réponde, ce qu’il doit savoir de vous. Synchronisées avec vos autres ordinateurs.</value>
+  </data>
+  <data name="InstructionsPlaceholder" xml:space="preserve">
+    <value>Par exemple : réponds en anglais, en trois phrases au plus.</value>
+  </data>
+  <data name="Prompts" xml:space="preserve">
+    <value>Invites enregistrées</value>
+  </data>
+  <data name="PromptsFooterFormat" xml:space="preserve">
+    <value>Tapez / et le nom d’une invite au début d’un message pour mettre son texte dans la zone ; envoyer /nom seul envoie l’invite. Son texte peut contenir {0}, remplis au moment de l’utiliser.</value>
+  </data>
+  <data name="AddPrompt" xml:space="preserve">
+    <value>Ajouter une invite</value>
+  </data>
+  <data name="NewName" xml:space="preserve">
+    <value>invite</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="NamePlaceholder" xml:space="preserve">
+    <value>resume</value>
+  </data>
+  <data name="Text" xml:space="preserve">
+    <value>Texte</value>
+  </data>
+  <data name="TextPlaceholder" xml:space="preserve">
+    <value>Ce qu’elle met dans la zone de message</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+</root>

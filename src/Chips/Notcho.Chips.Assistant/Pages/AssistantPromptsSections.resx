@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Instructions" xml:space="preserve">
+    <value>Your instructions</value>
+  </data>
+  <data name="InstructionsFooter" xml:space="preserve">
+    <value>Given to every conversation, after the Assistant’s own: how you’d like it to answer, what it should know about you. Synced to your other computers.</value>
+  </data>
+  <data name="InstructionsPlaceholder" xml:space="preserve">
+    <value>For example: answer in French, and keep it to three sentences.</value>
+  </data>
+  <data name="Prompts" xml:space="preserve">
+    <value>Saved prompts</value>
+  </data>
+  <data name="PromptsFooterFormat" xml:space="preserve">
+    <value>Type / and a prompt’s name at the start of a message to put its text in the box; sending /name alone sends the prompt. Its text may hold {0}, filled in as it’s used.</value>
+  </data>
+  <data name="AddPrompt" xml:space="preserve">
+    <value>Add a prompt</value>
+  </data>
+  <data name="NewName" xml:space="preserve">
+    <value>prompt</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="NamePlaceholder" xml:space="preserve">
+    <value>summary</value>
+  </data>
+  <data name="Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="TextPlaceholder" xml:space="preserve">
+    <value>What it puts in the message box</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+</root>

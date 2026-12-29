@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
 using Notcho.Chips;
 using Notcho.Platform;
 using Notcho.Services;
@@ -37,6 +38,7 @@ sealed class AssistantTab : VerticalStackLayout
     readonly AssistantTabLocalized l;
     readonly AssistantAttachments attachments;
     readonly AssistantAttachPanel? attachPanel;
+    readonly ILogger logger;
 
     public AssistantTab(
         AssistantService assistant,
@@ -50,8 +52,10 @@ sealed class AssistantTab : VerticalStackLayout
         IEnumerable<IPhotoSource> photoSources,
         IFileDialogs dialogs,
         ChipTabHost host,
-        AssistantTabLocalized l)
+        AssistantTabLocalized l,
+        ILogger<AssistantTab> logger)
     {
+        this.logger = logger;
         this.attachments = attachments;
         this.voice = voice;
         this.assistant = assistant;
@@ -240,12 +244,14 @@ sealed class AssistantTab : VerticalStackLayout
             AutomationId = "Assistant conversation"
         };
         var strip = new AssistantWaitingStrip(this.attachments, this.l);
+        // The saved prompts, offered over the box while a slash and a name are typed in it.
+        var prompts = new AssistantPromptPicker(this.settings, this.logger, this.l.Prompts);
         var grown = 0d;
         void Fit()
         {
             var waiting = this.attachments.Waiting.Count > 0;
             view.PlaceholderText = waiting ? this.l.PlaceholderWithFiles : this.l.Placeholder;
-            var taken = (strip.IsVisible ? 56 : 0) + (this.attachPanel?.IsVisible == true ? 190 : 0);
+            var taken = (strip.IsVisible ? 56 : 0) + (this.attachPanel?.IsVisible == true ? 190 : 0) + (prompts.IsVisible ? 30 : 0);
             view.HeightRequest = ConversationHeight + grown - taken;
         }
         Fit();
@@ -256,6 +262,7 @@ sealed class AssistantTab : VerticalStackLayout
             return extra;
         });
         EventHandler changed = (_, _) => Fit();
+        prompts.ShownChanged += changed;
         PropertyChangedEventHandler panelShown = (_, e) =>
         {
             if (e.PropertyName == nameof(IsVisible))
@@ -288,11 +295,16 @@ sealed class AssistantTab : VerticalStackLayout
                 box.Focused += (_, _) => this.assistant.SetTyping(true);
                 box.Unfocused += (_, _) => this.assistant.SetTyping(false);
             }
+            // The AgentView's own message box, by the id it gives it.
+            var composer = view.GetVisualTreeDescendants().OfType<Editor>().FirstOrDefault(e => e.AutomationId == "AgentViewComposer");
+            if (composer != null)
+                prompts.Follow(composer);
         };
         view.Unloaded += (_, _) =>
         {
             Ui.Platform.AllowTyping(view, false);
             this.assistant.SetTyping(false);
+            prompts.Leave();
         };
         var stack = new VerticalStackLayout { Spacing = 6 };
         if (this.settings.CurrentProvider() is { } provider && this.clients.Problem(provider) is { } problem)
@@ -300,6 +312,7 @@ sealed class AssistantTab : VerticalStackLayout
         if (this.attachPanel != null)
             stack.Children.Add(this.attachPanel);
         stack.Children.Add(strip);
+        stack.Children.Add(prompts);
         stack.Children.Add(view);
         return stack;
     }

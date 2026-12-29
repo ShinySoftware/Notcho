@@ -88,4 +88,7 @@
   <data name="ProblemUnreadable" xml:space="preserve">
     <value>{0} n’a pas pu être lu.</value>
   </data>
+  <data name="Prompts" xml:space="preserve">
+    <value>Invites enregistrées</value>
+  </data>
 </root>

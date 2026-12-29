@@ -231,6 +231,7 @@ public sealed class AssistantService(
         if (e.Input.Messages?.LastOrDefault() is not AGUIUserMessage { Content.IsText: true } user)
             return;
         guide?.Mark(AssistantGuide.Asked);
+        this.ExpandCommand(user);
         var parts = attachments.Take(user.Id);
         if (parts.Count == 0 && attachments.SentWith(user.Id) is { } before)
             parts = before.Select(a => a.ToPart()).ToList();
@@ -240,6 +241,33 @@ public sealed class AssistantService(
         var text = user.Content.ToString();
         List<AGUIInputContent> content = text.Length > 0 ? [new AGUITextInputContent { Text = text }, .. parts] : [.. parts];
         user.Content = new AGUIContent(content);
+    }
+
+    /// <summary>
+    /// A message sent as a slash and a saved prompt's name alone (Return pressed before one was picked) goes as the prompt:
+    /// the model never sees the bare name. The clipboard is read only where reading it doesn't wait (the heads' clipboards
+    /// answer at once); else its placeholder is left empty rather than holding the message up.
+    /// </summary>
+    void ExpandCommand(AGUIUserMessage user)
+    {
+        var prompt = AssistantPromptRules.Command(user.Content.ToString(), settings.AssistantPrompts);
+        if (prompt == null)
+            return;
+        string? clipboard = null;
+        if (AssistantPromptRules.NeedsClipboard(prompt.Text))
+        {
+            try
+            {
+                var read = Clipboard.Default.GetTextAsync();
+                clipboard = read.IsCompletedSuccessfully ? read.Result : null;
+            }
+            catch (Exception ex)
+            {
+                logger.LogDebug(ex, "The clipboard couldn't be read for a saved prompt");
+            }
+        }
+        user.Content = AssistantPromptRules.Expand(prompt.Text, new AssistantPromptValues(DateTimeOffset.Now, clipboard));
+        Usage.Action("assistant.prompt", ("how", "sent"));
     }
 
     // A turn ended: the conversation may have its title now, for the list.

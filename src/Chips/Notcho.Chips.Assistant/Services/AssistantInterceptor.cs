@@ -38,6 +38,10 @@ public sealed class AssistantInterceptor(
     public Task OnBeforeTurn(TurnContext context)
     {
         context.SystemPrompts.Add(Persona);
+        // The person's own instructions (Settings ▸ Assistant), straight after who the Assistant is.
+        var own = AssistantPromptRules.InstructionsPrompt(settings.AssistantInstructions);
+        if (own != null)
+            context.SystemPrompts.Add(own);
         var now = time.GetLocalNow();
         context.SystemPrompts.Add($"It is now {now:dddd d MMMM yyyy, HH:mm} ({TimeZoneInfo.Local.Id}, UTC{now:zzz}). The user's language is {System.Globalization.CultureInfo.CurrentUICulture.EnglishName}.");
 

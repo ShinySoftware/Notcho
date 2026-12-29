@@ -31,6 +31,8 @@ sealed class AssistantPage : ChipSettingsPage
     /// <summary>Where the microphones and speakers are picked (Dictation's page, or Speech to Text's).</summary>
     readonly SpeechSettingsPlace speechPlace;
     readonly AssistantPageLocalized l;
+    /// <summary>The person's own instructions and saved prompts.</summary>
+    readonly AssistantPromptsSections prompts;
     SettingsPageHost page = null!;
 
     // Kept across rebuilds (as the Hosts page keeps its form): the service being edited, the models its service listed
@@ -57,8 +59,10 @@ sealed class AssistantPage : ChipSettingsPage
         SpeechToText speech,
         SpeechOutput speakers,
         SpeechSettingsPlace speechPlace,
-        AssistantPageLocalized l)
+        AssistantPageLocalized l,
+        AssistantPromptsSections prompts)
     {
+        this.prompts = prompts;
         this.speakers = speakers;
         this.speech = speech;
         this.speechPlace = speechPlace;
@@ -108,6 +112,7 @@ sealed class AssistantPage : ChipSettingsPage
 
         sections.Add(this.ServicesSection(providers));
         sections.Add(this.AddSection());
+        this.prompts.Build(sections, page);
         if (this.voice.IsSupported)
             sections.Add(this.VoiceSection());
         sections.Add(this.ToolsSection());

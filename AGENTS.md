@@ -173,6 +173,13 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   (`AiProviderInfo.TakesTools` false: the framework runs tools inside its own session, outside the session's loop).
   `OnDeviceRules` says when it's offered (the system has it and this computer can run it, even while it's off or getting
   ready) and why it can't answer; its context is the model's own `ContextSize` (`AiClients.ContextWindow`).
+- **The person's own words**: `AssistantInstructions` (typed behind a `SettingsForm` Save in `AssistantPromptsSections`)
+  goes into every turn's system prompt straight after the persona (`AssistantPromptRules.InstructionsPrompt`), and
+  `AssistantPrompts` (`id|name|text`, names lower case and unique: `AssistantPromptRules.CleanName`/`UniqueName`) are
+  offered over the AgentView's own message box (found by its `AgentViewComposer` id, `AssistantPromptPicker`, slots made
+  once and shown in place) while it's a slash and a name; a message that's `/name` alone is expanded in
+  `AssistantService.OnRunPreparing`, so the model never sees the bare name. Placeholders are `{clipboard}`, `{date}` and
+  `{time}` only. Both sync.
 - **Other chips that want a model to write** (Episode's titles and chapters, Meeting minutes' summary, Translation with AI picked) take `IEnumerable<IAiChat>` (SDK; the
   Assistant registers `AssistantAiChat`, its answering service's client) and go without when there's none or it isn't
   `IsReady`. Never a reference to the Assistant chip, and never a client of their own.

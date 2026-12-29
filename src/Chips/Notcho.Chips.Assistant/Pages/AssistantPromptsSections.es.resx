@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Instructions" xml:space="preserve">
+    <value>Tus instrucciones</value>
+  </data>
+  <data name="InstructionsFooter" xml:space="preserve">
+    <value>Se dan a cada conversación, después de las del Asistente: cómo quieres que responda y lo que debe saber de ti. Se sincronizan con tus otros ordenadores.</value>
+  </data>
+  <data name="InstructionsPlaceholder" xml:space="preserve">
+    <value>Por ejemplo: responde en inglés y en tres frases como mucho.</value>
+  </data>
+  <data name="Prompts" xml:space="preserve">
+    <value>Indicaciones guardadas</value>
+  </data>
+  <data name="PromptsFooterFormat" xml:space="preserve">
+    <value>Escribe / y el nombre de una indicación al empezar un mensaje para poner su texto en el cuadro; enviar /nombre solo envía la indicación. Su texto puede llevar {0}, que se rellenan al usarla.</value>
+  </data>
+  <data name="AddPrompt" xml:space="preserve">
+    <value>Añadir una indicación</value>
+  </data>
+  <data name="NewName" xml:space="preserve">
+    <value>indicacion</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="NamePlaceholder" xml:space="preserve">
+    <value>resumen</value>
+  </data>
+  <data name="Text" xml:space="preserve">
+    <value>Texto</value>
+  </data>
+  <data name="TextPlaceholder" xml:space="preserve">
+    <value>Lo que pone en el cuadro del mensaje</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+</root>

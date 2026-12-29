@@ -68,6 +68,27 @@ public sealed class AssistantSettings : ChipSettings
         set => this.Set(nameof(this.AssistantVoiceSpeaks), value);
     }
 
+    /// <summary>
+    /// The person's own instructions, as many lines as they like, given to every turn after the Assistant's own (see
+    /// <see cref="AssistantPromptRules.InstructionsPrompt"/>). Synced: they're the person's, not this computer's.
+    /// </summary>
+    public string AssistantInstructions
+    {
+        get => this.Text(nameof(this.AssistantInstructions)) ?? "";
+        set => this.Set(nameof(this.AssistantInstructions), value);
+    }
+
+    /// <summary>The prompts saved to type after a slash, in the order they were added (see <see cref="AssistantPrompt.Format"/>).</summary>
+    public IReadOnlyList<AssistantPrompt> AssistantPrompts
+    {
+        get => (this.List(nameof(this.AssistantPrompts)) ?? [])
+            .Select(AssistantPrompt.Parse)
+            .OfType<AssistantPrompt>()
+            .DistinctBy(p => p.Id)
+            .ToList();
+        set => this.Set(nameof(this.AssistantPrompts), value.DistinctBy(p => p.Id).Select(p => p.Format()).ToArray());
+    }
+
     /// <summary>The conversation the tab has open, by its session id; null for the list of conversations.</summary>
     public string? AssistantOpenSession
     {

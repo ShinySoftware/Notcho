@@ -84,6 +84,7 @@ public sealed class AssistantChip : NotchoChip
             t.OnOpen = sp => _ = sp.GetRequiredService<AssistantService>().ShowAsync();
         });
         chip.SettingsPage<AssistantPage>();
+        chip.Services.AddTransient<AssistantPromptsSections>();
         chip.Notch<AssistantNotch>();
         chip.DropTarget<AssistantDropTarget>();
         // Photos a phone's Scan page sends here unasked: they wait with the next message, as a drop does.
