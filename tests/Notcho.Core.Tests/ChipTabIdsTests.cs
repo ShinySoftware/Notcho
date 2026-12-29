@@ -177,4 +177,21 @@ public sealed class ChipTabIdsTests
         Assert.Empty(parts.GroupBy(s => s.ImplementationType).Where(g => g.Count() > 1).Select(g => g.Key!.Name));
         Assert.True(parts.Count >= 7);
     }
+
+    /// <summary>
+    /// Each chip's part of Today's wrap-up is gathered once: <c>chip.DayRecap</c> registers it, so a <c>[Singleton]</c> on it
+    /// as well would gather everything it has twice.
+    /// </summary>
+    [Fact]
+    public void EveryPartOfTheWrapUpIsGatheredOnce()
+    {
+        var builder = MauiApp.CreateBuilder(useDefaults: false);
+        builder.AddNotchoDefaultChips();
+
+        var parts = builder.Services.Where(s => s.ServiceType == typeof(IDayRecapSource)).ToList();
+
+        Assert.Empty(parts.Where(s => s.ImplementationType == null).Select(s => s.ImplementationFactory?.Method.Name));
+        Assert.Empty(parts.GroupBy(s => s.ImplementationType).Where(g => g.Count() > 1).Select(g => g.Key!.Name));
+        Assert.Equal(["CalendarRecap", "MinutesRecap", "TasksRecap"], parts.Select(s => s.ImplementationType!.Name).Order());
+    }
 }

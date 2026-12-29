@@ -35,6 +35,7 @@ public sealed class TasksChip : NotchoChip
         chip.Notch<TasksNotch>();
         chip.Item<TasksItem>();
         chip.Today<TasksToday>();
+        chip.DayRecap<TasksRecap>();
         chip.AiTools<TasksAiTools>();
         // Reminders come on the minute, and checked-off tasks clear away on it.
         chip.Services.AddSingleton<TasksClock>();

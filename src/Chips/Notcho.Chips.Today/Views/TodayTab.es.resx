@@ -43,4 +43,49 @@
   <data name="Markets" xml:space="preserve">
     <value>Mercados</value>
   </data>
+  <data name="WrapUp" xml:space="preserve">
+    <value>Resumir el día</value>
+  </data>
+  <data name="WrapUpAbout" xml:space="preserve">
+    <value>Lo que hiciste, tus reuniones y lo que queda pendiente</value>
+  </data>
+  <data name="WrapUpTitle" xml:space="preserve">
+    <value>Tu día</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copiar</value>
+  </data>
+  <data name="Gathering" xml:space="preserve">
+    <value>Reuniendo tu día…</value>
+  </data>
+  <data name="QuietDay" xml:space="preserve">
+    <value>Un día tranquilo: nada hecho, ninguna reunión, nada pendiente.</value>
+  </data>
+  <data name="Writing" xml:space="preserve">
+    <value>Escribiendo unas palabras sobre él…</value>
+  </data>
+  <data name="Unwritten" xml:space="preserve">
+    <value>Esta vez no hay resumen: aquí está el día tal como fue.</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Hecho</value>
+  </data>
+  <data name="Meetings" xml:space="preserve">
+    <value>Reuniones</value>
+  </data>
+  <data name="StillOpen" xml:space="preserve">
+    <value>Pendiente</value>
+  </data>
+  <data name="Overdue" xml:space="preserve">
+    <value>Atrasada</value>
+  </data>
+  <data name="Moved" xml:space="preserve">
+    <value>Pasado a mañana.</value>
+  </data>
+  <data name="MoveToTomorrow" xml:space="preserve">
+    <value>Pasar a mañana</value>
+  </data>
 </root>

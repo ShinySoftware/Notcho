@@ -48,6 +48,7 @@ public sealed class CalendarChip : NotchoChip
             };
         });
         chip.Notch<CalendarNotch>();
+        chip.DayRecap<CalendarRecap>();
         chip.Item<MeetingItem>();
         chip.DeckActions<CalendarDeckActions>();
         chip.Permission<CalendarPermission>();

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Today" xml:space="preserve">
+    <value>Hoy</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>resumen, fin del día, recapitulación, balance, tarde, noche, revisión, hecho, pendiente, mañana</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Tu día de un vistazo, y su resumen al final.</value>
+  </data>
+  <data name="WrapUp" xml:space="preserve">
+    <value>Resumir el día</value>
+  </data>
+  <data name="WrapUpFrom" xml:space="preserve">
+    <value>Ofrecerlo desde las</value>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>Nunca</value>
+  </data>
+  <data name="WrapUpFooter" xml:space="preserve">
+    <value>Al final del día, Hoy ofrece resumirlo: lo que hiciste, tus reuniones y lo que queda pendiente, que puedes pasar a mañana. Con un servicio de IA configurado en Ajustes ▸ Asistente, también escribe unas frases sobre tu día. Nada de ello se guarda más allá del día.</value>
+  </data>
+</root>

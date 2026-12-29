@@ -425,6 +425,20 @@ public sealed class TasksService
     public void SetDue(string id, DateOnly? due, TimeOnly? at)
         => this.Change(id, t => t with { Due = due, At = due == null ? null : at, Repeat = due == null ? TaskRepeat.Never : t.Repeat });
 
+    /// <summary>
+    /// Moves tasks still to do on to <paramref name="day"/>, each keeping its time: the end of the day's wrap-up putting
+    /// what's left off till tomorrow. Saved once for them all, each stamped as changed for Settings sync.
+    /// </summary>
+    public void PutOff(IReadOnlyCollection<string> ids, DateOnly day)
+    {
+        var moving = this.tasks.Select((t, i) => (t, i)).Where(x => !x.t.IsDone && ids.Contains(x.t.Id)).ToList();
+        if (moving.Count == 0)
+            return;
+        foreach (var (task, i) in moving)
+            this.tasks[i] = task with { Due = day, Changed = this.Utc };
+        this.Save();
+    }
+
     /// <summary>How often it comes back; one with no day is due today, so it has a day to come back after.</summary>
     public void SetRepeat(string id, TaskRepeat repeat)
     {

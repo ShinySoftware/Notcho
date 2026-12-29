@@ -98,6 +98,7 @@ static class SymbolGlyphs
         ["questionmark.circle"] = "\uE9CE",
         ["externaldrive.fill"] = "\uEDA2",
         ["arrow.counterclockwise"] = "\uE7A7",
+        ["arrow.right"] = "\uE72A",
         ["folder"] = "\uE8B7",
         ["square.grid.2x2.fill"] = "\uF0E2",
         ["list.bullet"] = "\uE8FD",

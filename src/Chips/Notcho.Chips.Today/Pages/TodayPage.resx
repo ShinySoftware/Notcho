@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Today" xml:space="preserve">
+    <value>Today</value>
+    <comment>Tab and page name</comment>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>wrap up, end of day, recap, summary, evening, review, done, still open, tomorrow</value>
+    <comment>Search keywords for Today's page in Settings, comma separated</comment>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Your day at a glance, and its wrap-up at the end of it.</value>
+  </data>
+  <data name="WrapUp" xml:space="preserve">
+    <value>Wrap up the day</value>
+  </data>
+  <data name="WrapUpFrom" xml:space="preserve">
+    <value>Offer it from</value>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="WrapUpFooter" xml:space="preserve">
+    <value>Late in the day Today offers to wrap it up: what you got done, the meetings you had and what's still open, which you can move on to tomorrow. With an AI service set up in Settings ▸ Assistant it writes a few sentences about your day too. Nothing of it is kept past the day.</value>
+  </data>
+</root>

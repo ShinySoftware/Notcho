@@ -21,6 +21,7 @@ public sealed class TodayService
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
     readonly ILogger<TodayService> logger;
+    readonly TodayWrapUp wrapUp;
     EventHandler? changed;
     int listeners;
     ITimer? clock;
@@ -29,8 +30,9 @@ public sealed class TodayService
     bool refreshing;
     DateTimeOffset refreshedAt = DateTimeOffset.MinValue;
 
-    public TodayService(IEnumerable<ITodaySource> sources, IDispatcher dispatcher, TimeProvider time, ILogger<TodayService> logger)
+    public TodayService(IEnumerable<ITodaySource> sources, IDispatcher dispatcher, TimeProvider time, ILogger<TodayService> logger, TodayWrapUp wrapUp)
     {
+        this.wrapUp = wrapUp;
         this.sources = sources.OrderBy(s => s.Order).ToList();
         this.dispatcher = dispatcher;
         this.time = time;
@@ -124,7 +126,7 @@ public sealed class TodayService
     {
         if (this.listeners == 0)
             return;
-        var key = this.Plan().Key;
+        var key = this.Key(this.Plan());
         if (key == this.shownKey)
             return;
         this.shownKey = key;
@@ -132,7 +134,10 @@ public sealed class TodayService
     }
 
     /// <summary>Something built Today: what it built is what's shown now.</summary>
-    public void Shown(TodayPlan plan) => this.shownKey = plan.Key;
+    public void Shown(TodayPlan plan) => this.shownKey = this.Key(plan);
+
+    /// <summary>What shows: the plan, and whether the wrap-up is offered, which the minute's look brings on at its hour.</summary>
+    string Key(TodayPlan plan) => this.wrapUp.IsOffered ? plan.Key + "|wrap-up" : plan.Key;
 
     void Start()
     {

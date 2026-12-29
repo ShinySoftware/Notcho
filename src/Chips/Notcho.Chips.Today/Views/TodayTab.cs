@@ -10,7 +10,10 @@ namespace Notcho.Views;
 /// the left (all day first, then by the clock, with a line where now falls) with tomorrow under it and, down the right,
 /// what's to do and a few headlines. In the panel the two columns are one list fitted to its height; on the desktop they
 /// show whole. Everything opens its own tab, or its story, with a click; joining a meeting, checking a task off and
-/// pausing a timer are buttons of their own. The same view is its desktop widget, at the same width.
+/// pausing a timer are buttons of their own. Late in the day, in the panel, a card offers to wrap the day up
+/// (<see cref="TodayWrapUp"/>): pressed, it shows what got done, the meetings and what's still open, with a few sentences
+/// about it when there's an AI service, and buttons to move what's open on to tomorrow and to copy it all. The same view
+/// is its desktop widget, at the same width, without the wrap-up: the desktop is anyone's to see.
 /// </summary>
 sealed class TodayTab : VerticalStackLayout
 {
@@ -23,12 +26,15 @@ sealed class TodayTab : VerticalStackLayout
     /// <summary>Tomorrow's entries shown before the rest are counted: the Calendar has them all.</summary>
     const int TomorrowRows = 8;
 
+    /// <summary>Each of the wrap-up's lists shown before the rest are counted.</summary>
+    const int WrapUpRows = 8;
+
     readonly ChipTabHost host;
     readonly TodayTabLocalized l;
     readonly CultureInfo culture = CultureInfo.CurrentCulture;
     readonly DateTime now;
 
-    public TodayTab(TodayService today, ChipTabHost host, TimeProvider time, TodayTabLocalized l)
+    public TodayTab(TodayService today, TodayWrapUp wrapUp, ChipTabHost host, TimeProvider time, TodayTabLocalized l)
     {
         this.host = host;
         this.l = l;
@@ -43,6 +49,10 @@ sealed class TodayTab : VerticalStackLayout
             this.Children.Add(this.Alerts(plan.Alerts));
         if (plan.Running.Count > 0)
             this.Children.Add(this.Running(plan.Running));
+        if (host.InPanel && wrapUp.Stage != WrapUpStage.Closed)
+            this.Children.Add(this.WrapUp(wrapUp));
+        else if (host.InPanel && wrapUp.IsOffered)
+            this.Children.Add(this.OfferWrapUp(wrapUp));
 
         var left = new VerticalStackLayout { Spacing = 10, Children = { this.Day(plan, today), this.Tomorrow(plan.Tomorrow) } };
         var right = new VerticalStackLayout { Spacing = 10 };
@@ -200,6 +210,134 @@ sealed class TodayTab : VerticalStackLayout
             row.Children.Add((entry.Tab is { } tab ? Pressable(card, () => this.host.OpenTab(tab)) : card).At(column: i));
         }
         return row;
+    }
+
+    /// <summary>The wrap-up offered: a card that gathers the day when it's pressed.</summary>
+    View OfferWrapUp(TodayWrapUp wrapUp)
+    {
+        var about = Ui.Label(this.l.WrapUpAbout, 10, color: Ui.Secondary);
+        about.LineBreakMode = LineBreakMode.TailTruncation;
+        about.MaxLines = 1;
+        var body = new Grid
+        {
+            ColumnSpacing = 10,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
+            Children =
+            {
+                Ui.Symbol("moon.stars.fill", 16, Ui.Purple).CenteredVertically().At(column: 0),
+                new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { Ui.Label(this.l.WrapUp, 12, bold: true), about } }.At(column: 1)
+            }
+        };
+        var card = Ui.Card(body, new Thickness(12, 8), Ui.Purple.WithAlpha(0.14f));
+        return Pressable(card, () => _ = wrapUp.StartAsync()).Named("today.wrapup");
+    }
+
+    /// <summary>
+    /// The wrap-up: its title with Copy and Close, the AI service's few sentences (or what it's doing), then what got done,
+    /// the meetings with what was said, and what's still open with the button that moves it on to tomorrow.
+    /// </summary>
+    View WrapUp(TodayWrapUp wrapUp)
+    {
+        var stage = wrapUp.Stage;
+        var recap = wrapUp.Recap;
+        var header = new Grid
+        {
+            ColumnSpacing = 6,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)],
+            Children =
+            {
+                Ui.Symbol("moon.stars.fill", 13, Ui.Purple).CenteredVertically().At(column: 0),
+                Ui.Label(this.l.WrapUpTitle, 13, bold: true).CenteredVertically().At(column: 1),
+                Ui.SymbolButton("xmark", wrapUp.Close, 11, Ui.Secondary, this.l.Close, padding: new Thickness(5)).Named("today.wrapup.close").At(column: 3)
+            }
+        };
+        if (stage is (WrapUpStage.Writing or WrapUpStage.Ready) && !recap.IsEmpty)
+            header.Children.Add(Ui.SymbolButton(wrapUp.Copied ? "checkmark" : "doc.on.doc", wrapUp.Copy, 11, wrapUp.Copied ? Ui.Green : Ui.Secondary, this.l.Copy, padding: new Thickness(5)).Named("today.wrapup.copy").At(column: 2));
+
+        var stack = new VerticalStackLayout { Spacing = 6, Children = { header } };
+        if (stage == WrapUpStage.Gathering)
+            stack.Children.Add(this.Quiet(this.l.Gathering));
+        else if (recap.IsEmpty)
+            stack.Children.Add(this.Quiet(this.l.QuietDay));
+        else
+        {
+            if (stage == WrapUpStage.Writing)
+                stack.Children.Add(this.Quiet(this.l.Writing));
+            else if (wrapUp.Summary is { } summary)
+                stack.Children.Add(Ui.Label(summary, 12));
+            else if (wrapUp.Unwritten)
+                stack.Children.Add(this.Quiet(this.l.Unwritten));
+            if (recap.Done.Count > 0)
+                stack.Children.Add(this.RecapList(this.l.Done, recap.Done, "checkmark.circle.fill", Ui.Green));
+            if (recap.Meetings.Count > 0)
+                stack.Children.Add(this.RecapList(this.l.Meetings, recap.Meetings, "calendar", Ui.Blue));
+            if (recap.Open.Count > 0)
+                stack.Children.Add(this.OpenList(wrapUp, recap.Open));
+        }
+        return Ui.Card(stack, new Thickness(12, 8), Ui.Purple.WithAlpha(0.10f));
+    }
+
+    /// <summary>What's still open, and the button that moves it on to tomorrow, or that it was moved.</summary>
+    View OpenList(TodayWrapUp wrapUp, IReadOnlyList<DayRecapItem> open)
+    {
+        var list = (VerticalStackLayout)this.RecapList(this.l.StillOpen, open, "circle", Ui.Orange);
+        if (wrapUp.Moved)
+        {
+            list.Children.Add(new HorizontalStackLayout
+            {
+                Spacing = 6,
+                Margin = new Thickness(0, 2, 0, 0),
+                Children = { Ui.Symbol("checkmark", 10, Ui.Green).CenteredVertically(), Ui.Label(this.l.Moved, 11, color: Ui.Secondary).CenteredVertically() }
+            });
+        }
+        else if (wrapUp.Movable > 0)
+        {
+            var move = Ui.Chip(this.l.MoveToTomorrow, wrapUp.MoveOpenToTomorrow, tint: Ui.Orange, symbol: "arrow.right").Named("today.wrapup.move");
+            move.HorizontalOptions = LayoutOptions.Start;
+            move.Margin = new Thickness(0, 2, 0, 0);
+            list.Children.Add(move);
+        }
+        return list;
+    }
+
+    /// <summary>One of the wrap-up's lists under its caption: the first few, then how many more.</summary>
+    View RecapList(string caption, IReadOnlyList<DayRecapItem> items, string symbol, Color tint)
+    {
+        var stack = new VerticalStackLayout { Spacing = 3, Children = { Ui.Caption(caption) } };
+        foreach (var item in items.Take(WrapUpRows))
+            stack.Children.Add(this.RecapRow(item, symbol, tint));
+        if (items.Count > WrapUpRows)
+        {
+            var more = Ui.Label(this.l.MoreFormat(items.Count - WrapUpRows), 10, color: Ui.Tertiary);
+            more.Margin = new Thickness(20, 0, 0, 0);
+            stack.Children.Add(more);
+        }
+        return stack;
+    }
+
+    /// <summary>A thing from the day: its symbol, its words, and under them its time, that it's overdue, or what was said.</summary>
+    View RecapRow(DayRecapItem item, string symbol, Color tint)
+    {
+        var title = Ui.Label(item.Title, 11, bold: true, color: item.Overdue ? Ui.Red : Ui.Text);
+        title.LineBreakMode = LineBreakMode.TailTruncation;
+        title.MaxLines = 2;
+        var text = new VerticalStackLayout { Spacing = 0, Children = { title } };
+        var when = item.Overdue ? this.l.Overdue : item.At is { } at ? this.Time(at) : null;
+        if (when != null)
+            text.Children.Add(Ui.Label(when, 10, color: item.Overdue ? Ui.Red : Ui.Tertiary));
+        if (item.Detail is { } detail)
+        {
+            var said = Ui.Label(detail.ReplaceLineEndings(" "), 10, color: Ui.Secondary);
+            said.LineBreakMode = LineBreakMode.TailTruncation;
+            said.MaxLines = 3;
+            text.Children.Add(said);
+        }
+        return new Grid
+        {
+            ColumnSpacing = 6,
+            ColumnDefinitions = [new ColumnDefinition(14), new ColumnDefinition(GridLength.Star)],
+            Children = { Ui.Symbol(symbol, 10, item.Overdue ? Ui.Red : tint).At(column: 0), text.At(column: 1) }
+        };
     }
 
     /// <summary>The day: what's all day, then by the clock with the line for now, or that there's nothing on.</summary>

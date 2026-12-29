@@ -704,7 +704,8 @@ The design, so it isn't redone:
 
 ## Today
 
-- Chip `today`, tab `Today` (above the favourites, a widget too), no Settings page. It shows only what other chips offer
+- Chip `today`, tab `Today` (above the favourites, a widget too), Settings page `Today` (group Glance, `ShowsInPanel`: only
+  the wrap-up's hour). It shows only what other chips offer
   through `ITodaySource` (SDK, `chip.Today<T>()`): `TodayEntry`s (an event, a task, a birthday, something running, something
   wrong, a headline; a day, maybe a time, maybe an action) and `TodayGlance`s (the weather along the top). Today knows no
   chip: a feature that wants to be on it adds a source, its `Order` placing it among the others.
@@ -724,6 +725,18 @@ The design, so it isn't redone:
   refreshes (`SportsService.RefreshFavouritesAsync`): a game on now is running, with its score; today's and tomorrow's
   are events at their start (all day while ESPN says TBD); each team's last result of the three days before today is a
   headline, over the news. Where each goes is `SportsToday.Arrange` (tested).
+- **The wrap-up** (`TodayWrapUp`, the panel only, never the widget): from `TodayWrapUpHour` (17 to start with, 0 for never;
+  `DayWrapUp.IsOffered`, its crossing caught by the minute's look as part of `TodayService`'s key) a card offers to wrap the
+  day up. A press gathers every `IDayRecapSource` (SDK, `chip.DayRecap<T>()`, registered by it alone, never `[Singleton]` as
+  well; `ChipTabIdsTests` checks): asynchronous and asked once, unlike `ITodaySource`, so the calendar reads the day's events
+  already over (`CalendarService.EventsOnAsync`) and Meeting minutes, which isn't a part of Today, has a say. Tasks gives
+  what was checked off today and what's still open due today or before (`TasksRecap.Of`), calendar the timed events started
+  by now (`CalendarRecap.Of`), minutes the day's recordings with their summaries (`MinutesRecap.Of`). `DayWrapUp` (tested,
+  no clock or view) puts them together (minutes and their event, by name within the hour, as one meeting), writes the
+  prompt, reads the answer and the copied text. The words come from the first `IAiChat` that `IsReady`, else it's the list.
+  **Move to tomorrow** hands the open items back to their own source (`IDayRecapSource.Move`; Tasks' `PutOff`, stamped and
+  saved once, so merging holds). What's gathered and written is kept in memory for the day only, never in settings, synced,
+  or in `Usage` (`today.wrapup` with counts and whether a model wrote, `today.wrapup.copy`) or breadcrumbs.
 - **Tasks' due dates** are typed at the end of a task (`TaskDue.Read`: today, tomorrow, a weekday, a time, in English,
   French and Spanish; only at the end, so "Book Friday's table" stays as typed) or picked on the tab. A time alone is
   today if it's still to come, else tomorrow.

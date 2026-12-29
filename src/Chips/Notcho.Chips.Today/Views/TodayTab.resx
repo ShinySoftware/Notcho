@@ -44,4 +44,49 @@
     <value>Markets</value>
     <comment>Today's section of the followed stocks that moved a lot today</comment>
   </data>
+  <data name="WrapUp" xml:space="preserve">
+    <value>Wrap up the day</value>
+  </data>
+  <data name="WrapUpAbout" xml:space="preserve">
+    <value>What you got done, your meetings and what's still open</value>
+  </data>
+  <data name="WrapUpTitle" xml:space="preserve">
+    <value>Your day</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Gathering" xml:space="preserve">
+    <value>Gathering your day…</value>
+  </data>
+  <data name="QuietDay" xml:space="preserve">
+    <value>A quiet day: nothing done, met or left open.</value>
+  </data>
+  <data name="Writing" xml:space="preserve">
+    <value>Writing a few words about it…</value>
+  </data>
+  <data name="Unwritten" xml:space="preserve">
+    <value>No summary this time: here's the day as it was.</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Meetings" xml:space="preserve">
+    <value>Meetings</value>
+  </data>
+  <data name="StillOpen" xml:space="preserve">
+    <value>Still open</value>
+  </data>
+  <data name="Overdue" xml:space="preserve">
+    <value>Overdue</value>
+  </data>
+  <data name="Moved" xml:space="preserve">
+    <value>Moved to tomorrow.</value>
+  </data>
+  <data name="MoveToTomorrow" xml:space="preserve">
+    <value>Move to tomorrow</value>
+  </data>
 </root>

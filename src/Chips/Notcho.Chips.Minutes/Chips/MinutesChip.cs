@@ -45,6 +45,7 @@ public sealed class MinutesChip : NotchoChip
         chip.Permission<MinutesMicrophonePermission>();
         chip.Notch<MinutesNotch>();
         chip.Item<MinutesItem>();
+        chip.DayRecap<MinutesRecap>();
         chip.DeckActions<MinutesDeckActions>();
         chip.Services.AddSingleton<MinutesStart>();
         chip.Lifecycle<MinutesStart>();

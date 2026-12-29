@@ -43,4 +43,49 @@
   <data name="Markets" xml:space="preserve">
     <value>Marchés</value>
   </data>
+  <data name="WrapUp" xml:space="preserve">
+    <value>Faire le bilan de la journée</value>
+  </data>
+  <data name="WrapUpAbout" xml:space="preserve">
+    <value>Ce que vous avez fait, vos réunions et ce qui reste à faire</value>
+  </data>
+  <data name="WrapUpTitle" xml:space="preserve">
+    <value>Votre journée</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copier</value>
+  </data>
+  <data name="Gathering" xml:space="preserve">
+    <value>Je rassemble votre journée…</value>
+  </data>
+  <data name="QuietDay" xml:space="preserve">
+    <value>Une journée calme : rien de fait, aucune réunion, rien en attente.</value>
+  </data>
+  <data name="Writing" xml:space="preserve">
+    <value>J'écris quelques mots à son sujet…</value>
+  </data>
+  <data name="Unwritten" xml:space="preserve">
+    <value>Pas de résumé cette fois : voici la journée telle quelle.</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Fait</value>
+  </data>
+  <data name="Meetings" xml:space="preserve">
+    <value>Réunions</value>
+  </data>
+  <data name="StillOpen" xml:space="preserve">
+    <value>Encore à faire</value>
+  </data>
+  <data name="Overdue" xml:space="preserve">
+    <value>En retard</value>
+  </data>
+  <data name="Moved" xml:space="preserve">
+    <value>Reporté à demain.</value>
+  </data>
+  <data name="MoveToTomorrow" xml:space="preserve">
+    <value>Reporter à demain</value>
+  </data>
 </root>

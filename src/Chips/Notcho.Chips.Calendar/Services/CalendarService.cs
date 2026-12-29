@@ -333,6 +333,35 @@ public sealed class CalendarService
         await this.SelectAsync(this.SelectedDate, keepMonth: true).ConfigureAwait(true);
     }
 
+    /// <summary>
+    /// Every event on <paramref name="day"/>, those already over included (which <see cref="Upcoming"/> has let go of), for
+    /// the end of the day's wrap-up. Asked of the store each time, changing nothing shown; empty without access or when
+    /// the store fails.
+    /// </summary>
+    public async Task<IReadOnlyList<CalendarItem>> EventsOnAsync(DateOnly day)
+    {
+        if (!this.IsAuthorized)
+            return [];
+        var from = day.ToDateTime(TimeOnly.MinValue);
+        var to = from.AddDays(1);
+        try
+        {
+            var colors = await this.GetColorsAsync().ConfigureAwait(true);
+            var events = await this.store.Query().Between(from, to).ToListAsync().ConfigureAwait(true);
+            return events
+                .Select(e => ToItem(e, colors))
+                .Concat(this.samples)
+                .Where(e => e.End > from && e.Start < to)
+                .OrderBy(e => e.AllDay ? 0 : 1)
+                .ThenBy(e => e.Start)
+                .ToList();
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
     /// <summary>The next timed event starting within <paramref name="window"/>, for the peek.</summary>
     public CalendarItem? StartingWithin(TimeSpan window)
     {
