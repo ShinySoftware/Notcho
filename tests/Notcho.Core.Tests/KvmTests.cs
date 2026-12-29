@@ -245,3 +245,77 @@ public sealed class KvmGuestTests
         public void Text(string text) { }
     }
 }
+
+public sealed class KvmClipboardTests
+{
+    static KvmClip Text(string text) => KvmClip.From(text, null)!;
+
+    [Fact]
+    public void NothingIsSentBeforeAnythingIsSeenOnTheClipboard()
+        => Assert.Null(new KvmClipboard().ToSend("studio"));
+
+    [Fact]
+    public void ACopyIsSentOnceToEachComputerUntilItChanges()
+    {
+        var clips = new KvmClipboard();
+        clips.Now(Text("hello"));
+        Assert.Equal("hello", clips.ToSend("studio")?.Text);
+        Assert.Null(clips.ToSend("studio"));
+        // Another computer hasn't had it yet.
+        Assert.Equal("hello", clips.ToSend("laptop")?.Text);
+        clips.Now(Text("again"));
+        Assert.Equal("again", clips.ToSend("studio")?.Text);
+    }
+
+    [Fact]
+    public void WhatAComputerSentIsntSentBackToIt()
+    {
+        var clips = new KvmClipboard();
+        clips.Now(Text("mine"));
+        clips.ToSend("studio");
+        clips.Received("studio", Text("theirs"));
+        Assert.Null(clips.ToSend("studio"));
+        // The same copy seen again here (a head reporting the app's own copies) changes nothing.
+        clips.Now(Text("theirs"));
+        Assert.Null(clips.ToSend("studio"));
+        // But it goes on to another computer.
+        Assert.Equal("theirs", clips.ToSend("laptop")?.Text);
+    }
+
+    [Fact]
+    public void WhatDidntArriveIsSentAgainNextTime()
+    {
+        var clips = new KvmClipboard();
+        clips.Now(Text("hello"));
+        var clip = clips.ToSend("studio")!;
+        clips.NotSent("studio", clip);
+        Assert.NotNull(clips.ToSend("studio"));
+    }
+
+    [Fact]
+    public void TextAndPicturesAreToldApartAndTooBigIsLeftBehind()
+    {
+        var png = new byte[] { 0x89, 0x50, 0x4E, 0x47 };
+        Assert.True(KvmClip.From(null, png)!.IsImage);
+        Assert.NotEqual(KvmClip.From(null, "text"u8.ToArray())!.Hash, Text("text").Hash);
+        Assert.Null(KvmClip.From("", null));
+        Assert.Null(KvmClip.From(null, new byte[KvmClipboard.MaxImageBytes + 1]));
+        Assert.Null(KvmClip.From(new string('a', KvmClipboard.MaxTextBytes + 1), null));
+    }
+
+    [Fact]
+    public void TheClipboardGoesOnTheChannelAndAnOlderMessageStillReads()
+    {
+        var sent = new KvmMessage(KvmMessages.Clip, Clip: KvmClipKinds.Text, Data: "héllo"u8.ToArray());
+        var json = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(sent, KvmJson.Default.KvmMessage);
+        var read = System.Text.Json.JsonSerializer.Deserialize(json, KvmJson.Default.KvmMessage)!;
+        Assert.Equal(KvmMessages.Clip, read.T);
+        Assert.Equal(KvmClipKinds.Text, read.Clip);
+        Assert.Equal(sent.Data, read.Data);
+        // A message from before the clipboard went across has neither.
+        var older = System.Text.Json.JsonSerializer.Deserialize("""{"t":"place","edge":"Right","offset":12}"""u8, KvmJson.Default.KvmMessage)!;
+        Assert.Null(older.Clip);
+        Assert.Null(older.Data);
+        Assert.Equal(KvmEdge.Right, older.Edge);
+    }
+}

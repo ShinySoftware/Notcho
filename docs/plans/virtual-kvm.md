@@ -244,6 +244,10 @@ The one thing a KVM must never do is leave a computer with a key held down or a 
   window with no cursor of its own; never `ClipCursor`, which would outlast a stuck thread. Edges are watched with Raw
   Input beside `GetCursorPos` (the low-level hook's positions stop at the edge). Type-checked on a Mac, untried on a PC.
 - A button held as the pointer crosses goes through at home on its way up and isn't sent (`CapturedButtons`).
+- The clipboard goes with the pointer rather than being only the Clipboard switch's: a `clip` message on the `kvm`
+  channel as the pointer crosses (home's) and as it leaves (the guest's), only when the other computer doesn't have it
+  yet (`KvmClipboard`), text and pictures, never to a computer whose Clipboard switch already shares every copy. A
+  switch in Settings ▸ Keyboard and Mouse, on to start with.
 
 ## Phases
 

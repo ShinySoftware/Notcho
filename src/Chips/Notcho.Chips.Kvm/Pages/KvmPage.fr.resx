@@ -109,4 +109,13 @@
   <data name="KeyOff" xml:space="preserve">
     <value>Désactivé</value>
   </data>
+  <data name="CarriedTitle" xml:space="preserve">
+    <value>Passe avec le pointeur</value>
+  </data>
+  <data name="ClipboardFollows" xml:space="preserve">
+    <value>Le presse-papiers</value>
+  </data>
+  <data name="CarriedFooter" xml:space="preserve">
+    <value>Ce que vous copiez passe avec le pointeur, prêt à être collé sur l'autre ordinateur, et ce que vous y copiez revient avec lui : du texte et des images. Un ordinateur avec qui l'interrupteur Presse-papiers partage déjà reçoit chaque copie au moment où elle est faite.</value>
+  </data>
 </root>

@@ -692,6 +692,13 @@ The design, so it isn't redone:
   home says `Release`, a second passes without a frame, the stream closes, or the person at it uses its own keyboard or
   mouse (`IInputCapture.WatchOwnInput`, which passes over what Notcho posted: `MacRemoteInput.PostedMark` in the event's
   source user data, `WindowsRemoteInput.PostedMark` in `dwExtraInfo`). One home at a time; another gets `Busy`.
+- **The clipboard goes with the pointer** (`KvmShareClipboard`, on to start with): home sends what's on its clipboard
+  (`ClipboardService.Copied` and `Received`, the clipboard library's, never the head's watcher) as the pointer crosses,
+  the guest sends its own back as it leaves (over the edge, home's Release, or taken back), each only when that computer
+  doesn't have it yet (`KvmClipboard`, tested, by hash, what each side sent or was sent). A channel `clip` message (the
+  text's UTF-8 or a PNG, at most `KvmClipboard.MaxTextBytes`/`MaxImageBytes`), answered with an empty `clip` once it's
+  on the clipboard there; no answer (an older Notcho, offline) and it's sent again next time. Never to a computer the
+  Clipboard chip's own switch is on for (`ClipboardFeatureId`): it has every copy already.
 - **Units**: each side's own (`SnapDisplay` frames: points on a Mac, pixels on Windows), with `UnitsPerPoint` on the
   channel's `screens` message; moves travel in points. Placing is kept in points, so it's the same at either end; the
   other side keeps the mirror (`KvmPlacement.Mirror`, sent as `place`). `KvmPlaces`, `KvmSwaps` and `KvmLocked` are

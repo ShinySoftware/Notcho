@@ -26,6 +26,12 @@ public sealed class KvmService : IChipLifecycle, IDisposable
     public const string ChannelId = "kvm";
     public const string TabId = "Kvm";
 
+    /// <summary>
+    /// The Clipboard chip's own feature, by its stored id: a computer it's on for already has every copy as it's made, so
+    /// the clipboard isn't sent again with the pointer.
+    /// </summary>
+    public const string ClipboardFeatureId = "clipboard";
+
     /// <summary>How long a capture lasts without the other computer answering a ping: then the pointer comes home by itself.</summary>
     static readonly TimeSpan Limit = TimeSpan.FromMilliseconds(1500);
     static readonly TimeSpan PingEvery = TimeSpan.FromMilliseconds(250);
@@ -38,11 +44,13 @@ public sealed class KvmService : IChipLifecycle, IDisposable
     readonly IGlobalKey? keys;
     readonly IDispatcher dispatcher;
     readonly GuideMarks? guide;
+    readonly ClipboardService clipboard;
     readonly ILogger<KvmService> logger;
     readonly Lock gate = new();
     readonly KvmPush push;
     readonly KvmKeys held = new();
     readonly KvmGuest guest;
+    readonly KvmClipboard clips = new();
     /// <summary>Each other computer's displays, as it last said, and its system.</summary>
     readonly Dictionary<string, (KvmScreens Screens, string? Os)> others = [];
     /// <summary>The streams this computer opened to the ones it drives, kept open between crossings.</summary>
@@ -70,9 +78,11 @@ public sealed class KvmService : IChipLifecycle, IDisposable
         IEnumerable<IWindowSnapper> snappers,
         IEnumerable<IGlobalKey> keys,
         IDispatcher dispatcher,
+        ClipboardService clipboard,
         ILogger<KvmService> logger,
         GuideMarks? guide = null)
     {
+        this.clipboard = clipboard;
         this.pairing = pairing;
         this.settings = settings;
         this.capture = captures.FirstOrDefault(c => c.IsSupported);
@@ -207,6 +217,9 @@ public sealed class KvmService : IChipLifecycle, IDisposable
         }
         if (this.keys != null)
             this.keys.Changed += this.OnGlobalKey;
+        // What's on the clipboard here, copied or put there from another computer, to take across with the pointer.
+        this.clipboard.Copied += (_, copy) => this.clips.Now(KvmClip.From(copy.Text, copy.Png));
+        this.clipboard.Received += (_, copy) => this.clips.Now(KvmClip.From(copy.Text, copy.Png));
 
         this.ReadOwnScreens();
         this.timer = this.dispatcher.CreateTimer();
@@ -373,6 +386,8 @@ public sealed class KvmService : IChipLifecycle, IDisposable
                     this.Refresh();
                 });
                 return null;
+            case KvmMessages.Clip:
+                return this.TakeClip(from, message);
             default:
                 return null;
         }
@@ -456,6 +471,7 @@ public sealed class KvmService : IChipLifecycle, IDisposable
             return;
         }
         next.Send(KvmFrame.Enter(crossing.Entry, crossing.EntryEdge));
+        _ = Task.Run(() => this.ShareClipboardAsync(crossing.ComputerId));
         Usage.Action("kvm.cross", ("from", this.OsName), ("to", this.ScreensOf(crossing.ComputerId)?.Os));
         this.guide?.Mark(KvmGuide.Crossed);
         this.dispatcher.Dispatch(() => this.Changed?.Invoke(this, EventArgs.Empty));
@@ -663,8 +679,12 @@ public sealed class KvmService : IChipLifecycle, IDisposable
         }
         foreach (var answer in answers)
             await pipe.SendAsync(KvmWire.Write(answer));
-        if (before != after)
-            this.DrivenChanged();
+        if (before == after)
+            return;
+        this.DrivenChanged();
+        // The pointer went back over the edge, or home called it back: the clipboard here goes with it.
+        if (before == from.Id && after == null)
+            _ = Task.Run(() => this.ShareClipboardAsync(from.Id));
     }
 
     /// <summary>Being driven started or stopped: the person's own hands watched only while it is, and the edges not watched.</summary>
@@ -693,6 +713,60 @@ public sealed class KvmService : IChipLifecycle, IDisposable
         if (pipe != null)
             _ = pipe.SendAsync(KvmWire.Write(back.Frame)).AsTask();
         this.DrivenChanged();
+        _ = Task.Run(() => this.ShareClipboardAsync(back.To));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The clipboard, with the pointer
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The clipboard here sent to a computer the pointer is going to or coming back from, if it's changed since that
+    /// computer last had it: not when it's off, nor to a computer the Clipboard switch already shares every copy with.
+    /// Off the main thread: a picture can be megabytes.
+    /// </summary>
+    async Task ShareClipboardAsync(string computerId)
+    {
+        if (!this.settings.KvmShareClipboard || this.pairing.IsFeatureOn(computerId, ClipboardFeatureId))
+            return;
+        if (this.clips.ToSend(computerId) is not { } clip)
+            return;
+        try
+        {
+            var message = new KvmMessage(KvmMessages.Clip, Clip: clip.IsImage ? KvmClipKinds.Png : KvmClipKinds.Text, Data: clip.Bytes);
+            var reply = await this.SendAsync(computerId, message);
+            if (reply?.T != KvmMessages.Clip)
+                this.clips.NotSent(computerId, clip);
+        }
+        catch (Exception ex)
+        {
+            this.clips.NotSent(computerId, clip);
+            this.logger.LogInformation(ex, "Keyboard and Mouse: the clipboard didn't reach {Computer}", computerId);
+        }
+    }
+
+    /// <summary>Another computer's clipboard, with the pointer: put on the clipboard here, on the main thread, and answered.</summary>
+    byte[]? TakeClip(NotchoComputer from, KvmMessage message)
+    {
+        if (!this.settings.KvmShareClipboard)
+            return null;
+        var clip = message.Clip switch
+        {
+            KvmClipKinds.Png => KvmClip.From(null, message.Data),
+            KvmClipKinds.Text when message.Data != null => KvmClip.From(System.Text.Encoding.UTF8.GetString(message.Data), null),
+            _ => null
+        };
+        if (clip == null)
+            return null;
+        this.clips.Received(from.Id, clip);
+        this.dispatcher.Dispatch(() =>
+        {
+            if (clip.IsImage)
+                this.clipboard.ReceiveImage(clip.Bytes, from.Name);
+            else
+                this.clipboard.Receive(clip.Text, from.Name);
+        });
+        return JsonSerializer.SerializeToUtf8Bytes(new KvmMessage(KvmMessages.Clip), KvmJson.Default.KvmMessage);
     }
 
     NotchoComputer? Computer(string id) => this.pairing.Computers.FirstOrDefault(c => c.Id == id);

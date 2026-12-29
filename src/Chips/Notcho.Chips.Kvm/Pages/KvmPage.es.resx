@@ -109,4 +109,13 @@
   <data name="KeyOff" xml:space="preserve">
     <value>Desactivado</value>
   </data>
+  <data name="CarriedTitle" xml:space="preserve">
+    <value>Pasa con el puntero</value>
+  </data>
+  <data name="ClipboardFollows" xml:space="preserve">
+    <value>El portapapeles</value>
+  </data>
+  <data name="CarriedFooter" xml:space="preserve">
+    <value>Lo que copias pasa con el puntero, listo para pegar en el otro ordenador, y lo que copias allí vuelve con él: texto e imágenes. Un ordenador con el que el interruptor Portapapeles ya comparte recibe cada copia en cuanto se hace.</value>
+  </data>
 </root>

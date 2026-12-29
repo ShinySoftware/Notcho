@@ -109,4 +109,13 @@
   <data name="KeyOff" xml:space="preserve">
     <value>Off</value>
   </data>
+  <data name="CarriedTitle" xml:space="preserve">
+    <value>Goes across with the pointer</value>
+  </data>
+  <data name="ClipboardFollows" xml:space="preserve">
+    <value>The clipboard</value>
+  </data>
+  <data name="CarriedFooter" xml:space="preserve">
+    <value>What you copy goes across as the pointer does, ready to paste on the other computer, and what you copy there comes back with it: text and pictures. A computer the Clipboard switch already shares with has every copy as it's made.</value>
+  </data>
 </root>

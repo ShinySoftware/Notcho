@@ -64,6 +64,13 @@ public sealed class ClipboardService
     /// </summary>
     public event EventHandler<ClipboardCopy>? Copied;
 
+    /// <summary>
+    /// Something from another computer was put on the clipboard here (<see cref="Receive"/>, <see cref="ReceiveImage"/>):
+    /// what's on it now, so a feature that keeps track of the clipboard (Keyboard and Mouse, taking it across with the
+    /// pointer) knows it as well as what was copied. On the thread <see cref="Receive"/> was called on, the main one.
+    /// </summary>
+    public event EventHandler<ClipboardCopy>? Received;
+
     /// <summary>When <see cref="Changed"/> was last raised: a tab built just after is built because of it.</summary>
     public DateTimeOffset ChangedAt { get; private set; }
 
@@ -205,6 +212,7 @@ public sealed class ClipboardService
         if (String.IsNullOrWhiteSpace(text))
             return;
         this.clipboard.SetText(text);
+        this.Received?.Invoke(this, new ClipboardCopy(text, null));
         this.Add(text, from);
     }
 
@@ -214,6 +222,7 @@ public sealed class ClipboardService
         if (png.Length == 0 || png.Length > ClipboardHistory.MaxImageBytes)
             return;
         this.clipboard.SetImage(png);
+        this.Received?.Invoke(this, new ClipboardCopy(null, png));
         this.AddImageOffMain(png, from);
     }
 

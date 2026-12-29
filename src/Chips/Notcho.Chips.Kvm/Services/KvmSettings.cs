@@ -62,6 +62,16 @@ public sealed class KvmSettings : ChipSettings
         set => this.Set(nameof(this.KvmLocked), value);
     }
 
+    /// <summary>
+    /// The clipboard goes with the pointer: sent to a computer as the pointer crosses onto it, and back as it leaves, when
+    /// it's changed. On to start with: copy here, paste there is half of what one keyboard and mouse are for.
+    /// </summary>
+    public bool KvmShareClipboard
+    {
+        get => this.Bool(nameof(this.KvmShareClipboard), true);
+        set => this.Set(nameof(this.KvmShareClipboard), value);
+    }
+
     /// <summary>The shortcut home (<see cref="KeyShortcuts"/>), or empty for none.</summary>
     public string KvmHomeKey
     {

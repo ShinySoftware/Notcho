@@ -62,6 +62,7 @@ sealed class KvmPage : ChipSettingsPage
         sections.Add(this.ArrangementSection(computers, page));
         sections.Add(this.ComputersSection(computers, page));
         sections.Add(this.CrossingSection());
+        sections.Add(this.CarriedSection(page));
         sections.Add(this.KeysSection());
     }
 
@@ -119,11 +120,13 @@ sealed class KvmPage : ChipSettingsPage
                 page.RebuildPage();
             }));
             section.Cells.Add(Switch(this.l.SwapFormat(computer.Name), "arrow.left.arrow.right", Ui.Purple, this.kvm.Swapped(computer.Id), on => this.kvm.SetSwapped(computer.Id, on)));
-            if (place != null && !this.pairing.IsFeatureOn(computer.Id, "clipboard") && this.pairing.Features.Any(f => f.Id == "clipboard"))
+            // Without the clipboard going with the pointer, the Clipboard switch is the way to copy here and paste there.
+            var clipboardShared = this.settings.KvmShareClipboard || this.pairing.IsFeatureOn(computer.Id, KvmService.ClipboardFeatureId);
+            if (place != null && !clipboardShared && this.pairing.Features.Any(f => f.Id == KvmService.ClipboardFeatureId))
             {
                 section.Cells.Add(Button(this.l.ShareClipboardFormat(computer.Name), () =>
                 {
-                    this.pairing.Set(computer.Id, "clipboard", true);
+                    this.pairing.Set(computer.Id, KvmService.ClipboardFeatureId, true);
                     page.RebuildPage();
                 }));
             }
@@ -138,6 +141,18 @@ sealed class KvmPage : ChipSettingsPage
         List<(KvmCross, string)> choices = [(KvmCross.Straight, this.l.Straight), (KvmCross.Push, this.l.Push), (KvmCross.Twice, this.l.Twice)];
         section.Cells.Add(ChoiceCell(this.l.Crossing, "cursorarrow", Ui.Blue, choices, this.settings.KvmCrossWhen, when => this.settings.KvmCrossWhen = when));
         section.Cells.Add(Switch(this.l.KeepHere, "lock.fill", Ui.Orange, this.kvm.Locked, on => this.kvm.Locked = on));
+        return section;
+    }
+
+    /// <summary>What goes across with the pointer: the clipboard.</summary>
+    TableSection CarriedSection(SettingsPageHost page)
+    {
+        var section = Section(this.l.CarriedTitle, this.l.CarriedFooter);
+        section.Cells.Add(Switch(this.l.ClipboardFollows, "doc.on.clipboard", Ui.Teal, this.settings.KvmShareClipboard, on =>
+        {
+            this.settings.KvmShareClipboard = on;
+            page.RebuildPage();
+        }));
         return section;
     }
 

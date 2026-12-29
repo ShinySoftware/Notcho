@@ -19,6 +19,8 @@ public sealed class KvmChip : NotchoChip
     public override void Configure(ChipBuilder chip)
     {
         chip.Requires(ComputersLibrary.ChipId);
+        // The clipboard, taken across with the pointer.
+        chip.Requires(ClipboardLibrary.ChipId);
         chip.Services.AddKvmChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<KvmSettings>();
@@ -73,7 +75,8 @@ sealed class KvmChannel(KvmService kvm) : INotchoChannel
 {
     public string Id => KvmService.ChannelId;
     public string FeatureId => KvmService.FeatureId;
-    public int MaxBytes => 16 * 1024;
+    /// <summary>The clipboard is the biggest message: a picture at its largest, in base64, with room for the rest.</summary>
+    public int MaxBytes => KvmClipboard.MaxImageBytes / 3 * 4 + 64 * 1024;
 
     public Task<byte[]?> ReceiveAsync(NotchoComputer from, byte[] body, CancellationToken cancellationToken)
         => Task.FromResult(kvm.Received(from, body));

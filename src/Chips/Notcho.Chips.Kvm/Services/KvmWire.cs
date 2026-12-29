@@ -171,13 +171,21 @@ public sealed record KvmRect(double X, double Y, double Width, double Height)
 /// </summary>
 /// <param name="T">One of <see cref="KvmMessages"/>.</param>
 /// <param name="Os">The sender's system: <c>macos</c>, <c>windows</c> or <c>linux</c>, for the ⌘ and Ctrl switch's default.</param>
+/// <param name="Clip">For <see cref="KvmMessages.Clip"/>: one of <see cref="KvmClipKinds"/>.</param>
+/// <param name="Data">For <see cref="KvmMessages.Clip"/>: the text in UTF-8, or the picture as PNG (base64 in the JSON).</param>
+/// <remarks>
+/// A field added later goes at the end with a default, so an older Notcho reads a newer message (System.Text.Json passes
+/// over what it doesn't know); a kind it doesn't know is answered with nothing.
+/// </remarks>
 public sealed record KvmMessage(
     string T,
     IReadOnlyList<KvmRect>? Displays = null,
     double UnitsPerPoint = 1,
     string? Os = null,
     KvmEdge Edge = KvmEdge.Left,
-    double Offset = 0);
+    double Offset = 0,
+    string? Clip = null,
+    byte[]? Data = null);
 
 public static class KvmMessages
 {
@@ -195,6 +203,20 @@ public static class KvmMessages
 
     /// <summary>"I've taken you away": the receiver forgets where the sender was too.</summary>
     public const string Unplace = "unplace";
+
+    /// <summary>
+    /// The sender's clipboard, as the pointer crosses onto the receiver (from home) or leaves it (from the guest): put on
+    /// the receiver's clipboard. Answered with an empty <see cref="Clip"/> once it's there; an older Notcho answers nothing,
+    /// so the sender knows to try again next time.
+    /// </summary>
+    public const string Clip = "clip";
+}
+
+/// <summary>What a <see cref="KvmMessages.Clip"/> carries. On the wire: never renamed.</summary>
+public static class KvmClipKinds
+{
+    public const string Text = "text";
+    public const string Png = "png";
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
