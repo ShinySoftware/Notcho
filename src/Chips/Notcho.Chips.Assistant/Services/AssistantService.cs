@@ -16,11 +16,13 @@ namespace Notcho.Services;
 [Singleton]
 public sealed class AssistantService(
     IAiSessionManager manager,
+    IAiSessionStore store,
     IAiAttachmentStore attachmentStore,
     AssistantAttachments attachments,
     AssistantSettings settings,
     IDispatcher dispatcher,
     ILogger<AssistantService> logger,
+    TimeProvider time,
     GuideMarks? guide = null) : IDisposable
 {
     /// <summary>How many conversations the list shows, newest first.</summary>
@@ -41,11 +43,17 @@ public sealed class AssistantService(
 
     public IAiSession? OpenSession => this.open?.Session;
 
-    /// <summary>A message is being typed in the open conversation: the notch stays open meanwhile (see AssistantNotch).</summary>
-    public bool IsTyping { get; private set; }
+    bool typing;
+
+    /// <summary>
+    /// A message is being typed in the open conversation, or a search over the list: the notch stays open meanwhile (see
+    /// AssistantNotch). The search box is asked each time, never remembered, as Tasks' boxes are: it can lose the keyboard
+    /// without saying so (thrown away as the tab's built again).
+    /// </summary>
+    public bool IsTyping => this.typing || this.searchKeyboard?.Invoke() == true;
 
     /// <summary>Whether the open conversation's box has the keyboard.</summary>
-    public void SetTyping(bool typing) => this.IsTyping = typing;
+    public void SetTyping(bool typing) => this.typing = typing;
 
     /// <summary>The list is being read for the first time.</summary>
     public bool Loading { get; private set; } = true;
@@ -290,10 +298,118 @@ public sealed class AssistantService(
         }
     }
 
+    // ── searching the conversations ─────────────────────────────────────────────
+
+    /// <summary>How long typing pauses before a search runs, so it isn't run for every letter.</summary>
+    static readonly TimeSpan SearchAfter = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>How long the search box the tab builds next has to take the keyboard back after a search is shown.</summary>
+    static readonly TimeSpan HandOverFor = TimeSpan.FromSeconds(2);
+
+    CancellationTokenSource? searching;
+    object? searchBox;
+    Func<bool>? searchKeyboard;
+    DateTimeOffset? handOverAt;
+
+    /// <summary>What's typed in the search over the list, kept here as the tab (and its box) is built again with every result.</summary>
+    public string SearchText { get; private set; } = "";
+
+    /// <summary>The conversations the search found; null while there's nothing to search for, and the list shows.</summary>
+    public IReadOnlyList<AssistantSearchHit>? Found { get; private set; }
+
+    /// <summary>
+    /// The search typed: run once typing pauses (<paramref name="now"/> at once, for Return or the popup), the tab built
+    /// again to show what it found. Text without a word worth searching for puts the list back.
+    /// </summary>
+    public void Search(string text, bool now = false)
+    {
+        this.SearchText = text;
+        // Cancelled, not disposed: the search it was for may still be finishing with its token.
+        this.searching?.Cancel();
+        this.searching = null;
+        if (!AssistantSearch.IsQuery(text))
+        {
+            if (this.Found == null)
+                return;
+            this.Found = null;
+            this.Show();
+            return;
+        }
+        var cts = new CancellationTokenSource();
+        this.searching = cts;
+        _ = this.SearchAsync(text, now ? TimeSpan.Zero : SearchAfter, cts.Token);
+    }
+
+    /// <summary>The search put away: the list again.</summary>
+    public void ClearSearch() => this.Search("");
+
+    async Task SearchAsync(string text, TimeSpan after, CancellationToken ct)
+    {
+        try
+        {
+            if (after > TimeSpan.Zero)
+                await Task.Delay(after, time, ct);
+            var found = await AssistantSearch.FindAsync(store, text, ct: ct);
+            ct.ThrowIfCancellationRequested();
+            this.Found = found;
+            this.Show();
+        }
+        catch (OperationCanceledException)
+        {
+            // Typed on: the next search has it.
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "The Assistant's conversations couldn't be searched");
+        }
+    }
+
+    /// <summary>A search shown: the tab is built again, and its search box takes the keyboard back if this one had it.</summary>
+    void Show()
+    {
+        if (this.searchKeyboard?.Invoke() == true)
+            this.handOverAt = time.GetUtcNow();
+        this.Raise();
+    }
+
+    /// <summary>A conversation the search found, opened; the search stays for the way back to the list.</summary>
+    public Task OpenFoundAsync(string sessionId)
+    {
+        Usage.Action("assistant.search.open");
+        return this.OpenAsync(sessionId);
+    }
+
+    /// <summary>The search box was clicked in, or took the keyboard handed it.</summary>
+    public void StartSearchTyping(object box, Func<bool> hasKeyboard)
+    {
+        this.searchBox = box;
+        this.searchKeyboard = hasKeyboard;
+    }
+
+    /// <summary>The search box lost the keyboard; only it stops the typing, not one the tab's rebuilding threw away.</summary>
+    public void StopSearchTyping(object box)
+    {
+        if (this.searchBox != box)
+            return;
+        this.searchBox = null;
+        this.searchKeyboard = null;
+    }
+
+    /// <summary>Whether the search box just made is to take the keyboard, as the one before it had it: once only.</summary>
+    public bool SearchTakesOver()
+    {
+        if (this.handOverAt is not { } at || time.GetUtcNow() - at > HandOverFor)
+            return false;
+        this.handOverAt = null;
+        return true;
+    }
+
     void Raise() => dispatcher.Dispatch(() => this.Changed?.Invoke(this, EventArgs.Empty));
 
     public void Dispose()
     {
+        this.searching?.Cancel();
+        this.searching?.Dispose();
         this.Runner?.Dispose();
         this.gate.Dispose();
     }

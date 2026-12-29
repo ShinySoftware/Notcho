@@ -91,4 +91,13 @@
   <data name="Prompts" xml:space="preserve">
     <value>Saved prompts</value>
   </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Search conversations</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Clear the search</value>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>No conversation has those words.</value>
+  </data>
 </root>

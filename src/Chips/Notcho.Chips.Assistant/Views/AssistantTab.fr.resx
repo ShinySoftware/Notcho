@@ -91,4 +91,13 @@
   <data name="Prompts" xml:space="preserve">
     <value>Invites enregistrées</value>
   </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Rechercher dans les conversations</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Effacer la recherche</value>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>Aucune conversation ne contient ces mots.</value>
+  </data>
 </root>

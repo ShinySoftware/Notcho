@@ -39,6 +39,7 @@ sealed class AssistantTab : VerticalStackLayout
     readonly AssistantAttachments attachments;
     readonly AssistantAttachPanel? attachPanel;
     readonly ILogger logger;
+    readonly AssistantSearchEntry searchEntry;
 
     public AssistantTab(
         AssistantService assistant,
@@ -53,9 +54,11 @@ sealed class AssistantTab : VerticalStackLayout
         IFileDialogs dialogs,
         ChipTabHost host,
         AssistantTabLocalized l,
-        ILogger<AssistantTab> logger)
+        ILogger<AssistantTab> logger,
+        AssistantSearchEntry searchEntry)
     {
         this.logger = logger;
+        this.searchEntry = searchEntry;
         this.attachments = attachments;
         this.voice = voice;
         this.assistant = assistant;
@@ -317,15 +320,113 @@ sealed class AssistantTab : VerticalStackLayout
         return stack;
     }
 
-    /// <summary>The conversations, newest first: a tap opens one, its bin deletes it.</summary>
+    /// <summary>The search over the conversations, then what it found, or the conversations themselves.</summary>
     View List()
     {
         if (this.assistant.Error is { } error)
             return this.Note(error, Ui.Red);
         var sessions = this.assistant.Sessions;
-        if (sessions.Count == 0)
+        var found = this.assistant.Found;
+        if (sessions.Count == 0 && found == null)
             return this.Note(this.assistant.Loading ? this.l.Loading : this.l.NoConversations, Ui.Tertiary);
+        var stack = new VerticalStackLayout { Spacing = 6 };
+        stack.Children.Add(this.SearchRow());
+        stack.Children.Add(found != null ? this.Results(found) : this.Conversations(sessions));
+        return stack;
+    }
 
+    /// <summary>
+    /// The search: a box typed in on the tab where the panel can be, else a row that opens the quick entry popup with it;
+    /// with a search shown, a cross to put the list back.
+    /// </summary>
+    View SearchRow()
+    {
+        var grid = new Grid { ColumnSpacing = 6, ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
+        if (Ui.Platform.CanTypeInPanel)
+        {
+            grid.Children.Add(new AssistantSearchBox(this.assistant, this.l.SearchPlaceholder) { HeightRequest = 28 }.At(column: 0));
+        }
+        else
+        {
+            var typed = this.assistant.SearchText;
+            var words = Ui.Label(typed.Length > 0 ? typed : this.l.SearchPlaceholder, 12, color: typed.Length > 0 ? Ui.Text : Ui.Tertiary);
+            words.MaxLines = 1;
+            words.LineBreakMode = LineBreakMode.TailTruncation;
+            var row = new Border
+            {
+                StrokeThickness = 0,
+                BackgroundColor = Ui.Raised,
+                Padding = new Thickness(8, 6),
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 },
+                Content = new HorizontalStackLayout { Spacing = 6, Children = { Ui.Symbol("magnifyingglass", 12, Ui.Secondary).CenteredVertically(), words.CenteredVertically() } }
+            };
+            row.Named("assistant.search");
+            SemanticProperties.SetDescription(row, this.l.SearchPlaceholder);
+            grid.Children.Add(row.Pressable(this.searchEntry.Show).At(column: 0));
+        }
+        if (this.assistant.SearchText.Length > 0)
+        {
+            var clear = Ui.SymbolButton("xmark.circle.fill", this.assistant.ClearSearch, 13, Ui.Secondary, this.l.ClearSearch, id: "Assistant clear search");
+            clear.VerticalOptions = LayoutOptions.Center;
+            grid.Children.Add(clear.At(column: 1));
+        }
+        return grid;
+    }
+
+    /// <summary>What a search found: each conversation with the words that matched in it, a tap opening it.</summary>
+    View Results(IReadOnlyList<AssistantSearchHit> found)
+    {
+        if (found.Count == 0)
+            return this.Note(this.l.NothingFound, Ui.Tertiary);
+        var list = new VerticalStackLayout { Spacing = 0 };
+        foreach (var hit in found)
+            list.Children.Add(this.Result(hit));
+        var scroller = GrowingList.Attach(this, list, Math.Min(found.Count, RowsShown) * ResultHeight);
+        return Ui.Card(scroller, new Thickness(12, 4, 8, 4));
+    }
+
+    const double ResultHeight = 52;
+
+    View Result(AssistantSearchHit hit)
+    {
+        var icon = Ui.Symbol("bubble.left.and.bubble.right", 14, Ui.Blue);
+        icon.VerticalOptions = LayoutOptions.Center;
+        var title = Ui.Label(this.TitleOf(hit.Title), 12);
+        title.MaxLines = 1;
+        title.LineBreakMode = LineBreakMode.TailTruncation;
+        var words = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { title } };
+        if (hit.Snippet is { Length: > 0 } snippet)
+        {
+            var said = Ui.Label(snippet.ReplaceLineEndings(" "), 11, color: Ui.Secondary);
+            said.MaxLines = 1;
+            said.LineBreakMode = LineBreakMode.TailTruncation;
+            words.Children.Add(said);
+        }
+        var when = Ui.Label(hit.When.ToLocalTime().ToString("g"), 10, color: Ui.Tertiary);
+        when.MaxLines = 1;
+        words.Children.Add(when);
+        var row = new Border
+        {
+            StrokeThickness = 0,
+            BackgroundColor = Colors.Transparent,
+            HeightRequest = ResultHeight,
+            AutomationId = $"Assistant found {hit.SessionId}",
+            Content = new Grid
+            {
+                ColumnSpacing = 8,
+                // Clear of the scroll bar.
+                Padding = new Thickness(0, 0, 10, 0),
+                ColumnDefinitions = [new ColumnDefinition(18), new ColumnDefinition(GridLength.Star)],
+                Children = { icon.At(column: 0), words.At(column: 1) }
+            }
+        };
+        SemanticProperties.SetDescription(row, this.TitleOf(hit.Title));
+        return row.Pressable(() => _ = this.assistant.OpenFoundAsync(hit.SessionId));
+    }
+
+    /// <summary>The conversations, newest first: a tap opens one, its bin deletes it.</summary>
+    View Conversations(IReadOnlyList<AiSessionDocument> sessions)
+    {
         var list = new VerticalStackLayout { Spacing = 0 };
         foreach (var session in sessions)
             list.Children.Add(this.Row(session));

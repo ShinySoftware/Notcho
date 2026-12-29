@@ -145,7 +145,7 @@ sealed class AssistantDropTarget(AssistantService assistant, AssistantAttachment
     }
 }
 
-/// <summary>As Post's: while a message is typed in the open conversation, the notch stays open.</summary>
+/// <summary>As Post's: while a message is typed in the open conversation, or a search over the list, the notch stays open.</summary>
 sealed class AssistantNotch(AssistantService assistant) : NotchBehaviour
 {
     public override void Attach(INotch notch)

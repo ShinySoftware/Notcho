@@ -91,4 +91,13 @@
   <data name="Prompts" xml:space="preserve">
     <value>Indicaciones guardadas</value>
   </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Buscar en las conversaciones</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Borrar la búsqueda</value>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>Ninguna conversación tiene esas palabras.</value>
+  </data>
 </root>

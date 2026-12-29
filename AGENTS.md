@@ -180,6 +180,12 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   once and shown in place) while it's a slash and a name; a message that's `/name` alone is expanded in
   `AssistantService.OnRunPreparing`, so the model never sees the bare name. Placeholders are `{clipboard}`, `{date}` and
   `{time}` only. Both sync.
+- **Searching conversations** is the library's store (`IAiSessionStore.SearchMessages` for what was said, its session
+  list for titles, matched by its `SearchText`), put together by `AssistantSearch.FindAsync` (tested over
+  `InMemoryAiSessionStore`): a conversation once, titles first. What's typed and found are `AssistantService`'s
+  (`SearchText`, `Found`), as the tab is built again for each result; `AssistantSearchBox` follows `TaskBox`'s keyboard
+  rules and takes the keyboard back in the rebuilt tab (`SearchTakesOver`), and holds the panel open (`IsTyping`); where
+  the panel can't be typed in, `AssistantSearchEntry` asks in the quick entry popup. The words are never in `Usage`.
 - **Other chips that want a model to write** (Episode's titles and chapters, Meeting minutes' summary, Translation with AI picked) take `IEnumerable<IAiChat>` (SDK; the
   Assistant registers `AssistantAiChat`, its answering service's client) and go without when there's none or it isn't
   `IsReady`. Never a reference to the Assistant chip, and never a client of their own.
