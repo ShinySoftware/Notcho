@@ -9,7 +9,7 @@
     <comment>Tab name</comment>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>status, monitor, website, site, server, api, down, outage, certificate, ssl, tls, ping</value>
+    <value>status, monitor, website, site, server, api, down, outage, certificate, ssl, tls, ping, port, tcp, dns</value>
   </data>
   <data name="Down" xml:space="preserve">
     <value>{0} down</value>
@@ -63,6 +63,21 @@
     <value>No watches</value>
   </data>
   <data name="About" xml:space="preserve">
-    <value>Know when a site or a certificate goes wrong</value>
+    <value>Know when a site, a port or a certificate goes wrong</value>
+  </data>
+  <data name="KindPage" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="KindPort" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="KindName" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="KindPing" xml:space="preserve">
+    <value>Ping</value>
+  </data>
+  <data name="KindCertificate" xml:space="preserve">
+    <value>Certificate</value>
   </data>
 </root>

@@ -8,9 +8,11 @@ using static Notcho.Services.Deck.DeckKit;
 namespace Notcho.Chips;
 
 /// <summary>
-/// Uptime: a few sites, APIs and certificates watched from this computer. One that goes down, or a certificate about to
-/// run out, turns the closed notch red (<see cref="INotchAttention"/>) with a line saying what, and lights the deck's key.
-/// Its tab lists the watches as they are; Settings ▸ Uptime adds and edits them.
+/// Uptime: a few sites, APIs, certificates, ports, names and hosts watched from this computer. One that goes down, or a
+/// certificate about to run out, turns the closed notch red (<see cref="INotchAttention"/>) with a line saying what, and
+/// lights the deck's key, whatever kind it is. Its tab lists the watches as they are; Settings ▸ Uptime adds and edits
+/// them. A phone sees them on the Deck's Uptime page (<see cref="UptimeModule"/>), and Ports can watch one of this
+/// computer's ports through <see cref="IPortWatches"/>.
 /// </summary>
 public sealed class UptimeChip : NotchoChip
 {
@@ -22,7 +24,7 @@ public sealed class UptimeChip : NotchoChip
         chip.Services.AddStronglyTypedLocalizations();
         chip.Services.AddSingleton<INotchAttention>(sp => sp.GetRequiredService<UptimeService>());
         chip.Settings<UptimeSettings>();
-        chip.Tab((sp, host) => new UptimeTab(sp.GetRequiredService<UptimeService>(), host.OpenSettings, sp.GetRequiredService<UptimeTabLocalized>()), t =>
+        chip.Tab((sp, host) => new UptimeTab(sp.GetRequiredService<UptimeService>(), host.OpenSettings, sp.GetRequiredService<UptimeTabLocalized>(), sp.GetRequiredService<UptimeChipLocalized>()), t =>
         {
             t.Id = UptimeService.TabId;
             t.Symbol = "waveform.path.ecg";
@@ -37,6 +39,8 @@ public sealed class UptimeChip : NotchoChip
         chip.Item<UptimeItem>();
         chip.Today<UptimeToday>();
         chip.DeckActions<UptimeDeckActions>();
+        chip.Services.AddSingleton<DeckUptime>();
+        chip.DeckPage<UptimeModule>();
         chip.Lifecycle<UptimeService>();
     }
 }
@@ -55,6 +59,26 @@ static class UptimeWords
         UptimeHealth.Failing => l.FailingFormat(watch.Title),
         UptimeHealth.Up => l.Up,
         _ => l.NotChecked
+    };
+
+    /// <summary>A kind's short name, as the tab, Settings and the add chips say it.</summary>
+    public static string KindName(UptimeChipLocalized l, UptimeKind kind) => kind switch
+    {
+        UptimeKind.Certificate => l.KindCertificate,
+        UptimeKind.Tcp => l.KindPort,
+        UptimeKind.Dns => l.KindName,
+        UptimeKind.Ping => l.KindPing,
+        _ => l.KindPage
+    };
+
+    /// <summary>A kind's symbol.</summary>
+    public static string Symbol(UptimeKind kind) => kind switch
+    {
+        UptimeKind.Certificate => "lock.shield.fill",
+        UptimeKind.Tcp => "network",
+        UptimeKind.Dns => "server.rack",
+        UptimeKind.Ping => "dot.radiowaves.left.and.right",
+        _ => "globe"
     };
 }
 

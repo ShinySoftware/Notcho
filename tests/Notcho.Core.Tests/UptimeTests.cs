@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Security;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Notcho.Services;
@@ -236,6 +238,179 @@ public sealed class UptimeTests
         Assert.Equal(notAfter, result.CertificateExpires);
         Assert.False(result.CertificateTrusted);
         Assert.Equal(UptimeHealth.Certificate, UptimeRules.Assess(Page(), [result], Now).Health);
+    }
+
+    [Fact]
+    public void AWatchSavedBeforeKindsReadsAsItDid()
+    {
+        var page = UptimeWatch.Parse("{\"id\":\"a\",\"name\":\"\",\"target\":\"https://example.com\",\"every\":5,\"contains\":\"\",\"warn\":14}")!;
+        var certificate = UptimeWatch.Parse("{\"id\":\"b\",\"name\":\"\",\"target\":\"mail.example.com:993\",\"every\":5,\"contains\":\"\",\"warn\":14}")!;
+        Assert.Equal(UptimeKind.Page, page.Kind);
+        Assert.Equal(UptimeKind.Certificate, certificate.Kind);
+        // Written back as it was: no kind is added to a watch that had none.
+        Assert.DoesNotContain("kind", page.Format());
+        Assert.DoesNotContain("kind", certificate.Format());
+    }
+
+    [Theory]
+    [InlineData(UptimeKind.Page, "http")]
+    [InlineData(UptimeKind.Certificate, "certificate")]
+    [InlineData(UptimeKind.Tcp, "tcp")]
+    [InlineData(UptimeKind.Dns, "dns")]
+    [InlineData(UptimeKind.Ping, "ping")]
+    public void EachKindIsStoredByItsName(UptimeKind kind, string name)
+    {
+        Assert.Equal(name, UptimeWatch.KindName(kind));
+        var watch = new UptimeWatch("k", "Thing", "example.com", 1, "10.0.0.5", 14) { Kind = kind };
+        Assert.Contains($"\"kind\":\"{name}\"", watch.Format());
+        Assert.Equal(watch, UptimeWatch.Parse(watch.Format()));
+        Assert.Equal(kind, UptimeWatch.Parse(watch.Format())!.Kind);
+    }
+
+    [Fact]
+    public void AKindThisVersionDoesntKnowIsLeftOut()
+        => Assert.Null(UptimeWatch.Parse("{\"id\":\"a\",\"target\":\"example.com\",\"kind\":\"smtp\"}"));
+
+    [Theory]
+    [InlineData(UptimeKind.Tcp, "localhost:3000", "localhost:3000")]
+    [InlineData(UptimeKind.Tcp, "DB.Example.com:5432", "db.example.com:5432")]
+    [InlineData(UptimeKind.Tcp, "https://example.com/health", "example.com:443")]
+    [InlineData(UptimeKind.Dns, "Example.com", "example.com")]
+    [InlineData(UptimeKind.Dns, "example.com.", "example.com")]
+    [InlineData(UptimeKind.Dns, "https://api.example.com/health", "api.example.com")]
+    [InlineData(UptimeKind.Ping, "10.0.0.1", "10.0.0.1")]
+    [InlineData(UptimeKind.Ping, "router", "router")]
+    [InlineData(UptimeKind.Page, "example.com", "https://example.com")]
+    [InlineData(UptimeKind.Page, "localhost:8080", "https://localhost:8080")]
+    [InlineData(UptimeKind.Certificate, "mail.example.com:993", "mail.example.com:993")]
+    public void TypedTargetsAreKeptForTheirKind(UptimeKind kind, string typed, string kept)
+        => Assert.Equal(kept, UptimeWatch.Normalise(typed, kind));
+
+    [Theory]
+    [InlineData(UptimeKind.Tcp, "localhost")]
+    [InlineData(UptimeKind.Tcp, "localhost:0")]
+    [InlineData(UptimeKind.Tcp, "localhost:70000")]
+    [InlineData(UptimeKind.Dns, "example.com:53")]
+    [InlineData(UptimeKind.Dns, "example.com/path")]
+    [InlineData(UptimeKind.Ping, "")]
+    [InlineData(UptimeKind.Ping, "two words")]
+    public void WhatCantBeAWatchOfItsKindIsTurnedAway(UptimeKind kind, string typed) => Assert.Null(UptimeWatch.Normalise(typed, kind));
+
+    [Fact]
+    public void APortANameAndAPingHaveTheirHostAndNoCertificate()
+    {
+        var port = UptimeWatch.New("localhost:3000", kind: UptimeKind.Tcp);
+        Assert.Equal((UptimeKind.Tcp, "localhost", 3000), (port.Kind, port.Host, port.Port));
+        Assert.Equal("localhost:3000", port.Title);
+        Assert.False(port.HasCertificate);
+
+        var name = UptimeWatch.New("example.com", kind: UptimeKind.Dns);
+        Assert.Equal((UptimeKind.Dns, "example.com", 0), (name.Kind, name.Host, name.Port));
+        Assert.False(name.HasCertificate);
+
+        var ping = UptimeWatch.New("10.0.0.1", "Router", kind: UptimeKind.Ping);
+        Assert.Equal(("10.0.0.1", "Router"), (ping.Host, ping.Title));
+        Assert.False(ping.HasCertificate);
+    }
+
+    [Fact]
+    public void OnlyAWatchThatReadsCertificatesIsJudgedByOne()
+    {
+        var port = UptimeWatch.New("localhost:443", kind: UptimeKind.Tcp);
+        Assert.Equal(UptimeHealth.Up, UptimeRules.Assess(port, [Ok(0, Now.AddDays(-1))], Now).Health);
+        Assert.Null(UptimeRules.Assess(port, [Ok(0, Now.AddDays(-1))], Now).CertificateDays);
+    }
+
+    [Theory]
+    [InlineData(SocketError.ConnectionRefused, UptimeProblem.Refused)]
+    [InlineData(SocketError.TimedOut, UptimeProblem.Timeout)]
+    [InlineData(SocketError.HostNotFound, UptimeProblem.NoAddress)]
+    [InlineData(SocketError.NetworkUnreachable, UptimeProblem.Unreachable)]
+    public void ASocketsErrorSaysWhy(SocketError error, UptimeProblem problem) => Assert.Equal(problem, UptimeRules.SocketProblem(error));
+
+    [Fact]
+    public void ANameIsUpWhenItResolvesToWhatsExpected()
+    {
+        IPAddress[] addresses = [IPAddress.Parse("10.0.0.5"), IPAddress.Parse("2001:db8::1")];
+        Assert.Equal(UptimeProblem.None, UptimeRules.Resolved(addresses, ""));
+        Assert.Equal(UptimeProblem.None, UptimeRules.Resolved(addresses, " 10.0.0.5 "));
+        Assert.Equal(UptimeProblem.None, UptimeRules.Resolved(addresses, "2001:DB8::1"));
+        Assert.Equal(UptimeProblem.None, UptimeRules.Resolved([IPAddress.Parse("::ffff:10.0.0.5")], "10.0.0.5"));
+        Assert.Equal(UptimeProblem.WrongAddress, UptimeRules.Resolved(addresses, "10.0.0.6"));
+        Assert.Equal(UptimeProblem.NoAddress, UptimeRules.Resolved([], ""));
+        Assert.True(UptimeRules.IsExpectedAddress(""));
+        Assert.True(UptimeRules.IsExpectedAddress("10.0.0.5"));
+        Assert.False(UptimeRules.IsExpectedAddress("example.com"));
+    }
+
+    [Theory]
+    [InlineData(IPStatus.Success, UptimeProblem.None)]
+    [InlineData(IPStatus.TimedOut, UptimeProblem.Timeout)]
+    [InlineData(IPStatus.TtlExpired, UptimeProblem.Timeout)]
+    [InlineData(IPStatus.DestinationHostUnreachable, UptimeProblem.Unreachable)]
+    public void APingsReplySaysWhy(IPStatus status, UptimeProblem problem) => Assert.Equal(problem, UptimeRules.PingProblem(status));
+
+    [Fact]
+    public void APingTheSystemRefusesIsSaidAsSuch()
+    {
+        Assert.True(UptimeRules.PingRefusedBySystem(new PlatformNotSupportedException()));
+        Assert.True(UptimeRules.PingRefusedBySystem(new UnauthorizedAccessException()));
+        Assert.True(UptimeRules.PingRefusedBySystem(new PingException("no", new SocketException((int)SocketError.AccessDenied))));
+        Assert.False(UptimeRules.PingRefusedBySystem(new PingException("no", new SocketException((int)SocketError.HostUnreachable))));
+    }
+
+    [Fact]
+    public async Task APortThatTakesAConnectionIsUp()
+    {
+        // On loopback, never the network: a listener of the test's own.
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var result = await new UptimeProbe(TimeProvider.System).CheckAsync(UptimeWatch.New($"127.0.0.1:{port}", kind: UptimeKind.Tcp), CancellationToken.None);
+        Assert.True(result.Up);
+        Assert.NotNull(result.Took);
+        Assert.Null(result.CertificateExpires);
+    }
+
+    [Fact]
+    public async Task APortNothingListensOnIsRefused()
+    {
+        var probe = new UptimeProbe(TimeProvider.System) { Connect = (_, _, _) => throw new SocketException((int)SocketError.ConnectionRefused) };
+        var result = await probe.CheckAsync(UptimeWatch.New("localhost:3000", kind: UptimeKind.Tcp), CancellationToken.None);
+        Assert.Equal((false, UptimeProblem.Refused), (result.Up, result.Problem));
+    }
+
+    [Fact]
+    public async Task ANameIsResolvedAndCheckedAgainstItsAddress()
+    {
+        var probe = new UptimeProbe(TimeProvider.System) { Resolve = (_, _) => Task.FromResult(new[] { IPAddress.Parse("10.0.0.5") }) };
+        var any = UptimeWatch.New("example.com", kind: UptimeKind.Dns);
+        Assert.True((await probe.CheckAsync(any, CancellationToken.None)).Up);
+        var wrong = await probe.CheckAsync(any with { Contains = "10.0.0.6" }, CancellationToken.None);
+        Assert.Equal((false, UptimeProblem.WrongAddress), (wrong.Up, wrong.Problem));
+
+        var missing = new UptimeProbe(TimeProvider.System) { Resolve = (_, _) => throw new SocketException((int)SocketError.HostNotFound) };
+        Assert.Equal(UptimeProblem.NoAddress, (await missing.CheckAsync(any, CancellationToken.None)).Problem);
+    }
+
+    [Fact]
+    public async Task APingIsTimedByItsRoundTrip()
+    {
+        var probe = new UptimeProbe(TimeProvider.System) { Echo = (_, _, _) => Task.FromResult((IPStatus.Success, 12L)) };
+        var result = await probe.CheckAsync(UptimeWatch.New("10.0.0.1", kind: UptimeKind.Ping), CancellationToken.None);
+        Assert.True(result.Up);
+        Assert.Equal(TimeSpan.FromMilliseconds(12), result.Took);
+
+        var lost = new UptimeProbe(TimeProvider.System) { Echo = (_, _, _) => Task.FromResult((IPStatus.TimedOut, 0L)) };
+        Assert.Equal(UptimeProblem.Timeout, (await lost.CheckAsync(UptimeWatch.New("10.0.0.1", kind: UptimeKind.Ping), CancellationToken.None)).Problem);
+    }
+
+    [Fact]
+    public async Task APingTheSystemWontSendIsNotAllowedRatherThanDown()
+    {
+        var probe = new UptimeProbe(TimeProvider.System) { Echo = (_, _, _) => throw new PingException("refused", new SocketException((int)SocketError.AccessDenied)) };
+        var result = await probe.CheckAsync(UptimeWatch.New("10.0.0.1", kind: UptimeKind.Ping), CancellationToken.None);
+        Assert.Equal((false, UptimeProblem.NotAllowed), (result.Up, result.Problem));
     }
 
     static UptimeProbe Probe(Func<HttpRequestMessage, HttpResponseMessage> answer)

@@ -8,16 +8,16 @@
     <value>Disponibilidad</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>estado, monitor, sitio web, sitio, servidor, api, caída, certificado, ssl, tls, caducidad</value>
+    <value>estado, monitor, sitio web, sitio, servidor, api, caída, certificado, ssl, tls, caducidad, puerto, tcp, dns, ping</value>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>Sitios, API y certificados vigilados desde este ordenador: si uno se cae, la muesca se pone roja.</value>
+    <value>Sitios, API, puertos, nombres y certificados vigilados desde este ordenador: si uno se cae, la muesca se pone roja.</value>
   </data>
   <data name="WatchesTitle" xml:space="preserve">
     <value>Vigilancias</value>
   </data>
   <data name="WatchesFooter" xml:space="preserve">
-    <value>Escribe una dirección web (https://example.com/health) para comprobar que responde, o un host y un puerto (mail.example.com:993) para comprobar solo su certificado. Dos fallos seguidos, o un certificado a punto de caducar, ponen la muesca en rojo y encienden la tecla Disponibilidad del deck. Tus vigilancias se sincronizan con tus otros ordenadores.</value>
+    <value>Elige qué comprobar y escríbelo: una dirección web (https://example.com/health) que debe responder, un host y un puerto (localhost:3000) que deben aceptar una conexión, un nombre que debe resolverse, un host que debe responder al ping, o un host y un puerto (mail.example.com:993) de los que solo se comprueba el certificado. Dos comprobaciones fallidas seguidas, o un certificado a punto de caducar, ponen la muesca en rojo y encienden la tecla Disponibilidad del deck. Tus vigilancias se sincronizan con tus otros ordenadores.</value>
   </data>
   <data name="AddWatch" xml:space="preserve">
     <value>Añadir</value>
@@ -63,5 +63,44 @@
   </data>
   <data name="Remove" xml:space="preserve">
     <value>Quitar</value>
+  </data>
+  <data name="AddKind" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="Checks" xml:space="preserve">
+    <value>Comprueba</value>
+  </data>
+  <data name="ResolvesTo" xml:space="preserve">
+    <value>Se resuelve a</value>
+  </data>
+  <data name="ResolvesToPlaceholder" xml:space="preserve">
+    <value>Cualquier dirección</value>
+  </data>
+  <data name="NotAnIp" xml:space="preserve">
+    <value>«{0}» no es una dirección IP</value>
+  </data>
+  <data name="PortPlaceholder" xml:space="preserve">
+    <value>localhost:3000 o host:puerto</value>
+  </data>
+  <data name="CertificatePlaceholder" xml:space="preserve">
+    <value>mail.example.com:993</value>
+  </data>
+  <data name="HostPlaceholder" xml:space="preserve">
+    <value>example.com o 10.0.0.1</value>
+  </data>
+  <data name="NotAHostAndPort" xml:space="preserve">
+    <value>«{0}» no es un host:puerto</value>
+  </data>
+  <data name="NotAHost" xml:space="preserve">
+    <value>«{0}» no es un nombre de host ni una dirección</value>
+  </data>
+  <data name="PortFooter" xml:space="preserve">
+    <value>Disponible cuando acepta una conexión en menos de 10 segundos. No se envía nada.</value>
+  </data>
+  <data name="NameFooter" xml:space="preserve">
+    <value>Disponible cuando el nombre se resuelve en este ordenador, a la dirección de abajo si hay una.</value>
+  </data>
+  <data name="PingFooter" xml:space="preserve">
+    <value>Disponible cuando responde al ping en menos de 10 segundos. Si el sistema no lo permite, vigila un puerto en su lugar.</value>
   </data>
 </root>

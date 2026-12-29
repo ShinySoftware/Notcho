@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tab" xml:space="preserve">
+    <value>Uptime</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>This phone isn't paired any more. Open the deck to pair it again.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Can't reach the computer. Is Remote still on?</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>Uptime isn't offered to phones any more.</value>
+  </data>
+  <data name="AllUp" xml:space="preserve">
+    <value>All up</value>
+  </data>
+  <data name="Wrong" xml:space="preserve">
+    <value>{0} need attention</value>
+  </data>
+  <data name="NoWatches" xml:space="preserve">
+    <value>No watches</value>
+  </data>
+  <data name="NoWatchesHint" xml:space="preserve">
+    <value>Add sites, ports and names to watch in Settings ▸ Uptime on the computer, and they show here.</value>
+  </data>
+  <data name="CheckAll" xml:space="preserve">
+    <value>Check all</value>
+  </data>
+  <data name="CheckNow" xml:space="preserve">
+    <value>Check now</value>
+  </data>
+  <data name="CheckNowFor" xml:space="preserve">
+    <value>Check {0} now</value>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="NotChecked" xml:space="preserve">
+    <value>Not checked yet</value>
+  </data>
+  <data name="Up" xml:space="preserve">
+    <value>Up</value>
+  </data>
+  <data name="TimedOut" xml:space="preserve">
+    <value>No answer in 10 seconds</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Answered {0}</value>
+  </data>
+  <data name="TextMissing" xml:space="preserve">
+    <value>Answered without the text it should have</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>Nothing is listening on the port</value>
+  </data>
+  <data name="NoAddress" xml:space="preserve">
+    <value>The name doesn't resolve</value>
+  </data>
+  <data name="WrongAddress" xml:space="preserve">
+    <value>Resolves to another address</value>
+  </data>
+  <data name="PingNotAllowed" xml:space="preserve">
+    <value>The computer won't allow a ping</value>
+  </data>
+  <data name="Unreached" xml:space="preserve">
+    <value>Can't be reached</value>
+  </data>
+  <data name="Untrusted" xml:space="preserve">
+    <value>certificate not trusted</value>
+  </data>
+  <data name="Expired" xml:space="preserve">
+    <value>certificate expired</value>
+  </data>
+  <data name="CertificateDays" xml:space="preserve">
+    <value>cert {0} d</value>
+  </data>
+  <data name="Milliseconds" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="JustNow" xml:space="preserve">
+    <value>just now</value>
+  </data>
+  <data name="SecondsAgo" xml:space="preserve">
+    <value>{0} s ago</value>
+  </data>
+  <data name="MinutesAgo" xml:space="preserve">
+    <value>{0} min ago</value>
+  </data>
+  <data name="HoursAgo" xml:space="preserve">
+    <value>{0} h ago</value>
+  </data>
+  <data name="KindCertificate" xml:space="preserve">
+    <value>Certificate</value>
+  </data>
+  <data name="KindPort" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="KindName" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="KindPing" xml:space="preserve">
+    <value>Ping</value>
+  </data>
+</root>

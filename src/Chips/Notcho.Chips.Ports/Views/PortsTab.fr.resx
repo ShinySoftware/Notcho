@@ -58,4 +58,10 @@
   <data name="RefusedFormat" xml:space="preserve">
     <value>Le système n'a pas permis à Notcho d'arrêter {0} : il appartient à un autre utilisateur ou au système.</value>
   </data>
+  <data name="Watch" xml:space="preserve">
+    <value>Surveiller dans Disponibilité : l’encoche devient rouge quand il ne répond plus</value>
+  </data>
+  <data name="Watched" xml:space="preserve">
+    <value>Surveillé dans Disponibilité</value>
+  </data>
 </root>

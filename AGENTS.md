@@ -674,9 +674,10 @@ The design, so it isn't redone:
 ## Ports (what's listening)
 
 - Chip `ports`, tab `Ports` (a part of Processes', under its switch; no Settings page, no settings), usage actions `ports.open`, `ports.reveal`, `ports.stop` (with
-  the result, never a port, process or path). `PortsService` reads the head's `IListeningPorts` (SDK) off the UI thread
+  the result, never a port, process or path), `ports.watch` (with the result, never the port). `PortsService` reads the head's `IListeningPorts` (SDK) off the UI thread
   only while the tab shows (`PortsNotch` asks for seconds, the tab reads every third), never in the background, and the
-  tab is rebuilt only when the rows change. A head without one has no tab (`IsAvailable`).
+  tab is rebuilt only when the rows change. A head without one has no tab (`IsAvailable`). A row's Watch is there only
+  with an `IPortWatches` (SDK; Uptime's), taken as `IEnumerable<>`: Ports never references Uptime.
 - Heads read listeners natively, never by running another program: libproc on a Mac (`MacListeningPorts`, fixed
   offsets from `sys/proc_info.h`), `GetExtendedTcpTable` on Windows (the working directory read from the process's
   parameters, the executable's folder where it can't be), `/proc/net/tcp{,6}` on Linux (`ProcNetTcp` in the SDK, tested).
@@ -686,21 +687,44 @@ The design, so it isn't redone:
 - Stop is two clicks, then `AskToStop` (SIGTERM; a window asked to close on Windows) and `Process.Kill` after three
   seconds; never Notcho's own process, and a refusal is said on the tab.
 
-## Uptime (sites and certificates)
+## Uptime (sites, certificates, ports, names and pings)
 
 - Chip `uptime`, tab and Settings page `Uptime` (group Glance), notch item `Uptime`, deck key `uptime.status` (a `watch`
   parameter: a watch's id, or empty for all). The watches are one setting, `UptimeWatches` (a JSON line each, its `id`
   never changing so deck keys keep finding it), synced: nothing in it is this computer's.
-- **The rules are `UptimeRules`** (tested, no network or clock): up is a 2xx or 3xx (with the watch's text, if any); two
-  failures in a row before down; a certificate inside its watch's days is expiring, an untrusted or expired one a
-  problem; the next check is the interval, 30 s to confirm a first failure, then doubling to 30 min while down, all
-  jittered. `UptimeProbe` (behind `IUptimeProbe`, its handler swappable for tests) does one check; `UptimeService` keeps
-  the schedule and the last 30 results in memory, skips checks with no network and puts them off after a sleep.
+- **Kinds** (`UptimeKind`): a page (`http`), a certificate alone (`certificate`), a port (`tcp`), a name (`dns`) and a
+  ping (`ping`), stored by those names in the line's `kind` (never renamed). `kind` is written only once a watch has one;
+  a line without it is read by its target's look (`://` a page, else a certificate), so every watch saved before kinds
+  reads as it did, and a kind this version doesn't know leaves the line out. A target is kept per kind by
+  `UptimeWatch.Normalise(typed, kind)` (`host:port` for a certificate or a port, a host alone for a name or a ping; an
+  address typed where a host is wanted gives its host, so a kind can be changed in Settings). `Contains` is a page's text
+  or a name's expected address. Certificates are read only by `HasCertificate` watches (an https page, a certificate
+  watch), and `Assess` ignores any other's.
+- **The rules are `UptimeRules`** (tested, no network or clock): up is a 2xx or 3xx (with the watch's text, if any); a
+  port's socket error says why (`SocketProblem`: refused, timed out, no such name); a name is up resolving to the expected
+  address when there is one (`Resolved`, compared as addresses); a ping by its `IPStatus` (`PingProblem`), and one the
+  system refuses is `NotAllowed` (`PingRefusedBySystem`), never the host down; two failures in a row before down; a
+  certificate inside its watch's days is expiring, an untrusted or expired one a problem; the next check is the interval,
+  30 s to confirm a first failure, then doubling to 30 min while down, all jittered. `UptimeProbe` (behind `IUptimeProbe`,
+  its handler, `Connect`, `Resolve` and `Echo` swappable for tests) does one check per kind; `UptimeService` keeps the
+  schedule and the last 30 results in memory (a watch whose kind or target changes starts afresh), skips checks with no
+  network and puts them off after a sleep. The notch item, the deck key, the red notch and Today read only the
+  assessment, so they work for every kind.
 - **The red notch** is the SDK's `INotchAttention` (a colour, a `Key`, `Changed`): Core washes and outlines the closed
   notch in the first that asks, under any `INotchDressing` and the parts, and knows no chip. It's for what's wrong and
   stays wrong, never news; a feature keeps it off while `IPresentationMode.IsOn`. The words go in a `NotchItem` of its own.
-- `Usage` names are `uptime.check` (timed), `uptime.check-now`, `uptime.add`, `uptime.wrong`, `uptime.right`: never an
-  address or a watch's name.
+- **Adding**: Settings has the kind (`UptimePage.AddKind`, kept while Notcho runs, never a setting) and the address box in a
+  `SettingsForm`; the tab's chip for a kind sets it and opens the page, as the panel can't be typed in everywhere.
+- **The phone page** is `src/DeckPages/Notcho.Deck.Pages.Uptime` (`UptimeDeckPage`, no script), page, module and hub all
+  `uptime`, the wire `UptimeWire.cs` in the contracts, the module `UptimeModule` (a hub only, over `IDeckUptime`,
+  `DeckUptime` the real one). `Changed` is `[HubDelivery(HubDelivery.Latest)]`, the whole board each time, every value
+  sent as an enum (`UptimeCheck`, `UptimeState`, `UptimeWhy`, kept name for name with the chip's, tested) so the phone
+  says it in its own language, and when it was checked as seconds ago, counted on by the phone's clock. No `IWebGrant`:
+  it's read only, never an address, and Check now only checks sooner what's checked anyway.
+- **Ports can watch a port** through the SDK's `IPortWatches` (`UptimePortWatches`): a port watch on `localhost`, every
+  minute, named for the project. Ports knows no Uptime.
+- `Usage` names are `uptime.check` (timed), `uptime.check-now` (with `from`: notch, phone), `uptime.add` (with `kind`),
+  `uptime.wrong`, `uptime.right`: never an address or a watch's name.
 
 ## Today
 

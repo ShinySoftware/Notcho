@@ -8,7 +8,7 @@
     <value>Disponibilité</value>
   </data>
   <data name="EmptyText" xml:space="preserve">
-    <value>Surveillez les sites, API et certificats dont vous vous occupez. Si l’un tombe en panne ou qu’un certificat est sur le point d’expirer, l’encoche devient rouge.</value>
+    <value>Surveillez les sites, API, ports, noms et certificats dont vous vous occupez. Si l’un tombe en panne ou qu’un certificat est sur le point d’expirer, l’encoche devient rouge.</value>
   </data>
   <data name="AddInSettings" xml:space="preserve">
     <value>Ajouter une surveillance dans les Réglages</value>
@@ -57,5 +57,20 @@
   </data>
   <data name="RowDescription" xml:space="preserve">
     <value>{0} : {1}</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Ajouter</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>Rien n’écoute sur ce port</value>
+  </data>
+  <data name="NoAddress" xml:space="preserve">
+    <value>Le nom ne se résout pas</value>
+  </data>
+  <data name="WrongAddress" xml:space="preserve">
+    <value>Se résout vers une autre adresse</value>
+  </data>
+  <data name="PingNotAllowed" xml:space="preserve">
+    <value>Le système n’autorise pas le ping d’ici : surveillez plutôt un port</value>
   </data>
 </root>

@@ -8,16 +8,16 @@
     <value>Uptime</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>status, monitor, website, site, server, api, down, outage, certificate, ssl, tls, expiry</value>
+    <value>status, monitor, website, site, server, api, down, outage, certificate, ssl, tls, expiry, port, tcp, dns, ping</value>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>Sites, APIs and certificates watched from this computer: one that goes down turns the notch red.</value>
+    <value>Sites, APIs, ports, names and certificates watched from this computer: one that goes down turns the notch red.</value>
   </data>
   <data name="WatchesTitle" xml:space="preserve">
     <value>Watches</value>
   </data>
   <data name="WatchesFooter" xml:space="preserve">
-    <value>Type a web address (https://example.com/health) to check that it answers, or a host and port (mail.example.com:993) to check only its certificate. Two failed checks in a row, or a certificate about to run out, turn the notch red and light the deck's Uptime key. Your watches sync to your other computers.</value>
+    <value>Pick what to check, then type it: a web address (https://example.com/health) that should answer, a host and port (localhost:3000) that should take a connection, a name that should resolve, a host that should answer a ping, or a host and port (mail.example.com:993) whose certificate alone is checked. Two failed checks in a row, or a certificate about to run out, turn the notch red and light the deck's Uptime key. Your watches sync to your other computers.</value>
   </data>
   <data name="AddWatch" xml:space="preserve">
     <value>Add</value>
@@ -65,5 +65,44 @@
   </data>
   <data name="Remove" xml:space="preserve">
     <value>Remove</value>
+  </data>
+  <data name="AddKind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="Checks" xml:space="preserve">
+    <value>Checks</value>
+  </data>
+  <data name="ResolvesTo" xml:space="preserve">
+    <value>Resolves to</value>
+  </data>
+  <data name="ResolvesToPlaceholder" xml:space="preserve">
+    <value>Any address</value>
+  </data>
+  <data name="NotAnIp" xml:space="preserve">
+    <value>“{0}” isn’t an IP address</value>
+  </data>
+  <data name="PortPlaceholder" xml:space="preserve">
+    <value>localhost:3000 or host:port</value>
+  </data>
+  <data name="CertificatePlaceholder" xml:space="preserve">
+    <value>mail.example.com:993</value>
+  </data>
+  <data name="HostPlaceholder" xml:space="preserve">
+    <value>example.com or 10.0.0.1</value>
+  </data>
+  <data name="NotAHostAndPort" xml:space="preserve">
+    <value>“{0}” isn’t a host:port</value>
+  </data>
+  <data name="NotAHost" xml:space="preserve">
+    <value>“{0}” isn’t a host name or an address</value>
+  </data>
+  <data name="PortFooter" xml:space="preserve">
+    <value>Up when it takes a connection within 10 seconds. Nothing is sent on it.</value>
+  </data>
+  <data name="NameFooter" xml:space="preserve">
+    <value>Up when the name resolves on this computer, to the address below when there's one.</value>
+  </data>
+  <data name="PingFooter" xml:space="preserve">
+    <value>Up when it answers a ping within 10 seconds. Where the system won't allow one, watch a port instead.</value>
   </data>
 </root>

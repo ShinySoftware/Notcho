@@ -10,9 +10,10 @@ using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 namespace Notcho.Pages;
 
 /// <summary>
-/// Uptime in Settings: a box to add a watch by its address, then a section for each (its name, address, the text it must
-/// have and how many days' warning its certificate gives, saved by its own Save; how often, at once; moved, checked or
-/// removed). What's typed is never put to use until Save or Return.
+/// Uptime in Settings: the kind of watch to add (a page, a port, a name, a ping or a certificate alone) and a box for its
+/// address, then a section for each watch (its name, address, the text a page must have or the address a name must
+/// resolve to, and how many days' warning its certificate gives, saved by its own Save; its kind and how often, at once;
+/// moved, checked or removed). What's typed is never put to use until Save or Return.
 /// </summary>
 sealed class UptimePage : ChipSettingsPage
 {
@@ -26,10 +27,19 @@ sealed class UptimePage : ChipSettingsPage
     static readonly Dictionary<string, string> errors = [];
     SettingsPageHost page = null!;
 
-    public UptimePage(UptimeService uptime, UptimePageLocalized l)
+    /// <summary>
+    /// The kind a new watch is added as: picked here, or by the tab's chip for it before it opens this page. Kept while
+    /// Notcho runs, as the boxes are; never a setting.
+    /// </summary>
+    internal static UptimeKind AddKind { get; set; } = UptimeKind.Page;
+
+    readonly UptimeChipLocalized words;
+
+    public UptimePage(UptimeService uptime, UptimePageLocalized l, UptimeChipLocalized words)
     {
         this.uptime = uptime;
         this.l = l;
+        this.words = words;
     }
 
     public override string Id => UptimeService.TabId;
@@ -49,17 +59,23 @@ sealed class UptimePage : ChipSettingsPage
             sections.Add(this.WatchSection(all[i], i, all.Count));
     }
 
-    /// <summary>What Uptime does, and the box to add a watch by its address.</summary>
+    /// <summary>What Uptime does, the kind of watch to add, and the box for its address.</summary>
     TableSection AddSection()
     {
         var section = Section(this.l.WatchesTitle, this.l.WatchesFooter);
-        adding.Begin();
-        section.Cells.Add(adding.Entry("address", this.l.AddWatch, "", this.l.AddressPlaceholder, typed =>
+        section.Cells.Add(this.KindCell(this.l.AddKind, AddKind, kind => this.Changed(() =>
         {
-            if (this.uptime.Add(typed, "", 5))
+            AddKind = kind;
+            errors.Remove("");
+        })));
+        adding.Begin();
+        var kind = AddKind;
+        section.Cells.Add(adding.Entry("address", this.l.AddWatch, "", this.Placeholder(kind), typed =>
+        {
+            if (this.uptime.Add(typed, "", 5, kind))
                 errors.Remove("");
             else
-                errors[""] = this.l.NotAnAddressFormat(typed);
+                errors[""] = this.NotUsable(typed, kind);
         }));
         adding.AddSaveRow(section, this.page.RebuildPage);
         if (errors.TryGetValue("", out var error))
@@ -71,28 +87,56 @@ sealed class UptimePage : ChipSettingsPage
     {
         var id = watch.Id;
         var assessment = this.uptime.Assess(watch);
-        var section = Section(watch.Title, watch.Kind == UptimeKind.Certificate ? this.l.CertificateOnly : null);
+        var section = Section(watch.Title, this.Footer(watch.Kind));
         if (!forms.TryGetValue(id, out var form))
         {
             form = new SettingsForm();
             forms[id] = form;
         }
-        form.Begin();
-        section.Cells.Add(form.Entry("name", this.l.Name, watch.Name, watch.Host, name => this.uptime.Update(id, w => w with { Name = name })));
-        section.Cells.Add(form.Entry("address", this.l.Address, watch.Target, this.l.AddressPlaceholder, typed =>
+        // Its kind acts at once, as a choice does: the target is kept as the new kind has it (an address's host for a name),
+        // or, when it can't be one, the kind stays and the page says why.
+        section.Cells.Add(this.KindCell(this.l.Checks, watch.Kind, kind => this.Changed(() =>
         {
-            if (UptimeWatch.Normalise(typed) is { } target)
+            if (UptimeWatch.Normalise(watch.Target, kind) is { } kept)
+            {
+                errors.Remove(id);
+                forms.Remove(id);
+                this.uptime.Update(id, w => w with { Kind = kind, Target = kept });
+            }
+            else
+            {
+                errors[id] = this.NotUsable(watch.Target, kind);
+            }
+        })));
+        form.Begin();
+        section.Cells.Add(form.Entry("name", this.l.Name, watch.Name, watch.Kind == UptimeKind.Tcp ? watch.Target : watch.Host, name => this.uptime.Update(id, w => w with { Name = name })));
+        section.Cells.Add(form.Entry("address", this.l.Address, watch.Target, this.Placeholder(watch.Kind), typed =>
+        {
+            if (UptimeWatch.Normalise(typed, watch.Kind) is { } target)
             {
                 errors.Remove(id);
                 this.uptime.Update(id, w => w with { Target = target });
             }
             else
             {
-                errors[id] = this.l.NotAnAddressFormat(typed);
+                errors[id] = this.NotUsable(typed, watch.Kind);
             }
         }));
         if (watch.Kind == UptimeKind.Page)
             section.Cells.Add(form.Entry("contains", this.l.MustContain, watch.Contains, this.l.MustContainPlaceholder, text => this.uptime.Update(id, w => w with { Contains = text })));
+        if (watch.Kind == UptimeKind.Dns)
+            section.Cells.Add(form.Entry("expect", this.l.ResolvesTo, watch.Contains, this.l.ResolvesToPlaceholder, text =>
+            {
+                if (UptimeRules.IsExpectedAddress(text))
+                {
+                    errors.Remove(id);
+                    this.uptime.Update(id, w => w with { Contains = text.Trim() });
+                }
+                else
+                {
+                    errors[id] = this.l.NotAnIpFormat(text.Trim());
+                }
+            }));
         if (watch.HasCertificate)
             section.Cells.Add(form.Entry("warn", this.l.WarnDays, watch.WarnDays.ToString(CultureInfo.CurrentCulture), UptimeWatch.DefaultWarnDays.ToString(CultureInfo.CurrentCulture), text =>
             {
@@ -124,6 +168,40 @@ sealed class UptimePage : ChipSettingsPage
         section.Cells.Add(new CustomCell { IsSelectable = false, CustomContent = new ContentView { Padding = new Thickness(0, 6), WidthRequest = CellContentWidth, Content = ChipRows(actions) } });
         return section;
     }
+
+    /// <summary>A choice of every kind of watch, in <see cref="UptimeWatch.Kinds"/>' order, acting at once.</summary>
+    CustomCell KindCell(string title, UptimeKind value, Action<UptimeKind> picked)
+    {
+        var kinds = UptimeWatch.Kinds.Select(k => (k, UptimeWords.KindName(this.words, k))).ToList();
+        return ChoiceCell(title, UptimeWords.Symbol(value), Ui.Green, kinds, value, picked);
+    }
+
+    /// <summary>What the address box shows before anything's typed, for the kind.</summary>
+    string Placeholder(UptimeKind kind) => kind switch
+    {
+        UptimeKind.Tcp => this.l.PortPlaceholder,
+        UptimeKind.Certificate => this.l.CertificatePlaceholder,
+        UptimeKind.Dns or UptimeKind.Ping => this.l.HostPlaceholder,
+        _ => this.l.AddressPlaceholder
+    };
+
+    /// <summary>Why what's typed can't be a watch of the kind.</summary>
+    string NotUsable(string typed, UptimeKind kind) => kind switch
+    {
+        UptimeKind.Tcp or UptimeKind.Certificate => this.l.NotAHostAndPortFormat(typed.Trim()),
+        UptimeKind.Dns or UptimeKind.Ping => this.l.NotAHostFormat(typed.Trim()),
+        _ => this.l.NotAnAddressFormat(typed.Trim())
+    };
+
+    /// <summary>What a watch of the kind checks, under its section; nothing for a page, which says it in its boxes.</summary>
+    string? Footer(UptimeKind kind) => kind switch
+    {
+        UptimeKind.Certificate => this.l.CertificateOnly,
+        UptimeKind.Tcp => this.l.PortFooter,
+        UptimeKind.Dns => this.l.NameFooter,
+        UptimeKind.Ping => this.l.PingFooter,
+        _ => null
+    };
 
     static LabelCell Problem(string text)
         => new() { Title = text, IconSource = Ui.SymbolSource("exclamationmark.triangle.fill", 16, Ui.Orange), IsSelectable = false };

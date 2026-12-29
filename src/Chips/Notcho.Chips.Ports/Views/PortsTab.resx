@@ -58,4 +58,10 @@
   <data name="RefusedFormat" xml:space="preserve">
     <value>The system wouldn't let Notcho stop {0}: it belongs to another user or to the system.</value>
   </data>
+  <data name="Watch" xml:space="preserve">
+    <value>Watch in Uptime: the notch turns red when it stops answering</value>
+  </data>
+  <data name="Watched" xml:space="preserve">
+    <value>Watched in Uptime</value>
+  </data>
 </root>

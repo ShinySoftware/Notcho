@@ -8,7 +8,7 @@
     <value>Disponibilidad</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>estado, monitor, sitio web, sitio, servidor, api, caído, caída, certificado, ssl, tls, ping</value>
+    <value>estado, monitor, sitio web, sitio, servidor, api, caído, caída, certificado, ssl, tls, ping, puerto, tcp, dns</value>
   </data>
   <data name="Down" xml:space="preserve">
     <value>{0} caído</value>
@@ -53,6 +53,21 @@
     <value>Sin vigilancias</value>
   </data>
   <data name="About" xml:space="preserve">
-    <value>Entérate cuando falla un sitio o un certificado</value>
+    <value>Entérate cuando falla un sitio, un puerto o un certificado</value>
+  </data>
+  <data name="KindPage" xml:space="preserve">
+    <value>Sitio</value>
+  </data>
+  <data name="KindPort" xml:space="preserve">
+    <value>Puerto</value>
+  </data>
+  <data name="KindName" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="KindPing" xml:space="preserve">
+    <value>Ping</value>
+  </data>
+  <data name="KindCertificate" xml:space="preserve">
+    <value>Certificado</value>
   </data>
 </root>

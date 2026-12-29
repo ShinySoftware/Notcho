@@ -6,7 +6,8 @@ namespace Notcho.Views;
 /// The Ports tab: what's listening on this computer, a row per process and port, the user's own servers first and the
 /// rest (the system's, helpers' and Notcho's own) folded under. A row has its port, its process, and the project it was
 /// started in (the folder's name, its full path on hover), with buttons to open it in the browser, show the project in the
-/// file manager, and stop it. Stop takes two clicks: the first names the process and asks, the second stops it.
+/// file manager, and stop it, and, when Uptime runs, to watch it (<see cref="IPortWatches"/>). Stop takes two clicks: the
+/// first names the process and asks, the second stops it.
 /// </summary>
 /// <remarks>Built again whole when the list changes, a stop is asked for or answered, or the fold opens.</remarks>
 sealed class PortsTab : VerticalStackLayout, ILiveView
@@ -157,8 +158,25 @@ sealed class PortsTab : VerticalStackLayout, ILiveView
         if (row.Pid > 0 && !row.IsNotcho && !stopping)
             grid.Children.Add(Ui.SymbolButton("stop.fill", () => this.ports.StopTapped(row), 11, armed ? Ui.Red : Ui.Tertiary, this.l.Stop, id: $"Ports stop {row.Port}").At(column: 4));
 
+        // Watch has a column only where something can watch a port, so the row is as it was without.
+        if (this.ports.CanWatch)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition(26));
+            grid.Children.Add(this.WatchButton(row).At(column: 5));
+        }
+
         SemanticProperties.SetDescription(grid, $"{row.Port}, {name}, {where}, {reach}");
         return grid;
+    }
+
+    /// <summary>
+    /// Watch, when something can watch a port (Uptime): pressed, the port is watched from then on and the notch goes red
+    /// when it stops answering. A port watched already shows it, green, and pressing it does nothing more.
+    /// </summary>
+    View WatchButton(PortRow row)
+    {
+        var watched = this.ports.IsWatched(row);
+        return Ui.SymbolButton("waveform.path.ecg", () => this.ports.Watch(row), 12, watched ? Ui.Green : Ui.Tertiary, watched ? this.l.Watched : this.l.Watch, id: $"Ports watch {row.Port}");
     }
 
     /// <summary>What the last stop came to: done, or the system wouldn't allow it.</summary>

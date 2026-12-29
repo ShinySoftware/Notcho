@@ -260,6 +260,7 @@ More of the same kind:
 - `IPresentationMode` (the Presentation chip's `PresentationService`) and `ISlideShows`: what Decor, Pixel Pals, Uptime
   and Draw watch to step aside or follow a slide show (Presentation's own live captions follow it too).
 - `IPhotoTarget`: the Assistant takes a photo nobody asked for (from the phone's Scan page).
+- `IPortWatches`: Uptime watches a port on this computer when a row on the Ports tab asks it to.
 - `IAiToolSource` (`chip.AiTools<T>()`): Contacts and Calendar give the Assistant tools.
 - `IDavShare` (in the Dav library): Contacts and Calendar each serve their share through the one DAV server.
 - `IComputerCertificate`: the Deck chip's certificate, which Share and Dav serve HTTPS with.

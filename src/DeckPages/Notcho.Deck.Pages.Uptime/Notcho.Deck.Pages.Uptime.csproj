@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+    <!-- The Uptime page: the computer's watches (up, down, expiring), when each was checked and how long it took, and Check
+         now, over the Uptime chip's uptime module. Read only: watches are added and edited in Settings on the computer. -->
+</Project>

@@ -30,6 +30,7 @@ sealed class PortsService
 
     readonly IListeningPorts? ports;
     readonly IFileActions? files;
+    readonly IPortWatches? watches;
     readonly IDispatcher dispatcher;
     /// <summary>Each folder's project, found once: a server's folder seldom becomes a project while Notcho runs.</summary>
     readonly Dictionary<string, string?> projects = new(StringComparer.Ordinal);
@@ -39,10 +40,11 @@ sealed class PortsService
     bool reading;
     int armedToken;
 
-    public PortsService(IEnumerable<IListeningPorts> ports, IEnumerable<IFileActions> files, IDispatcher dispatcher)
+    public PortsService(IEnumerable<IListeningPorts> ports, IEnumerable<IFileActions> files, IEnumerable<IPortWatches> watches, IDispatcher dispatcher)
     {
         this.ports = ports.FirstOrDefault();
         this.files = files.FirstOrDefault();
+        this.watches = watches.FirstOrDefault();
         this.dispatcher = dispatcher;
     }
 
@@ -54,6 +56,26 @@ sealed class PortsService
 
     /// <summary>Whether a folder can be shown in the file manager.</summary>
     public bool CanReveal => this.files != null;
+
+    /// <summary>Whether a port can be watched (Uptime runs, through <see cref="IPortWatches"/>); the rows offer Watch only then.</summary>
+    public bool CanWatch => this.watches != null;
+
+    /// <summary>Whether the row's port is watched already.</summary>
+    public bool IsWatched(PortRow row) => this.watches?.IsWatched(row.Port) == true;
+
+    /// <summary>
+    /// Watches the row's port from now on, called by its project's folder (or its process, without one), and draws the
+    /// list again so the row shows it. The usage action never says the port, the process or the folder.
+    /// </summary>
+    public void Watch(PortRow row)
+    {
+        if (this.watches is not { } watches || watches.IsWatched(row.Port))
+            return;
+        var name = row.Project is { } project && Path.GetFileName(Path.TrimEndingDirectorySeparator(project)) is { Length: > 0 } folder ? folder : row.ProcessName ?? "";
+        var watched = watches.Watch(row.Port, name);
+        Usage.Action("ports.watch", ("result", watched ? "watched" : "refused"));
+        this.RaiseChanged();
+    }
 
     /// <summary>The last reading, or null until the first is in.</summary>
     public IReadOnlyList<PortRow>? Rows { get; private set; }

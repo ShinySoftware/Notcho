@@ -62,8 +62,8 @@ public sealed class UptimeService : IChipLifecycle, INotchAttention, IDisposable
         public List<UptimeResult> History { get; } = [];
         public DateTimeOffset Due { get; set; }
         public bool Checking { get; set; }
-        /// <summary>The target its results are for: a target edited in Settings starts the watch afresh.</summary>
-        public string Target { get; set; } = "";
+        /// <summary>What its results are for, its kind and target: either edited in Settings starts the watch afresh.</summary>
+        public string Checks { get; set; } = "";
     }
 
     /// <summary>A watch was checked, or the watches changed. On the main thread.</summary>
@@ -125,9 +125,10 @@ public sealed class UptimeService : IChipLifecycle, INotchAttention, IDisposable
     }
 
     /// <summary>Checks one watch now (or every one, with null), whatever their schedule, unless one's being checked already.</summary>
-    public void CheckNow(string? id = null)
+    /// <param name="from">Where it was pressed, for the usage action: <c>notch</c> (the tab, Settings, the deck's key) or <c>phone</c>.</param>
+    public void CheckNow(string? id = null, string from = "notch")
     {
-        Usage.Action("uptime.check-now");
+        Usage.Action("uptime.check-now", ("from", from));
         var now = this.time.GetUtcNow();
         lock (this.gate)
         {
@@ -137,15 +138,25 @@ public sealed class UptimeService : IChipLifecycle, INotchAttention, IDisposable
         this.CheckDue(now);
     }
 
-    /// <summary>Adds a watch for what was typed; false when it can't be watched (see <see cref="UptimeWatch.Normalise"/>).</summary>
-    public bool Add(string target, string name, int everyMinutes)
+    /// <summary>
+    /// Adds a watch of the kind given for what was typed; false when it can't be watched as one (see
+    /// <see cref="UptimeWatch.Normalise(string, UptimeKind)"/>). The usage action says the kind, never the address.
+    /// </summary>
+    public bool Add(string target, string name, int everyMinutes, UptimeKind kind = UptimeKind.Page)
     {
-        if (UptimeWatch.Normalise(target) == null)
+        if (UptimeWatch.Normalise(target, kind) == null)
             return false;
-        this.settings.Watches = [.. this.Watches, UptimeWatch.New(target, name, everyMinutes)];
-        Usage.Action("uptime.add");
+        this.settings.Watches = [.. this.Watches, UptimeWatch.New(target, name, everyMinutes, kind)];
+        Usage.Action("uptime.add", ("kind", UptimeWatch.KindName(kind)));
         return true;
     }
+
+    /// <summary>Whether a port watch on this computer (<c>localhost</c>, <c>127.0.0.1</c> or <c>::1</c>) has this port.</summary>
+    public bool WatchesLocalPort(int port)
+        => this.Watches.Any(w => w.Kind == UptimeKind.Tcp && w.Port == port && IsThisComputer(w.Host));
+
+    static bool IsThisComputer(string host)
+        => host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host is "127.0.0.1" or "::1" or "[::1]";
 
     public void Update(string id, Func<UptimeWatch, UptimeWatch> change)
         => this.settings.Watches = this.Watches.Select(w => w.Id == id ? change(w) : w).ToList();
@@ -165,7 +176,7 @@ public sealed class UptimeService : IChipLifecycle, INotchAttention, IDisposable
     }
 
     /// <summary>
-    /// The watches changed (here, or synced from another computer): a new watch, or one whose target changed, is checked
+    /// The watches changed (here, or synced from another computer): a new watch, or one whose kind or target changed, is checked
     /// in the next few seconds, each a little apart; one taken away is forgotten.
     /// </summary>
     void WatchesChanged()
@@ -177,14 +188,17 @@ public sealed class UptimeService : IChipLifecycle, INotchAttention, IDisposable
             var kept = watches.Select(w => w.Id).ToHashSet();
             foreach (var gone in this.states.Keys.Where(k => !kept.Contains(k)).ToList())
                 this.states.Remove(gone);
-            var fresh = watches.Where(w => !this.states.TryGetValue(w.Id, out var known) || known.Target != w.Target).ToList();
+            var fresh = watches.Where(w => !this.states.TryGetValue(w.Id, out var known) || known.Checks != ChecksOf(w)).ToList();
             for (var i = 0; i < fresh.Count; i++)
-                this.states[fresh[i].Id] = new WatchState { Target = fresh[i].Target, Due = now + TimeSpan.FromSeconds(1 + i * 2 + Random.Shared.NextDouble() * 2) };
+                this.states[fresh[i].Id] = new WatchState { Checks = ChecksOf(fresh[i]), Due = now + TimeSpan.FromSeconds(1 + i * 2 + Random.Shared.NextDouble() * 2) };
         }
         this.Raise();
         if (this.timer != null)
             this.CheckDue(now);
     }
+
+    /// <summary>What a watch's results are for: its kind and its target, so a change to either isn't judged by the old results.</summary>
+    static string ChecksOf(UptimeWatch watch) => $"{UptimeWatch.KindName(watch.Kind)}|{watch.Target}";
 
     void OnTick()
     {
@@ -231,7 +245,7 @@ public sealed class UptimeService : IChipLifecycle, INotchAttention, IDisposable
         var wasWrong = this.Assess(watch).IsWrong;
         lock (this.gate)
         {
-            if (this.states.TryGetValue(watch.Id, out var state) && state.Target == watch.Target)
+            if (this.states.TryGetValue(watch.Id, out var state) && state.Checks == ChecksOf(watch))
             {
                 state.Checking = false;
                 state.History.Add(result);

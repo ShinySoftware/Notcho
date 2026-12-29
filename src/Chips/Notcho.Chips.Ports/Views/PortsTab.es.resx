@@ -58,4 +58,10 @@
   <data name="RefusedFormat" xml:space="preserve">
     <value>El sistema no dejó que Notcho detuviera {0}: es de otro usuario o del sistema.</value>
   </data>
+  <data name="Watch" xml:space="preserve">
+    <value>Vigilar en Disponibilidad: la muesca se pone roja cuando deja de responder</value>
+  </data>
+  <data name="Watched" xml:space="preserve">
+    <value>Vigilado en Disponibilidad</value>
+  </data>
 </root>

@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography.X509Certificates;
@@ -18,7 +20,9 @@ public interface IUptimeProbe
 /// as up), timed to its answer's first line, its body read only when the watch looks for text in it (and then only so
 /// far); an https page's certificate is read as the connection is made. A certificate watch only makes the TLS
 /// handshake. Each check has a connection of its own, so its certificate is always read and its time includes
-/// connecting, as a visitor's would.
+/// connecting, as a visitor's would. A port watch only connects (and closes at once, sending nothing); a name is resolved
+/// through the system's resolver, as an app on this computer would find it; a ping is one ICMP echo, its round trip the
+/// time. What each answer means is <see cref="UptimeRules"/>'s.
 /// </summary>
 [Singleton]
 public sealed class UptimeProbe : IUptimeProbe
@@ -43,8 +47,113 @@ public sealed class UptimeProbe : IUptimeProbe
         SslOptions = new SslClientAuthenticationOptions { RemoteCertificateValidationCallback = callback }
     };
 
-    public Task<UptimeResult> CheckAsync(UptimeWatch watch, CancellationToken cancellationToken)
-        => watch.Kind == UptimeKind.Page ? this.CheckPageAsync(watch, cancellationToken) : this.CheckCertificateAsync(watch, cancellationToken);
+    /// <summary>Connects to a host and port, then lets go: a real socket here, a made-up one in the tests.</summary>
+    internal Func<string, int, CancellationToken, Task> Connect { get; init; } = async (host, port, cancellationToken) =>
+    {
+        using var tcp = new TcpClient();
+        await tcp.ConnectAsync(host, port, cancellationToken).ConfigureAwait(false);
+    };
+
+    /// <summary>A name's addresses, through the system's resolver here, made up in the tests.</summary>
+    internal Func<string, CancellationToken, Task<IPAddress[]>> Resolve { get; init; } = Dns.GetHostAddressesAsync;
+
+    /// <summary>One ICMP echo, its status and round trip in milliseconds: the system's ping here, made up in the tests.</summary>
+    internal Func<string, TimeSpan, CancellationToken, Task<(IPStatus Status, long Milliseconds)>> Echo { get; init; } = async (host, timeout, cancellationToken) =>
+    {
+        using var ping = new Ping();
+        var reply = await ping.SendPingAsync(host, timeout, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return (reply.Status, reply.RoundtripTime);
+    };
+
+    public Task<UptimeResult> CheckAsync(UptimeWatch watch, CancellationToken cancellationToken) => watch.Kind switch
+    {
+        UptimeKind.Page => this.CheckPageAsync(watch, cancellationToken),
+        UptimeKind.Tcp => this.CheckPortAsync(watch, cancellationToken),
+        UptimeKind.Dns => this.CheckNameAsync(watch, cancellationToken),
+        UptimeKind.Ping => this.CheckPingAsync(watch, cancellationToken),
+        _ => this.CheckCertificateAsync(watch, cancellationToken)
+    };
+
+    /// <summary>A port is up when it takes a connection within <see cref="UptimeRules.Timeout"/>; nothing is sent on it.</summary>
+    async Task<UptimeResult> CheckPortAsync(UptimeWatch watch, CancellationToken cancellationToken)
+    {
+        var at = this.time.GetUtcNow();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(UptimeRules.Timeout);
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            await this.Connect(watch.Host, watch.Port, timeout.Token).ConfigureAwait(false);
+            return new UptimeResult(at, true, UptimeProblem.None, null, clock.Elapsed);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new UptimeResult(at, false, UptimeProblem.Timeout);
+        }
+        catch (SocketException ex)
+        {
+            return new UptimeResult(at, false, UptimeRules.SocketProblem(ex.SocketErrorCode));
+        }
+        catch (IOException)
+        {
+            return new UptimeResult(at, false, UptimeProblem.Unreachable);
+        }
+    }
+
+    /// <summary>A name is up when it resolves within <see cref="UptimeRules.Timeout"/>, to the watch's address when it names one.</summary>
+    async Task<UptimeResult> CheckNameAsync(UptimeWatch watch, CancellationToken cancellationToken)
+    {
+        var at = this.time.GetUtcNow();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(UptimeRules.Timeout);
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            var addresses = await this.Resolve(watch.Host, timeout.Token).ConfigureAwait(false);
+            var took = clock.Elapsed;
+            var problem = UptimeRules.Resolved(addresses, watch.Contains);
+            return new UptimeResult(at, problem == UptimeProblem.None, problem, null, took);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new UptimeResult(at, false, UptimeProblem.Timeout);
+        }
+        catch (SocketException ex)
+        {
+            return new UptimeResult(at, false, Unrefused(UptimeRules.SocketProblem(ex.SocketErrorCode)));
+        }
+    }
+
+    /// <summary>
+    /// A host is up when one echo comes back within <see cref="UptimeRules.Timeout"/>. Where the system won't let Notcho
+    /// ping, the result says so (<see cref="UptimeProblem.NotAllowed"/>) rather than calling the host unreachable.
+    /// </summary>
+    async Task<UptimeResult> CheckPingAsync(UptimeWatch watch, CancellationToken cancellationToken)
+    {
+        var at = this.time.GetUtcNow();
+        try
+        {
+            var (status, milliseconds) = await this.Echo(watch.Host, UptimeRules.Timeout, cancellationToken).ConfigureAwait(false);
+            var problem = UptimeRules.PingProblem(status);
+            return problem == UptimeProblem.None
+                ? new UptimeResult(at, true, UptimeProblem.None, null, TimeSpan.FromMilliseconds(milliseconds))
+                : new UptimeResult(at, false, problem);
+        }
+        catch (Exception ex) when (UptimeRules.PingRefusedBySystem(ex))
+        {
+            return new UptimeResult(at, false, UptimeProblem.NotAllowed);
+        }
+        catch (Exception ex) when (ex is PingException or SocketException or InvalidOperationException)
+        {
+            var problem = ex is SocketException socket ? UptimeRules.SocketProblem(socket.SocketErrorCode)
+                : ex.InnerException is SocketException inner ? UptimeRules.SocketProblem(inner.SocketErrorCode)
+                : UptimeProblem.Unreachable;
+            return new UptimeResult(at, false, Unrefused(problem));
+        }
+    }
+
+    /// <summary>Refused means nothing listening on a port: a name or a ping that fails that way is only unreachable.</summary>
+    static UptimeProblem Unrefused(UptimeProblem problem) => problem == UptimeProblem.Refused ? UptimeProblem.Unreachable : problem;
 
     async Task<UptimeResult> CheckPageAsync(UptimeWatch watch, CancellationToken cancellationToken)
     {

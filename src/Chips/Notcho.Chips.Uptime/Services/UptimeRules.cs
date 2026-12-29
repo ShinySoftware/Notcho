@@ -1,3 +1,7 @@
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+
 namespace Notcho.Services;
 
 /// <summary>Why a check didn't count as up.</summary>
@@ -11,16 +15,30 @@ public enum UptimeProblem
     /// <summary>It answered, with a status that isn't 2xx or 3xx.</summary>
     Status,
     /// <summary>It answered, without the text the watch looks for.</summary>
-    MissingText
+    MissingText,
+    /// <summary>The host is there but nothing takes connections on the port (a server that isn't running).</summary>
+    Refused,
+    /// <summary>The name doesn't resolve to any address.</summary>
+    NoAddress,
+    /// <summary>The name resolves, but not to the address the watch expects.</summary>
+    WrongAddress,
+    /// <summary>The system won't let Notcho send a ping from here (no permission for ICMP); a port watch can stand in.</summary>
+    NotAllowed
 }
 
 /// <summary>
 /// One check's outcome, kept in memory for the tab's line and the rules (see <see cref="UptimeRules.Assess"/>). Never
 /// stored or sent: what a page said isn't kept, only whether it was up.
 /// </summary>
-/// <param name="Up">It answered as the watch wants (a certificate watch: the handshake finished).</param>
+/// <param name="Up">
+/// It answered as the watch wants: a page as it should, a certificate's handshake finished, a port took the connection, a
+/// name resolved (to the address expected), a ping came back.
+/// </param>
 /// <param name="Status">The HTTP status, for a page that answered.</param>
-/// <param name="Took">From asking to the answer's first line (a certificate watch: the handshake).</param>
+/// <param name="Took">
+/// From asking to the answer's first line (a certificate watch: the handshake; a port: connecting; a name: resolving; a
+/// ping: its round trip).
+/// </param>
 /// <param name="CertificateExpires">When the certificate it showed runs out, when one was read.</param>
 /// <param name="CertificateTrusted">Whether that certificate's chain and name check out; null when none was read.</param>
 public sealed record UptimeResult(
@@ -81,6 +99,61 @@ public static class UptimeRules
     public static bool IsUp(int status, string? body, string contains)
         => status is >= 200 and < 400 && (contains.Trim().Length == 0 || (body ?? "").Contains(contains.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// What a failed connection means, by the socket's error: refused (nothing listening), timed out, a name that doesn't
+    /// resolve, or anything else that's unreachable.
+    /// </summary>
+    public static UptimeProblem SocketProblem(SocketError error) => error switch
+    {
+        SocketError.ConnectionRefused => UptimeProblem.Refused,
+        SocketError.TimedOut => UptimeProblem.Timeout,
+        SocketError.HostNotFound or SocketError.NoData or SocketError.TryAgain => UptimeProblem.NoAddress,
+        _ => UptimeProblem.Unreachable
+    };
+
+    /// <summary>
+    /// A name's answer counts as up when it resolved to any address, and to the one the watch expects when it names one
+    /// (an IPv4 or IPv6 address, compared as an address, so <c>::ffff:10.0.0.5</c> and <c>10.0.0.5</c> are the same).
+    /// </summary>
+    public static UptimeProblem Resolved(IReadOnlyList<IPAddress> addresses, string expect)
+    {
+        if (addresses.Count == 0)
+            return UptimeProblem.NoAddress;
+        var wanted = expect.Trim();
+        if (wanted.Length == 0)
+            return UptimeProblem.None;
+        if (!IPAddress.TryParse(wanted, out var address))
+            return UptimeProblem.WrongAddress;
+        var plain = Plain(address);
+        return addresses.Any(a => Plain(a).Equals(plain)) ? UptimeProblem.None : UptimeProblem.WrongAddress;
+    }
+
+    /// <summary>Whether what's typed as a name's expected address is one: empty (any address), or an IPv4 or IPv6 address.</summary>
+    public static bool IsExpectedAddress(string typed) => typed.Trim().Length == 0 || IPAddress.TryParse(typed.Trim(), out _);
+
+    static IPAddress Plain(IPAddress address) => address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+
+    /// <summary>What a ping's reply means: back is up; no answer in time a timeout; anything else (unreachable, refused) not reached.</summary>
+    public static UptimeProblem PingProblem(IPStatus status) => status switch
+    {
+        IPStatus.Success => UptimeProblem.None,
+        IPStatus.TimedOut or IPStatus.TimeExceeded or IPStatus.TtlExpired => UptimeProblem.Timeout,
+        _ => UptimeProblem.Unreachable
+    };
+
+    /// <summary>
+    /// Whether a ping that threw was refused by the system rather than lost on the way: no permission for ICMP (a sandbox,
+    /// a locked-down account), or no ping on this system at all. Said as <see cref="UptimeProblem.NotAllowed"/>, so the
+    /// person knows to watch a port instead, never as the host being down.
+    /// </summary>
+    public static bool PingRefusedBySystem(Exception error) => error switch
+    {
+        PlatformNotSupportedException or UnauthorizedAccessException => true,
+        SocketException socket => socket.SocketErrorCode is SocketError.AccessDenied or SocketError.ProtocolNotSupported or SocketError.SocketNotSupported or SocketError.OperationNotSupported,
+        PingException { InnerException: { } inner } => PingRefusedBySystem(inner),
+        _ => false
+    };
+
     /// <summary>Whole days from <paramref name="now"/> until <paramref name="expires"/>, rounded down; negative once it's past.</summary>
     public static int DaysLeft(DateTimeOffset expires, DateTimeOffset now) => (int)Math.Floor((expires - now).TotalDays);
 
@@ -91,8 +164,9 @@ public static class UptimeRules
             return new UptimeAssessment(UptimeHealth.Unknown, null, null);
 
         var last = history[^1];
-        // The certificate from the latest check that read one: a failed check may not have got that far.
-        var certificate = history.LastOrDefault(r => r.CertificateExpires != null);
+        // The certificate from the latest check that read one: a failed check may not have got that far. Only a watch that
+        // reads certificates has one (an https page, a certificate watch): never a port, a name or a ping.
+        var certificate = watch.HasCertificate ? history.LastOrDefault(r => r.CertificateExpires != null) : null;
         int? days = certificate?.CertificateExpires is { } expires ? DaysLeft(expires, now) : null;
 
         var failures = FailuresInRow(history);

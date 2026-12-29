@@ -8,16 +8,16 @@
     <value>Disponibilité</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>état, surveillance, site web, site, serveur, api, panne, certificat, ssl, tls, expiration</value>
+    <value>état, surveillance, site web, site, serveur, api, panne, certificat, ssl, tls, expiration, port, tcp, dns, ping</value>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>Sites, API et certificats surveillés depuis cet ordinateur : si l’un tombe en panne, l’encoche devient rouge.</value>
+    <value>Sites, API, ports, noms et certificats surveillés depuis cet ordinateur : si l’un tombe en panne, l’encoche devient rouge.</value>
   </data>
   <data name="WatchesTitle" xml:space="preserve">
     <value>Surveillances</value>
   </data>
   <data name="WatchesFooter" xml:space="preserve">
-    <value>Saisissez une adresse web (https://example.com/health) pour vérifier qu’elle répond, ou un hôte et un port (mail.example.com:993) pour ne vérifier que son certificat. Deux échecs de suite, ou un certificat sur le point d’expirer, font passer l’encoche au rouge et allument la touche Disponibilité du deck. Vos surveillances se synchronisent avec vos autres ordinateurs.</value>
+    <value>Choisissez quoi vérifier, puis saisissez-le : une adresse web (https://example.com/health) qui doit répondre, un hôte et un port (localhost:3000) qui doivent accepter une connexion, un nom qui doit se résoudre, un hôte qui doit répondre au ping, ou un hôte et un port (mail.example.com:993) dont seul le certificat est vérifié. Deux échecs de suite, ou un certificat sur le point d’expirer, font passer l’encoche au rouge et allument la touche Disponibilité du deck. Vos surveillances se synchronisent avec vos autres ordinateurs.</value>
   </data>
   <data name="AddWatch" xml:space="preserve">
     <value>Ajouter</value>
@@ -63,5 +63,44 @@
   </data>
   <data name="Remove" xml:space="preserve">
     <value>Supprimer</value>
+  </data>
+  <data name="AddKind" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Checks" xml:space="preserve">
+    <value>Vérifie</value>
+  </data>
+  <data name="ResolvesTo" xml:space="preserve">
+    <value>Se résout vers</value>
+  </data>
+  <data name="ResolvesToPlaceholder" xml:space="preserve">
+    <value>N’importe quelle adresse</value>
+  </data>
+  <data name="NotAnIp" xml:space="preserve">
+    <value>« {0} » n’est pas une adresse IP</value>
+  </data>
+  <data name="PortPlaceholder" xml:space="preserve">
+    <value>localhost:3000 ou hôte:port</value>
+  </data>
+  <data name="CertificatePlaceholder" xml:space="preserve">
+    <value>mail.example.com:993</value>
+  </data>
+  <data name="HostPlaceholder" xml:space="preserve">
+    <value>example.com ou 10.0.0.1</value>
+  </data>
+  <data name="NotAHostAndPort" xml:space="preserve">
+    <value>« {0} » n’est pas un hôte:port</value>
+  </data>
+  <data name="NotAHost" xml:space="preserve">
+    <value>« {0} » n’est ni un nom d’hôte ni une adresse</value>
+  </data>
+  <data name="PortFooter" xml:space="preserve">
+    <value>Disponible quand il accepte une connexion en moins de 10 secondes. Rien n’y est envoyé.</value>
+  </data>
+  <data name="NameFooter" xml:space="preserve">
+    <value>Disponible quand le nom se résout sur cet ordinateur, vers l’adresse ci-dessous s’il y en a une.</value>
+  </data>
+  <data name="PingFooter" xml:space="preserve">
+    <value>Disponible quand il répond au ping en moins de 10 secondes. Si le système ne l’autorise pas, surveillez plutôt un port.</value>
   </data>
 </root>

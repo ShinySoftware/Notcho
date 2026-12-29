@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Tab" xml:space="preserve">
+    <value>Disponibilidad</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Conectando…</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Sin conexión</value>
+  </data>
+  <data name="NotPaired" xml:space="preserve">
+    <value>Este teléfono ya no está vinculado. Abre el deck para vincularlo de nuevo.</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>No se puede conectar con el ordenador. ¿Sigue activado Remote?</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>Disponibilidad ya no se ofrece a los teléfonos.</value>
+  </data>
+  <data name="AllUp" xml:space="preserve">
+    <value>Todo funciona</value>
+  </data>
+  <data name="Wrong" xml:space="preserve">
+    <value>{0} requieren atención</value>
+  </data>
+  <data name="NoWatches" xml:space="preserve">
+    <value>Sin vigilancias</value>
+  </data>
+  <data name="NoWatchesHint" xml:space="preserve">
+    <value>Añade sitios, puertos y nombres que vigilar en Ajustes ▸ Disponibilidad en el ordenador, y aparecen aquí.</value>
+  </data>
+  <data name="CheckAll" xml:space="preserve">
+    <value>Comprobar todo</value>
+  </data>
+  <data name="CheckNow" xml:space="preserve">
+    <value>Comprobar ahora</value>
+  </data>
+  <data name="CheckNowFor" xml:space="preserve">
+    <value>Comprobar {0} ahora</value>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>Comprobando…</value>
+  </data>
+  <data name="NotChecked" xml:space="preserve">
+    <value>Aún sin comprobar</value>
+  </data>
+  <data name="Up" xml:space="preserve">
+    <value>Disponible</value>
+  </data>
+  <data name="TimedOut" xml:space="preserve">
+    <value>Sin respuesta en 10 segundos</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Respondió {0}</value>
+  </data>
+  <data name="TextMissing" xml:space="preserve">
+    <value>Respondió sin el texto que debería tener</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>Nada escucha en ese puerto</value>
+  </data>
+  <data name="NoAddress" xml:space="preserve">
+    <value>El nombre no se resuelve</value>
+  </data>
+  <data name="WrongAddress" xml:space="preserve">
+    <value>Se resuelve a otra dirección</value>
+  </data>
+  <data name="PingNotAllowed" xml:space="preserve">
+    <value>El ordenador no permite hacer ping</value>
+  </data>
+  <data name="Unreached" xml:space="preserve">
+    <value>No se puede alcanzar</value>
+  </data>
+  <data name="Untrusted" xml:space="preserve">
+    <value>certificado no fiable</value>
+  </data>
+  <data name="Expired" xml:space="preserve">
+    <value>certificado caducado</value>
+  </data>
+  <data name="CertificateDays" xml:space="preserve">
+    <value>cert. {0} d</value>
+  </data>
+  <data name="Milliseconds" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="JustNow" xml:space="preserve">
+    <value>ahora mismo</value>
+  </data>
+  <data name="SecondsAgo" xml:space="preserve">
+    <value>hace {0} s</value>
+  </data>
+  <data name="MinutesAgo" xml:space="preserve">
+    <value>hace {0} min</value>
+  </data>
+  <data name="HoursAgo" xml:space="preserve">
+    <value>hace {0} h</value>
+  </data>
+  <data name="KindCertificate" xml:space="preserve">
+    <value>Certificado</value>
+  </data>
+  <data name="KindPort" xml:space="preserve">
+    <value>Puerto</value>
+  </data>
+  <data name="KindName" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="KindPing" xml:space="preserve">
+    <value>Ping</value>
+  </data>
+</root>

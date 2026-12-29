@@ -1,12 +1,15 @@
 using System.Globalization;
+using Notcho.Pages;
 using Notcho.Services;
 
 namespace Notcho.Views;
 
 /// <summary>
-/// The Uptime tab: a row per watch, its dot green, orange or red, its name and what's up with it, a line of its recent
-/// response times, the last of them, when it was checked and its certificate's days left. A click on a page's row opens
-/// it; a certificate's checks it again. Check now and the way to Settings at the top.
+/// The Uptime tab: a row per watch, its dot green, orange or red, its name and what's up with it (with its kind, for
+/// anything but a page), a line of its recent response times, the last of them, when it was checked and its certificate's
+/// days left. A click on a page's row opens it; any other checks it again. Check now and the way to Settings at the top,
+/// and under the list a chip for each kind of watch, which opens Settings with that kind ready to add (the address is
+/// typed there, where every head can take it, and saved by Save or Return).
 /// </summary>
 sealed class UptimeTab : VerticalStackLayout
 {
@@ -16,16 +19,20 @@ sealed class UptimeTab : VerticalStackLayout
     readonly UptimeService uptime;
     readonly UptimeTabLocalized l;
 
-    public UptimeTab(UptimeService uptime, Action openSettings, UptimeTabLocalized l)
+    readonly UptimeChipLocalized words;
+
+    public UptimeTab(UptimeService uptime, Action openSettings, UptimeTabLocalized l, UptimeChipLocalized words)
     {
         this.uptime = uptime;
         this.l = l;
+        this.words = words;
         this.Spacing = 10;
 
         var watches = uptime.Watches;
         if (watches.Count == 0)
         {
             this.Children.Add(TabParts.Empty("waveform.path.ecg", Ui.Green, l.Uptime, l.EmptyText, l.AddInSettings, openSettings));
+            this.Children.Add(this.AddRow(openSettings));
             return;
         }
 
@@ -58,6 +65,22 @@ sealed class UptimeTab : VerticalStackLayout
             rows.Children.Add(this.Row(watch));
         var height = Math.Min(ListHeight, watches.Count * (RowHeight + 14) + 12);
         this.Children.Add(Ui.Card(GrowingList.Attach(this, rows, height), new Thickness(6, 6)));
+        this.Children.Add(this.AddRow(openSettings));
+    }
+
+    /// <summary>A chip for each kind of watch that's typed in by an address (all but the certificate alone, which is in Settings).</summary>
+    View AddRow(Action openSettings)
+    {
+        var label = Ui.Label(this.l.Add, 11, color: Ui.Tertiary);
+        label.VerticalOptions = LayoutOptions.Center;
+        var row = new HorizontalStackLayout { Spacing = 6, Children = { label } };
+        foreach (var kind in UptimeWatch.Kinds.Where(k => k != UptimeKind.Certificate))
+            row.Children.Add(Ui.Chip(UptimeWords.KindName(this.words, kind), () =>
+            {
+                UptimePage.AddKind = kind;
+                openSettings();
+            }, symbol: UptimeWords.Symbol(kind), id: "Uptime add " + UptimeWatch.KindName(kind)));
+        return row;
     }
 
     /// <summary>The colour a watch's health shows in.</summary>
@@ -136,8 +159,14 @@ sealed class UptimeTab : VerticalStackLayout
                 UptimeProblem.Timeout => this.l.TimedOut,
                 UptimeProblem.Status => this.l.StatusFormat(last.Status ?? 0),
                 UptimeProblem.MissingText => this.l.TextMissing,
+                UptimeProblem.Refused => this.l.Refused,
+                UptimeProblem.NoAddress => this.l.NoAddress,
+                UptimeProblem.WrongAddress => this.l.WrongAddress,
+                UptimeProblem.NotAllowed => this.l.PingNotAllowed,
                 _ => this.l.Unreachable
             };
+        if (watch.Kind != UptimeKind.Page)
+            why = $"{UptimeWords.KindName(this.words, watch.Kind)} · {why}";
         var certificate = assessment.Health == UptimeHealth.Certificate && assessment.CertificateDays is >= 0 ? this.l.Untrusted
             : assessment.CertificateDays is { } days ? (days < 0 ? this.l.Expired : this.l.CertificateDaysFormat(days))
             : null;

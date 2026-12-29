@@ -8,7 +8,7 @@
     <value>Uptime</value>
   </data>
   <data name="EmptyText" xml:space="preserve">
-    <value>Watch the sites, APIs and certificates you look after. One that goes down, or a certificate about to run out, turns the notch red.</value>
+    <value>Watch the sites, APIs, ports, names and certificates you look after. One that goes down, or a certificate about to run out, turns the notch red.</value>
   </data>
   <data name="AddInSettings" xml:space="preserve">
     <value>Add a watch in Settings</value>
@@ -62,5 +62,20 @@
   <data name="RowDescription" xml:space="preserve">
     <value>{0}: {1}</value>
     <comment>Screen reader description: {0} the watch's name, {1} how it's doing</comment>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>Nothing is listening on the port</value>
+  </data>
+  <data name="NoAddress" xml:space="preserve">
+    <value>The name doesn’t resolve</value>
+  </data>
+  <data name="WrongAddress" xml:space="preserve">
+    <value>Resolves to another address</value>
+  </data>
+  <data name="PingNotAllowed" xml:space="preserve">
+    <value>The system won’t allow a ping from here: watch a port instead</value>
   </data>
 </root>

@@ -8,7 +8,7 @@
     <value>Disponibilité</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>état, surveillance, site web, site, serveur, api, panne, hors service, certificat, ssl, tls, ping</value>
+    <value>état, surveillance, site web, site, serveur, api, panne, hors service, certificat, ssl, tls, ping, port, tcp, dns</value>
   </data>
   <data name="Down" xml:space="preserve">
     <value>{0} en panne</value>
@@ -53,6 +53,21 @@
     <value>Aucune surveillance</value>
   </data>
   <data name="About" xml:space="preserve">
-    <value>Savoir quand un site ou un certificat pose problème</value>
+    <value>Savoir quand un site, un port ou un certificat pose problème</value>
+  </data>
+  <data name="KindPage" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="KindPort" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="KindName" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="KindPing" xml:space="preserve">
+    <value>Ping</value>
+  </data>
+  <data name="KindCertificate" xml:space="preserve">
+    <value>Certificat</value>
   </data>
 </root>

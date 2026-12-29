@@ -1,0 +1,212 @@
+@using System.Diagnostics
+@using System.Globalization
+@implements IAsyncDisposable
+@inject UptimeDeckPageLocalized L
+@inject IUniversalHubClient<IUptimeHub> Client
+@inject DeckSession Session
+@inject NavigationManager Navigation
+
+@* The Uptime page: every watch the computer has, its dot green, orange or red, its name and what's up with it, its last
+   response time and how long ago it was checked, with Check now on each and for all. Read only: watches are added and
+   edited in Settings on the computer. This holds the line to the uptime hub (DeckHubLink) and draws everything; there's no
+   script. How long ago comes as seconds when the computer sent it, and is counted on here by the phone's own clock. Its
+   look is UptimeDeckPage.razor.css, apart from the status pill it shares with the other pages (app.css). *@
+<div class="uptime-page">
+    <div class="uptime-top">
+        <div class="remote-status @this.StatusClass">@this.StatusText</div>
+        @if (this.state == DeckLinkStatus.Live && this.board.Watches.Count > 0)
+        {
+            <button class="uptime-all" @onclick="() => this.CheckAsync(String.Empty)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A8 8 0 1 0 19.73 14h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z" /></svg>
+                @L.CheckAll
+            </button>
+        }
+    </div>
+
+    @if (this.state != DeckLinkStatus.Live)
+    {
+        <div class="uptime-note">@this.Blocked</div>
+    }
+    else if (this.board.Watches.Count == 0)
+    {
+        <div class="uptime-note"><strong>@L.NoWatches</strong><br />@L.NoWatchesHint</div>
+    }
+    else
+    {
+        <ul class="uptime-list">
+            @foreach (var watch in this.board.Watches)
+            {
+                <li class="uptime-row @Tone(watch.State)" @key="watch.Id">
+                    <span class="dot" aria-hidden="true"></span>
+                    <div class="words">
+                        <div class="title">@watch.Title</div>
+                        <div class="says">@this.Says(watch)</div>
+                    </div>
+                    <div class="numbers">
+                        <div class="took">@(watch.Milliseconds is { } ms ? L.MillisecondsFormat(ms.ToString("0", CultureInfo.CurrentCulture)) : "–")</div>
+                        <div class="ago">@this.Ago(watch)</div>
+                    </div>
+                    <button class="check" disabled="@watch.Checking" @onclick="() => this.CheckAsync(watch.Id)" aria-label="@L.CheckNowForFormat(watch.Title)" title="@L.CheckNow">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A8 8 0 1 0 19.73 14h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z" /></svg>
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    /// <summary>The page's id: on the wire, in localStorage and in <c>?page=</c>. Never renamed.</summary>
+    public const string PageId = "uptime";
+
+    /// <summary>How often how long ago is drawn again.</summary>
+    static readonly TimeSpan Tick = TimeSpan.FromSeconds(5);
+
+    DeckHubLink<IUptimeHub>? link;
+    Timer? clock;
+    string state = DeckLinkStatus.Connecting;
+    UptimeBoard board = UptimeBoard.Empty;
+    /// <summary>When <see cref="board"/> came, for counting on how long ago each watch was checked.</summary>
+    long boardAt = Stopwatch.GetTimestamp();
+
+    string StatusText => this.state switch
+    {
+        DeckLinkStatus.Live when this.board.Watches.Count == 0 => L.NoWatches,
+        DeckLinkStatus.Live when this.board.Wrong > 0 => L.WrongFormat(this.board.Wrong),
+        DeckLinkStatus.Live => L.AllUp,
+        DeckLinkStatus.Offline or DeckLinkStatus.Unpaired or DeckLinkStatus.Gone => L.Offline,
+        _ => L.Connecting
+    };
+
+    string Blocked => this.state switch
+    {
+        DeckLinkStatus.Unpaired => L.NotPaired,
+        DeckLinkStatus.Offline => L.Unreachable,
+        DeckLinkStatus.Gone => L.Gone,
+        _ => L.Connecting
+    };
+
+    string StatusClass => this.state == DeckLinkStatus.Live ? (this.board.Wrong > 0 ? "off" : "on") : this.state == DeckLinkStatus.Connecting ? "wait" : "off";
+
+    /// <summary>The colour a watch's dot shows in, as the notch has it: green up, orange on its way, red wrong.</summary>
+    static string Tone(UptimeState state) => state switch
+    {
+        UptimeState.Up => "up",
+        UptimeState.Failing or UptimeState.Expiring => "warn",
+        UptimeState.Certificate or UptimeState.Down => "down",
+        _ => "unknown"
+    };
+
+    /// <summary>The line under a watch's name: its kind (for anything but a page), then what's wrong or that it's up, and its certificate's days.</summary>
+    string Says(UptimeWatchView watch)
+    {
+        var why = watch.Checking && watch.CheckedSecondsAgo == null ? L.Checking
+            : watch.CheckedSecondsAgo == null ? L.NotChecked
+            : watch.Why switch
+            {
+                UptimeWhy.None => L.Up,
+                UptimeWhy.Timeout => L.TimedOut,
+                UptimeWhy.Status => L.StatusFormat(watch.Status ?? 0),
+                UptimeWhy.MissingText => L.TextMissing,
+                UptimeWhy.Refused => L.Refused,
+                UptimeWhy.NoAddress => L.NoAddress,
+                UptimeWhy.WrongAddress => L.WrongAddress,
+                UptimeWhy.NotAllowed => L.PingNotAllowed,
+                _ => L.Unreached
+            };
+        var certificate = watch.State == UptimeState.Certificate && watch.CertificateDays is >= 0 ? L.Untrusted
+            : watch.CertificateDays is { } days ? (days < 0 ? L.Expired : L.CertificateDaysFormat(days))
+            : null;
+        var kind = watch.Kind switch
+        {
+            UptimeCheck.Certificate => L.KindCertificate,
+            UptimeCheck.Tcp => L.KindPort,
+            UptimeCheck.Dns => L.KindName,
+            UptimeCheck.Ping => L.KindPing,
+            _ => null
+        };
+        return String.Join(" · ", new[] { kind, why, certificate }.Where(s => s != null));
+    }
+
+    /// <summary>How long ago it was checked, counted on from when the board came: "just now", "40 s ago", "3 min ago".</summary>
+    string Ago(UptimeWatchView watch)
+    {
+        if (watch.CheckedSecondsAgo is not { } then)
+            return "";
+        var seconds = then + (int)Stopwatch.GetElapsedTime(this.boardAt).TotalSeconds;
+        return seconds < 10 ? L.JustNow
+            : seconds < 60 ? L.SecondsAgoFormat(seconds)
+            : seconds < 3600 ? L.MinutesAgoFormat(seconds / 60)
+            : L.HoursAgoFormat(seconds / 3600);
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        var link = new DeckHubLink<IUptimeHub>(Client, Session, new Uri(Navigation.BaseUri), hub => hub.Join());
+        link.Hub.Changed += this.OnChanged;
+        link.StatusChanged += this.OnStatus;
+        this.link = link;
+        link.Start();
+        this.clock = new Timer(_ => this.OnTick(), null, Tick, Tick);
+    }
+
+    /// <summary>Where the line stands: connecting, live, offline, unpaired, or gone (the module isn't shown any more).</summary>
+    void OnStatus()
+    {
+        if (this.link is not { } link)
+            return;
+        this.state = link.Status;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>The watches, as the computer last said.</summary>
+    void OnChanged(UptimeBoard board)
+    {
+        _ = InvokeAsync(() =>
+        {
+            this.board = board;
+            this.boardAt = Stopwatch.GetTimestamp();
+            StateHasChanged();
+        });
+    }
+
+    /// <summary>How long ago moves on while the line is up and there's something to say it of.</summary>
+    void OnTick()
+    {
+        if (this.state == DeckLinkStatus.Live && this.board.Watches.Count > 0)
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    async Task CheckAsync(string id)
+    {
+        // Nothing to send to until the line is up.
+        if (this.link is not { Status: DeckLinkStatus.Live } link)
+            return;
+        try
+        {
+            await link.Hub.CheckNow(id);
+        }
+        catch (Exception)
+        {
+            // The line dropped under it: the status says so, and the next press goes on the line that comes back.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (this.clock is { } clock)
+        {
+            this.clock = null;
+            await clock.DisposeAsync();
+        }
+        if (this.link is { } link)
+        {
+            this.link = null;
+            link.Hub.Changed -= this.OnChanged;
+            link.StatusChanged -= this.OnStatus;
+            await link.DisposeAsync();
+        }
+    }
+}

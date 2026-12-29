@@ -8,7 +8,7 @@
     <value>Disponibilidad</value>
   </data>
   <data name="EmptyText" xml:space="preserve">
-    <value>Vigila los sitios, API y certificados que cuidas. Si uno se cae o un certificado está a punto de caducar, la muesca se pone roja.</value>
+    <value>Vigila los sitios, API, puertos, nombres y certificados que mantienes. Si uno se cae o un certificado está a punto de caducar, la muesca se pone roja.</value>
   </data>
   <data name="AddInSettings" xml:space="preserve">
     <value>Añadir una vigilancia en Ajustes</value>
@@ -57,5 +57,20 @@
   </data>
   <data name="RowDescription" xml:space="preserve">
     <value>{0}: {1}</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Añadir</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>Nada escucha en ese puerto</value>
+  </data>
+  <data name="NoAddress" xml:space="preserve">
+    <value>El nombre no se resuelve</value>
+  </data>
+  <data name="WrongAddress" xml:space="preserve">
+    <value>Se resuelve a otra dirección</value>
+  </data>
+  <data name="PingNotAllowed" xml:space="preserve">
+    <value>El sistema no permite hacer ping desde aquí: vigila un puerto en su lugar</value>
   </data>
 </root>
