@@ -110,7 +110,7 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | Notcho feature id (`INotchoFeature.Id`) | Each paired computer's switches (`ComputersFeatures`), a channel's `FeatureId` | Lower case, unique, never renamed (`clipboard`, `drop`, `sync`). |
 | Notcho channel id (`INotchoChannel.Id`) | On the wire between computers (`/link/v1/c/<id>`), so an older Notcho has to know it | Lower case letters, digits and dashes, unique, never renamed. |
 | Notcho stream id (`INotchoStream.Id`) | On the wire between computers (`/link/v1/s/<id>`) | Lower case letters, digits and dashes, unique among streams, never renamed. |
-| AI tool source id (`IAiToolSource.Id`) | The Assistant's tool switches (`AssistantToolsOff`, `AssistantToolsWrite`) | Lower case, unique, never renamed: the chip's id (`contacts`, `calendar`). |
+| AI tool source id (`IAiToolSource.Id`) | The Assistant's tool switches (`AssistantToolsOff`, `AssistantToolsWrite`) | Lower case, unique, never renamed: the chip's id (`contacts`, `calendar`, `tasks`, `deck`). |
 | AI tool name (an `AITool`'s `Name`) | What the model calls, across every chip's tools in one turn | Unique across chips: a clash is dropped and logged, the first source (by id) keeping it. |
 | Quick tool id (`QuickTool.Id`) | Where each is put (`QuickToolsBar`, `QuickToolsNotch`) | `<source id>.<what>` (`capture.area`, `draw.pen`), unique, never renamed. |
 | Photo target id (`IPhotoTarget.Id`) | What a phone's Scan page names to send a picture to | Lower case, unique, never renamed (`assistant`). |
@@ -169,6 +169,15 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 - **Tools** come from chips: an `IAiToolSource` (`chip.AiTools<T>()`) gives its read tools always and its writing ones
   only with `AssistantToolsWrite` on for it. `AssistantInterceptor` adds them per turn, so Settings and permissions
   apply at once. A tool source never adds approval cards: read or write is the Settings switch.
+  - **Every Deck action** is one source, `deck` (`DeckAiTools`, the Deck chip's): `list_actions` (a query, over the
+    catalogue, or the chips' own `IDeckActionSource`s without it) and, with writing, `run_action` (an id, a `value`,
+    `parameters` by name), run through `DeckService.RunActionAsync` as a key's press is (`Usage` `deck/<id>` with
+    `from` `assistant`). One tool for them all, never one per action. What it shows, runs and fills in is
+    `DeckAiRules` (tested): it leaves out what the search does (`DeckAction.NeedsPicking`: a script, or an address, a
+    file or text with no default), fills in a number, a choice or a colour as the search does, never runs
+    `PersonOnly` (`minutes.record`) and runs `StartsOnlyByPerson` (the camera bubble, On air's cards, the lights'
+    music) only to stop them. An action AGENTS.md says only a person's press starts goes in one of those two lists as
+    it's added.
 - **Files** wait in `AssistantAttachments` (never on the tab, which is rebuilt) until the runner's `RunPreparing`
   puts them on the last user message as AG-UI parts (`AgUiAttachments`, which the speech library turns into the turn's
   input); a bubble finds them by message id (`SentWith`) or, read back, in the message's parts. They come from a drop

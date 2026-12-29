@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Name" xml:space="preserve">
+    <value>Deck actions</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Find everything a Deck key can do, and do it: sound, media, timers, lights, presenting and more.</value>
+  </data>
+  <data name="Instructions" xml:space="preserve">
+    <value>You can do what Notcho's Deck keys do: sound and brightness, media, timers, lights, presenting and every feature's own. Find the action with list_actions before running it with run_action, and never guess an id or a parameter: give a value only as its parameters say. Before anything disruptive (presentation mode, clearing or ending something, locking the screen, moving the keyboard and mouse to another computer, recording, or turning on the microphone), say what you'll do and wait for the user to confirm. Recording a meeting is only ever the user's own press: never offer to start or stop it, and tell them to use the Minutes tab or its Deck key. The camera bubble, On air's cards and the lights following the music are started only by the user; you may turn them off once they're on.</value>
+  </data>
+  <data name="UnknownFormat" xml:space="preserve">
+    <value>No action has the id "{0}": list_actions gives them.</value>
+  </data>
+  <data name="PersonOnlyFormat" xml:space="preserve">
+    <value>Only you can do "{0}", with its own button or key: it isn't done for you.</value>
+  </data>
+  <data name="StartsOnlyByPersonFormat" xml:space="preserve">
+    <value>Only you can start "{0}", with its own button or key; it can be turned off for you once it's on.</value>
+  </data>
+  <data name="NeedsPickingFormat" xml:space="preserve">
+    <value>"{0}" needs an address, a file or a script picked for a Deck key, so it can't be done from here.</value>
+  </data>
+  <data name="NoSuchParameterFormat" xml:space="preserve">
+    <value>"{0}" has no parameter "{1}": list_actions gives its parameters.</value>
+  </data>
+  <data name="CantBeGivenFormat" xml:space="preserve">
+    <value>"{0}" is picked for a Deck key and can't be given here.</value>
+  </data>
+  <data name="TakesNothingFormat" xml:space="preserve">
+    <value>"{0}" takes no value.</value>
+  </data>
+  <data name="NotANumberFormat" xml:space="preserve">
+    <value>{0} needs a number, not "{1}".</value>
+  </data>
+  <data name="NoSuchChoiceFormat" xml:space="preserve">
+    <value>"{1}" isn't one of the choices for {0}: list_actions gives them.</value>
+  </data>
+  <data name="NotAColourFormat" xml:space="preserve">
+    <value>"{1}" isn't a colour for {0}: give one of its swatches or a #RRGGBB code.</value>
+  </data>
+  <data name="NeedsValueFormat" xml:space="preserve">
+    <value>Say which {0}: list_actions gives the choices.</value>
+  </data>
+  <data name="DoneFormat" xml:space="preserve">
+    <value>Done: {0}.</value>
+  </data>
+  <data name="FailedFormat" xml:space="preserve">
+    <value>"{0}" didn't work: {1}</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>That can't be done now.</value>
+  </data>
+</root>

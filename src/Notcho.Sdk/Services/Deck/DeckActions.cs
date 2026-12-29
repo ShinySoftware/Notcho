@@ -86,6 +86,16 @@ public sealed class DeckAction
 
     public bool IsAvailable => this.Available();
 
+    /// <summary>
+    /// Whether it needs what only a key's editor can give: a script, or an address, a file or some text it has no default
+    /// for. The notch's search and the Assistant can fill in a number, a choice or a colour that was asked for in words,
+    /// and nothing else, so they leave an action like this to a key.
+    /// </summary>
+    public bool NeedsPicking => this.NeedsScripts || this.Parameters.Any(p => !CanBeSaid(p.Kind) && String.IsNullOrEmpty(p.Default));
+
+    /// <summary>Whether a parameter of this kind can be given in words (a number, one of its choices, a colour), rather than picked in the key's editor.</summary>
+    public static bool CanBeSaid(DeckParameterKind kind) => kind is DeckParameterKind.Number or DeckParameterKind.Choice or DeckParameterKind.Colour;
+
     public double Number(DeckKey key, string name)
     {
         var p = this.Parameters.First(x => x.Name == name);

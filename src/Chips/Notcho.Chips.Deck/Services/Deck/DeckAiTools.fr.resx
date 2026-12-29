@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Name" xml:space="preserve">
+    <value>Actions du Deck</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Trouver tout ce que fait une touche du Deck, et le faire : son, médias, minuteurs, lumières, présentation et plus.</value>
+  </data>
+  <data name="Instructions" xml:space="preserve">
+    <value>Tu peux faire ce que font les touches du Deck de Notcho : son et luminosité, médias, minuteurs, lumières, présentation et ce que propose chaque fonction. Trouve l'action avec list_actions avant de la lancer avec run_action, et ne devine jamais un identifiant ni un paramètre : ne donne une valeur que comme ses paramètres l'indiquent. Avant tout ce qui dérange (le mode présentation, effacer ou arrêter quelque chose, verrouiller l'écran, passer le clavier et la souris à un autre ordinateur, enregistrer, ou allumer le micro), dis ce que tu vas faire et attends que l'utilisateur confirme. L'enregistrement d'une réunion ne se lance que d'un geste de l'utilisateur : ne propose jamais de le lancer ni de l'arrêter, et dis-lui d'utiliser l'onglet Comptes rendus ou sa touche du Deck. La bulle caméra, les cartes d'À l'antenne et les lumières qui suivent la musique ne sont lancées que par l'utilisateur ; tu peux les arrêter une fois en marche.</value>
+  </data>
+  <data name="UnknownFormat" xml:space="preserve">
+    <value>Aucune action n'a l'identifiant « {0} » : list_actions les donne.</value>
+  </data>
+  <data name="PersonOnlyFormat" xml:space="preserve">
+    <value>Vous seul pouvez faire « {0} », avec son bouton ou sa touche : ce n'est pas fait à votre place.</value>
+  </data>
+  <data name="StartsOnlyByPersonFormat" xml:space="preserve">
+    <value>Vous seul pouvez lancer « {0} », avec son bouton ou sa touche ; on peut l'arrêter pour vous une fois en marche.</value>
+  </data>
+  <data name="NeedsPickingFormat" xml:space="preserve">
+    <value>« {0} » demande une adresse, un fichier ou un script choisi pour une touche du Deck : impossible depuis ici.</value>
+  </data>
+  <data name="NoSuchParameterFormat" xml:space="preserve">
+    <value>« {0} » n'a pas de paramètre « {1} » : list_actions donne ses paramètres.</value>
+  </data>
+  <data name="CantBeGivenFormat" xml:space="preserve">
+    <value>« {0} » se choisit pour une touche du Deck et ne peut pas être donné ici.</value>
+  </data>
+  <data name="TakesNothingFormat" xml:space="preserve">
+    <value>« {0} » ne prend aucune valeur.</value>
+  </data>
+  <data name="NotANumberFormat" xml:space="preserve">
+    <value>{0} demande un nombre, pas « {1} ».</value>
+  </data>
+  <data name="NoSuchChoiceFormat" xml:space="preserve">
+    <value>« {1} » ne fait pas partie des choix pour {0} : list_actions les donne.</value>
+  </data>
+  <data name="NotAColourFormat" xml:space="preserve">
+    <value>« {1} » n'est pas une couleur pour {0} : donnez une de ses teintes ou un code #RRGGBB.</value>
+  </data>
+  <data name="NeedsValueFormat" xml:space="preserve">
+    <value>Dites lequel pour {0} : list_actions donne les choix.</value>
+  </data>
+  <data name="DoneFormat" xml:space="preserve">
+    <value>C'est fait : {0}.</value>
+  </data>
+  <data name="FailedFormat" xml:space="preserve">
+    <value>« {0} » n'a pas marché : {1}</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Impossible pour le moment.</value>
+  </data>
+</root>

@@ -92,7 +92,7 @@ public static partial class AskMenu
         // What's left without the number and the word it was typed with ("10", "10m", "1 hour").
         var unnumbered = number == null ? wanted : wanted.Where(w => !Char.IsDigit(w[0]) && !words.Hours.Contains(w)).ToList();
 
-        var found = actions.Where(a => a is { NeedsScripts: false, IsAvailable: true }).SelectMany(a => Actions(a, wanted, unnumbered, number)).Take(MaxActions).ToList();
+        var found = actions.Where(a => a is { NeedsPicking: false, IsAvailable: true }).SelectMany(a => Actions(a, wanted, unnumbered, number)).Take(MaxActions).ToList();
         var numbered = found.Where(a => a.Numbered).Select(a => a.Result);
         var plain = found.Where(a => !a.Numbered).Select(a => a.Result);
 
@@ -112,11 +112,6 @@ public static partial class AskMenu
     /// <summary>An action as it was asked for: itself, with a number, or once for each of its choices that was named.</summary>
     static IEnumerable<(MenuResult Result, bool Numbered)> Actions(DeckAction action, IReadOnlyList<string> wanted, IReadOnlyList<string> unnumbered, (double Value, bool Hours)? number)
     {
-        // Anything it can't do without, and that a search can't say, leaves it out.
-        var needs = action.Parameters.Where(p => p.Kind is not (DeckParameterKind.Number or DeckParameterKind.Choice or DeckParameterKind.Colour));
-        if (needs.Any(p => String.IsNullOrEmpty(p.Default)))
-            return [];
-
         var takes = action.Parameters.FirstOrDefault(p => p.Kind == DeckParameterKind.Number);
         if (number is { } n && takes != null && unnumbered.Count > 0 && Matches(unnumbered, action.Name, action.Group))
         {

@@ -346,6 +346,18 @@ public sealed class DeckService : IDeckHost
     }
 
     /// <summary>
+    /// Runs an action that's on no key, as a key with these parameters would: the Assistant's <c>run_action</c>. Said for
+    /// usage as a key's press is, from <paramref name="from"/>, and refused for the same reasons (scripts off, not
+    /// available), so asking for something does what pressing it would and no more. On the main thread.
+    /// </summary>
+    public async Task<PressResult> RunActionAsync(DeckAction action, IReadOnlyDictionary<string, string> parameters, string from)
+    {
+        Usage.Action($"deck/{action.Id}", ("from", from));
+        var key = new DeckKey { Id = $"{from}.{action.Id}", ActionId = action.Id, Parameters = parameters };
+        return await this.RunAsync(key.Id, key, action);
+    }
+
+    /// <summary>
     /// Says a Deck key was pressed, for usage: by its action's id, never the key's (a key is the person's own, an action
     /// is Notcho's), and whether on the notch or a device.
     /// </summary>

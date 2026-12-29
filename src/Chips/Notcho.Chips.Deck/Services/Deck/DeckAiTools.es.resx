@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Name" xml:space="preserve">
+    <value>Acciones del Deck</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Encontrar todo lo que hace una tecla del Deck, y hacerlo: sonido, multimedia, temporizadores, luces, presentaciones y más.</value>
+  </data>
+  <data name="Instructions" xml:space="preserve">
+    <value>Puedes hacer lo que hacen las teclas del Deck de Notcho: sonido y brillo, multimedia, temporizadores, luces, presentaciones y lo propio de cada función. Busca la acción con list_actions antes de ejecutarla con run_action, y nunca adivines un identificador ni un parámetro: da un valor solo como indican sus parámetros. Antes de cualquier cosa que moleste (el modo presentación, borrar o terminar algo, bloquear la pantalla, pasar el teclado y el ratón a otro ordenador, grabar o encender el micrófono), di lo que vas a hacer y espera a que el usuario lo confirme. Grabar una reunión es siempre cosa del propio usuario: nunca ofrezcas empezarla ni pararla, y dile que use la pestaña Actas o su tecla del Deck. La burbuja de cámara, las tarjetas de En el aire y las luces que siguen la música solo las empieza el usuario; puedes apagarlas una vez encendidas.</value>
+  </data>
+  <data name="UnknownFormat" xml:space="preserve">
+    <value>Ninguna acción tiene el identificador «{0}»: list_actions las da.</value>
+  </data>
+  <data name="PersonOnlyFormat" xml:space="preserve">
+    <value>Solo tú puedes hacer «{0}», con su propio botón o tecla: no se hace por ti.</value>
+  </data>
+  <data name="StartsOnlyByPersonFormat" xml:space="preserve">
+    <value>Solo tú puedes empezar «{0}», con su propio botón o tecla; se puede apagar por ti una vez encendido.</value>
+  </data>
+  <data name="NeedsPickingFormat" xml:space="preserve">
+    <value>«{0}» necesita una dirección, un archivo o un script elegido para una tecla del Deck, así que no se puede hacer desde aquí.</value>
+  </data>
+  <data name="NoSuchParameterFormat" xml:space="preserve">
+    <value>«{0}» no tiene el parámetro «{1}»: list_actions da sus parámetros.</value>
+  </data>
+  <data name="CantBeGivenFormat" xml:space="preserve">
+    <value>«{0}» se elige para una tecla del Deck y no se puede dar aquí.</value>
+  </data>
+  <data name="TakesNothingFormat" xml:space="preserve">
+    <value>«{0}» no admite ningún valor.</value>
+  </data>
+  <data name="NotANumberFormat" xml:space="preserve">
+    <value>{0} necesita un número, no «{1}».</value>
+  </data>
+  <data name="NoSuchChoiceFormat" xml:space="preserve">
+    <value>«{1}» no es una de las opciones de {0}: list_actions las da.</value>
+  </data>
+  <data name="NotAColourFormat" xml:space="preserve">
+    <value>«{1}» no es un color para {0}: da uno de sus tonos o un código #RRGGBB.</value>
+  </data>
+  <data name="NeedsValueFormat" xml:space="preserve">
+    <value>Di cuál para {0}: list_actions da las opciones.</value>
+  </data>
+  <data name="DoneFormat" xml:space="preserve">
+    <value>Hecho: {0}.</value>
+  </data>
+  <data name="FailedFormat" xml:space="preserve">
+    <value>«{0}» no ha funcionado: {1}</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Ahora no se puede.</value>
+  </data>
+</root>

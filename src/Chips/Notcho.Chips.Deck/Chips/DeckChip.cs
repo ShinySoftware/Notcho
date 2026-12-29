@@ -67,6 +67,8 @@ public sealed class DeckChip : NotchoChip
         chip.SettingsPage<DeckPage>();
         // Light or dark mode and locking the screen, beside sound and brightness.
         chip.DeckActions<SystemDeckActions>();
+        // Every action in the catalogue as the Assistant's: found with list_actions, run with run_action where writing's allowed.
+        chip.AiTools<DeckAiTools>();
         // Web pairing: the phones paired for every feature's phone page, and what each may do.
         chip.SettingsPage<PhonesPage>();
         chip.WebGrant<InputGrant>();
