@@ -38,6 +38,7 @@ public sealed class AwakeChip : NotchoChip
         chip.Item<AwakeCup>();
         chip.Item<AwakeTile>();
         chip.DeckActions<AwakeDeckActions>();
+        chip.QuickTools<AwakeQuickTools>();
         chip.PresentationStep<AwakePresentationStep>();
         chip.Services.AddSingleton<AwakeAtLaunch>();
         chip.Lifecycle<AwakeAtLaunch>();

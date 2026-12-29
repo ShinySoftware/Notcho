@@ -55,4 +55,8 @@
   <data name="Stop" xml:space="preserve">
     <value>Detener</value>
   </data>
+  <data name="StartOrPauseTimer" xml:space="preserve">
+    <value>Iniciar, pausar o reanudar el temporizador</value>
+    <comment>A quick tool: starts the timer (as long as the last one), or pauses or resumes the one running.</comment>
+  </data>
 </root>

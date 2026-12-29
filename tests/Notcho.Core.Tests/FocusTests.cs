@@ -517,6 +517,49 @@ public sealed class FocusTests
         return settings;
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // The timer's quick tool
+    // ---------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void QuickTool_StartsFiveMinutes_ThenPauses_ThenResumes()
+    {
+        var countdown = new CountdownService(new Inline(), new FakeClock(), new Shell());
+        var tools = new Chips.TimerQuickTools(countdown, new Chips.TimerDeckActionsLocalized(Strings.For<Chips.TimerDeckActions>()));
+        var changes = 0;
+        tools.Changed += (_, _) => changes++;
+        var tool = Assert.Single(tools.Tools);
+        Assert.Equal("timer.toggle", tool.Id);
+        Assert.False(tool.IsOn);
+
+        tool.Run(() => { });
+        Assert.True(countdown.IsRunning);
+        Assert.Equal(TimeSpan.FromMinutes(5), countdown.Duration);
+        Assert.True(Assert.Single(tools.Tools).IsOn);
+
+        Assert.Single(tools.Tools).Run(() => { });
+        Assert.True(countdown.IsPaused);
+        Assert.False(Assert.Single(tools.Tools).IsOn);
+
+        Assert.Single(tools.Tools).Run(() => { });
+        Assert.True(countdown.IsRunning);
+        Assert.Equal(3, changes);
+    }
+
+    [Fact]
+    public void QuickTool_StartsAsLongAsTheLastCountdown()
+    {
+        var countdown = new CountdownService(new Inline(), new FakeClock(), new Shell());
+        var tools = new Chips.TimerQuickTools(countdown, new Chips.TimerDeckActionsLocalized(Strings.For<Chips.TimerDeckActions>()));
+        countdown.Start(TimeSpan.FromMinutes(25));
+        countdown.Cancel();
+
+        Assert.Single(tools.Tools).Run(() => { });
+
+        Assert.True(countdown.IsRunning);
+        Assert.Equal(TimeSpan.FromMinutes(25), countdown.Duration);
+    }
+
     static (FocusSessionService Service, FakeClock Clock, FakeFocus Mode, TimerSettings Settings, Shell Shell) Make(bool dnd, FakeFocus? mode = null)
     {
         var settings = NewSettings();

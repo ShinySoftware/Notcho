@@ -72,4 +72,8 @@
     <value>Stop</value>
     <comment>Short label on a deck key.</comment>
   </data>
+  <data name="StartOrPauseTimer" xml:space="preserve">
+    <value>Start, pause or resume the timer</value>
+    <comment>A quick tool: starts the timer (as long as the last one), or pauses or resumes the one running.</comment>
+  </data>
 </root>

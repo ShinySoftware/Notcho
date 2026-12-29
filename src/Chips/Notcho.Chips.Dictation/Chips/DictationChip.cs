@@ -63,6 +63,7 @@ public sealed class DictationChip : NotchoChip
         chip.Services.AddSingleton<ISpeechSettingsHome, DictationSpeechHome>();
         chip.Item<DictationItem>();
         chip.DeckActions<DictationDeckActions>();
+        chip.QuickTools<DictationQuickTools>();
         chip.Services.AddSingleton<DictationStart>();
         chip.Lifecycle<DictationStart>();
         chip.Services.AddSingleton<DictationOverlay>();

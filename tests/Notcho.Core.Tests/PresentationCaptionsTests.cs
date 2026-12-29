@@ -541,6 +541,38 @@ public sealed class PresentationCaptionsTests
         Assert.True(done());
     }
 
+    [Fact]
+    public async Task QuickTool_ShowsAndHidesCaptions_LitWhileTheyreUp()
+    {
+        var c = Make(source: CaptionsSource.Phone);
+        var tools = new CaptionsQuickTools(c.Captions, new PresentationDeckActionsLocalized(Strings.For<PresentationDeckActions>()));
+        var changes = 0;
+        tools.Changed += (_, _) => changes++;
+        var tool = Assert.Single(tools.Tools);
+        Assert.Equal("presentation.captions", tool.Id);
+        Assert.False(tool.IsOn);
+
+        tool.Run(() => { });
+        await WaitFor(() => c.Captions.IsOn);
+        Assert.True(c.Overlay.Shown);
+        Assert.True(Assert.Single(tools.Tools).IsOn);
+
+        Assert.Single(tools.Tools).Run(() => { });
+        await WaitFor(() => !c.Captions.IsOn);
+        Assert.False(c.Overlay.Shown);
+        Assert.False(Assert.Single(tools.Tools).IsOn);
+        Assert.True(changes >= 2);
+    }
+
+    [Fact]
+    public void QuickTool_IsntOffered_WhereCaptionsCantShow()
+    {
+        var c = Make(overlay: false);
+        var tools = new CaptionsQuickTools(c.Captions, new PresentationDeckActionsLocalized(Strings.For<PresentationDeckActions>()));
+
+        Assert.Empty(tools.Tools);
+    }
+
     static DesktopSettings Settings()
     {
         var settings = new DesktopSettings();

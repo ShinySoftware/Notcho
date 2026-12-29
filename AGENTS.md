@@ -318,7 +318,13 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 - **Buttons another feature offers** for the bar under every tab (beside the volume and brightness, `ControlsBar`) and the
   closed notch's left wing (`QuickToolsItem`, first of the parts, only with `ClickToOpen`, as the music buttons are). A chip
   says what it has with an `IQuickToolSource` (SDK, `chip.QuickTools<T>()`): `QuickTool`s that the head can do, lit
-  (`IsOn`) while going, a press then stopping it. Capture's (`CaptureQuickTools`) and Draw's (`DrawQuickTools`) so far.
+  (`IsOn`) while going, a press then stopping it. Capture's (`CaptureQuickTools`), Draw's (`DrawQuickTools`), the
+  Mirror's bubble, On air's cards, the lights' music, Clean's modes, and Keep Awake's switch (`awake.toggle`), Dictation's
+  hands-free press (`dictation.toggle`: the deck key's `ToggleHandsFreeAsync`, so it still takes its turn through
+  `VoiceInputs.TakeAsync`), live captions (`presentation.captions`, turned on as the person's) and the timer's
+  (`timer.toggle`: pause or resume the countdown, else start one as long as the last, five minutes before any since
+  launch). A tool that does what a deck key does has the key's id and calls the same service method, never a path of
+  its own.
 - Core knows no chip: `QuickToolsService` lists every source's tools and which are picked (`QuickToolsBar`,
   `QuickToolsNotch`, none to start with), Settings ▸ Notch has a section per source to put each one under the tabs, on
   the notch, both or neither. A button looks its tool up again as it's pressed, so it never acts on how it was drawn.
