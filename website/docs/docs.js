@@ -5,7 +5,7 @@
     { title: 'Getting started', pages: [
       ['index', 'Welcome', 'What Notcho is, and where to start.'],
       ['getting-started', 'Install and first run', 'Download, open, allow, and the tours.'],
-      ['today', 'Today', 'Your day in one place: weather, events, tasks and more.'],
+      ['today', 'Today', 'Your day in one place: weather, events, tasks and more, and a wrap-up at the end of it.'],
       ['the-notch', 'The notch and its panel', 'Peek, the list, favourites, tabs with parts, Liquid Glass and every display.'],
       ['notcho-plate', 'Notcho Plate', 'Tiles along any edge of the desktop.'],
       ['settings', 'Settings, search and backups', 'Find any setting, choose your tabs, back up and restore.']
@@ -13,7 +13,7 @@
     { title: 'Presenting', pages: [
       ['presentation', 'Presentation mode', 'One switch to get ready, a mode for a talk, a call or a recording, and live captions.'],
       ['present-a-deck', 'Present a deck', 'Show a PowerPoint deck on one screen or several, with a presenter window.'],
-      ['audience', 'Audience view', 'The room follows your slides, asks and votes, from an invite on the screen.'],
+      ['audience', 'Audience view', 'The room follows your slides, asks, upvotes and votes, and reads your captions in its own language.'],
       ['draw', 'Draw, spotlight and magnifier', 'Arrows, highlights, steps, words, a blur, a laser and a lens over everything.'],
       ['on-air', 'On air', 'Your name on screen, a be-right-back card and a camera bubble, for streams.'],
       ['teleprompter', 'Teleprompter', 'Your script under the camera, following your voice, and on a screen of its own.'],
@@ -23,13 +23,13 @@
       ['deck', 'NotchoDeck', 'Keys and dials in the notch, live values on them, jog wheels, and the starting deck.'],
       ['phones', 'Paired devices', 'Settings ▸ Paired Devices, and what each one may do.'],
       ['lights', 'Lights', 'Hue, Govee, Elgato and Litra on the Deck and your phone, key lights for your talk, and lights that follow the music.'],
-      ['phone-pages', 'Phone pages', 'Keys, Remote, Draw, Prompter, Music, Sound, Lights, Microphone and Scan.'],
+      ['phone-pages', 'Phone pages', 'Keys, Remote, Draw, Prompter, Music, Sound, Lights, Microphone, Scan and Uptime.'],
       ['game-controllers', 'Game controllers', 'Phones as controllers every game sees.']
     ] },
     { title: 'Your computers', pages: [
       ['notcho-pairing', 'Notcho pairing', 'Pair your computers once, for everything.'],
       ['settings-sync', 'Settings sync', 'The same Notcho on every computer.'],
-      ['keyboard-mouse', 'Keyboard and Mouse', 'One keyboard and mouse for all your computers.'],
+      ['keyboard-mouse', 'Keyboard and Mouse', 'One keyboard and mouse for all your computers, the clipboard and files going with it.'],
       ['clipboard', 'Clipboard and snippets', 'History, snippets, text expansion and sharing.'],
       ['notcho-drop', 'Notcho Drop', 'Send files to a Notcho nearby.'],
       ['share', 'Share', 'Hand over a folder, not your whole computer.'],
@@ -58,7 +58,7 @@
       ['timer', 'Timer and focus', 'Countdowns and focus sessions.'],
       ['scores-news', 'Scores, stocks and news', 'Sports, Stocks, News and RSS.'],
       ['system', 'System and processes', 'CPU, memory, disks, network, addresses and speed tests.'],
-      ['uptime', 'Uptime', 'Your sites and certificates watched, the notch red when one is down.'],
+      ['uptime', 'Uptime', 'Your sites, certificates, ports, names and hosts watched, the notch red when one is down.'],
       ['tidy', 'Tidy', 'Disk space back from build output, caches, temp and the Trash, on the Clean tab.'],
       ['in-use', 'In Use', 'Which programs have a file, folder or disk open, and eject it.'],
       ['keep-awake', 'Keep Awake', 'Keep the computer up for as long as you like.'],
@@ -72,7 +72,7 @@
       ['file-tray', 'File tray', 'A shelf for files on their way somewhere.'],
       ['passwords', 'Passwords', 'Make a strong one in a click.'],
       ['hosts', 'Hosts', 'The hosts file without a text editor.'],
-      ['ports', 'Ports', 'What’s listening on your computer, and which project it’s from.'],
+      ['ports', 'Ports', 'What’s listening on your computer, which project it’s from, and a watch on it.'],
       ['assistant', 'Assistant', 'Chat with the AI of your choice, and let it use your calendar and contacts.'],
       ['post-social', 'Post, Social and Code', 'One post for every network, and your inbox.'],
       ['contacts', 'Contacts', 'Your people, a hover away.']

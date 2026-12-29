@@ -26,7 +26,7 @@
     <article class="doc">
       <p class="crumb">Presenting</p>
       <h1>Audience view</h1>
-      <p class="lede">With the audience view, the people in the room scan a code and follow your slides on their own phones. They can send you questions and vote in polls, and you can put a question or the results up on the slides. There's nothing for them to install and no pairing, and they never get more than the slide they can already see.</p>
+      <p class="lede">With the audience view, the people in the room scan a code and follow your slides on their own phones. They can send you questions, upvote each other's and vote in polls, and read your live captions in their own language, and you can put a question or the results up on the slides. There's nothing for them to install and no pairing, and they never get more than the slide they can already see.</p>
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows (built, not yet tried on a PC)</li>
@@ -59,14 +59,14 @@
       <p>Showing it turns the audience view on if it's off. macOS and Windows; the Windows side hasn't been tried on a PC yet.</p>
 
       <h2>What the audience sees</h2>
-      <p>Whoever opens the address gets a small page in the Deck app's colours, in their phone's language (English, French or Spanish). It shows the slide on screen as it changes, slide x of y, and the deck's name, with a box to ask a question and the poll when one is open.</p>
+      <p>Whoever opens the address gets a small page in the Deck app's colours, in their phone's language (English, French or Spanish). It shows the slide on screen as it changes, slide x of y, and the deck's name, with a box to ask a question and the poll when one is open. New in 8.3: the questions the room has asked, to upvote, and your live captions under the slide while they're up.</p>
       <ul>
         <li>They get only the slide that's showing, drawn on the computer as it looks with every animation played.</li>
         <li>They never get your notes, the next slide, or the deck.</li>
         <li>While the screen is black or white, they're told it's dark or blank for a moment, and get nothing else.</li>
       </ul>
 
-      <h2>Questions</h2>
+      <h2 id="questions">Questions</h2>
       <p>People type a question, with their name if they like (without one it's from "Someone"). It arrives on the card and in the presenter window, where <strong>Questions</strong> puts them in the notes' place. For each question you can:</p>
       <ul>
         <li>put it <strong>On the slides</strong> for the room to read while you answer it;</li>
@@ -74,6 +74,15 @@
         <li><strong>Dismiss</strong> it.</li>
       </ul>
       <p><strong>Clear questions</strong> empties the list, and clicking <strong>Questions</strong> on the card turns questions off (and on again). Each phone can send one question every 15 seconds and five in ten minutes at most, of up to 280 characters.</p>
+      <h3 id="upvotes">The room votes on its questions</h3>
+      <p>New in 8.3. The phones list the questions everyone has asked, under "Upvote the ones you'd like answered": never one you dismissed, answered ones marked, and a name only where its asker gave one. Each phone upvotes as many as it likes, once each, and a second tap takes its upvote back.</p>
+      <ul>
+        <li>The card and the presenter window list the questions by their upvotes (<strong>1 upvote</strong>, <strong>12 upvotes</strong>), the newest first among as many, with answered ones last, so the question the room wants most is at the top.</li>
+        <li>Upvotes are held to a pace of their own from each phone and each network, never taking from questions, votes or reactions, and a room upvoting at once sends each phone the list once a second at most.</li>
+        <li><strong>Upvoting</strong> on the Audience view card turns the list off (it's on to start with), and the phones go back to the box alone. While questions are off, so is upvoting.</li>
+      </ul>
+      <h3 id="lower-third">A question as a lower third</h3>
+      <p>New in 8.3. <strong>Lower third</strong> on a question puts it on <a href="on-air.html#lower-third">On air</a>'s banner low on the main display, over every app and in your shares and recordings: the question, wrapping to a few lines, with its asker's name, or "From the audience", under it. Press it again, or put the lower third away from On air, to take it down. Your own name and second line are left as they are, and come back the next time you show the lower third from On air. It needs On air, which is on macOS, Windows and Linux on X11.</p>
 
       <h2 id="reactions">Reactions</h2>
       <p>New in 8.2. While a slide show runs, each phone on the audience view has six buttons under <strong>React</strong>: a heart (<strong>Love it</strong>), <strong>Applause</strong>, a laugh (<strong>Funny</strong>), <strong>Wow</strong>, a thumbs up (<strong>Agree</strong>) and a party popper (<strong>Celebrate</strong>). Each tap floats up the slide show's display over everything, so the room sees it, and so does anyone watching a screen share.</p>
@@ -84,6 +93,15 @@
       </ul>
       <p>They're floated up by <a href="draw.html">Draw</a>'s overlay, so they're on macOS and Windows.</p>
 
+      <h2 id="captions">Captions on their phones</h2>
+      <p>New in 8.3. While <a href="presentation.html#live-captions">live captions</a> are up and the audience view is on, the phones show them too, under the slide: the last few lines, and the one being said as you say it. Nothing is needed on the phones: captions come and go as you turn them on and off.</p>
+      <ul>
+        <li><strong>In their language.</strong> Each phone can pick a language under <strong>Language of the captions</strong>, from a list in each language's own words (English, Français, 日本語…), or <strong>As spoken</strong>. Every line is translated into it once it's said, with whatever the <a href="translation.html">Translation</a> tab uses: the AI service when it's picked there, DeepL with a key, else MyMemory. A phone reading a translation sees each line once it's said, never the one being said, which would change many times a second.</li>
+        <li><strong>One translation a line for each language.</strong> However many phones read a language, a line is translated into it once, and only into languages someone has read in the last two minutes, five at once at most. A phone that asks for a sixth is told there are too many languages at once and gets the words as spoken. The same words aren't translated twice.</li>
+        <li><strong>Without Translation</strong>, everyone reads the words as spoken.</li>
+        <li><strong>Captions on phones</strong> on the Audience view card turns it off (it's on to start with). Nothing is kept: once captions go off, every word, translation and the cache go too.</li>
+      </ul>
+      <div class="callout"><span class="callout-title">What a room costs</span><p>Each language being read costs a translation of every line you say. MyMemory, which needs no account, allows about 5,000 characters a day from each network: a few minutes of talking in one language. For a whole talk, or a room reading several languages, DeepL with a key (500,000 characters a month on its free plan) or the AI service picked in Settings ▸ Translation is the realistic engine.</p></div>
       <h2>Polls</h2>
       <p>Polls have a card of their own on the Presentation tab, under Audience view, there before the audience view is started. It lists the polls you've written, with <strong>Write polls…</strong> (or <strong>Edit polls…</strong>) to open the poll editor. While the audience view is on, the poll in the room is on that card.</p>
       <ol class="steps">
@@ -131,7 +149,7 @@
       <div class="callout warn"><span class="callout-title">The public link</span><p>The free tunnel lasts an hour, and people see the tunnel's own warning page before yours. Anyone with the address can follow along, so start it only when you need it.</p></div>
 
       <h2>Privacy and safety</h2>
-      <p>The audience view runs a small web server of its own, only while it's on. It never starts at launch, and stops when Notcho quits. It has nothing to do with NotchoDeck's: no pairing, no keys, nothing a phone can press. All it serves is the page, the slide on screen, questions and votes, each kept short and limited in pace from each phone. Questions are shown as plain text.</p>
+      <p>The audience view runs a small web server of its own, only while it's on. It never starts at launch, and stops when Notcho quits. It has nothing to do with NotchoDeck's: no pairing, no keys, nothing a phone can press. All it serves is the page, the slide on screen, the captions, questions, votes and upvotes, each kept short and limited in pace from each phone. Questions are shown as plain text.</p>
 
       <h2>Related</h2>
       <p><a href="present-a-deck.html">Present a deck</a> covers the slide show and the presenter window. <a href="presentation.html">Presentation mode</a> gets the computer ready for the talk.</p>
@@ -140,6 +158,6 @@
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=8"></script>
+<script src="docs.js?v=9"></script>
 </body>
 </html>

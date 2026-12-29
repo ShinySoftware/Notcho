@@ -26,7 +26,7 @@
     <article class="doc">
       <p class="crumb">At a glance</p>
       <h1>Uptime</h1>
-      <p class="lede">A few sites, APIs and certificates, watched from this computer. Each has a row on the <b>Uptime</b> tab with how it's doing, and when one goes down, or a certificate is about to run out, the closed notch turns red and says which.</p>
+      <p class="lede">A few sites, APIs, certificates, ports, names and hosts, watched from this computer. Each has a row on the <b>Uptime</b> tab with how it's doing, and when one goes down, or a certificate is about to run out, the closed notch turns red and says which.</p>
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows</li>
@@ -42,16 +42,22 @@
       <h2 id="getting-started">Getting started</h2>
       <ol class="steps">
         <li>Open Settings ▸ Uptime.</li>
-        <li>In the <b>Add</b> box under <b>Watches</b>, type a web address, such as <code>https://example.com/health</code>, to check that it answers, or a host and port, such as <code>mail.example.com:993</code>, to check only its certificate.</li>
+        <li>Under <b>Watches</b>, pick the <b>Kind</b> of check: <b>Site</b>, <b>Port</b>, <b>DNS</b>, <b>Ping</b> or <b>Certificate</b>.</li>
+        <li>In the <b>Add</b> box, type what to watch, such as <code>https://example.com/health</code> for a site, <code>localhost:3000</code> for a port or <code>mail.example.com:993</code> for a certificate, and press <b>Save</b> or Return.</li>
         <li>Open the notch and go to the <b>Uptime</b> tab (from the list down the side, or by typing its name in the search) to see how each one is doing.</li>
       </ol>
 
       <h2 id="watches">What's watched</h2>
+      <p>Each watch is checked every 1, 5 or 15 minutes, and each kind has its own idea of up. New in 8.3: ports, names and pings, beside sites and certificates.</p>
       <table>
-        <tr><th>You type</th><th>What's checked</th></tr>
-        <tr><td>A web address</td><td>That it answers, every 1, 5 or 15 minutes. It's up on any 2xx or 3xx answer, or, if you like, only when the page has some text you give.</td></tr>
-        <tr><td>A host and port</td><td>Only its certificate, with a warning a number of days before it runs out (14 to start with).</td></tr>
+        <tr><th>Kind</th><th>You type</th><th>What's checked</th></tr>
+        <tr><td>Site</td><td>A web address, such as <code>https://example.com/health</code></td><td>That it answers. It's up on any 2xx or 3xx answer, or, if you like, only when the page has some text you give (<b>Must contain</b>). An https site's certificate is read too.</td></tr>
+        <tr><td>Port</td><td>A host and port, such as <code>localhost:3000</code> or <code>db.example.com:5432</code></td><td>New in 8.3. That it takes a connection within 10 seconds. Nothing is sent on it. When nothing is listening, the row says so.</td></tr>
+        <tr><td>DNS</td><td>A name, such as <code>example.com</code></td><td>New in 8.3. That it resolves on this computer, and, if you give one under <b>Resolves to</b>, only to the address it should (an IPv4 or IPv6 address).</td></tr>
+        <tr><td>Ping</td><td>A host or an address, such as <code>10.0.0.1</code></td><td>New in 8.3. That it answers a ping within 10 seconds, timed by its round trip. Where the system won't let Notcho ping, the row says so and suggests watching a port instead, rather than calling the host down.</td></tr>
+        <tr><td>Certificate</td><td>A host and port, such as <code>mail.example.com:993</code></td><td>Only its certificate, with a warning a number of days before it runs out (14 to start with).</td></tr>
       </table>
+      <p>A watch's kind can be changed in its section in Settings ▸ Uptime, and its address is kept as the new kind has it (a site's host, for a name). The watches you had before 8.3 read just as they did.</p>
 
       <h2 id="the-tab">The tab</h2>
       <p>Each watch has a row on the <b>Uptime</b> tab with:</p>
@@ -61,12 +67,19 @@
         <li><b>when it was last checked</b>,</li>
         <li>and its <b>certificate's days left</b>.</li>
       </ul>
+      <p>A watch that isn't a site says its kind on its row. New in 8.3: under the list, a chip for each kind (<b>Site</b>, <b>Port</b>, <b>DNS</b>, <b>Ping</b>) opens Settings ▸ Uptime with that kind ready to add.</p>
 
       <h2 id="red-notch">When the notch turns red</h2>
       <p>Two failed checks in a row, or a certificate about to run out (or untrusted, or expired), turn the closed notch red, with a line saying what, such as <b>api.example.com down</b>. One failed check alone doesn't: it takes two in a row.</p>
 
       <h2 id="deck-key">On the Deck</h2>
       <p><a href="deck.html">NotchoDeck</a>'s <b>Uptime status</b> key lights up too, for every watch or one you pick. Press it to check again.</p>
+
+      <h2 id="phone">On your phone</h2>
+      <p>New in 8.3. The Deck's phone app has an <b>Uptime</b> page: every watch with its dot, what's up with it, its last response time and how long ago it was checked, with <b>Check now</b> on each and <b>Check all</b> along the top. It's read only (watches are added in Settings on the computer), so any paired phone may open it, with nothing more to allow. See <a href="phone-pages.html#uptime">Phone pages</a>.</p>
+
+      <h2 id="from-ports">From the Ports tab</h2>
+      <p>New in 8.3. On the <a href="ports.html#watch">Ports</a> tab, a row's <b>Watch</b> button watches that port on this computer as a port watch, named for its project and checked every minute, so the notch turns red when the server stops answering.</p>
 
       <h2 id="certificates">Certificates</h2>
       <p>The tab shows how many days each watch's certificate has left. A certificate that's about to run out, isn't trusted or has expired turns the notch red just as a site that's down does. Watch a host and port, such as a mail server's <code>mail.example.com:993</code>, when it's only the certificate you care about.</p>
@@ -75,12 +88,12 @@
       <p>Your watches sync to your other computers with <a href="settings-sync.html">Settings sync</a>, so each one keeps an eye on the same list.</p>
 
       <h2 id="related">Related</h2>
-      <p><a href="system.html">System and processes</a> has the network's speed and a speed test. <a href="deck.html">NotchoDeck</a>: putting the <b>Uptime status</b> key on your deck.</p>
+      <p><a href="ports.html">Ports</a> lists what's listening on this computer. <a href="system.html">System and processes</a> has the network's speed and a speed test. <a href="deck.html">NotchoDeck</a>: putting the <b>Uptime status</b> key on your deck.</p>
     </article>
     <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=8"></script>
+<script src="docs.js?v=9"></script>
 </body>
 </html>

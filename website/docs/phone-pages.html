@@ -26,7 +26,7 @@
     <article class="doc">
       <p class="crumb">NotchoDeck and phones</p>
       <h1>Phone pages</h1>
-      <p class="lede">Once a phone is paired, its browser holds more than the deck. Each feature brings a page of its own: a touchpad and keyboard, a pad to draw on the screen, a game controller, your script or your slides, the music, the computer's sound, your lights, a microphone, and a camera to scan pages onto the computer. The bar along the bottom shows the pages that are on, with <strong>More</strong> when they don't fit, and the phone opens on the page it was last on.</p>
+      <p class="lede">Once a phone is paired, its browser holds more than the deck. Each feature brings a page of its own: a touchpad and keyboard, a pad to draw on the screen, a game controller, your script or your slides, the music, the computer's sound, your lights, a microphone, a camera to scan pages onto the computer, and how your sites are doing. The bar along the bottom shows the pages that are on, with <strong>More</strong> when they don't fit, and the phone opens on the page it was last on.</p>
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows</li>
@@ -54,6 +54,7 @@
         <tr><td>Lights</td><td>Your Hue, Govee, Elgato and Litra lights: on and off, brightness, colour, white and scenes.</td><td>macOS, Windows, Linux</td></tr>
         <tr><td>Microphone</td><td>The phone as the computer's microphone, for Dictation, the Assistant or live captions.</td><td>Wherever Dictation, the Assistant's voice or live captions are</td></tr>
         <tr><td>Scan</td><td>Photograph a page, a receipt or a whiteboard into the File Tray or the Assistant.</td><td>macOS, Windows, Linux (the text read out on macOS and Windows)</td></tr>
+        <tr><td>Uptime</td><td>New in 8.3. How each site, port, name and host that <a href="uptime.html">Uptime</a> watches is doing, with Check now.</td><td>macOS, Windows, Linux</td></tr>
       </table>
 
       <h3>Deck</h3>
@@ -121,6 +122,10 @@
       <p>Each picture is turned the way you held it and made no bigger than reading it needs before it's sent. It goes over the page's own connection to the computer, which carries on where it was after a short drop (the phone locked for a moment, the Wi-Fi blinking), and the page says where it ended up. Scans are kept in Pictures/Notcho, named for when they came, and the notch opens for a moment on where each one went.</p>
       <p>Any paired phone may send scans until you turn <strong>Send scans</strong> off for it in Settings ▸ Paired Devices. Reading the text needs macOS (Vision) or Windows (its own text recognition); on Linux a scan goes to the tray without it.</p>
 
+      <h3 id="uptime">Uptime</h3>
+      <p>New in 8.3. Every watch from <a href="uptime.html">Uptime</a>: its green, orange or red dot, its name, what's up with it, with its kind for anything but a site ("Nothing is listening on the port", "The name doesn't resolve"), its last response time and how long ago it was checked. Along the top, <b>All up</b> or how many need attention, and <b>Check all</b>; each watch has <b>Check now</b>. It follows the computer as checks come in, and says it all in the phone's language.</p>
+      <p>The page is read only: watches are added and changed in Settings ▸ Uptime on the computer, and Check now only checks sooner what's checked anyway. So any paired phone may open it, with nothing more to allow.</p>
+
       <h2 id="slow-wifi">On slow Wi-Fi</h2>
       <p>A page always shows what's happening now. When the connection is slow, it skips the views it missed rather than catching up on them one by one, and what the phone sends that only matters where it ends up (a slider dragged, the laser, the magnifier, a stick) jumps to where your finger is. What has to arrive does, in order: every stroke drawn, every button pressed. After a short drop the page picks up where it was.</p>
       <p>A page that was open while you updated Notcho needs loading again once; one that finds the computer newer than itself loads again by itself.</p>
@@ -141,6 +146,6 @@
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=8"></script>
+<script src="docs.js?v=9"></script>
 </body>
 </html>

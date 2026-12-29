@@ -29,7 +29,7 @@
       <p class="lede">One keyboard and mouse for all your computers. Put each of your other computers against a side of this one's screens, as they sit on your desk, and push the pointer off that side: it carries on onto the other computer, and the keyboard, clicks and scrolling go with it, until you push it back over the same side.</p>
       <ul class="d-facts">
         <li class="yes">macOS drives and can be driven</li>
-        <li class="yes">Windows can be driven</li>
+        <li class="yes">Windows can be driven, and drives (new in 8.3, not yet tried on a PC)</li>
         <li class="no">Not on Linux yet</li>
         <li class="needs">Needs Accessibility on a Mac</li>
         <li class="needs">Two paired computers</li>
@@ -66,7 +66,16 @@
       <p>The same three are <a href="deck.html">NotchoDeck</a> keys too.</p>
 
       <h2 id="clipboard">Copy here, paste there</h2>
-      <p>Copying on one computer and pasting on the other is the <b>Clipboard</b> switch for the same computer in Settings ▸ Computers, and Settings ▸ Keyboard and Mouse offers to turn it on. See <a href="clipboard.html">Clipboard and snippets</a>.</p>
+      <p>New in 8.3: the clipboard goes across with the pointer. What you copied is put on the other computer's clipboard as the pointer crosses onto it, ready to paste, and what you copy there comes back as the pointer does. Text and pictures alike, each sent only when it's changed, so crossing back and forth sends nothing new.</p>
+      <p><b>Goes across with the pointer ▸ The clipboard</b> in Settings ▸ Keyboard and Mouse turns it off (it's on to start with). With it off, the page offers the <b>Clipboard</b> switch for the same computer in Settings ▸ Computers instead, which shares every copy as it's made, wherever the pointer is: see <a href="clipboard.html">Clipboard and snippets</a>. A computer that switch already shares with has every copy anyway, so nothing more is sent to it.</p>
+
+      <h2 id="files">Files dragged over the edge</h2>
+      <p>New in 8.3. Drag files on a Mac to the edge a computer is placed on, and on across: they're sent to that computer through <a href="notcho-drop.html">Notcho Drop</a> and land in its <a href="file-tray.html">File Tray</a>, which pops open there to say so. The drag itself is called off on the Mac, so nothing is dropped where you let go of it.</p>
+      <ul>
+        <li>Drop needs to be on for the computer in Settings ▸ Computers (it is to start with). A paired computer with Drop on takes them without asking.</li>
+        <li><b>Goes across with the pointer ▸ Files dragged over the edge</b> in Settings ▸ Keyboard and Mouse turns it off (it's on to start with).</li>
+        <li>Only from a Mac for now: a PC's drags stay on the PC.</li>
+      </ul>
 
       <h2 id="safe-by-design">Safe by design</h2>
       <ul>
@@ -76,16 +85,17 @@
       </ul>
 
       <h2 id="where-it-works">Where it works</h2>
-      <p>A Mac's keyboard and mouse drive the others; a Mac or a Windows PC can be driven. Gestures don't travel; a trackpad's scrolling does.</p>
-      <div class="callout warn"><span class="callout-title">Not yet, and never</span><p>A Windows PC's own keyboard and mouse can't drive the others yet, and Linux can't take part yet. The other computer's lock screen and login window, Windows' administrator prompts and apps running as administrator can't be driven, as they shut out every app.</p></div>
+      <p>A Mac's or a Windows PC's keyboard and mouse drive the others, and a Mac or a Windows PC can be driven, so Mac to PC, PC to Mac, Mac to Mac and PC to PC. Gestures don't travel; a trackpad's scrolling does.</p>
+      <p>New in 8.3: a Windows PC can be home, its keyboard and mouse crossing onto your other computers as a Mac's do. It's brand new and hasn't been tried on a PC yet, so <a href="https://github.com/ShinySoftware/Notcho/issues">tell us</a> how it goes. Files dragged over the edge go only from a Mac for now.</p>
+      <div class="callout warn"><span class="callout-title">Not yet, and never</span><p>Linux can't take part yet. The other computer's lock screen and login window, Windows' administrator prompts and apps running as administrator can't be driven, as they shut out every app.</p></div>
 
       <h2 id="related">Related</h2>
-      <p><a href="notcho-pairing.html">Notcho pairing</a>: pairing your computers once, for everything. <a href="clipboard.html">Clipboard and snippets</a>: copy on one, paste on the other.</p>
+      <p><a href="notcho-pairing.html">Notcho pairing</a>: pairing your computers once, for everything. <a href="clipboard.html">Clipboard and snippets</a>: copy on one, paste on the other. <a href="notcho-drop.html">Notcho Drop</a>: sending files to a nearby computer.</p>
     </article>
     <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=8"></script>
+<script src="docs.js?v=9"></script>
 </body>
 </html>
