@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Name" xml:space="preserve">
+    <value>Écran</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Voit l'écran quand vous lui posez une question à son sujet, et montre ou entoure ce dont il parle. Rien n'est cliqué ni tapé.</value>
+  </data>
+  <data name="UnavailablePermission" xml:space="preserve">
+    <value>Autorisez Notcho à voir l'écran dans Réglages ▸ Assistant ▸ Écran.</value>
+  </data>
+  <data name="UnavailablePresenting" xml:space="preserve">
+    <value>Pas pendant le mode présentation.</value>
+  </data>
+  <data name="LookingAtFormat" xml:space="preserve">
+    <value>Regarde {0}</value>
+  </data>
+  <data name="LookingAtScreen" xml:space="preserve">
+    <value>Regarde l'écran</value>
+  </data>
+  <data name="Pointing" xml:space="preserve">
+    <value>Le montre</value>
+  </data>
+  <data name="Marking" xml:space="preserve">
+    <value>L'entoure</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Arrêter</value>
+  </data>
+  <data name="SeePermission" xml:space="preserve">
+    <value>Enregistrement de l'écran</value>
+  </data>
+  <data name="AllowSee" xml:space="preserve">
+    <value>Autoriser l'enregistrement de l'écran</value>
+  </data>
+  <data name="ControlsPermission" xml:space="preserve">
+    <value>Accessibilité, pour lire les commandes des apps</value>
+  </data>
+  <data name="AllowControls" xml:space="preserve">
+    <value>Autoriser l'accessibilité</value>
+  </data>
+</root>

@@ -1,3 +1,4 @@
+using Notcho.Screen;
 using Notcho.Services;
 using Notcho.Views;
 using Shiny.AiConversation;
@@ -13,7 +14,8 @@ namespace Notcho.Pages;
 /// <summary>
 /// Settings ▸ Assistant: the AI services set up (each with its model, its address where it takes one, and its key or its
 /// GitHub sign-in), which one answers, and another added from the kinds Notcho knows; then each chip's tools, on or off,
-/// and whether the ones that change things are allowed; then what the Assistant remembers, to look over and forget.
+/// and whether the ones that change things are allowed; the screen's, with what they need allowed; then what the Assistant
+/// remembers, to look over and forget.
 /// </summary>
 sealed class AssistantPage : ChipSettingsPage
 {
@@ -30,6 +32,10 @@ sealed class AssistantPage : ChipSettingsPage
     readonly SpeechOutput speakers;
     /// <summary>Where the microphones and speakers are picked (Dictation's page, or Speech to Text's).</summary>
     readonly SpeechSettingsPlace speechPlace;
+    /// <summary>The screen's tools, which have a section of their own; null on a head that can't see the screen.</summary>
+    readonly ScreenTools? screen;
+    /// <summary>What the screen's tools need the system to allow, asked for in their section.</summary>
+    readonly IReadOnlyList<IChipPermission> screenPermissions;
     readonly AssistantPageLocalized l;
     /// <summary>The person's own instructions and saved prompts.</summary>
     readonly AssistantPromptsSections prompts;
@@ -61,12 +67,16 @@ sealed class AssistantPage : ChipSettingsPage
         SpeechToText speech,
         SpeechOutput speakers,
         SpeechSettingsPlace speechPlace,
+        ScreenSeePermission seePermission,
+        ScreenControlsPermission controlsPermission,
         AssistantPageLocalized l,
         AssistantPromptsSections prompts,
         AssistantCostsSection costs)
     {
         this.costs = costs;
         this.prompts = prompts;
+        this.screen = sources.OfType<ScreenTools>().FirstOrDefault(s => s.IsSupported);
+        this.screenPermissions = [seePermission, controlsPermission];
         this.speakers = speakers;
         this.speech = speech;
         this.speechPlace = speechPlace;
@@ -121,6 +131,8 @@ sealed class AssistantPage : ChipSettingsPage
         if (this.voice.IsSupported)
             sections.Add(this.VoiceSection());
         sections.Add(this.ToolsSection());
+        if (this.screen is { } screen)
+            this.AddScreen(sections, screen);
         sections.Add(this.MemorySection());
     }
 
@@ -421,15 +433,15 @@ sealed class AssistantPage : ChipSettingsPage
     TableSection ToolsSection()
     {
         var section = Section(this.l.Tools, this.l.ToolsFooter);
-        var off = this.settings.AssistantToolsOff.ToHashSet();
         var write = this.settings.AssistantToolsWrite.ToHashSet();
-        var all = this.sources.OrderBy(s => s.Name, StringComparer.CurrentCulture).ToList();
+        // The screen's are in a section of their own, with what they need allowed.
+        var all = this.sources.Where(s => s is not ScreenTools).OrderBy(s => s.Name, StringComparer.CurrentCulture).ToList();
         if (all.Count == 0)
             section.Cells.Add(new LabelCell { Title = this.l.NoTools, IsSelectable = false, TitleColor = Ui.Secondary });
         foreach (var source in all)
         {
-            var on = !off.Contains(source.Id);
-            var row = Switch(source.Name, source.Symbol, source.Tint, on, value => this.SetTools(source.Id, value));
+            var on = this.settings.ToolsOn(source);
+            var row = Switch(source.Name, source.Symbol, source.Tint, on, value => this.SetTools(source, value));
             row.Description = source.IsAvailable ? source.Description : source.Unavailable ?? source.Description;
             section.Cells.Add(row);
             if (on && source.HasWriteTools)
@@ -442,12 +454,28 @@ sealed class AssistantPage : ChipSettingsPage
         return section;
     }
 
-    void SetTools(string id, bool on)
+    void SetTools(IAiToolSource source, bool on)
     {
-        this.settings.AssistantToolsOff = on
-            ? this.settings.AssistantToolsOff.Where(x => x != id).ToList()
-            : [.. this.settings.AssistantToolsOff, id];
+        this.settings.SetToolsOn(source, on);
         this.page.RebuildPage();
+    }
+
+    // ── screen ──────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The screen's tools: the switch (off to start with), why they can't be used now, and while they're on, what they
+    /// need the system to allow (seeing the screen, and reading apps' controls to name what they point at).
+    /// </summary>
+    void AddScreen(IList<TableSection> sections, ScreenTools screen)
+    {
+        var section = Section(this.l.Screen, this.l.ScreenFooter);
+        var on = this.settings.ToolsOn(screen);
+        var row = Switch(this.l.ScreenOn, screen.Symbol, screen.Tint, on, value => this.SetTools(screen, value));
+        row.Description = on && !screen.IsAvailable && screen.Unavailable is { } why ? why : this.l.ScreenOnNote;
+        section.Cells.Add(row);
+        sections.Add(section);
+        if (on && this.screenPermissions.Any(p => p.IsSupported))
+            sections.Add(PermissionsSection(this.screenPermissions, this.l.ScreenPermissionsFooter, () => this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(2), this.page.RebuildPage)));
     }
 
     void SetWrite(string id, bool on) => this.settings.AssistantToolsWrite = on

@@ -30,11 +30,21 @@ public sealed class AssistantSettings : ChipSettings
         set => this.Set(nameof(this.AssistantProvider), value ?? "");
     }
 
-    /// <summary>The ids of the tool sources turned off (see <see cref="IAiToolSource"/>): a new chip's tools start on.</summary>
+    /// <summary>The ids of the tool sources turned off (see <see cref="IAiToolSource"/>): a new chip's tools start on, unless it says otherwise.</summary>
     public IReadOnlyList<string> AssistantToolsOff
     {
         get => this.List(nameof(this.AssistantToolsOff)) ?? [];
         set => this.Set(nameof(this.AssistantToolsOff), value.Distinct().ToArray());
+    }
+
+    /// <summary>
+    /// The ids of the tool sources that start off (<see cref="IAiToolSource.OnByDefault"/> false, as the screen's does)
+    /// and were switched on.
+    /// </summary>
+    public IReadOnlyList<string> AssistantToolsOn
+    {
+        get => this.List(nameof(this.AssistantToolsOn)) ?? [];
+        set => this.Set(nameof(this.AssistantToolsOn), value.Distinct().ToArray());
     }
 
     /// <summary>The ids of the tool sources whose writing tools are given too: none until the person allows it.</summary>
@@ -104,6 +114,24 @@ public sealed class AssistantSettings : ChipSettings
     {
         get => NullIfEmpty(this.Text(nameof(this.AssistantOpenSession)) ?? "");
         set => this.Set(nameof(this.AssistantOpenSession), value ?? "", notify: false);
+    }
+
+    /// <summary>
+    /// Whether a source's tools are switched on: one that starts on until it's switched off, one that starts off
+    /// (<see cref="IAiToolSource.OnByDefault"/> false) once it's switched on.
+    /// </summary>
+    /// <remarks>A method, not a property: every public property of a chip's settings is read as a setting of its own.</remarks>
+    public bool ToolsOn(IAiToolSource source) => source.OnByDefault
+        ? !this.AssistantToolsOff.Contains(source.Id)
+        : this.AssistantToolsOn.Contains(source.Id);
+
+    /// <summary>Switches a source's tools on or off, in whichever list its starting state keeps.</summary>
+    public void SetToolsOn(IAiToolSource source, bool on)
+    {
+        if (source.OnByDefault)
+            this.AssistantToolsOff = on ? this.AssistantToolsOff.Where(x => x != source.Id).ToList() : [.. this.AssistantToolsOff, source.Id];
+        else
+            this.AssistantToolsOn = on ? [.. this.AssistantToolsOn, source.Id] : this.AssistantToolsOn.Where(x => x != source.Id).ToList();
     }
 
     /// <summary>The service that answers now: the one chosen, else the first set up; null when none is.</summary>

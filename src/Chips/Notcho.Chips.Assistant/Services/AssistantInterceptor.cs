@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.AI;
+using Notcho.Screen;
 using Shiny.AiConversation;
 using Shiny.AiConversation.AgUi;
 
@@ -45,15 +46,44 @@ public sealed class AssistantInterceptor(
         var now = time.GetLocalNow();
         context.SystemPrompts.Add($"It is now {now:dddd d MMMM yyyy, HH:mm} ({TimeZoneInfo.Local.Id}, UTC{now:zzz}). The user's language is {System.Globalization.CultureInfo.CurrentUICulture.EnglishName}.");
 
-        var off = settings.AssistantToolsOff.ToHashSet();
-        var write = settings.AssistantToolsWrite.ToHashSet();
         var given = new HashSet<string>(StringComparer.Ordinal);
-        // By id, so a name two chips' tools share always goes to the same one.
-        foreach (var source in sources.Where(s => !off.Contains(s.Id) && s.IsAvailable).OrderBy(s => s.Id, StringComparer.Ordinal))
-            this.Give(context, source, source.HasWriteTools && write.Contains(source.Id), given);
+        foreach (var (source, write) in Given(sources, settings))
+            this.Give(context, source, write, given);
 
         context.AddTool(RenderTool.Value, AiToolFlags.Silent);
         return Task.CompletedTask;
+    }
+
+    /// <summary>The sources whose own turn ended hear of it: the screen's highlight and marks go.</summary>
+    public Task OnAfterTurn(TurnContext context, AiTurnResult result)
+    {
+        foreach (var source in sources.OfType<ITurnAiToolSource>())
+        {
+            try
+            {
+                source.TurnEnded(context);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "A tool source couldn't hear its turn end");
+            }
+        }
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// The sources a turn is given, by id (so a name two chips' tools share always goes to the same one), and whether
+    /// each one's writing tools are: those switched on (a source that starts off only once it's switched on, see
+    /// <see cref="IAiToolSource.OnByDefault"/>) and available, writing where it has writing tools and they're allowed.
+    /// </summary>
+    internal static IReadOnlyList<(IAiToolSource Source, bool Write)> Given(IEnumerable<IAiToolSource> sources, AssistantSettings settings)
+    {
+        var write = settings.AssistantToolsWrite.ToHashSet();
+        return sources
+            .Where(s => settings.ToolsOn(s) && s.IsAvailable)
+            .OrderBy(s => s.Id, StringComparer.Ordinal)
+            .Select(s => (s, s.HasWriteTools && write.Contains(s.Id)))
+            .ToList();
     }
 
     /// <summary>A source's tools and instructions; a tool another source already gave by its name is left out.</summary>
@@ -61,7 +91,7 @@ public sealed class AssistantInterceptor(
     {
         try
         {
-            var tools = source.GetTools(write).ToList();
+            var tools = (source is ITurnAiToolSource turn ? turn.GetTools(write, context) : source.GetTools(write)).ToList();
             foreach (var clash in tools.Where(t => given.Contains(t.Name)))
                 logger.LogWarning("The {Source} tools' {Tool} has the name of one already given: left out", source.Id, clash.Name);
             foreach (var tool in tools.Where(t => given.Add(t.Name)))

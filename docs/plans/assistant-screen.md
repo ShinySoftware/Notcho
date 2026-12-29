@@ -2,9 +2,8 @@
 
 Someone asks the Assistant for something on screen ("reply to Sam that Thursday works", "turn on dark mode", "where's
 the export button?"), by its key from any app or in a conversation, and it looks at the screen and does it: points at
-things, draws on the screen, presses buttons and types. The way OpenAI's Skydive does in the ChatGPT Mac app (December
-2026) and the open source Freefall does, but on macOS, Windows and Linux, with any of the Assistant's services, and built
-from the parts Notcho already has.
+things, draws on the screen, presses buttons and types. On macOS, Windows and Linux, with any of the Assistant's
+services, and built from the parts Notcho already has.
 
 **It is the Assistant, not a new feature.** There's no new chip, tab or Settings page. The Assistant gets one more
 source of tools, **Screen**, beside the calendar's and the contacts'. Its reading tools (look, point, draw) are Guide
@@ -13,29 +12,52 @@ allows. A screen task is a turn of an ordinary conversation: its steps show in t
 stops the way a turn stops, and the conversation keeps what it did.
 
 While it acts, the app it's working in is lit by a coloured border, with a pill along the top saying what it's doing
-and a Stop button, the way Claude marks a browser or a desktop it's controlling. Nobody should ever wonder whether
-Notcho is driving.
+and a Stop button. Nobody should ever wonder whether Notcho is driving.
 
-## What the others do
+## Status
 
-- **Skydive** (OpenAI, ChatGPT for Mac, Pro and Business plans): streams the screen and the microphone to the model
-  continuously rather than a screenshot a turn, acts while you're still talking, takes interruptions and changes of
-  course by voice or text, and draws marks where it means. Screen Recording to see, Accessibility to act. Mac only,
-  OpenAI only.
-- **Freefall** (MIT, Python with a Swift Mac app; Windows and Linux in preview): the same idea, with these parts
-  we want:
-  - push to talk from any app;
-  - only changed frames, downscaled;
-  - a big model that plans, and a small one for yes/no questions (is this step done, is this risky);
-  - phrases that never reach a model ("scroll down", "open Safari");
-  - Guide (points, never acts), Background (acts through accessibility, the pointer never moves) and Drive (the real
-    mouse and keyboard) modes, and a dry run;
-  - a countdown before sending, deleting, paying or anything with a password;
-  - Esc twice stops it, and touching the mouse or keyboard pauses it;
-  - apps left out of what it sees;
-  - an MCP server, so coding agents can use the same eyes and hands.
+**Phase 1 (Guide and the highlight) is built**, and tested only as far as tests reach:
 
-  Nothing is taken from Freefall but the ideas; it's written in other languages anyway.
+- `IScreenFeed` (`MacScreenFeed`: a ScreenCaptureKit still of the display with the frontmost window, Notcho's windows
+  left out, at most 1280 on its long side, JPEG; `WindowsScreenFeed`: the same through GDI, Notcho's windows hidden from
+  capture while it's taken), `IScreenElements` (`MacScreenElements`, read only: the focused window's controls through
+  Accessibility, secure fields by role alone) and `IAgentHighlight` (`MacAgentHighlight`, `WindowsAgentHighlight`).
+- `ScreenTools` (source `screen`, off to start with through `IAiToolSource.OnByDefault`) with `screen_look`,
+  `screen_point` and `screen_mark`, `ScreenTask` holding one turn's look, highlight and marks, `ScreenMap` and
+  `ScreenMarks` (tested), and the **Screen** section on Settings ▸ Assistant (the switch, then its permissions).
+- **Untried**: everything that shows or captures (the feed on either head, the controls read from real apps, the
+  border, the pill and its Stop, the marks and the ring on the screen) has never been run; this was built with tests
+  only. The Windows files are type-checked in a scratch project against the SDK and have never run on a PC.
+- **Where it went its own way**:
+  - The permissions (Screen Recording, Accessibility) are shown only in the Screen section while it's on, not
+    registered as `OnChipPage` permissions, so the top of the page doesn't ask for them while Screen is off.
+  - Marks stay until the next look, and ten seconds after the turn ends rather than going with it, so the answer
+    "it's here" isn't left without its circle.
+  - A service that can't take an image in a tool's result gets the picture as a message of its own in the same turn
+    (the conversation library's follow-up, the tool's call ended there), not through `RunPreparing`, which runs before
+    the turn. That message's picture is never stored, and it isn't shown when the conversation is read back.
+  - Frames are never stored at all: the library keeps a tool result's image as a line saying there was one, and a
+    request sends only the newest picture of the screen (`NewestScreenOnly`), the older ones replaced by a line.
+    Pictures sent as follow-ups within one turn aren't thinned yet.
+  - There's no colour setting yet: the highlight is Notcho's purple, the waiting state amber.
+  - The highlight doesn't follow a window that moves, and the feed is a still per look, not a stream with `FrameDiff`.
+- Left for later phases: acting (`screen_act`, `screen_open`, the gate, Esc twice, pausing for the person), hidden
+  apps, dry run, the checker model, the colour, instant phrases, Get started steps, Linux.
+
+## What it should do
+
+The ideas this plan works towards:
+
+- push to talk from any app, acting while the person is still talking, and taking changes of course by voice or text;
+- only changed frames, downscaled;
+- a big model that plans, and a small one for yes/no questions (is this step done, is this risky);
+- phrases that never reach a model ("scroll down", "open Safari");
+- Guide (points, never acts), Background (acts through accessibility, the pointer never moves) and Drive (the real
+  mouse and keyboard) modes, and a dry run;
+- a countdown before sending, deleting, paying or anything with a password;
+- Esc twice stops it, and touching the mouse or keyboard pauses it;
+- apps left out of what it sees;
+- an MCP server, so coding agents can use the same eyes and hands.
 
 ## What's already there
 
@@ -130,7 +152,7 @@ Write tools, given when **Allow changes** is on for Screen:
 
 ## The highlight
 
-What Claude does when it drives a browser or a desktop, in Notcho's own look:
+How it shows that it's working, in Notcho's own look:
 
 - **A border round what's being driven**, from a turn's first look until it ends. Around the target window when the
   steps are in one app, around the display when they're in several. A soft glow a few points wide inside a crisp line,
@@ -245,7 +267,7 @@ until they are.
 
 ## Phases
 
-1. **Guide and the highlight.** `IScreenFeed` and `IAgentHighlight` on macOS and Windows, `ScreenTools`' read tools,
+1. **Guide and the highlight.** Built (see **Status**). `IScreenFeed` and `IAgentHighlight` on macOS and Windows, `ScreenTools`' read tools,
    `OnByDefault`, the Settings section, frames dropped from the store. Nothing is clicked or typed, so this is safe
    to ship early. Done when "where's the export button in Pages?" circles it, with the border round Pages.
 2. **Acting through controls.** `IScreenElements` on macOS, then Windows, then Linux AT-SPI. `screen_act` and

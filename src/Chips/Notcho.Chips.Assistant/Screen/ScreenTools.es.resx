@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Name" xml:space="preserve">
+    <value>Pantalla</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Ve la pantalla cuando le preguntas por ella, y señala o marca aquello de lo que habla. No hace clic ni escribe nada.</value>
+  </data>
+  <data name="UnavailablePermission" xml:space="preserve">
+    <value>Permite que Notcho vea la pantalla en Ajustes ▸ Asistente ▸ Pantalla.</value>
+  </data>
+  <data name="UnavailablePresenting" xml:space="preserve">
+    <value>No mientras el modo presentación está activado.</value>
+  </data>
+  <data name="LookingAtFormat" xml:space="preserve">
+    <value>Mirando {0}</value>
+  </data>
+  <data name="LookingAtScreen" xml:space="preserve">
+    <value>Mirando la pantalla</value>
+  </data>
+  <data name="Pointing" xml:space="preserve">
+    <value>Señalándolo</value>
+  </data>
+  <data name="Marking" xml:space="preserve">
+    <value>Marcándolo</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Detener</value>
+  </data>
+  <data name="SeePermission" xml:space="preserve">
+    <value>Grabación de pantalla</value>
+  </data>
+  <data name="AllowSee" xml:space="preserve">
+    <value>Permitir la grabación de pantalla</value>
+  </data>
+  <data name="ControlsPermission" xml:space="preserve">
+    <value>Accesibilidad, para leer los controles de las apps</value>
+  </data>
+  <data name="AllowControls" xml:space="preserve">
+    <value>Permitir la accesibilidad</value>
+  </data>
+</root>

@@ -35,6 +35,12 @@ public interface IAiToolSource
     /// <summary>Why <see cref="IsAvailable"/> is false, for its row ("Allow Contacts in Settings ▸ Contacts"); null to say nothing.</summary>
     string? Unavailable => null;
 
+    /// <summary>
+    /// Whether its tools are given before the person has said anything in Settings ▸ Assistant. Most are (a new chip's
+    /// tools start on); one that sees more than a chip's own things (the screen) says false, and is off until switched on.
+    /// </summary>
+    bool OnByDefault => true;
+
     /// <summary>Whether some of its tools change things (create, update, delete), which the person allows separately.</summary>
     bool HasWriteTools { get; }
 

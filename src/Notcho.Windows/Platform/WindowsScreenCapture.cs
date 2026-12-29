@@ -468,8 +468,9 @@ sealed class WindowsScreenCapture(IScreenRecorder recorder) : IScreenCapture
     /// Several can be alive at once (a screenshot taken while recording), so each window is counted: it goes back to the
     /// affinity it had before only when the last one lets it go, and a screenshot's ending doesn't put Notcho back into
     /// the recording. Windows that leave themselves out already (the edge light, the capture overlay) are never touched.
+    /// The Assistant's screen feed (<see cref="WindowsScreenFeed"/>) holds one while it looks, so it never sees Notcho.
     /// </remarks>
-    sealed class HiddenFromCapture : IDisposable
+    internal sealed class HiddenFromCapture : IDisposable
     {
         static readonly Lock Gate = new();
         static readonly Dictionary<IntPtr, (uint Prior, int Holders)> Hidden = [];

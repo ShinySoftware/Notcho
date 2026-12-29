@@ -196,4 +196,19 @@
   <data name="VoiceSpeaker" xml:space="preserve">
     <value>Haut-parleur</value>
   </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Écran</value>
+  </data>
+  <data name="ScreenFooter" xml:space="preserve">
+    <value>Quand vous lui posez une question sur ce qui est à l'écran (« où est le bouton Exporter ? »), l'Assistant regarde la fenêtre où vous travaillez, puis la montre ou l'entoure. Une bordure de couleur entoure ce qu'il regarde, avec Arrêter, jusqu'à sa réponse. Chaque regard est une image de l'écran envoyée au service d'IA qui répond, et elle n'est jamais gardée. Il ne clique pas et ne tape rien.</value>
+  </data>
+  <data name="ScreenOn" xml:space="preserve">
+    <value>Laisser l'Assistant voir l'écran</value>
+  </data>
+  <data name="ScreenOnNote" xml:space="preserve">
+    <value>Désactivé tant que vous ne l'activez pas : seulement quand vous lui parlez de l'écran, jamais de lui-même.</value>
+  </data>
+  <data name="ScreenPermissionsFooter" xml:space="preserve">
+    <value>L'enregistrement de l'écran permet à l'Assistant de voir l'écran. L'accessibilité lui permet de lire les boutons et les champs d'une app, pour montrer le bon.</value>
+  </data>
 </root>

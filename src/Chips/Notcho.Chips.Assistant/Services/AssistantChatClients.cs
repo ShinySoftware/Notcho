@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using Notcho.Screen;
 using Shiny.AiConversation;
 
 namespace Notcho.Services;
@@ -6,7 +7,8 @@ namespace Notcho.Services;
 /// <summary>
 /// The chat client every Assistant session talks through: the service chosen in the tab or Settings ▸ Assistant, asked
 /// for on each turn, so choosing another answers the next message from it. Kept until the service, its model, address
-/// or key changes; Copilot's is made each time, as its token runs out within the hour (the token itself is kept).
+/// or key changes; Copilot's is made each time, as its token runs out within the hour (the token itself is kept). Each
+/// sends only the newest picture of the screen in a turn (<see cref="NewestScreenOnly"/>).
 /// </summary>
 /// <remarks>
 /// Shiny.AiConversation asks its provider for a client without saying for which session, so the service is the one
@@ -21,7 +23,7 @@ public sealed class AssistantChatClients(AssistantSettings settings, AiClients c
     {
         var provider = settings.CurrentProvider() ?? throw new InvalidOperationException(l.NoProvider);
         if (provider.Kind == AiProviderKind.GitHubCopilot)
-            return await clients.CreateAsync(provider, cancelToken).ConfigureAwait(false);
+            return new NewestScreenOnly(await clients.CreateAsync(provider, cancelToken).ConfigureAwait(false));
 
         var key = secrets.AssistantKey(provider.Id);
         lock (this.gate)
@@ -29,11 +31,17 @@ public sealed class AssistantChatClients(AssistantSettings settings, AiClients c
             if (this.cached is { } c && c.Provider == provider && c.Key == key)
                 return c.Client;
         }
-        var client = await clients.CreateAsync(provider, cancelToken).ConfigureAwait(false);
+        var client = new NewestScreenOnly(await clients.CreateAsync(provider, cancelToken).ConfigureAwait(false));
         lock (this.gate)
             this.cached = (provider, key, client);
         return client;
     }
+
+    /// <summary>
+    /// Claude takes a picture in a tool's result (<see cref="ClaudeChatClient"/> sends it as an image block); the OpenAI
+    /// client sends a tool's result as text, so every other service has the screen's picture as a message of its own.
+    /// </summary>
+    public bool SupportsImagesInToolResults => settings.CurrentProvider()?.Kind == AiProviderKind.Anthropic;
 
     public int? ContextWindow => settings.CurrentProvider() is { } provider ? clients.ContextWindow(provider) : null;
 }

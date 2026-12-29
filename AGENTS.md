@@ -227,6 +227,18 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
     `PersonOnly` (`minutes.record`) and runs `StartsOnlyByPerson` (the camera bubble, On air's cards, the lights'
     music) only to stop them. An action AGENTS.md says only a person's press starts goes in one of those two lists as
     it's added.
+- **Screen** (`Screen/`, tool source `screen`, the plan `docs/plans/assistant-screen.md`) is the one source off until
+  switched on (`IAiToolSource.OnByDefault` false, `AssistantToolsOn`), Guide only so far: `screen_look`, `screen_point`,
+  `screen_mark`, never a click or a key. A look is the head's `IScreenFeed` (a still of the display with the window in
+  front, Notcho's windows left out, at most `ScreenMap.LongSide`, JPEG) and `IScreenElements` (the window's controls, a
+  secure field by its role alone); places are the picture's pixels, turned into the desktop's points only by
+  `ScreenMap` (tested), and drawn through `IScreenDrawing` (`ScreenMarks`). `ScreenTask` keeps one turn's look, the
+  head's `IAgentHighlight` (border and pill with Stop, never in a capture) and the marks, ended by
+  `AssistantInterceptor.OnAfterTurn` through `ITurnAiToolSource`. A picture of the screen is never stored: in a tool's
+  result the library keeps a line for it, `NewestScreenOnly` sends only the newest, and a service without images in tool
+  results (`SupportsImagesInToolResults`, only Claude's) is sent it as a `DontStore` follow-up (`ScreenFrames.FollowUp`,
+  hidden when read back). Not given while `IPresentationMode.IsOn`, which also stops a look under way. `Usage` names are
+  `assistant.screen.look`, `.point`, `.mark`, `.stop`: never an app, a label or anything on screen.
 - **Files** wait in `AssistantAttachments` (never on the tab, which is rebuilt) until the runner's `RunPreparing`
   puts them on the last user message as AG-UI parts (`AgUiAttachments`, which the speech library turns into the turn's
   input); a bubble finds them by message id (`SentWith`) or, read back, in the message's parts. They come from a drop

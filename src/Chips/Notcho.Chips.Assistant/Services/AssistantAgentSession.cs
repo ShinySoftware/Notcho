@@ -8,6 +8,8 @@ using Shiny.AiConversation;
 using Shiny.AiConversation.AgUi;
 using Shiny.Controls.AgentUI;
 
+using Notcho.Screen;
+
 namespace Notcho.Services;
 
 /// <summary>
@@ -59,7 +61,8 @@ sealed partial class AssistantAgentSession(IAiSession session, IAiAttachmentStor
     {
         var stored = await this.ReadAsync(cancellationToken).ConfigureAwait(false);
         var messages = new List<AGUIMessage>();
-        foreach (var message in stored)
+        // A picture of the screen sent to the model on its own isn't something the person said: it isn't shown.
+        foreach (var message in stored.Where(m => !ScreenFrames.IsFollowUp(m)))
         {
             if (message.Role == MessageRole.User && HasFiles(message))
                 messages.Add(await this.UserWithFilesAsync(message, cancellationToken).ConfigureAwait(false));

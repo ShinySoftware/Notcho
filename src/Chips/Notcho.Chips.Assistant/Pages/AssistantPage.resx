@@ -197,4 +197,19 @@
   <data name="VoiceSpeaker" xml:space="preserve">
     <value>Speaker</value>
   </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Screen</value>
+  </data>
+  <data name="ScreenFooter" xml:space="preserve">
+    <value>Asked about something on the screen ("where's the export button?"), the Assistant looks at the window you're working in, then points at it or marks it. A coloured border goes round what it's looking at, with Stop, until it's answered. Each look is a picture of the screen sent to the AI service answering, and it's never kept. It doesn't click or type.</value>
+  </data>
+  <data name="ScreenOn" xml:space="preserve">
+    <value>Let the Assistant see the screen</value>
+  </data>
+  <data name="ScreenOnNote" xml:space="preserve">
+    <value>Off until you turn it on: only when you ask about the screen, never on its own.</value>
+  </data>
+  <data name="ScreenPermissionsFooter" xml:space="preserve">
+    <value>Screen Recording lets the Assistant see the screen. Accessibility lets it read an app's buttons and fields, so it points at the right one.</value>
+  </data>
 </root>

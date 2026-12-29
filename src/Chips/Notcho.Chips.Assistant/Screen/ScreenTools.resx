@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Name" xml:space="preserve">
+    <value>Screen</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Sees the screen when you ask about it, and points at and marks what it's about. Nothing is clicked or typed.</value>
+  </data>
+  <data name="UnavailablePermission" xml:space="preserve">
+    <value>Allow Notcho to see the screen in Settings ▸ Assistant ▸ Screen.</value>
+  </data>
+  <data name="UnavailablePresenting" xml:space="preserve">
+    <value>Not while presentation mode is on.</value>
+  </data>
+  <data name="LookingAtFormat" xml:space="preserve">
+    <value>Looking at {0}</value>
+  </data>
+  <data name="LookingAtScreen" xml:space="preserve">
+    <value>Looking at the screen</value>
+  </data>
+  <data name="Pointing" xml:space="preserve">
+    <value>Pointing it out</value>
+  </data>
+  <data name="Marking" xml:space="preserve">
+    <value>Marking it</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="SeePermission" xml:space="preserve">
+    <value>Screen Recording</value>
+  </data>
+  <data name="AllowSee" xml:space="preserve">
+    <value>Allow Screen Recording</value>
+  </data>
+  <data name="ControlsPermission" xml:space="preserve">
+    <value>Accessibility, to read apps' controls</value>
+  </data>
+  <data name="AllowControls" xml:space="preserve">
+    <value>Allow Accessibility</value>
+  </data>
+</root>

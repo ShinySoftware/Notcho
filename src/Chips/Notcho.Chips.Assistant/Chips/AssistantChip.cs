@@ -1,4 +1,5 @@
 using Notcho.Pages;
+using Notcho.Screen;
 using Notcho.Services;
 using Notcho.Views;
 using Shiny;
@@ -12,7 +13,8 @@ namespace Notcho.Chips;
 /// model is given the tools other chips offer (<see cref="IAiToolSource"/>), as each is allowed in Settings. Files go
 /// with a message: dropped on the notch (<see cref="AssistantDropTarget"/>), chosen, from the File Tray or the
 /// screenshots, a photo asked of the Mirror or a phone (<see cref="PhotoRequests"/>), or a page a phone sends unasked
-/// (<see cref="IPhotoTarget"/>).
+/// (<see cref="IPhotoTarget"/>). With Screen switched on it sees the screen when asked, and points at and marks what
+/// it's about (<see cref="ScreenTools"/>).
 /// </summary>
 public sealed class AssistantChip : NotchoChip
 {
@@ -40,6 +42,12 @@ public sealed class AssistantChip : NotchoChip
             o.AddInterceptor<AssistantUsageInterceptor>();
         });
         chip.Settings<AssistantSettings>();
+        // The screen's tools (Guide: look, point, mark), off until switched on in Settings ▸ Assistant ▸ Screen, where its
+        // permissions are asked for too (not on General: nothing needs them while it's off).
+        chip.Services.AddSingleton<ScreenTask>();
+        chip.AiTools<ScreenTools>();
+        chip.Services.AddSingleton<ScreenSeePermission>();
+        chip.Services.AddSingleton<ScreenControlsPermission>();
         chip.GuideStep(AssistantGuide.Service, GuideGoals.Assistant, s => s
             .New("7.0")
             .Setup()

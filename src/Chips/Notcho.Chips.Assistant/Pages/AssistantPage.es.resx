@@ -196,4 +196,19 @@
   <data name="VoiceSpeaker" xml:space="preserve">
     <value>Altavoz</value>
   </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Pantalla</value>
+  </data>
+  <data name="ScreenFooter" xml:space="preserve">
+    <value>Cuando le preguntas por algo de la pantalla («¿dónde está el botón Exportar?»), el Asistente mira la ventana en la que trabajas y luego lo señala o lo marca. Un borde de color rodea lo que mira, con Detener, hasta que responde. Cada mirada es una imagen de la pantalla que se envía al servicio de IA que responde, y nunca se guarda. No hace clic ni escribe.</value>
+  </data>
+  <data name="ScreenOn" xml:space="preserve">
+    <value>Dejar que el Asistente vea la pantalla</value>
+  </data>
+  <data name="ScreenOnNote" xml:space="preserve">
+    <value>Desactivado hasta que lo actives: solo cuando le preguntas por la pantalla, nunca por su cuenta.</value>
+  </data>
+  <data name="ScreenPermissionsFooter" xml:space="preserve">
+    <value>La grabación de pantalla permite que el Asistente vea la pantalla. La accesibilidad le permite leer los botones y campos de una app, para señalar el correcto.</value>
+  </data>
 </root>
