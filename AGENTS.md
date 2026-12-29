@@ -176,21 +176,28 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 - **Other chips that want a model to write** (Episode's titles and chapters, Meeting minutes' summary, Translation with AI picked) take `IEnumerable<IAiChat>` (SDK; the
   Assistant registers `AssistantAiChat`, its answering service's client) and go without when there's none or it isn't
   `IsReady`. Never a reference to the Assistant chip, and never a client of their own.
-- **Tools** come from chips: an `IAiToolSource` (`chip.AiTools<T>()`) gives its read tools always and its writing ones
-  only with `AssistantToolsWrite` on for it. `AssistantInterceptor` adds them per turn, so Settings and permissions
-  apply at once. A tool source never adds approval cards: read or write is the Settings switch. A tool is written by hand
-  (`HandMadeTool`, a JSON schema and a function, its arguments read with `ToolArgs`; never made from a method by
-  reflection) and answers compact JSON built from `JsonNode`s, its name prefixed with its chip (`clipboard_history`,
-  `tray_read`, `weather_now`, `currency_convert`, `stocks_quote`). Nothing a tool is asked or answers goes in `Usage` or
-  the breadcrumbs. The sources so far: `contacts`, `calendar`, `tasks`; `clipboard` (the recent text clips, cut short, never
-  a picture; `clipboard_copy` to write, through `ClipboardService.Copy`: what a password manager marks concealed never
-  reaches the history, so never the model); `tray` (`tray_list`, `tray_read` giving a file's text: a text file's, a PDF's
-  or an office document's through Shiny.DocumentConvert as Markdown, a picture's through `IScreenCapture.RecogniseFileTextAsync`
-  where `ReadsFileText`, cut to `TrayAiTools.MostText`; `tray_add_text` to write, a file in Documents/Notcho put in the
-  tray); `weather` (`weather_now`, the chip's own places only, fetched only when stale); `currency` (`currency_convert`);
-  `stocks` (`stocks_quote` for any symbol, `stocks_followed`). A file is given as its text, never its bytes: a tool's
-  answer can carry a picture to Notcho's Claude client, but other services would get it as base64 text, and
-  `AssistantAttachments` is the Assistant's own.
+- **Tools** come from chips: an `IAiToolSource` (`chip.AiTools<T>()`, registered by it alone) gives its read tools always
+  and its writing ones only with `AssistantToolsWrite` on for it. `AssistantInterceptor` adds them per turn, so Settings
+  and permissions apply at once. A tool source never adds approval cards: read or write is the Settings switch, and its
+  `Instructions` say what to confirm first. A tool is written by hand (SDK `AiToolKit.cs`: `HandMadeTool` or
+  `AiToolKit.Tool`, a JSON schema and a function, its arguments read with `ToolArgs` or `AiToolKit`'s `Text`, `Flag`,
+  `Number`, `Day` and `Cut`), never made from a method by reflection, which NativeAOT can't do; it answers compact JSON
+  built from `JsonNode`s, or a sentence when there's nothing to give. Its name starts with its source's id
+  (`ChipAiToolsTests`, `WorkAiToolsTests`), it acts through its chip's own service so the same rules hold as on the tab or
+  in Settings, and nothing a call carries goes into `Usage` or breadcrumbs. The sources so far:
+  - `contacts` and `calendar` (Shiny's own tools), `tasks`.
+  - `minutes` (`minutes_search`, `minutes_get`; read only, never starting a recording), `today` (`today_overview`,
+    `today_wrapup`; read only), `uptime` (`uptime_status`; `uptime_check_now`, `uptime_add_watch`) and `ports`
+    (`ports_list`; `ports_stop`, never Notcho's own process, one read on demand that never starts the tab's reading).
+  - `clipboard` (the recent text clips, cut short, never a picture; `clipboard_copy` to write, through
+    `ClipboardService.Copy`: what a password manager marks concealed never reaches the history, so never the model);
+    `tray` (`tray_list`, `tray_read` giving a file's text: a text file's, a PDF's or an office document's through
+    Shiny.DocumentConvert as Markdown, a picture's through `IScreenCapture.RecogniseFileTextAsync` where `ReadsFileText`,
+    cut to `TrayAiTools.MostText`; `tray_add_text` to write, a file in Documents/Notcho put in the tray); `weather`
+    (`weather_now`, the chip's own places only, fetched only when stale); `currency` (`currency_convert`); `stocks`
+    (`stocks_quote` for any symbol, `stocks_followed`). A file is given as its text, never its bytes: a tool's answer can
+    carry a picture to Notcho's Claude client, but other services would get it as base64 text, and
+    `AssistantAttachments` is the Assistant's own.
   - **Every Deck action** is one source, `deck` (`DeckAiTools`, the Deck chip's): `list_actions` (a query, over the
     catalogue, or the chips' own `IDeckActionSource`s without it) and, with writing, `run_action` (an id, a `value`,
     `parameters` by name), run through `DeckService.RunActionAsync` as a key's press is (`Usage` `deck/<id>` with
@@ -525,6 +532,9 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   (`IAiChat`), Tasks takes the action items (`ITaskSink`, `TasksSink`) and the calendar names the meeting (`IMeetingNow`,
   `CalendarMeetingNow`). Without a transcriber ready a meeting waits; without an AI service it's done with its transcript
   and `WriteWhenReady`, written by the minute's `MinutesRefresh` once one is.
+- **The Assistant reads them** (`MinutesAiTools`, source `minutes`, read only): `minutes_search` (newest first, at most 20,
+  each summary cut to 600 characters) and `minutes_get` (the whole summary, the action items and the transcript, cut at
+  `MostTranscript` characters with a note saying so). No tool starts, stops or changes a recording.
 - **Storage**: a JSON file per meeting (`MinutesJson`) in `LocalApplicationData/Notcho/Minutes`, written before a sound is
   recorded, so a quit mid-meeting is found at the next start: its recording transcribed (`Interrupted`), or `Failed` if
   nothing was written. Never synced or backed up. The recording is deleted once transcribed unless `MinutesKeepRecording`.
@@ -772,6 +782,11 @@ The design, so it isn't redone:
   dynamic range), the rest under the fold; the project walk never counts home or the root.
 - Stop is two clicks, then `AskToStop` (SIGTERM; a window asked to close on Windows) and `Process.Kill` after three
   seconds; never Notcho's own process, and a refusal is said on the tab.
+- **The Assistant's tools** (`PortsAiTools`, source `ports`): `ports_list` (the user's own servers, the rest counted unless
+  asked for) and, with writing on, `ports_stop` (by pid or port, told to confirm first) through the tab's own
+  `PortsService.StopAsync`. Each call reads once with `ReadNowAsync` (projects found before it answers), which keeps
+  nothing and raises nothing, so it never starts the tab's reading. Processes gives no tools: its CPU figures need two
+  samples a second apart from the tab's own sampling.
 
 ## Uptime (sites, certificates, ports, names and pings)
 
@@ -809,7 +824,10 @@ The design, so it isn't redone:
   it's read only, never an address, and Check now only checks sooner what's checked anyway.
 - **Ports can watch a port** through the SDK's `IPortWatches` (`UptimePortWatches`): a port watch on `localhost`, every
   minute, named for the project. Ports knows no Uptime.
-- `Usage` names are `uptime.check` (timed), `uptime.check-now` (with `from`: notch, phone), `uptime.add` (with `kind`),
+- **The Assistant's tools** (`UptimeAiTools`, source `uptime`): `uptime_status` (every watch with its address, which is the
+  person's own), and with writing on `uptime_check_now` (through `CheckNow`, waiting for the checks to come back) and
+  `uptime_add_watch` (through `UptimeService.Add`, so a target is read as Settings reads it).
+- `Usage` names are `uptime.check` (timed), `uptime.check-now` (with `from`: notch, phone, assistant), `uptime.add` (with `kind`),
   `uptime.wrong`, `uptime.right`: never an address or a watch's name.
 
 ## Today
@@ -847,6 +865,9 @@ The design, so it isn't redone:
   **Move to tomorrow** hands the open items back to their own source (`IDayRecapSource.Move`; Tasks' `PutOff`, stamped and
   saved once, so merging holds). What's gathered and written is kept in memory for the day only, never in settings, synced,
   or in `Usage` (`today.wrapup` with counts and whether a model wrote, `today.wrapup.copy`) or breadcrumbs.
+- **The Assistant's tools** (`TodayAiTools`, source `today`, read only): `today_overview` (today's plan by section, fetching
+  what's stale first, or tomorrow's part of it) and `today_wrapup` (`TodayWrapUp.GatherAsync`: the gathered items, which
+  neither start the wrap-up on the tab nor write it, nor count in `Usage`).
 - **Tasks' due dates** are typed at the end of a task (`TaskDue.Read`: today, tomorrow, a weekday, a time, in English,
   French and Spanish; only at the end, so "Book Friday's table" stays as typed) or picked on the tab. A time alone is
   today if it's still to come, else tomorrow.

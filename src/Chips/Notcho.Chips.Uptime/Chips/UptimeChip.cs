@@ -42,6 +42,8 @@ public sealed class UptimeChip : NotchoChip
         chip.Services.AddSingleton<DeckUptime>();
         chip.DeckPage<UptimeModule>();
         chip.Lifecycle<UptimeService>();
+        // The Assistant reads the watches, and with writing allowed checks them and adds one, through the service.
+        chip.AiTools<UptimeAiTools>();
     }
 }
 

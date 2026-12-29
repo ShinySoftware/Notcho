@@ -110,11 +110,10 @@ public sealed class TodayWrapUp
         this.stage = WrapUpStage.Gathering;
         this.Raise();
 
-        var asks = this.sources.Where(Available).Select(s => this.GatherAsync(s, today, now, ct)).ToList();
-        var answers = await Task.WhenAll(asks).ConfigureAwait(true);
+        var gathered = await this.GatherAllAsync(today, now, ct).ConfigureAwait(true);
         if (ct.IsCancellationRequested)
             return;
-        this.gathered = answers.SelectMany(a => a).ToList();
+        this.gathered = gathered;
         this.recap = DayWrapUp.Arrange(this.gathered.Select(g => (g.Source.Order, g.Item)));
         var writer = this.recap.IsEmpty ? null : this.chats.FirstOrDefault(c => c.IsReady);
         Usage.Action("today.wrapup",
@@ -207,7 +206,25 @@ public sealed class TodayWrapUp
         });
     }
 
-    async Task<List<(IDayRecapSource, DayRecapItem)>> GatherAsync(IDayRecapSource source, DateOnly today, DateTime now, CancellationToken ct)
+    /// <summary>
+    /// The day as the chips have it now, put together, without starting the wrap-up, writing it or keeping anything: what
+    /// the Assistant's <c>today_wrapup</c> answers with. Called on the main thread, as the sources are.
+    /// </summary>
+    public async Task<DayRecap> GatherAsync(CancellationToken ct = default)
+    {
+        var gathered = await this.GatherAllAsync(this.Today, this.Now, ct).ConfigureAwait(true);
+        return DayWrapUp.Arrange(gathered.Select(g => (g.Source.Order, g.Item)));
+    }
+
+    /// <summary>Every available source's items for the day, asked together; one failing or slow gives nothing, not the lot.</summary>
+    async Task<List<(IDayRecapSource Source, DayRecapItem Item)>> GatherAllAsync(DateOnly today, DateTime now, CancellationToken ct)
+    {
+        var asks = this.sources.Where(Available).Select(s => this.GatherFromAsync(s, today, now, ct)).ToList();
+        var answers = await Task.WhenAll(asks).ConfigureAwait(true);
+        return answers.SelectMany(a => a).ToList();
+    }
+
+    async Task<List<(IDayRecapSource, DayRecapItem)>> GatherFromAsync(IDayRecapSource source, DateOnly today, DateTime now, CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(SourceTimeout);

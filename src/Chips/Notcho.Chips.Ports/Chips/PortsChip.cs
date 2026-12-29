@@ -35,6 +35,8 @@ public sealed class PortsChip : NotchoChip
             t.RebuildOn<PortsService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
         });
         chip.Notch<PortsNotch>();
+        // The Assistant lists what's listening, and with writing allowed stops a server through the tab's own stop.
+        chip.AiTools<PortsAiTools>();
     }
 }
 

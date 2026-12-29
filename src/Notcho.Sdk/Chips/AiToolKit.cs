@@ -83,3 +83,50 @@ public static class ToolArgs
         return parts.Where(p => !String.IsNullOrWhiteSpace(p)).Select(p => p!.Trim()).ToList();
     }
 }
+
+/// <summary>
+/// The same reading as <see cref="ToolArgs"/>, in the shape the Minutes, Today, Uptime and Ports tools were written in:
+/// text trimmed, whole numbers, days written <c>yyyy-MM-dd</c>, and long text cut at a word for the model's context.
+/// </summary>
+public static class AiToolKit
+{
+    /// <summary>A tool by hand: <paramref name="schema"/> is its parameters' JSON schema, <paramref name="run"/> what it answers.</summary>
+    public static AIFunction Tool(string name, string description, string schema, Func<AIFunctionArguments, CancellationToken, Task<string>> run)
+        => new HandMadeTool(name, description, schema, run);
+
+    /// <summary>An argument's text, trimmed; null when it's missing, empty or not text.</summary>
+    public static string? Text(AIFunctionArguments args, string name) => ToolArgs.Text(args, name)?.Trim();
+
+    /// <summary>Whether an argument is true, as a boolean or the text <c>true</c>.</summary>
+    public static bool Flag(AIFunctionArguments args, string name) => ToolArgs.Flag(args, name);
+
+    /// <summary>An argument's whole number, sent as a number or as its digits; null when it's missing or isn't one.</summary>
+    public static int? Number(AIFunctionArguments args, string name) => args.TryGetValue(name, out var value)
+        ? value switch
+        {
+            int i => i,
+            long l when l is >= int.MinValue and <= int.MaxValue => (int)l,
+            double d when d == Math.Floor(d) && d is >= int.MinValue and <= int.MaxValue => (int)d,
+            JsonElement { ValueKind: JsonValueKind.Number } e when e.TryGetInt32(out var n) => n,
+            JsonElement { ValueKind: JsonValueKind.String } e when Int32.TryParse(e.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) => n,
+            string s when Int32.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) => n,
+            _ => null
+        }
+        : null;
+
+    /// <summary>An argument's day, written <c>yyyy-MM-dd</c>; null when it's missing or isn't one.</summary>
+    public static DateOnly? Day(AIFunctionArguments args, string name)
+        => DateOnly.TryParseExact(Text(args, name), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
+
+    /// <summary>
+    /// <paramref name="text"/> cut to <paramref name="most"/> characters at a word where there's one near, so a long
+    /// transcript doesn't fill the model's context; whether it was cut is said by the caller.
+    /// </summary>
+    public static string Cut(string text, int most)
+    {
+        if (text.Length <= most)
+            return text;
+        var space = text.LastIndexOf(' ', most - 1, Math.Min(most, 80));
+        return text[..(space > 0 ? space : most)].TrimEnd() + "…";
+    }
+}

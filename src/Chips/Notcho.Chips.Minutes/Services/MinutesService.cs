@@ -511,7 +511,8 @@ public sealed class MinutesService
         Usage.Action("minutes.save", ("kind", "recording"));
     }
 
-    MinutesMeeting? Find(string id)
+    /// <summary>A meeting by its id, recording, on its way or done; null when there's none.</summary>
+    public MinutesMeeting? Find(string id)
     {
         lock (this.gate)
             return this.meetings.FirstOrDefault(m => m.Id == id);

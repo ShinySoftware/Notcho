@@ -36,5 +36,7 @@ public sealed class TodayChip : NotchoChip
             t.RebuildOnSettings<TodaySettings>(nameof(TodaySettings.TodayWrapUpHour));
             t.OnOpen = sp => _ = sp.GetRequiredService<TodayService>().RefreshAsync();
         });
+        // The Assistant reads the day and its wrap-up, as the sources offer them.
+        chip.AiTools<TodayAiTools>();
     }
 }

@@ -113,6 +113,34 @@ sealed class PortsService
         }
     }
 
+    /// <summary>
+    /// Reads the list once now, off the UI thread, with every process's project found before it answers: what the
+    /// Assistant's <c>ports_list</c> and <c>ports_stop</c> go by. Neither keeps the reading nor raises <see cref="Changed"/>,
+    /// so asking never starts the tab's reading; null on a head that can't list listeners.
+    /// </summary>
+    public async Task<IReadOnlyList<PortRow>?> ReadNowAsync()
+    {
+        if (this.ports is not { } source)
+            return null;
+        return await Task.Run(() => PortList.Arrange(source.Read(), this.ProjectNow, Environment.ProcessId)).ConfigureAwait(false);
+    }
+
+    /// <summary>A folder's project, looked for now when it isn't known yet (on a thread that can wait for the disk), and kept.</summary>
+    string? ProjectNow(string? folder)
+    {
+        if (folder is null)
+            return null;
+        lock (this.projects)
+        {
+            if (this.projects.TryGetValue(folder, out var known))
+                return known;
+        }
+        var found = ProjectFolder.Find(folder, this.home, ProjectFolder.OnDisk);
+        lock (this.projects)
+            this.projects[folder] = found;
+        return found;
+    }
+
     /// <summary>Opened again: folders are looked at afresh, as one may have become a project since.</summary>
     public void Opened()
     {
@@ -171,8 +199,15 @@ sealed class PortsService
         });
     }
 
-    async Task StopAsync(PortRow row)
+    /// <summary>
+    /// Stops the row's process as the tab's second click does: asked to finish up, ended a few seconds later if it's still
+    /// there, the line under the list saying how it went. Never Notcho's own process, nor one while another is stopping.
+    /// The Assistant's <c>ports_stop</c> comes here too.
+    /// </summary>
+    public async Task<PortStop> StopAsync(PortRow row)
     {
+        if (row.Pid <= 0 || row.IsNotcho || row.Pid == Environment.ProcessId || this.StoppingPid != 0)
+            return PortStop.Refused;
         this.StoppingPid = row.Pid;
         this.RaiseChanged();
         var result = await Task.Run(() => this.Stop(row.Pid));
@@ -181,6 +216,7 @@ sealed class PortsService
         this.LastStop = (result, row.ProcessName ?? row.Pid.ToString());
         this.RaiseChanged();
         await this.RefreshAsync();
+        return result;
     }
 
     /// <summary>Asks the process to finish up, waits a little, then ends it outright if it's still there.</summary>

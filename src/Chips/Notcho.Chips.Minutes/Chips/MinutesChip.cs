@@ -46,6 +46,8 @@ public sealed class MinutesChip : NotchoChip
         chip.Notch<MinutesNotch>();
         chip.Item<MinutesItem>();
         chip.DayRecap<MinutesRecap>();
+        // The Assistant finds and reads past meetings; nothing it can do starts a recording.
+        chip.AiTools<MinutesAiTools>();
         chip.DeckActions<MinutesDeckActions>();
         chip.Services.AddSingleton<MinutesStart>();
         chip.Lifecycle<MinutesStart>();
