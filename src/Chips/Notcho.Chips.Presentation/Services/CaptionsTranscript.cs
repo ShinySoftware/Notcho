@@ -26,6 +26,9 @@ sealed class CaptionsTranscript
     /// <summary>The phrase being said now, growing in place; empty between phrases.</summary>
     public string Partial { get; private set; } = "";
 
+    /// <summary>How many phrases have been committed since it was made: grows by one with each, so a listener tells one was.</summary>
+    public long Said { get; private set; }
+
     /// <summary>Nothing to show.</summary>
     public bool IsEmpty => this.phrases.Count == 0 && this.Partial.Length == 0;
 
@@ -53,6 +56,7 @@ sealed class CaptionsTranscript
             return had;
         this.lastHeard = now;
         this.phrases.Add(said);
+        this.Said++;
         if (this.phrases.Count > KeptPhrases)
             this.phrases.RemoveRange(0, this.phrases.Count - KeptPhrases);
         return true;

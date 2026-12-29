@@ -640,6 +640,18 @@ The design, so it isn't redone:
   to them. A phone's `StartRemotelyAsync` turns them on (the listening hears the phone underneath); `StopRemotelyAsync`
   leaves the listening once the phrase is shown with the phone as the source, and with the computer as the source they
   carry on hearing its microphone once the module lets the phone go (their `IsListening` is the phone talking to them).
+- **On the audience's phones** (`AudienceCaptions`, tested): while captions are up, the audience view is on and
+  `PresentationAudienceCaptions` says so (on to start with; the Audience card's chip), `AudienceService` hands it each
+  phrase said (`CaptionsService.PhraseSaid`) and the one being said (`Partial`). Phones follow `/api/captions` with a
+  version of their own (an `AudienceSignal`, at most an answer every 300 ms, the latest), so partials never move the
+  state; the state says only `captions` on or off. Each phone may pick a language (`/api/languages`, the SDK's
+  `ITextTranslation.Languages`, each by its own name): a phrase is translated once a language (`TranslateAsync`, the
+  Translation tab's engine, never its state), only into languages asked for within `LanguageLapse`, at most
+  `MaxLanguages` at once (one past them is told it's `crowded` and gets the words as spoken), with a cache for the same
+  words again. The phrase being said goes only to phones reading as spoken (a translated phone is told someone's
+  `speaking`): another language mixed into its own, many times a second, and a request a word, would be worse than a
+  phrase arriving once it's said. Without a translator everyone reads the words as spoken. Off, every word, translation
+  and the cache go, and a translation on its way is dropped. Never in `Usage`.
 
 ## Hearing the computer (Now Playing's visualizer, the lights' music)
 

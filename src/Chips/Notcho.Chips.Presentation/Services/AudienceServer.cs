@@ -78,6 +78,9 @@ sealed class AudienceServer : IAsyncDisposable
     readonly SemaphoreSlim lifecycle = new(1, 1);
     readonly AudienceSignal state = new(TimeSpan.Zero);
     readonly AudienceSignal questions = new(TimeSpan.FromSeconds(1));
+    /// <summary>The captions' version: their words grow many times a second, so the phones are answered a few times a second, with the latest.</summary>
+    readonly AudienceSignal captionsSignal = new(TimeSpan.FromMilliseconds(300));
+    readonly AudienceCaptions? captions;
     readonly Lock listGate = new();
     /// <summary>The question list as every phone is sent it, made once for <see cref="listVersion"/>.</summary>
     IReadOnlyList<AudienceQuestionWire> list = [];
@@ -85,8 +88,12 @@ sealed class AudienceServer : IAsyncDisposable
     HttpServer? server;
     QuickTunnel? tunnel;
 
-    public AudienceServer(AudienceRoom room, IAudienceShow show, AudiencePage page, ILoggerFactory? loggers = null)
+    /// <param name="captions">Live captions for the phones; none, and the page never shows them.</param>
+    public AudienceServer(AudienceRoom room, IAudienceShow show, AudiencePage page, ILoggerFactory? loggers = null, AudienceCaptions? captions = null)
     {
+        this.captions = captions;
+        this.captions?.Changed += this.OnChanged;
+        this.captions?.Updated += this.OnCaptionsUpdated;
         this.room = room;
         this.show = show;
         this.page = page;
@@ -128,6 +135,16 @@ sealed class AudienceServer : IAsyncDisposable
 
     /// <summary>The version the page is told; grows with every change to the room's state or the show.</summary>
     public long Version => this.state.Version;
+
+    /// <summary>The least time between two answers to the pages following the captions.</summary>
+    public TimeSpan CaptionsEvery
+    {
+        get => this.captionsSignal.Every;
+        set => this.captionsSignal.Every = value;
+    }
+
+    /// <summary>The captions' version; grows with their words and translations, gathered up.</summary>
+    public long CaptionsVersion => this.captionsSignal.Version;
 
     /// <summary>The question list's version; grows with the questions' changes, gathered up.</summary>
     public long QuestionsVersion => this.questions.Version;
@@ -198,6 +215,7 @@ sealed class AudienceServer : IAsyncDisposable
         // Pages still waiting are answered, and find the server gone on their next ask.
         this.state.Bump();
         this.questions.Bump();
+        this.captionsSignal.Bump();
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -275,6 +293,8 @@ sealed class AudienceServer : IAsyncDisposable
     {
         this.room.StateChanged -= this.OnChanged;
         this.room.QuestionsChanged -= this.OnQuestionsChanged;
+        this.captions?.Changed -= this.OnChanged;
+        this.captions?.Updated -= this.OnCaptionsUpdated;
         this.show.Changed -= this.OnChanged;
         await this.StopAsync();
     }
@@ -344,6 +364,17 @@ sealed class AudienceServer : IAsyncDisposable
             await this.QuestionsAsync(ctx);
             return;
         }
+        if (reads && path == "/api/captions")
+        {
+            await this.CaptionsAsync(ctx);
+            return;
+        }
+        if (reads && path == "/api/languages")
+        {
+            ctx.Response.Headers.Set("Cache-Control", "no-cache");
+            await WriteAsync(ctx, 200, this.Languages(), AudienceJson.Default.AudienceLanguagesWire);
+            return;
+        }
         if (reads && path.StartsWith("/api/slide/", StringComparison.Ordinal))
         {
             await this.PictureAsync(ctx, path["/api/slide/".Length..]);
@@ -378,6 +409,29 @@ sealed class AudienceServer : IAsyncDisposable
         ctx.Response.Headers.Set("Cache-Control", "no-store");
         await WriteAsync(ctx, 200, this.Questions(ctx.Request.Query["client"].ToString()), AudienceJson.Default.AudienceQuestionsWire);
     }
+
+    /// <summary>
+    /// The captions in the phone's language (<c>lang</c>, or as spoken), once their version is newer than <c>since</c>:
+    /// whatever they are by then, so a phone that's slow to ask skips straight to the newest words.
+    /// </summary>
+    async Task CaptionsAsync(HttpContext ctx)
+    {
+        if (!await this.captionsSignal.WaitAsync(Since(ctx), Wait, MaxWaiting, ctx.RequestAborted))
+            return;
+        ctx.Response.Headers.Set("Cache-Control", "no-store");
+        await WriteAsync(ctx, 200, this.Captions(ctx.Request.Query["lang"].ToString()), AudienceJson.Default.AudienceCaptionsWire);
+    }
+
+    /// <summary>The captions as a phone reading <paramref name="language"/> sees them; off without any.</summary>
+    internal AudienceCaptionsWire Captions(string? language)
+    {
+        var version = this.captionsSignal.Version;
+        return this.captions?.View(version, language) ?? new AudienceCaptionsWire(version, false, null, false, [], "", false);
+    }
+
+    /// <summary>The languages a phone may read captions in, by their own names; none without a translator.</summary>
+    internal AudienceLanguagesWire Languages()
+        => new((this.captions?.Languages ?? []).Select(l => new AudienceLanguageWire(l.Code, l.Name)).ToList());
 
     /// <summary>The version a page has, from its <c>since</c>; 0 (older than any) when it has none.</summary>
     static long Since(HttpContext ctx)
@@ -416,12 +470,13 @@ sealed class AudienceServer : IAsyncDisposable
         var now = this.show.Now();
         var questions = this.room.QuestionsOn;
         var list = this.room.QuestionListOn;
+        var captioned = this.captions?.IsOn == true;
         // The poll is the audience's once it opens; a poll still being got ready isn't shown.
         var poll = this.room.Poll is { State: not PollState.Ready } p ? Wire(p, this.room.VotedFor(client), this.room.Now) : null;
         if (now == null)
-            return new AudienceState(version, false, null, null, 0, 0, 0, "slide", questions, poll, this.room.ReactionsOn, list);
+            return new AudienceState(version, false, null, null, 0, 0, 0, "slide", questions, poll, this.room.ReactionsOn, list, captioned);
         var screen = now.AtEnd ? "end" : now.Screen switch { ShowScreen.Black => "black", ShowScreen.White => "white", _ => "slide" };
-        return new AudienceState(version, true, now.Title, now.DeckId, now.Slide, now.Position, now.Count, screen, questions, poll, this.room.ReactionsOn, list);
+        return new AudienceState(version, true, now.Title, now.DeckId, now.Slide, now.Position, now.Count, screen, questions, poll, this.room.ReactionsOn, list, captioned);
     }
 
     /// <summary>
@@ -622,4 +677,6 @@ sealed class AudienceServer : IAsyncDisposable
     void OnChanged(object? sender, EventArgs e) => this.state.Bump();
 
     void OnQuestionsChanged(object? sender, EventArgs e) => this.questions.Bump();
+
+    void OnCaptionsUpdated(object? sender, EventArgs e) => this.captionsSignal.Bump();
 }

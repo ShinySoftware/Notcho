@@ -575,9 +575,7 @@ public sealed class TranslationService
         string? problem = null;
         try
         {
-            result = ai != null ? await this.AiAsync(ai, engine, text, from, to, cancel).ConfigureAwait(true)
-                : this.UsesDeepL(from, to) ? await this.DeepLAsync(text, from, to, cancel).ConfigureAwait(true)
-                : await this.MyMemoryAsync(text, from, to, cancel).ConfigureAwait(true);
+            result = await this.WithAsync(ai, engine, text, from, to, cancel).ConfigureAwait(true);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
@@ -598,6 +596,41 @@ public sealed class TranslationService
             return;
         this.translatedKey = result != null ? key : null;
         this.Show(result?.Text, from == TranslationLanguage.Auto ? TranslationLanguage.FromDetected(result?.DetectedLanguage) : null, problem);
+    }
+
+    /// <summary>The text translated by the engine given: the AI service, else DeepL where it has both languages, else MyMemory.</summary>
+    /// <exception cref="TranslationException">The engine couldn't, with why.</exception>
+    Task<TranslationResult> WithAsync(IAiChat? ai, string engine, string text, TranslationLanguage from, TranslationLanguage to, CancellationToken cancel)
+        => ai != null ? this.AiAsync(ai, engine, text, from, to, cancel)
+            : this.UsesDeepL(from, to) ? this.DeepLAsync(text, from, to, cancel)
+            : this.MyMemoryAsync(text, from, to, cancel);
+
+    /// <summary>
+    /// Text translated for another feature (<see cref="ITextTranslation.TranslateAsync"/>), with the engine the tab would
+    /// pick for these languages, never touching the tab's text, translation or state: null when it couldn't, or the
+    /// languages are the same. At most <see cref="MaxLength"/> characters go.
+    /// </summary>
+    public async Task<string?> TranslateQuietlyAsync(string text, TranslationLanguage from, TranslationLanguage to, CancellationToken cancel)
+    {
+        var words = text.Length > MaxLength ? text[..MaxLength] : text;
+        if (String.IsNullOrWhiteSpace(words) || from.Code == to.Code)
+            return null;
+        var ai = this.PickedAi;
+        var engine = this.EngineFor(ai, from, to);
+        try
+        {
+            var result = await this.WithAsync(ai, engine, words, from, to, cancel).ConfigureAwait(false);
+            return result.Text.Length > 0 ? result.Text : null;
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is TranslationException or HttpRequestException or TaskCanceledException or IOException)
+        {
+            this.logger.LogDebug(ex, "Translating for another feature with {Engine} failed", engine);
+            return null;
+        }
     }
 
     void Show(string? translation, TranslationLanguage? detected, string? problem)

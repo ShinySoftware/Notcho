@@ -175,4 +175,7 @@
   <data name="FromTheAudience" xml:space="preserve">
     <value>Pregunta del público</value>
   </data>
+  <data name="CaptionsOnPhones" xml:space="preserve">
+    <value>Subtítulos en los móviles</value>
+  </data>
 </root>

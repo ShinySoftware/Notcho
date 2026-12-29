@@ -39,8 +39,16 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
     int pending;
 
     /// <param name="lowerThirds">On air's lower third, to put a question on; none without it.</param>
-    public AudienceService(PresenterShowService shows, AudienceRoom room, PollLibrary polls, DesktopSettings settings, IDispatcher dispatcher, ILoggerFactory loggers, Notcho.Services.AudiencePageLocalized pageStrings, IEnumerable<IReactionPlayer>? players = null, IEnumerable<ILowerThird>? lowerThirds = null)
+    /// <param name="captions">Live captions, which the phones show while they're up.</param>
+    /// <param name="phoneCaptions">The captions as the phones read them, each in its own language.</param>
+    public AudienceService(PresenterShowService shows, AudienceRoom room, PollLibrary polls, DesktopSettings settings, IDispatcher dispatcher, ILoggerFactory loggers, Notcho.Services.AudiencePageLocalized pageStrings, CaptionsService captions, AudienceCaptions phoneCaptions, IEnumerable<IReactionPlayer>? players = null, IEnumerable<ILowerThird>? lowerThirds = null)
     {
+        this.captions = captions;
+        this.PhoneCaptions = phoneCaptions;
+        // What's said goes to the phones only while they're shown captions (AudienceCaptions takes nothing while off).
+        captions.PhraseSaid += (_, phrase) => phoneCaptions.Said(phrase);
+        captions.WordsChanged += (_, _) => phoneCaptions.Hear(captions.Partial);
+        captions.StatusChanged += (_, _) => this.FollowCaptions();
         this.reactions = players?.FirstOrDefault(p => p.CanPlay);
         this.lowerThird = lowerThirds?.FirstOrDefault();
         // Taken down (from On air, or by anyone): no question is on it any more.
@@ -66,10 +74,11 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
             this.ShowChanged?.Invoke(this, EventArgs.Empty);
             this.dispatcher.Dispatch(this.OpenPollOnSlide);
         };
-        this.server = new AudienceServer(room, this, new AudiencePage(pageStrings), loggers);
+        this.server = new AudienceServer(room, this, new AudiencePage(pageStrings), loggers, phoneCaptions);
         this.server.Changed += (_, _) =>
         {
             this.Room.SetAddress(this.JoinUrl);
+            this.FollowCaptions();
             this.Soon();
         };
         room.Changed += (_, _) => this.Soon();
@@ -155,6 +164,35 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
             this.Room.QuestionListOn = value;
         }
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // Captions on the phones
+    // ---------------------------------------------------------------------------------------------
+
+    readonly CaptionsService captions;
+
+    /// <summary>The captions as the phones read them.</summary>
+    public AudienceCaptions PhoneCaptions { get; }
+
+    /// <summary>This computer shows live captions, so the phones can have them too.</summary>
+    public bool CanCaption => this.captions.IsSupported;
+
+    /// <summary>The phones show live captions while they're up, each in its own language.</summary>
+    public bool CaptionsOn
+    {
+        get => this.settings.PresentationAudienceCaptions;
+        set
+        {
+            this.settings.PresentationAudienceCaptions = value;
+            this.FollowCaptions();
+        }
+    }
+
+    /// <summary>
+    /// The phones have captions while the audience view is on, captions are up and Settings lets them; any of those going,
+    /// and every word the phones had goes with it.
+    /// </summary>
+    void FollowCaptions() => this.PhoneCaptions.SetOn(this.IsRunning && this.captions.IsOn && this.settings.PresentationAudienceCaptions);
 
     // ---------------------------------------------------------------------------------------------
     // A question as a lower third
@@ -341,6 +379,7 @@ sealed class AudienceService : IAudienceShow, IAudienceSwitch, IAsyncDisposable
         this.Room.QuestionsOn = this.settings.PresentationAudienceQuestions;
         this.Room.QuestionListOn = this.settings.PresentationAudienceQuestionList;
         this.Room.ReactionsOn = this.ReactionsOn;
+        this.FollowCaptions();
     }
 
     /// <summary>

@@ -205,4 +205,22 @@
   <data name="BoardAnswered" xml:space="preserve">
     <value>That one has been answered already.</value>
   </data>
+  <data name="CaptionsTitle" xml:space="preserve">
+    <value>Live captions</value>
+  </data>
+  <data name="CaptionsLanguage" xml:space="preserve">
+    <value>Language of the captions</value>
+  </data>
+  <data name="CaptionsAsSpoken" xml:space="preserve">
+    <value>As spoken</value>
+  </data>
+  <data name="CaptionsWaiting" xml:space="preserve">
+    <value>The speaker's words show here as they're said.</value>
+  </data>
+  <data name="CaptionsCrowded" xml:space="preserve">
+    <value>Too many languages at once: showing the words as spoken.</value>
+  </data>
+  <data name="CaptionsSomeAsSpoken" xml:space="preserve">
+    <value>Some lines couldn't be translated and show as spoken.</value>
+  </data>
 </root>

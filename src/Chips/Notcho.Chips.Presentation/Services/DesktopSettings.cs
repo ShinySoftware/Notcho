@@ -276,6 +276,16 @@ public sealed partial class DesktopSettings : ChipSettings
     }
 
     /// <summary>
+    /// While live captions are up, the audience page shows them too, each phone in the language it picks (translated when
+    /// Translation runs). On until turned off; only ever while captions and the audience view are both on.
+    /// </summary>
+    public bool PresentationAudienceCaptions
+    {
+        get => this.Bool(nameof(this.PresentationAudienceCaptions), true);
+        set => this.Set(nameof(this.PresentationAudienceCaptions), value);
+    }
+
+    /// <summary>
     /// The audience view takes reactions from the audience page, floating them up the slide show's display. On until
     /// turned off; only a fixed set of emoji, never anything typed.
     /// </summary>

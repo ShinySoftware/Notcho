@@ -32,7 +32,29 @@ interface IAudienceShow
 /// <param name="Questions">Questions are being taken.</param>
 /// <param name="Reactions">Reactions are being taken: the page shows its buttons while the show runs.</param>
 /// <param name="QuestionList">The questions asked are listed for the room to upvote: the page follows them at <c>/api/questions</c>.</param>
-public sealed record AudienceState(long Version, bool Live, string? Title, string? Deck, int Slide, int Position, int Count, string Screen, bool Questions, AudiencePollWire? Poll, bool Reactions = false, bool QuestionList = false);
+/// <param name="Captions">Live captions are shown to the phones: the page follows them at <c>/api/captions</c>.</param>
+public sealed record AudienceState(long Version, bool Live, string? Title, string? Deck, int Slide, int Position, int Count, string Screen, bool Questions, AudiencePollWire? Poll, bool Reactions = false, bool QuestionList = false, bool Captions = false);
+
+/// <summary>
+/// Live captions as one phone reads them, followed on their own (<c>/api/captions</c>) with a version of their own, as
+/// they change many times a second: the newest only, and never the state.
+/// </summary>
+/// <param name="On">Captions are shown to the phones at all.</param>
+/// <param name="Language">The language the lines are in, by its code; null for as spoken.</param>
+/// <param name="Crowded">The phone asked for a language there wasn't room for: the lines are as spoken.</param>
+/// <param name="Lines">The last phrases said, oldest first: translated where <see cref="AudienceCaptionLine.Translated"/> says.</param>
+/// <param name="Partial">The phrase being said, as spoken; always empty for a phone reading another language.</param>
+/// <param name="Speaking">Words are coming: a phrase being said, or one being translated.</param>
+public sealed record AudienceCaptionsWire(long Version, bool On, string? Language, bool Crowded, IReadOnlyList<AudienceCaptionLine> Lines, string Partial, bool Speaking);
+
+/// <summary>A phrase said, by an id that grows with each, in the phone's language or (where it couldn't be) as spoken.</summary>
+public sealed record AudienceCaptionLine(long Id, string Text, bool Translated);
+
+/// <summary>The languages a phone may read captions in, each by its own name; empty when they can't be translated.</summary>
+public sealed record AudienceLanguagesWire(IReadOnlyList<AudienceLanguageWire> Languages);
+
+/// <summary>A language by its code and its name in itself.</summary>
+public sealed record AudienceLanguageWire(string Code, string Name);
 
 /// <summary>
 /// The questions as the room sees them, followed on their own (<c>/api/questions</c>) with a version of their own, so a
@@ -94,5 +116,7 @@ public sealed record AudienceRefusal(string Error);
 [JsonSerializable(typeof(AudienceReact))]
 [JsonSerializable(typeof(AudienceUpvote))]
 [JsonSerializable(typeof(AudienceQuestionsWire))]
+[JsonSerializable(typeof(AudienceCaptionsWire))]
+[JsonSerializable(typeof(AudienceLanguagesWire))]
 [JsonSerializable(typeof(AudienceRefusal))]
 partial class AudienceJson : JsonSerializerContext;

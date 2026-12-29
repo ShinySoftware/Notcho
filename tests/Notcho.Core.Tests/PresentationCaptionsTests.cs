@@ -276,6 +276,23 @@ public sealed class PresentationCaptionsTests
     }
 
     [Fact]
+    public async Task APhraseSaidToItsEnd_IsToldWithItsWords_ForTheAudiencesPhones()
+    {
+        var c = Make();
+        var said = new List<string>();
+        c.Captions.PhraseSaid += (_, phrase) => said.Add(phrase);
+        await c.Captions.TurnOnAsync(CaptionsFrom.Person);
+
+        c.Recognizer.Say("good mor", false);
+        await WaitFor(() => c.Captions.Partial == "good mor");
+        Assert.Empty(said);
+        c.Recognizer.Say("Good morning.", true);
+        await WaitFor(() => said.Count == 1);
+        Assert.Equal(["Good morning."], said);
+        Assert.Equal("", c.Captions.Partial);
+    }
+
+    [Fact]
     public async Task WhatsSaidToDictationAndTheAssistant_IsCaptionedToo()
     {
         var c = Make();

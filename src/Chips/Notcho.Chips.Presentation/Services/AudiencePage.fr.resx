@@ -169,4 +169,22 @@
   <data name="BoardAnswered" xml:space="preserve">
     <value>On a déjà répondu à celle-ci.</value>
   </data>
+  <data name="CaptionsTitle" xml:space="preserve">
+    <value>Sous-titres en direct</value>
+  </data>
+  <data name="CaptionsLanguage" xml:space="preserve">
+    <value>Langue des sous-titres</value>
+  </data>
+  <data name="CaptionsAsSpoken" xml:space="preserve">
+    <value>Langue d'origine</value>
+  </data>
+  <data name="CaptionsWaiting" xml:space="preserve">
+    <value>Les paroles de l'orateur s'affichent ici au fur et à mesure.</value>
+  </data>
+  <data name="CaptionsCrowded" xml:space="preserve">
+    <value>Trop de langues à la fois : les paroles s'affichent dans leur langue d'origine.</value>
+  </data>
+  <data name="CaptionsSomeAsSpoken" xml:space="preserve">
+    <value>Certaines lignes n'ont pas pu être traduites et s'affichent dans leur langue d'origine.</value>
+  </data>
 </root>

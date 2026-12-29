@@ -9,6 +9,7 @@
     const sleep = ms => new Promise(done => setTimeout(done, ms));
     const HEADER = 'X-Notcho-Audience';
     const CLIENT_KEY = 'notcho.audience.client';
+    const LANGUAGE_KEY = 'notcho.audience.language';
 
     // This phone's own id: random, kept in the browser so a reload is still one vote.
     const client = (() => {
@@ -459,6 +460,115 @@
         }
     }
 
+    // ---------------------------------------------------------------- live captions
+
+    // The language this phone reads them in, by its code; empty for as spoken. Kept in the browser, as the id is.
+    let language = (() => {
+        try { return localStorage.getItem(LANGUAGE_KEY) || ''; } catch { return ''; }
+    })();
+    let captionsVersion = 0;
+    let followingCaptions = false;
+    let languagesLoaded = false;
+    // Asks again at once when the language changes, rather than waiting out the answer on its way.
+    let captionsAsk = null;
+
+    async function loadLanguages() {
+        if (languagesLoaded)
+            return;
+        languagesLoaded = true;
+        try {
+            const response = await fetch('/api/languages', { cache: 'no-cache' });
+            const offered = response.ok ? (await response.json()).languages : [];
+            const pick = $('captionsLanguage');
+            if (!offered.length) {
+                pick.classList.add('hidden');
+                return;
+            }
+            const spoken = document.createElement('option');
+            spoken.value = '';
+            spoken.textContent = S.CaptionsAsSpoken;
+            pick.replaceChildren(spoken, ...offered.map(l => {
+                const option = document.createElement('option');
+                option.value = l.code;
+                option.textContent = l.name;
+                return option;
+            }));
+            if (!offered.some(l => l.code === language))
+                language = '';
+            pick.value = language;
+            pick.classList.remove('hidden');
+        } catch {
+            languagesLoaded = false;
+        }
+    }
+
+    function pickLanguage() {
+        language = $('captionsLanguage').value || '';
+        try { localStorage.setItem(LANGUAGE_KEY, language); } catch { /* kept for this visit only */ }
+        captionsVersion = 0;
+        if (captionsAsk)
+            captionsAsk.abort();
+    }
+
+    function renderCaptions(c) {
+        const card = $('captions');
+        if (!c || !c.on) {
+            card.classList.add('hidden');
+            $('captionsLines').replaceChildren();
+            return;
+        }
+        card.classList.remove('hidden');
+        const lines = c.lines.map((line, i) => {
+            const p = document.createElement('p');
+            p.textContent = line.text;
+            if (i < c.lines.length - 2)
+                p.className = 'older';
+            return p;
+        });
+        if (c.partial) {
+            const p = document.createElement('p');
+            p.className = 'partial';
+            p.textContent = c.partial;
+            lines.push(p);
+        } else if (c.speaking) {
+            const p = document.createElement('p');
+            p.className = 'waiting';
+            p.textContent = '\u2026';
+            lines.push(p);
+        }
+        $('captionsLines').replaceChildren(...lines);
+        const untranslated = c.language && c.lines.some(l => !l.translated);
+        $('captionsNote').textContent = c.crowded ? S.CaptionsCrowded
+            : lines.length === 0 ? S.CaptionsWaiting
+            : untranslated ? S.CaptionsSomeAsSpoken
+            : '';
+    }
+
+    async function followCaptions() {
+        if (followingCaptions)
+            return;
+        followingCaptions = true;
+        loadLanguages();
+        for (;;) {
+            captionsAsk = new AbortController();
+            try {
+                const response = await fetch(`/api/captions?since=${captionsVersion}&lang=${encodeURIComponent(language)}`, { cache: 'no-store', signal: captionsAsk.signal });
+                if (!response.ok)
+                    throw new Error(String(response.status));
+                const captions = await response.json();
+                const changed = captions.version !== captionsVersion;
+                captionsVersion = captions.version;
+                renderCaptions(captions);
+                if (!changed)
+                    await sleep(500);
+            } catch (e) {
+                // A new language picked: asked again at once. Anything else: a moment, then again.
+                if (!(e && e.name === 'AbortError'))
+                    await sleep(3000);
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- following the show
 
     async function follow() {
@@ -475,6 +585,10 @@
                 renderPoll(state.poll);
                 renderAsk(state.questions);
                 renderReact(state.live && state.reactions);
+                if (state.captions)
+                    followCaptions();
+                else
+                    renderCaptions(null);
                 if (state.questionList)
                     followBoard();
                 else if (board)
@@ -490,6 +604,7 @@
     }
 
     $('askSend').addEventListener('click', ask);
+    $('captionsLanguage').addEventListener('change', pickLanguage);
     buildReactions();
     follow();
 })();

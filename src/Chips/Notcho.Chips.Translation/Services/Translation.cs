@@ -11,7 +11,9 @@ namespace Notcho.Services;
 /// <param name="Speech">The culture its words are read aloud in, so the voice speaks the language.</param>
 /// <param name="DeepLSource">DeepL's code for it as the language translated from; null where DeepL doesn't have it.</param>
 /// <param name="DeepLTarget">DeepL's code for it as the language translated into; null where DeepL doesn't have it.</param>
-public sealed record TranslationLanguage(string Code, string Name, string Speech, string? DeepLSource, string? DeepLTarget)
+/// <param name="Native">Its name in itself, the same in every language Notcho shows ("Français", "日本語"), for a picker
+/// someone else reads: the audience's phones pick their captions' language by it.</param>
+public sealed record TranslationLanguage(string Code, string Name, string Speech, string? DeepLSource, string? DeepLTarget, string Native)
 {
     /// <summary>The code for "work out the language from the text", as a source only.</summary>
     public const string AutoCode = "auto";
@@ -19,7 +21,7 @@ public sealed record TranslationLanguage(string Code, string Name, string Speech
     static readonly TranslationLanguageLocalized L = new(Strings.For<TranslationLanguage>());
 
     /// <summary>The source that's worked out from the text. Never a target.</summary>
-    public static readonly TranslationLanguage Auto = new(AutoCode, L.DetectLanguage, "", "", null);
+    public static readonly TranslationLanguage Auto = new(AutoCode, L.DetectLanguage, "", "", null, "");
 
     /// <summary>
     /// Every language that can be translated into, in the picker's order. Each is one both engines handle,
@@ -27,38 +29,38 @@ public sealed record TranslationLanguage(string Code, string Name, string Speech
     /// </summary>
     public static readonly IReadOnlyList<TranslationLanguage> All =
     [
-        new("en", L.LangEn, "en-US", "EN", "EN-US"),
-        new("es", L.LangEs, "es-ES", "ES", "ES"),
-        new("fr", L.LangFr, "fr-FR", "FR", "FR"),
-        new("de", L.LangDe, "de-DE", "DE", "DE"),
-        new("it", L.LangIt, "it-IT", "IT", "IT"),
-        new("pt", L.LangPt, "pt-PT", "PT", "PT-PT"),
-        new("pt-BR", L.LangPtBr, "pt-BR", "PT", "PT-BR"),
-        new("nl", L.LangNl, "nl-NL", "NL", "NL"),
-        new("pl", L.LangPl, "pl-PL", "PL", "PL"),
-        new("ru", L.LangRu, "ru-RU", "RU", "RU"),
-        new("uk", L.LangUk, "uk-UA", "UK", "UK"),
-        new("tr", L.LangTr, "tr-TR", "TR", "TR"),
-        new("el", L.LangEl, "el-GR", "EL", "EL"),
-        new("sv", L.LangSv, "sv-SE", "SV", "SV"),
-        new("da", L.LangDa, "da-DK", "DA", "DA"),
-        new("no", L.LangNo, "nb-NO", "NB", "NB"),
-        new("fi", L.LangFi, "fi-FI", "FI", "FI"),
-        new("cs", L.LangCs, "cs-CZ", "CS", "CS"),
-        new("sk", L.LangSk, "sk-SK", "SK", "SK"),
-        new("ro", L.LangRo, "ro-RO", "RO", "RO"),
-        new("hu", L.LangHu, "hu-HU", "HU", "HU"),
-        new("bg", L.LangBg, "bg-BG", "BG", "BG"),
-        new("ar", L.LangAr, "ar-SA", "AR", "AR"),
-        new("he", L.LangHe, "he-IL", null, null),
-        new("hi", L.LangHi, "hi-IN", null, null),
-        new("zh-CN", L.LangZhCn, "zh-CN", "ZH", "ZH-HANS"),
-        new("zh-TW", L.LangZhTw, "zh-TW", "ZH", "ZH-HANT"),
-        new("ja", L.LangJa, "ja-JP", "JA", "JA"),
-        new("ko", L.LangKo, "ko-KR", "KO", "KO"),
-        new("id", L.LangId, "id-ID", "ID", "ID"),
-        new("vi", L.LangVi, "vi-VN", null, null),
-        new("th", L.LangTh, "th-TH", null, null)
+        new("en", L.LangEn, "en-US", "EN", "EN-US", "English"),
+        new("es", L.LangEs, "es-ES", "ES", "ES", "Español"),
+        new("fr", L.LangFr, "fr-FR", "FR", "FR", "Français"),
+        new("de", L.LangDe, "de-DE", "DE", "DE", "Deutsch"),
+        new("it", L.LangIt, "it-IT", "IT", "IT", "Italiano"),
+        new("pt", L.LangPt, "pt-PT", "PT", "PT-PT", "Português"),
+        new("pt-BR", L.LangPtBr, "pt-BR", "PT", "PT-BR", "Português (Brasil)"),
+        new("nl", L.LangNl, "nl-NL", "NL", "NL", "Nederlands"),
+        new("pl", L.LangPl, "pl-PL", "PL", "PL", "Polski"),
+        new("ru", L.LangRu, "ru-RU", "RU", "RU", "Русский"),
+        new("uk", L.LangUk, "uk-UA", "UK", "UK", "Українська"),
+        new("tr", L.LangTr, "tr-TR", "TR", "TR", "Türkçe"),
+        new("el", L.LangEl, "el-GR", "EL", "EL", "Ελληνικά"),
+        new("sv", L.LangSv, "sv-SE", "SV", "SV", "Svenska"),
+        new("da", L.LangDa, "da-DK", "DA", "DA", "Dansk"),
+        new("no", L.LangNo, "nb-NO", "NB", "NB", "Norsk"),
+        new("fi", L.LangFi, "fi-FI", "FI", "FI", "Suomi"),
+        new("cs", L.LangCs, "cs-CZ", "CS", "CS", "Čeština"),
+        new("sk", L.LangSk, "sk-SK", "SK", "SK", "Slovenčina"),
+        new("ro", L.LangRo, "ro-RO", "RO", "RO", "Română"),
+        new("hu", L.LangHu, "hu-HU", "HU", "HU", "Magyar"),
+        new("bg", L.LangBg, "bg-BG", "BG", "BG", "Български"),
+        new("ar", L.LangAr, "ar-SA", "AR", "AR", "العربية"),
+        new("he", L.LangHe, "he-IL", null, null, "עברית"),
+        new("hi", L.LangHi, "hi-IN", null, null, "हिन्दी"),
+        new("zh-CN", L.LangZhCn, "zh-CN", "ZH", "ZH-HANS", "简体中文"),
+        new("zh-TW", L.LangZhTw, "zh-TW", "ZH", "ZH-HANT", "繁體中文"),
+        new("ja", L.LangJa, "ja-JP", "JA", "JA", "日本語"),
+        new("ko", L.LangKo, "ko-KR", "KO", "KO", "한국어"),
+        new("id", L.LangId, "id-ID", "ID", "ID", "Bahasa Indonesia"),
+        new("vi", L.LangVi, "vi-VN", null, null, "Tiếng Việt"),
+        new("th", L.LangTh, "th-TH", null, null, "ไทย")
     ];
 
     /// <summary>What the source can be: worked out, then every language.</summary>

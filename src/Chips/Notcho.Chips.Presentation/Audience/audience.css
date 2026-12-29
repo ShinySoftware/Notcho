@@ -40,7 +40,7 @@ html, body {
     -webkit-tap-highlight-color: transparent;
 }
 
-button, input, textarea { font: inherit; color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
 
 .hidden { display: none !important; }
 
@@ -272,6 +272,31 @@ h2 { font-size: 21px; line-height: 1.2; margin: 2px 0 12px; }
 
 @media (prefers-reduced-motion: reduce) {
     .react.sent { animation: none; }
+}
+
+/* ---------------------------------------------------------------- live captions */
+
+.captions { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; min-height: 2.8em; }
+
+.captions p { margin: 0; font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }
+
+.captions p.older { color: var(--secondary); }
+
+.captions p.partial { color: var(--secondary); font-style: italic; }
+
+.captions p.waiting { color: var(--faint); }
+
+.language {
+    flex: none;
+    max-width: 55%;
+    min-height: 36px;
+    padding: 4px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--raised);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
 }
 
 /* ---------------------------------------------------------------- the room's questions */

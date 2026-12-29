@@ -35,6 +35,15 @@
             <div class="progress" id="progress"></div>
         </section>
 
+        <section class="card hidden" id="captions" aria-labelledby="captionsTitle">
+            <div class="poll-top">
+                <div class="eyebrow" id="captionsTitle">{{CaptionsTitle}}</div>
+                <select class="language hidden" id="captionsLanguage" aria-label="{{CaptionsLanguage}}"></select>
+            </div>
+            <div class="captions" id="captionsLines" aria-live="polite"></div>
+            <div class="note" id="captionsNote" role="status"></div>
+        </section>
+
         <section class="card hidden" id="react" aria-labelledby="reactTitle">
             <div class="eyebrow" id="reactTitle">{{ReactTitle}}</div>
             <div class="reactions" id="reactions"></div>

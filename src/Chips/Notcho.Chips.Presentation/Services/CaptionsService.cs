@@ -156,6 +156,15 @@ sealed class CaptionsService : IVoiceInput
     /// <summary>The words showing changed. On the main thread.</summary>
     public event EventHandler? WordsChanged;
 
+    /// <summary>
+    /// A phrase was said to its end, with its words: the audience's phones show it (translated, for those that ask). On the
+    /// main thread. Never kept here past the overlay's own lines.
+    /// </summary>
+    public event EventHandler<string>? PhraseSaid;
+
+    /// <summary>The phrase being said now, growing in place; empty between phrases and while captions are off.</summary>
+    public string Partial => this.transcript.Partial;
+
     /// <summary>Says something changed, and that what shows changed when it did.</summary>
     void RaiseChanged()
     {
@@ -350,9 +359,12 @@ sealed class CaptionsService : IVoiceInput
         // A phrase finished as captions left still shows; words for a listening since joined again don't.
         if (!this.IsOn || (this.listening != null && !ReferenceEquals(joined, this.listening)))
             return;
+        var said = this.transcript.Said;
         if (!this.transcript.Hear(heard.Text, heard.IsFinal, this.time.GetUtcNow()))
             return;
         this.ShowWords();
+        if (this.transcript.Said != said)
+            this.PhraseSaid?.Invoke(this, this.transcript.Phrases[^1]);
         if (heard.IsFinal && this.transcript.Phrases.Count > 0)
             this.guide?.Mark(ShownStep);
     }
