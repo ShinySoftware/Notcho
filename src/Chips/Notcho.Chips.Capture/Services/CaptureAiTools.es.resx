@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Name" xml:space="preserve">
+    <value>Capturas de pantalla</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Con los cambios permitidos, hace una captura de pantalla cuando la pides: la ventana en primer plano, la pantalla o una zona que tú marcas.</value>
+  </data>
+  <data name="UnavailablePresenting" xml:space="preserve">
+    <value>No mientras el modo presentación está activado.</value>
+  </data>
+  <data name="CantTakeHere" xml:space="preserve">
+    <value>Este ordenador no puede hacer ese tipo de captura de pantalla.</value>
+  </data>
+  <data name="Busy" xml:space="preserve">
+    <value>Captura está ocupada con otra captura: vuelve a intentarlo cuando termine.</value>
+  </data>
+  <data name="NeedsPermissionFormat" xml:space="preserve">
+    <value>Notcho necesita permiso para ver la pantalla. Actívalo en {0} y luego cierra y vuelve a abrir Notcho.</value>
+  </data>
+  <data name="ScreenRecording" xml:space="preserve">
+    <value>Ajustes del Sistema ▸ Privacidad y seguridad ▸ Grabación de pantalla</value>
+  </data>
+  <data name="NoWindow" xml:space="preserve">
+    <value>No hay ninguna ventana de otra app en primer plano aquí: haz una captura de la pantalla o de una zona.</value>
+  </data>
+  <data name="FailedFormat" xml:space="preserve">
+    <value>No se pudo hacer la captura de pantalla: {0}</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Se canceló la captura de pantalla (Esc).</value>
+  </data>
+</root>

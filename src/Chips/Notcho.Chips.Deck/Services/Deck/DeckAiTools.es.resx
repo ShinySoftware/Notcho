@@ -55,4 +55,7 @@
   <data name="NotNow" xml:space="preserve">
     <value>Ahora no se puede.</value>
   </data>
+  <data name="OwnToolFormat" xml:space="preserve">
+    <value>Usa la herramienta {1} para «{0}»: espera a que esté hecho y dice adónde fue.</value>
+  </data>
 </root>

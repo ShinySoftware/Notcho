@@ -89,7 +89,7 @@ sealed class DeckAiTools(IEnumerable<IActionCatalog> catalogs, IChipHost chips, 
             return Answer(false, l.UnknownFormat(asked), like.Length > 0 ? new JsonArray(like) : null);
         }
         if (refusal != DeckAiRefusal.None)
-            return Answer(false, this.Why(refusal, action.Name));
+            return Answer(false, this.Why(refusal, action));
 
         var reading = DeckAiRules.Read(action, value, named);
         if (!reading.IsOk)
@@ -110,11 +110,12 @@ sealed class DeckAiTools(IEnumerable<IActionCatalog> catalogs, IChipHost chips, 
         return answer.ToJsonString();
     }
 
-    string Why(DeckAiRefusal refusal, string name) => refusal switch
+    string Why(DeckAiRefusal refusal, DeckAction action) => refusal switch
     {
-        DeckAiRefusal.PersonOnly => l.PersonOnlyFormat(name),
-        DeckAiRefusal.StartsOnlyByPerson => l.StartsOnlyByPersonFormat(name),
-        _ => l.NeedsPickingFormat(name)
+        DeckAiRefusal.PersonOnly => l.PersonOnlyFormat(action.Name),
+        DeckAiRefusal.StartsOnlyByPerson => l.StartsOnlyByPersonFormat(action.Name),
+        DeckAiRefusal.OwnTool => l.OwnToolFormat(action.Name, DeckAiRules.OwnTools[action.Id]),
+        _ => l.NeedsPickingFormat(action.Name)
     };
 
     string Why(DeckAiReading reading, DeckAction action)

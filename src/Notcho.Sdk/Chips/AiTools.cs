@@ -47,6 +47,14 @@ public interface IAiToolSource
     /// <summary>A few sentences added to the system prompt while its tools are given: when to use them, what to confirm first.</summary>
     string? Instructions => null;
 
+    /// <summary>
+    /// A sentence added to the system prompt while its tools are switched off in Settings ▸ Assistant, saying where the
+    /// person switches them on, so the model can tell them when they ask for what the tools do rather than say it can't;
+    /// null to say nothing, as most sources do (and any the head can't run). While they're switched on but not
+    /// available, the model is told <see cref="Unavailable"/> instead.
+    /// </summary>
+    string? WhenOff => null;
+
     /// <summary>The tools: those that only read, and those that change things too when <paramref name="write"/> is true.</summary>
     IEnumerable<AITool> GetTools(bool write);
 }

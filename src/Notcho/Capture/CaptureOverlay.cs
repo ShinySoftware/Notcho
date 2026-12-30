@@ -42,6 +42,9 @@ static class CaptureOverlay
     public static Task<WindowPick?> PickWindowAsync(CancellationToken cancellationToken)
         => new Session(window: true).RunAsync<WindowPick?>(s => s.Window, cancellationToken);
 
+    /// <summary>The front-most ordinary window of another app, by the window server's number and its app's name and title; null when there's none.</summary>
+    public static (uint Id, string Name)? FrontWindow() => WindowInfo.OnScreen().Select(w => ((uint Id, string Name)?)(w.Id, w.Name)).FirstOrDefault();
+
     /// <summary>
     /// Holds a pick on screen: everything else dimmed, it lit, until it's clicked to take it, clicked outside to
     /// pick again, or Esc (or a right click) calls it off.

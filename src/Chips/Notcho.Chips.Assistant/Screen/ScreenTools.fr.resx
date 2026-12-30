@@ -43,4 +43,10 @@
   <data name="AllowControls" xml:space="preserve">
     <value>Autoriser l'accessibilité</value>
   </data>
+  <data name="SwitchOn" xml:space="preserve">
+    <value>Activez Laisser l'Assistant voir l'écran dans Réglages ▸ Assistant ▸ Écran.</value>
+  </data>
+  <data name="SwitchOnAllow" xml:space="preserve">
+    <value>Puis autorisez l'Enregistrement de l'écran quand Notcho le demande.</value>
+  </data>
 </root>

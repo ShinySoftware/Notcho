@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Name" xml:space="preserve">
+    <value>Captures d'écran</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Avec les modifications autorisées, prend une capture d'écran quand vous le demandez : la fenêtre au premier plan, l'écran ou une zone que vous tracez.</value>
+  </data>
+  <data name="UnavailablePresenting" xml:space="preserve">
+    <value>Pas pendant le mode présentation.</value>
+  </data>
+  <data name="CantTakeHere" xml:space="preserve">
+    <value>Cet ordinateur ne peut pas prendre ce genre de capture d'écran.</value>
+  </data>
+  <data name="Busy" xml:space="preserve">
+    <value>Capture est occupé par une autre capture : réessayez quand elle sera terminée.</value>
+  </data>
+  <data name="NeedsPermissionFormat" xml:space="preserve">
+    <value>Notcho a besoin d'une autorisation pour voir l'écran. Activez-la dans {0}, puis quittez et rouvrez Notcho.</value>
+  </data>
+  <data name="ScreenRecording" xml:space="preserve">
+    <value>Réglages Système ▸ Confidentialité et sécurité ▸ Enregistrement de l'écran</value>
+  </data>
+  <data name="NoWindow" xml:space="preserve">
+    <value>Aucune fenêtre d'une autre app n'est au premier plan ici : prenez plutôt l'écran ou une zone.</value>
+  </data>
+  <data name="FailedFormat" xml:space="preserve">
+    <value>La capture d'écran n'a pas pu être prise : {0}</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>La capture d'écran a été annulée (Échap).</value>
+  </data>
+</root>

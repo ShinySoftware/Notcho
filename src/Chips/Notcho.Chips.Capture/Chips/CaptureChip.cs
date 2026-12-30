@@ -46,6 +46,9 @@ public sealed class CaptureChip : NotchoChip
         chip.Notch<CaptureNotch>();
         chip.Item<ScreenRecordingItem>();
         chip.QuickTools<CaptureQuickTools>();
+        chip.DeckActions<CaptureDeckActions>();
+        // "Take a screenshot" for the Assistant, with writing allowed for it.
+        chip.AiTools<CaptureAiTools>();
     }
 }
 

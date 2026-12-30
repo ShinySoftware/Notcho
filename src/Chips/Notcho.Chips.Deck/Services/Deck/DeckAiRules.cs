@@ -17,7 +17,9 @@ public enum DeckAiRefusal
     /// <summary>Only the person's own press may start it, and it isn't on, so running it would start it.</summary>
     StartsOnlyByPerson,
     /// <summary>It needs a script, or an address, a file or some text that only a key's editor gives.</summary>
-    NeedsPicking
+    NeedsPicking,
+    /// <summary>The Assistant has a tool of its own for it, which waits for what it makes (<see cref="DeckAiRules.OwnTools"/>).</summary>
+    OwnTool
 }
 
 /// <summary>What was wrong with the parameters the Assistant gave, from <see cref="DeckAiRules.Read"/>.</summary>
@@ -68,6 +70,18 @@ public static partial class DeckAiRules
         "mirror.bubble", "onair.lowerthird", "onair.brb", "lights.music"
     };
 
+    /// <summary>
+    /// Actions the Assistant does with a tool of its own instead, by the tool's name: a screenshot, which a key only
+    /// starts (an area waits for the person's drag), where <c>capture_screenshot</c> waits for the file and says where it
+    /// went. Not listed to the model, and running one points it at the tool.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> OwnTools = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["capture.area"] = "capture_screenshot",
+        ["capture.window"] = "capture_screenshot",
+        ["capture.screen"] = "capture_screenshot"
+    };
+
     /// <summary>Parts of the deck rather than things a key does: a folder, going back, nothing, and several at once (whose steps are a key's own).</summary>
     public static readonly IReadOnlySet<string> NotActions = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -78,7 +92,7 @@ public static partial class DeckAiRules
     private static partial Regex Hex { get; }
 
     /// <summary>Whether <c>list_actions</c> shows it: available here, something a key does, and needing nothing only a key's editor gives.</summary>
-    public static bool IsListed(DeckAction action) => action.IsAvailable && !action.NeedsPicking && !NotActions.Contains(action.Id);
+    public static bool IsListed(DeckAction action) => action.IsAvailable && !action.NeedsPicking && !NotActions.Contains(action.Id) && !OwnTools.ContainsKey(action.Id);
 
     /// <summary>Why the model may not run <paramref name="action"/> now; <paramref name="isOn"/> is whether it's lit, so a press would stop it.</summary>
     public static DeckAiRefusal Refusal(DeckAction? action, bool isOn)
@@ -87,6 +101,8 @@ public static partial class DeckAiRules
             return DeckAiRefusal.Unknown;
         if (PersonOnly.Contains(action.Id))
             return DeckAiRefusal.PersonOnly;
+        if (OwnTools.ContainsKey(action.Id))
+            return DeckAiRefusal.OwnTool;
         if (StartsOnlyByPerson.Contains(action.Id) && !isOn)
             return DeckAiRefusal.StartsOnlyByPerson;
         if (action.NeedsPicking)

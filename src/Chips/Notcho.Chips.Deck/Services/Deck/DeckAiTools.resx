@@ -55,4 +55,7 @@
   <data name="NotNow" xml:space="preserve">
     <value>That can't be done now.</value>
   </data>
+  <data name="OwnToolFormat" xml:space="preserve">
+    <value>Use the {1} tool for "{0}": it waits for it to be done and says where it went.</value>
+  </data>
 </root>

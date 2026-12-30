@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Name" xml:space="preserve">
+    <value>Screenshots</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>With changes allowed, takes a screenshot when you ask: the window in front, the screen, or an area you drag out.</value>
+  </data>
+  <data name="UnavailablePresenting" xml:space="preserve">
+    <value>Not while presentation mode is on.</value>
+  </data>
+  <data name="CantTakeHere" xml:space="preserve">
+    <value>This computer can't take that kind of screenshot.</value>
+  </data>
+  <data name="Busy" xml:space="preserve">
+    <value>Capture is busy with another capture: try again once it has finished.</value>
+  </data>
+  <data name="NeedsPermissionFormat" xml:space="preserve">
+    <value>Notcho needs permission to see the screen. Turn it on in {0}, then quit and reopen Notcho.</value>
+  </data>
+  <data name="ScreenRecording" xml:space="preserve">
+    <value>System Settings ▸ Privacy &amp; Security ▸ Screen Recording</value>
+  </data>
+  <data name="NoWindow" xml:space="preserve">
+    <value>There's no window of another app in front to take here: take the screen or an area instead.</value>
+  </data>
+  <data name="FailedFormat" xml:space="preserve">
+    <value>The screenshot couldn't be taken: {0}</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>The screenshot was called off (Esc).</value>
+  </data>
+</root>

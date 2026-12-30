@@ -218,6 +218,16 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
     (`stocks_quote` for any symbol, `stocks_followed`). A file is given as its text, never its bytes: a tool's answer can
     carry a picture to Notcho's Claude client, but other services would get it as base64 text, and
     `AssistantAttachments` is the Assistant's own.
+  - `capture` (`CaptureAiTools`, the Capture chip's): only `capture_screenshot`, a writing tool, so only with writing on
+    for it. A `scope` of `window` (the window in front, `IScreenCapture.FrontWindowAsync`, taken without pointing; the
+    Mac's only, so none elsewhere), `screen` or `area` (the person drags it out; Esc comes back `cancelled`), taken through
+    `CaptureService.StartAsync` as the quick tools are (the panel folded away through `INotches.FoldAway`, Capture's
+    settings applying), which returns the saved path for the tool to wait on. It answers the file's name and folder,
+    and puts it on the clipboard or in the tray only when asked (`copy`, `tray`). Refused while presenting, while Capture
+    is busy, and without Screen Recording (it says where to allow it, never `RequestPermissionAsync` from a call).
+    `Usage` `capture.screenshot` with `from` `assistant`, the scope and the outcome, never the file. Capture's Deck keys
+    (`capture.area`, `.window`, `.screen`, the quick tools' ids) are left to it: `DeckAiRules.OwnTools` keeps them out of
+    `list_actions`, and `run_action` points at the tool. An action an AI tool of its own does better goes there too.
   - **Every Deck action** is one source, `deck` (`DeckAiTools`, the Deck chip's): `list_actions` (a query, over the
     catalogue, or the chips' own `IDeckActionSource`s without it) and, with writing, `run_action` (an id, a `value`,
     `parameters` by name), run through `DeckService.RunActionAsync` as a key's press is (`Usage` `deck/<id>` with
@@ -239,6 +249,11 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   results (`SupportsImagesInToolResults`, only Claude's) is sent it as a `DontStore` follow-up (`ScreenFrames.FollowUp`,
   hidden when read back). Not given while `IPresentationMode.IsOn`, which also stops a look under way. `Usage` names are
   `assistant.screen.look`, `.point`, `.mark`, `.stop`: never an app, a label or anything on screen.
+- **A source the model isn't given still tells it how to get it** (`AssistantInterceptor.Hints`, tested): switched off,
+  its `IAiToolSource.WhenOff` (Screen's: switch on Let the Assistant see the screen in Settings ▸ Assistant ▸ Screen, and
+  allow Screen Recording where it isn't yet, in the person's language), so "what am I looking at?" gets how rather than
+  "I can't see your screen"; switched on but not `IsAvailable`, its `Unavailable`; given without writing, where Allow
+  changes is. Screen's `Instructions` say to `screen_look` first for anything about what's on the screen.
 - **Files** wait in `AssistantAttachments` (never on the tab, which is rebuilt) until the runner's `RunPreparing`
   puts them on the last user message as AG-UI parts (`AgUiAttachments`, which the speech library turns into the turn's
   input); a bubble finds them by message id (`SentWith`) or, read back, in the message's parts. They come from a drop

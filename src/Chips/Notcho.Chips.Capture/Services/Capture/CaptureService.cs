@@ -339,13 +339,17 @@ public sealed class CaptureService
     /// <param name="foldAway">Folds the panel back to the peek, so it isn't in the way or in the shot.</param>
     /// <param name="window">A window picked from the tab's list, on a head that doesn't pick them on screen.</param>
     /// <param name="mode">Screenshot or record whatever the tab's choice is (Capture's key); the tab's choice when null.</param>
-    public async Task StartAsync(CaptureScope scope, Action foldAway, CaptureWindow? window = null, CaptureMode? mode = null)
+    /// <returns>
+    /// The screenshot's path once it's saved, for a caller that waits for it (the Assistant's); null when nothing was
+    /// saved (called off, failed, busy, not allowed, the text read or a recording started, which is saved when it stops).
+    /// </returns>
+    public async Task<string?> StartAsync(CaptureScope scope, Action foldAway, CaptureWindow? window = null, CaptureMode? mode = null)
     {
         if (this.capture is not { } platform || this.IsBusy)
-            return;
+            return null;
 
         if (!await this.BeginAsync(platform, CaptureState.Choosing))
-            return;
+            return null;
 
         var taking = mode ?? this.Mode;
         var cancel = this.cancel = new CancellationTokenSource();
@@ -369,13 +373,13 @@ public sealed class CaptureService
             if (target == null)
             {
                 this.Set(CaptureState.Idle);
-                return;
+                return null;
             }
 
             if (taking == CaptureMode.Screenshot)
             {
                 await this.CountDownAsync(cancel.Token);
-                await this.ScreenshotAsync(platform, target, cancel.Token);
+                return await this.ScreenshotAsync(platform, target, cancel.Token);
             }
             else if (taking == CaptureMode.Text)
             {
@@ -403,7 +407,14 @@ public sealed class CaptureService
             this.Message = ex.Message;
             this.Set(CaptureState.Idle);
         }
+        return null;
     }
+
+    /// <summary>
+    /// The window in front now, another app's, to take without pointing at it (the Assistant's screenshot of "the
+    /// window"); null where there's none or the head can't say.
+    /// </summary>
+    public Task<CaptureWindow?> FrontWindowAsync() => this.capture?.FrontWindowAsync() ?? Task.FromResult<CaptureWindow?>(null);
 
     /// <summary>The head can hold the screen still while an area is picked: the setting for it is offered.</summary>
     public bool CanFreeze => this.capture?.CanFreeze == true;
@@ -543,12 +554,13 @@ public sealed class CaptureService
         );
     }
 
-    async Task ScreenshotAsync(IScreenCapture platform, CaptureTarget target, CancellationToken cancellationToken)
+    async Task<string> ScreenshotAsync(IScreenCapture platform, CaptureTarget target, CancellationToken cancellationToken)
     {
         this.Set(CaptureState.Capturing);
         var path = this.shelf.NewPath(CaptureFiles.ScreenshotName(this.time.GetLocalNow().DateTime));
         await platform.ScreenshotAsync(target, this.Settings(CaptureMode.Screenshot, sound: false), path, cancellationToken);
         this.Saved(path);
+        return path;
     }
 
     /// <summary>

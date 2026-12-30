@@ -71,6 +71,10 @@ sealed class MacScreenCapture : IScreenCapture
     /// </summary>
     public bool ChoosesWindowsOnScreen => true;
 
+    /// <summary>The window server's front-most window of another app (Notcho's own panel being in front doesn't count).</summary>
+    public Task<CaptureWindow?> FrontWindowAsync()
+        => Task.FromResult(CaptureOverlay.FrontWindow() is { } front ? new CaptureWindow(front.Id.ToString(), front.Name, null) : null);
+
     public CapturePermission Permission => CGPreflightScreenCaptureAccess()
         ? CapturePermission.Granted
         : NSUserDefaults.StandardUserDefaults.BoolForKey(AskedKey) ? CapturePermission.Denied : CapturePermission.NotDetermined;

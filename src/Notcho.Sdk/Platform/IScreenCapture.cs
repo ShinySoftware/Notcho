@@ -156,6 +156,12 @@ public interface IScreenCapture
     /// <summary>The windows that can be captured, for a head that doesn't pick them on screen.</summary>
     Task<IReadOnlyList<CaptureWindow>> WindowsAsync() => Task.FromResult<IReadOnlyList<CaptureWindow>>([]);
 
+    /// <summary>
+    /// The window in front now, another app's (never Notcho's own), to take a screenshot of without pointing at it, as
+    /// the Assistant's screenshot of "the window" is; null where there's none, or the head can't say.
+    /// </summary>
+    Task<CaptureWindow?> FrontWindowAsync() => Task.FromResult<CaptureWindow?>(null);
+
     /// <summary>Whether Notcho may see the screen, as of now.</summary>
     CapturePermission Permission { get; }
 

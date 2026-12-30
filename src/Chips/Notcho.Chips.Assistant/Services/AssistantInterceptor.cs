@@ -34,6 +34,12 @@ public sealed class AssistantInterceptor(
 
     const string ReadOnly = "You can only read with the {0} tools: you can't change anything there, so say so if asked to.";
 
+    /// <summary>A source with writing tools that aren't allowed: the model says where the person allows them.</summary>
+    const string WritingOff = "The {0} tools' changes aren't allowed, so you can only read with them: if asked to change something there, say so, and that the user can switch on Allow changes for {1} in Settings ▸ Assistant ▸ Tools.";
+
+    /// <summary>A source switched on that can't be used now: the model says why, rather than that it has no such tools.</summary>
+    const string NotNow = "The {0} tools ({1}) can't be used right now: {2} If the user asks for something they'd need, tell them that.";
+
     static readonly Lazy<AgUiRenderTool> RenderTool = new(() => new AgUiRenderTool(catalogInstructions: A2UICatalogPrompt.Build()));
 
     public Task OnBeforeTurn(TurnContext context)
@@ -49,6 +55,8 @@ public sealed class AssistantInterceptor(
         var given = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (source, write) in Given(sources, settings))
             this.Give(context, source, write, given);
+        foreach (var hint in Hints(sources, settings))
+            context.SystemPrompts.Add(hint);
 
         context.AddTool(RenderTool.Value, AiToolFlags.Silent);
         return Task.CompletedTask;
@@ -86,6 +94,35 @@ public sealed class AssistantInterceptor(
             .ToList();
     }
 
+    /// <summary>
+    /// What the model is told of the sources it isn't given, so it can say how to get them rather than that it can't:
+    /// one switched off says where it's switched on (<see cref="IAiToolSource.WhenOff"/>, only the sources that say
+    /// it), and one switched on that can't be used now says why (<see cref="IAiToolSource.Unavailable"/>).
+    /// </summary>
+    internal static IReadOnlyList<string> Hints(IEnumerable<IAiToolSource> sources, AssistantSettings settings)
+    {
+        var hints = new List<string>();
+        foreach (var source in sources.OrderBy(s => s.Id, StringComparer.Ordinal))
+        {
+            try
+            {
+                var on = settings.ToolsOn(source);
+                var hint = !on
+                    ? source.WhenOff
+                    : !source.IsAvailable && source.Unavailable is { } why
+                        ? String.Format(System.Globalization.CultureInfo.InvariantCulture, NotNow, source.Name, source.Id, why)
+                        : null;
+                if (!String.IsNullOrWhiteSpace(hint))
+                    hints.Add(hint);
+            }
+            catch (Exception)
+            {
+                // A source that can't say leaves the model without its hint, never the turn.
+            }
+        }
+        return hints;
+    }
+
     /// <summary>A source's tools and instructions; a tool another source already gave by its name is left out.</summary>
     void Give(TurnContext context, IAiToolSource source, bool write, HashSet<string> given)
     {
@@ -97,8 +134,8 @@ public sealed class AssistantInterceptor(
             foreach (var tool in tools.Where(t => given.Add(t.Name)))
                 context.AddTool(tool);
             var instructions = source.Instructions ?? "";
-            var rule = write ? ConfirmChanges : ReadOnly;
-            context.SystemPrompts.Add($"{instructions} {String.Format(System.Globalization.CultureInfo.InvariantCulture, rule, source.Id)}".Trim());
+            var rule = write ? ConfirmChanges : source.HasWriteTools ? WritingOff : ReadOnly;
+            context.SystemPrompts.Add($"{instructions} {String.Format(System.Globalization.CultureInfo.InvariantCulture, rule, source.Id, source.Name)}".Trim());
         }
         catch (Exception ex)
         {
