@@ -15,7 +15,7 @@ This program is **GPL-3.0-or-later**, because it is built from playfair:
 
 It is a separate executable so that Notcho itself isn't a derivative of playfair: the two are only ever
 run side by side and exchange a few hundred bytes per connection. That arrangement still needs a lawyer's
-look before release (see docs/plans/airplay-cast-receiver.md, Decision 1). The source of this program is
+look before release (see docs/plans/airplay-receiver.md, How FairPlay ships). The source of this program is
 published with every release that includes it.
 
 ## Building
