@@ -662,12 +662,22 @@ public sealed class SpeechListeners
                 this.Ear.Recognizer.InputLevelChanged -= this.onLevel;
         }
 
+        /// <summary>SPERR_SPEECH_PRIVACY_POLICY_NOT_ACCEPTED: Windows' Online speech recognition is off.</summary>
+        const int SpeechPrivacyNotAccepted = unchecked((int)0x80045509);
+
         public async Task StartRecognizerAsync(SpeechRecognitionOptions recognition)
         {
             owner.ears.Started(this.Ear);
             try
             {
                 await this.Ear.Recognizer.Start(recognition).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex.HResult == SpeechPrivacyNotAccepted)
+            {
+                // Windows' recognizer with Online speech recognition off: a setting the person can change, said as such,
+                // rather than a microphone that couldn't be used.
+                owner.ears.Stopped(this.Ear);
+                throw new SpeechUnavailableException(SpeechText.WindowsSpeechOff);
             }
             catch
             {

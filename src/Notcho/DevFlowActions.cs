@@ -1325,7 +1325,8 @@ public static class DevFlowActions
         var text = word == null ? "none" : follower.Paragraphs[word.Paragraph].Substring(word.Start, word.Length);
         var (page, pages) = prompter.Pages;
         return $"guidance={prompter.Guidance} canListen={prompter.CanListen} running={prompter.IsRunning} listening={prompter.IsListening} speaking={prompter.IsSpeaking} " +
-            $"offset={prompter.Offset:0} height={prompter.ScriptHeight:0} progress={prompter.Progress:0.000} word={current}:{text} page={page + 1}/{pages} words={follower.Words.Count}";
+            $"offset={prompter.Offset:0} height={prompter.ScriptHeight:0} progress={prompter.Progress:0.000} word={current}:{text} page={page + 1}/{pages} words={follower.Words.Count}" +
+            (prompter.ListenProblem is { } problem ? $" problem={problem}" : "");
     }
 
     [DevFlowAction("decor-celebrate", Description = "Plays a celebration (confetti, nachos, fireworks) now, as its button does; still (true, false, empty for what the system asks) shows the held-still version; stop=true takes one playing away. Says what's playing")]

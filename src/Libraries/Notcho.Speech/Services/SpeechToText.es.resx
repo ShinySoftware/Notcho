@@ -16,4 +16,7 @@
   <data name="Stopped" xml:space="preserve">
     <value>La escucha se detuvo y no pudo volver a empezar. Inténtalo de nuevo en un momento.</value>
   </data>
+  <data name="WindowsSpeechOff" xml:space="preserve">
+    <value>El reconocimiento de voz de Windows está desactivado: activa Reconocimiento de voz en línea en Configuración de Windows ▸ Privacidad y seguridad ▸ Voz, o elige Parakeet o Whisper en Ajustes ▸ Voz a texto.</value>
+  </data>
 </root>

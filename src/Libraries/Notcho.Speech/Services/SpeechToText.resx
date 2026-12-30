@@ -18,4 +18,7 @@
   <data name="Stopped" xml:space="preserve">
     <value>Listening stopped and couldn't start again. Try again in a moment.</value>
   </data>
+  <data name="WindowsSpeechOff" xml:space="preserve">
+    <value>Windows' speech recognition is off: turn on Online speech recognition in Windows Settings ▸ Privacy &amp; security ▸ Speech, or pick Parakeet or Whisper in Settings ▸ Speech to Text.</value>
+  </data>
 </root>

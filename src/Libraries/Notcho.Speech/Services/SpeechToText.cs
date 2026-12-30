@@ -444,5 +444,8 @@ public static class SpeechText
 
     public static string NoRecognition => L.NoRecognition;
 
+    /// <summary>Windows' own recognizer refused because Online speech recognition is off in its privacy settings.</summary>
+    public static string WindowsSpeechOff => L.WindowsSpeechOff;
+
     internal static string SystemEngine => L.SystemEngine;
 }

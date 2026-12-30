@@ -16,4 +16,7 @@
   <data name="Stopped" xml:space="preserve">
     <value>L'écoute s'est arrêtée et n'a pas pu reprendre. Réessayez dans un instant.</value>
   </data>
+  <data name="WindowsSpeechOff" xml:space="preserve">
+    <value>La reconnaissance vocale de Windows est désactivée : activez Reconnaissance vocale en ligne dans Paramètres Windows ▸ Confidentialité et sécurité ▸ Voix, ou choisissez Parakeet ou Whisper dans Paramètres ▸ Dictée.</value>
+  </data>
 </root>
