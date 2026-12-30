@@ -9,11 +9,15 @@ namespace Notcho;
 
 /// <summary>
 /// Shortcuts for DevFlow automation in debug builds: the notch opens on hover, which automation can't do,
-/// and pairing a phone needs the code the notch shows.
+/// and pairing a phone needs the code the notch shows. Compiled into every head (the Windows and Linux projects link
+/// this file), so each can be driven the same way; what reads a Mac's own windows or screens says so where it can't.
 /// </summary>
 public static class DevFlowActions
 {
     static IServiceProvider Services => IPlatformApplication.Current!.Services;
+
+    /// <summary>The app's clock, as the features under test read it.</summary>
+    static TimeProvider Clock => Services.GetRequiredService<TimeProvider>();
 
     [DevFlowAction("open-notch-tab", Description = "Opens the notch's panel on a tab, pinned open")]
     public static Task OpenNotchTab([Description("The tab's name, e.g. Deck, Media, Timer")] string tab = "Deck")
@@ -50,7 +54,7 @@ public static class DevFlowActions
             tasks.ToggleStep(report.Id, tasks.Find(report.Id)!.Steps[0].Id);
             tasks.SetNotes(report.Id, "The numbers are in the shared folder.");
             tasks.ToggleImportant(report.Id);
-            tasks.SetRemind(report.Id, DateTime.Now.Date.AddDays(1).AddHours(9));
+            tasks.SetRemind(report.Id, Clock.GetLocalNow().Date.AddDays(1).AddHours(9));
             var bins = Sample("Bins out", Notcho.Services.TaskViews.MyDay);
             tasks.SetRepeat(bins.Id, Notcho.Services.TaskRepeat.Weekly);
             Sample("Call Sam back 4pm", Notcho.Services.TaskViews.MyDay);
@@ -259,7 +263,7 @@ public static class DevFlowActions
                 var lines = File.ReadAllLines(Path.Combine(folder, $"{version}.md"));
                 var headline = lines[0].StartsWith("# ") ? lines[0][2..] : "";
                 var body = String.Join('\n', headline.Length > 0 ? lines.Skip(1) : lines).Trim();
-                return new Services.ReleaseNotes(version, headline, body, DateTimeOffset.Now.AddDays(-daysAgo));
+                return new Services.ReleaseNotes(version, headline, body, Clock.GetLocalNow().AddDays(-daysAgo));
             }
 
             var newest = Notes("4.0.0", 0);
@@ -439,10 +443,10 @@ public static class DevFlowActions
     {
         var speech = Services.GetRequiredService<Services.SpeechToText>();
         var settings = Services.GetRequiredService<Services.DictationSettings>();
-        var started = DateTime.UtcNow;
+        var started = Clock.GetTimestamp();
         var text = await speech.TranscribeFileAsync(path, CancellationToken.None);
         var tidy = Notcho.Services.VoiceTypingText.Tidy(text, settings.VoiceTypingFillers, Notcho.Services.VoiceTypingText.ParseReplacements(settings.VoiceTypingReplacements), false);
-        return $"{speech.Engine} in {(DateTime.UtcNow - started).TotalMilliseconds:0} ms: {tidy}";
+        return $"{speech.Engine} in {Clock.GetElapsedTime(started).TotalMilliseconds:0} ms: {tidy}";
     }
 
     static View? Find(View view, string id)
@@ -569,9 +573,13 @@ public static class DevFlowActions
             .Where(w => w.Title?.StartsWith("Notcho ", StringComparison.Ordinal) == true)
             .Select(w =>
             {
-                var native = w.Handler?.PlatformView as AppKit.NSWindow;
                 var card = (w.Page as ContentPage)?.Content is Layout { Children: [View first, ..] } ? first : null;
+#if MACOS
+                var native = w.Handler?.PlatformView as AppKit.NSWindow;
                 return $"{w.Title}: maui {w.Width}x{w.Height} frame {native?.Frame.Height} layout {native?.ContentLayoutRect.Height} card y={card?.Y} h={card?.Height}";
+#else
+                return $"{w.Title}: maui {w.Width}x{w.Height} card y={card?.Y} h={card?.Height}";
+#endif
             })));
 
     [DevFlowAction("convert-files", Description = "Adds files to the Converter tab, as a drop on the notch would, and opens it")]
@@ -1003,11 +1011,13 @@ public static class DevFlowActions
         var note = notes.Notes.FirstOrDefault();
         if (note == null)
             return "no note";
-        var started = DateTime.UtcNow;
+        var started = Clock.GetTimestamp();
         await dispatcher.DispatchAsync(() => notes.TranscribeAsync(note));
-        return $"engine={settings.SpeechEngine} model={settings.WhisperModel} took={(DateTime.UtcNow - started).TotalMilliseconds:0}ms transcript={notes.Transcript(note)} error={notes.TranscriptionError(note)}";
+        return $"engine={settings.SpeechEngine} model={settings.WhisperModel} took={Clock.GetElapsedTime(started).TotalMilliseconds:0}ms transcript={notes.Transcript(note)} error={notes.TranscriptionError(note)}";
     }
 
+#if MACOS
+    // AirPlay is the Mac head's own chip: no other head adds it.
     [DevFlowAction("airplay-state", Description = "AirPlay: whether it's advertised, the code asked for, and each mirrored device's picture size and recording")]
     public static Task<string> AirPlayState()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
@@ -1036,6 +1046,7 @@ public static class DevFlowActions
         await dispatcher.DispatchAsync(() => receiver.ToggleRecordingAsync(device));
         return $"recording={device.IsRecording} problem={device.Problem}";
     }
+#endif
 
     [DevFlowAction("deck-folders", Description = "Lists the deck's folders and the actions of the keys in each, in slot order (empty slots as -)")]
     public static Task<string> DeckFolders()
@@ -1133,7 +1144,7 @@ public static class DevFlowActions
             else
             {
                 keptSpeedTests ??= (settings.SpeedTestHistory, settings.SpeedTestLast);
-                var now = DateTimeOffset.Now;
+                var now = Clock.GetLocalNow();
                 double[] downs = [412, 438, 445, 391, 420, 452, 160, 401, 433, 447, 428, 440];
                 var fake = downs.Select((d, i) => new Notcho.Services.SpeedTestResult(d, d * 0.42, 30 + i % 4, 4, now.AddDays(i - downs.Length))).ToList();
                 settings.SpeedTestHistory = fake.Select(r => r.Serialize()).ToArray();
@@ -1329,9 +1340,13 @@ public static class DevFlowActions
             $"features={settings.DecorCelebrate}:{settings.DecorCelebrateWith} displays={(decor.CelebrationDisplays() is { } ids ? String.Join(",", ids) : "*")}";
         if (decor.LastPlayed is not { } last)
             return $"{head} last=none";
-        var seconds = (DateTimeOffset.UtcNow - last.At).TotalSeconds;
+        var seconds = (Clock.GetUtcNow() - last.At).TotalSeconds;
         var playing = !last.Celebration.IsOver(seconds);
+#if MACOS
         var screens = AppKit.NSScreen.Screens.Select(s => $"{s.LocalizedName}:{last.Celebration.CountFor(s.Frame.Width, s.Frame.Height)}");
+#else
+        string[] screens = ["(the Mac's only)"];
+#endif
         return $"{head} last={last.Kind} playing={playing} at={seconds:0.0}s of {last.Celebration.Length.TotalSeconds:0}s still={last.Celebration.Still} fps={last.Celebration.FramesPerSecond} piecesPerScreen={String.Join(",", screens)}";
     }
 }

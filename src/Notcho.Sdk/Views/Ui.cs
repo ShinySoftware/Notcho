@@ -230,8 +230,21 @@ public static class Ui
             source = Platform.Symbol(name, size, ink, multicolor, bold);
             SymbolCache[key] = source;
         }
-        return source ?? new FileImageSource();
+        return Fresh(source);
     }
+
+    /// <summary>
+    /// A source of its own for one image, over a cached one. MAUI cancels a source's load still under way as another image
+    /// starts loading the same source, so one stream source shared by many images (Windows draws its symbols into streams)
+    /// left some of them blank, as a page of ticks showed; a new source over the same stream costs nothing, and the
+    /// drawing it reads is still made once.
+    /// </summary>
+    static ImageSource Fresh(ImageSource? source) => source switch
+    {
+        StreamImageSource stream => new StreamImageSource { Stream = stream.Stream },
+        null => new FileImageSource(),
+        _ => source
+    };
 
     /// <summary>
     /// An icon with every layer at full strength: its first layer in <paramref name="ink"/>, the rest in
@@ -245,7 +258,7 @@ public static class Ui
             source = Platform.PaletteSymbol(name, size, ink, fill, false);
             SymbolCache[key] = source;
         }
-        return source ?? new FileImageSource();
+        return Fresh(source);
     }
 
     public static double SymbolBox(double size) => Math.Ceiling(size * 1.3);

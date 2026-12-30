@@ -68,6 +68,8 @@
 
     <ItemGroup Condition="'$(Configuration)' == 'Debug'">
         <PackageReference Include="Microsoft.Maui.DevFlow.Agent.Gtk" />
+        <!-- The same actions as the Mac's, so each head is driven the same way. -->
+        <Compile Include="../Notcho/DevFlowActions.cs" Link="DevFlowActions.cs" />
     </ItemGroup>
 
     <ItemGroup>

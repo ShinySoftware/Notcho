@@ -56,6 +56,12 @@
         <PackageReference Include="Microsoft.Win32.SystemEvents" />
     </ItemGroup>
 
+    <!-- DevFlow in debug builds, to drive this head as the Mac's is, with the same actions (the Mac head's file). -->
+    <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+        <PackageReference Include="Microsoft.Maui.DevFlow.Agent" />
+        <Compile Include="../Notcho/DevFlowActions.cs" Link="DevFlowActions.cs" />
+    </ItemGroup>
+
     <ItemGroup>
         <ProjectReference Include="../Notcho.Core/Notcho.Core.csproj" />
         <ProjectReference Include="../Notcho.Chips/Notcho.Chips.csproj" />

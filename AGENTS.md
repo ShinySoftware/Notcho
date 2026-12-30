@@ -118,7 +118,7 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | Focus holder (`FocusModeService.HoldAsync(owner)`) | Who wants Focus / Do Not Disturb on; the last to let go turns it off | Unique per feature (`"Presentation"`, `"Timer"`, `"Meeting"`). Never turn Focus on through `IFocusMode` directly: hold it, and keep a restore flag in the chip's settings for `PutBackLeftoverAsync`. |
 | Deck action id | Saved in deck layouts | `<chip>.<action>`, unique, never renamed. |
 | Web grant id (`IWebGrant.Id`) | Each paired phone's grants (`DeckPhoneGrants`), a phone page module's `Grant` | Lower case, unique, never renamed (`input`, `draw`, `microphone`). |
-| DevFlow action name | `[DevFlowAction("...")]` in `src/Notcho/DevFlowActions.cs` | Unique; prefix with the feature. |
+| DevFlow action name | `[DevFlowAction("...")]` in `src/Notcho/DevFlowActions.cs`, compiled into every head's debug build | Unique; prefix with the feature. What only one head has goes under its `#if` (`MACOS`). |
 | Notcho feature id (`INotchoFeature.Id`) | Each paired computer's switches (`ComputersFeatures`), a channel's `FeatureId` | Lower case, unique, never renamed (`clipboard`, `drop`, `sync`). |
 | Notcho channel id (`INotchoChannel.Id`) | On the wire between computers (`/link/v1/c/<id>`), so an older Notcho has to know it | Lower case letters, digits and dashes, unique, never renamed. |
 | Notcho stream id (`INotchoStream.Id`) | On the wire between computers (`/link/v1/s/<id>`) | Lower case letters, digits and dashes, unique among streams, never renamed. |
@@ -1289,8 +1289,9 @@ The design, so it isn't redone:
   which `Program.Main` points there (under AOT it would be `Contents/MacOS`), never `Assembly.Location` (empty).
 - Tests: `dotnet test tests/Notcho.Core.Tests` (and `tests/Notcho.Deck.Tests` for the Deck). Build the Mac head with
   `dotnet build src/Notcho/Notcho.csproj`; `-t:Run` launches the build already there, so build first.
-- Debug builds expose DevFlow actions (`maui_list_actions`) to drive the app: `open-notch-tab`, `open-settings`,
-  `draw` and more.
+- Debug builds of every head expose DevFlow actions (`maui_list_actions`) to drive the app: `open-notch-tab`,
+  `open-settings`, `draw` and more. In a VM, the agent listens on the VM's own 127.0.0.1:9223, so the Mac reaches it
+  through a relay.
 
 ## Releasing
 

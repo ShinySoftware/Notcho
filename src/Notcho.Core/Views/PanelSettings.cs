@@ -24,8 +24,15 @@ sealed class PanelSettings : Grid, IDisposable
     /// <summary>The page's id.</summary>
     public string PageId => this.page.Id;
 
-    /// <summary>How far down its rows are scrolled, for the page built again to carry on from.</summary>
-    public double Scrolled => this.table.Content is ScrollView rows ? rows.ScrollY : 0;
+    /// <summary>
+    /// How far down its rows are scrolled, for the page built again to carry on from: where it's going while it's still
+    /// scrolling back there, as a page can be built again twice in a row (a form's Revert on Windows), and the second
+    /// came from a page that hadn't got back yet, which put it at its top.
+    /// </summary>
+    public double Scrolled => this.goingTo ?? (this.table.Content is ScrollView rows ? rows.ScrollY : 0);
+
+    /// <summary>Where a page built again is scrolling back to, until it's there or gives up; null otherwise.</summary>
+    double? goingTo;
 
     /// <summary>Shows a toast on the settings in the panel, if they're open: for DevFlow, to see one without a pairing to fail.</summary>
     internal static bool Toast(string text, SettingsToastKind kind)
@@ -45,6 +52,8 @@ sealed class PanelSettings : Grid, IDisposable
     public PanelSettings(ChipSettingsPage page, string heading, string backTo, View? pages, IReadOnlyList<IChipPermission> permissions, Page window, double scrolled, Action<double> rebuild, Action<string> showPage, Action back, PanelMenuLocalized l)
     {
         this.page = page;
+        if (scrolled > 0)
+            this.goingTo = scrolled;
         this.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)];
         this.RowSpacing = 6;
 
@@ -105,6 +114,16 @@ sealed class PanelSettings : Grid, IDisposable
 
         // The rows come in after the table is on screen, and the AppKit head sized the scroller without them.
         var first = true;
+        // GTK has the rows before the table is on screen, so no change comes to scroll back on: it's done as the scroller
+        // is loaded instead, unless a change already did it.
+        if (this.table.Content is ScrollView loading && (scrolled > 0 || host.StartAt != null))
+        {
+            loading.Loaded += (_, _) =>
+            {
+                if (first)
+                    this.Dispatcher.Dispatch(() => this.ScrollBack(loading, host.StartAt is { } start ? SettingsLook.TopOf(this.table, start) : scrolled));
+            };
+        }
         this.table.ModelChanged += (_, _) => this.Dispatcher.Dispatch(() =>
         {
             SettingsLook.RoundSections(this.table);
@@ -135,19 +154,28 @@ sealed class PanelSettings : Grid, IDisposable
 
     /// <summary>
     /// Scrolls the rows of a page built again back to where the last one was. The rows come in over a few layouts, and a
-    /// scroll asked for while they were still short was held to their height then, which put a page built again for a
-    /// change near its end back at its top; so while they're too short for it, it's asked again as they grow, for a second
-    /// at most, then left wherever it got to.
+    /// scroll asked for while they were still short was held to their height then (AppKit) or passed over before the
+    /// scroller knew their height (GTK), which put a page built again for a change near its end back at its top; so until
+    /// the rows are there, it's asked again every 50 ms, twenty times at most, then left wherever it got to.
     /// </summary>
     void ScrollBack(ScrollView rows, double to)
     {
-        var until = DateTime.UtcNow.AddSeconds(1);
+        var left = 20;
+        this.goingTo = to;
         void Try()
         {
             var most = Math.Max(0, this.FullHeight() - rows.Height);
-            _ = rows.ScrollToAsync(0, Math.Min(to, most), false);
-            if (most < to && DateTime.UtcNow < until && !this.disposed)
-                this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(50), Try);
+            var target = Math.Min(to, most);
+            _ = rows.ScrollToAsync(0, target, false);
+            left--;
+            this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(50), () =>
+            {
+                var there = most >= to && Math.Abs(rows.ScrollY - target) < 1;
+                if (!there && left > 0 && !this.disposed)
+                    Try();
+                else
+                    this.goingTo = null;
+            });
         }
         Try();
     }

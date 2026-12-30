@@ -1,4 +1,8 @@
 using Shiny;
+#if DEBUG
+using Microsoft.Extensions.Logging;
+using Microsoft.Maui.DevFlow.Agent;
+#endif
 using Notcho.Chips;
 using Notcho.Windows;
 
@@ -39,6 +43,11 @@ public static class MauiProgram
         ServiceCollectionExtensions_Generated.AddStronglyTypedLocalizations(builder.Services);
 #pragma warning restore CS0436
 
+#if DEBUG
+        builder.Logging.SetMinimumLevel(LogLevel.Debug);
+        builder.AddMauiDevFlowAgent();
+        builder.Services.AddSingleton<Notcho.Chips.ITodaySource, Notcho.TodaySampleSource>();
+#endif
         return builder.Build();
     }
 }

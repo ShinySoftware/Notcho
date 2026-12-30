@@ -22,10 +22,27 @@ sealed partial class WindowsPlatformShell : IPlatformShell
 
     public WindowsPlatformShell(Notcho.Windows.WindowsPlatformShellLocalized l) => this.l = l;
 
+    /// <summary>
+    /// The windows asked to stay hidden until they're presented. MAUI activates the first window after its handler is set,
+    /// which shows it again, so the app's first window (with nothing in it where Settings are in the panel) stood empty on
+    /// the desktop; one of these that's shown other than by <see cref="Present"/> is hidden again.
+    /// </summary>
+    readonly HashSet<AppWindow> keptHidden = [];
+
     public void Hide(MauiWindow window)
     {
-        if (window.Handler?.PlatformView is WinUIWindow native)
-            native.AppWindow.Hide();
+        if (window.Handler?.PlatformView is not WinUIWindow native)
+            return;
+        var app = native.AppWindow;
+        if (this.keptHidden.Add(app))
+            app.Changed += this.OnWindowChanged;
+        app.Hide();
+    }
+
+    void OnWindowChanged(AppWindow app, AppWindowChangedEventArgs args)
+    {
+        if (args.DidVisibilityChange && app.IsVisible && this.keptHidden.Contains(app))
+            app.Hide();
     }
 
     public void Present(MauiWindow window)
@@ -34,6 +51,8 @@ sealed partial class WindowsPlatformShell : IPlatformShell
             return;
 
         var app = native.AppWindow;
+        if (this.keptHidden.Remove(app))
+            app.Changed -= this.OnWindowChanged;
         app.Show();
 
         // Centred on the display it's on, in that display's work area (clear of the taskbar).

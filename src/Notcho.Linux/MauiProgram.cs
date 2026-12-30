@@ -82,6 +82,7 @@ public static class MauiProgram
 #if DEBUG
         builder.Logging.SetMinimumLevel(LogLevel.Debug);
         builder.AddMauiDevFlowAgent();
+        builder.Services.AddSingleton<Notcho.Chips.ITodaySource, Notcho.TodaySampleSource>();
 #endif
         return builder.Build();
     }
