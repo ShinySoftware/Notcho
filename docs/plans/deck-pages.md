@@ -13,7 +13,7 @@ This plan covers:
 3. **Moving over.** The three pages there today, then the **Prompter** page: the teleprompter first, then the
    presenter as its second mode.
 
-Out of scope: pages that reach the phone at runtime as code (like [WASM plugins](wasm-plugins.md), that would need an
+Out of scope: pages that reach the phone at runtime as code (that would need an
 interpreter in the phone app); pages from chips outside this repo; how any page looks; the show itself
 ([presenter notes](presenter-notes.md)).
 
