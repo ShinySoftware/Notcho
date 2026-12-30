@@ -1,0 +1,275 @@
+# Plan: One list of actions, many ways to press them
+
+Today a feature that wants a key watches it itself: fourteen features each keep a key setting, a picker on their own
+Settings page and an `IGlobalKey` owner (Dictation, the Assistant, Capture, the menu bar, Minutes, the notch's menu,
+live captions, On air's two cards, every Snap layout, every Draw tool and Draw's Clear, the KVM's two). Quick tools are
+a second, smaller list of buttons, each chip offering its own (`IQuickToolSource`). And the Deck has a third: every
+action Notcho can do, pressed from a phone, a game controller, a presenter remote or a jog dial.
+
+This plan makes the Deck's actions the only list, and everything else a way to press one:
+
+- a **key** held on its own or a **shortcut**, as today's features watch;
+- a **quick button** on the bar under every tab or on the closed notch: any Deck action, not only the tools chips offer;
+- a **trackpad gesture**: a slide along an edge, a double tap in a corner;
+- a **Magic Mouse** gesture, the same edges and corners;
+- a **Deck key** on a phone, a controller's button, a jog dial, as now.
+
+Dictation's key and the Assistant's push to talk become Deck actions like any other, so they can be on the trackpad, a
+quick button or a phone's key as well as the keyboard.
+
+This plan covers:
+
+1. **Words.**
+2. **What we have today.**
+3. **Presses that are held**: what an action needs before a key or a gesture can be one.
+4. **Bindings**: one store for every way to press.
+5. **Quick buttons**: any Deck action on the bar or the notch.
+6. **Keys** moved off the features' own pages.
+7. **The trackpad and the Magic Mouse.**
+8. **Settings** ▸ Keys and gestures.
+9. **Carrying people's settings over.**
+10. **Rules that still hold.**
+11. **Phases.**
+
+Out of scope for the first version: per-app bindings (a gesture doing one thing in one app and another elsewhere),
+drawn shapes and letters, pinches and rotations, force clicks, and touchpads on Linux (libinput is the compositor's
+under Wayland).
+
+## Words
+
+- **Action**: a `DeckAction` (or `DeckDialAction`), by its id: `dictation.talk`, `media.volume`, `snap.left`.
+- **Trigger**: what the person does: a key, a shortcut, a quick button, an edge slide, a corner tap, a Deck key.
+- **Binding**: a trigger and the action it presses, with the action's parameters (a `DeckKey`'s, so a binding can say
+  anything a Deck key can).
+- **Press**: what reaches the action: a tap, or a hold from down to up, or for a dial a value or some steps.
+
+## What we have today
+
+| Piece | Where | What it gives |
+|---|---|---|
+| Every action | `DeckAction`, `DeckDialAction` (`Notcho.Sdk/Services/Deck/DeckActions.cs`), `IActionCatalog` | 66 ids, parameters with kinds and choices, a live `State` (lit, a label, a value), `NeedsPicking`, run by `DeckService.RunActionAsync` with `Usage` `deck/<id>`. |
+| Dials | `DeckDialAction` | Absolute (a value in a range: volume, brightness) and relative (`Turn` by steps: frames, lines, slides). Exactly what an edge slide needs. |
+| Watched keys | `IGlobalKey` (`MacGlobalKey`, Windows', Linux's portal), `KeyBinding`, `KeyShortcuts` | Keys held on their own and shortcuts, per owner, down and up, Esc to every owner, `Watched` so Settings offers only free keys. |
+| Held or toggled | `PointerKey` (Draw) | The rule for a key that's held, or pressed on and off, or tapped to pin: decided on the key's way up. |
+| Taking turns | `VoiceInputs.TakeAsync`, `IVoiceInput` | Push to talk between Dictation and the Assistant, and the phone's remote start and stop. |
+| Quick tools | `IQuickToolSource`, `QuickToolsService`, `QuickToolsBar`, `QuickToolsNotch` | Buttons under every tab and on the closed notch, lit while going. Most already share a Deck action's id and call the same service method (AGENTS.md says they must). |
+| Phone keys | the Deck's hub, `DeckService.PressAsync` | A press only: no down and up. |
+| The trackpad | nothing | No touches read anywhere yet. |
+
+## 1. Presses that are held
+
+A Deck action is one press today. A key that's held (Dictation listening while it's down, a Draw tool drawing) needs
+the action to hear both ends. So `DeckAction` gains, beside `Run`:
+
+- `Hold`, optional: `Func<DeckKey, CancellationToken, Task<IAsyncDisposable>>`, started on the way down, disposed on
+  the way up. An action with a `Hold` is a held action.
+- `PressStyle`, how its trigger's down and up are read (`DeckPressStyle`):
+  - `Tap`: only `Run`, on the way down (a key) or on lift (a gesture). Everything today.
+  - `Hold`: `Hold` while down; a tap shorter than `PressRules.TapTime` runs `Run` instead (Dictation: held is push to
+    talk, a tap is hands free, as its key is now).
+  - `HoldOrToggle`: held while down, or a tap turns it on and the next tap off (a pointer tool's `Toggles`).
+  - `TapOnUp`: plays on a tap of the key, down and up with nothing pressed between (Locate, the celebrations), so a
+    modifier used in a shortcut plays nothing.
+- `Escape`, optional: what Esc does to it while it's going (Draw stops, and only a later press clears).
+
+`PressRules` (SDK, no clock, tested) turns downs, ups and other keys pressed between into what the action is given. It
+is `PointerKey`'s rules moved out of Draw, so the magnifier's pin (a tap pins, the next press picks it up) is a style
+of its own, `HoldTapPins`, used only by the magnifier.
+
+Every trigger gives a down and an up: a key, a quick button (pressed and let go, or a tap), a corner tap (a tap), an
+edge slide (a dial, or a tap of a direction), a phone's key (see below). A trigger that can't hold (a corner tap) only
+offers actions whose style allows a tap.
+
+**Phones**: the Deck's hub gains two one-way calls, `KeyDown(id)` and `KeyUp(id)`, `CallsInOrder()`, beside `Press`.
+A newer page sends them for a held action's key; an older page's `Press` is a tap. A key held when the link drops is let
+go after `PressRules.LostHold` (two seconds without a frame), as the KVM lets go of keys.
+
+## 2. Bindings
+
+One store for every trigger that isn't a Deck key: `Bindings` in `AppSettings`, a JSON line each through a
+source-generated context, a `MachineKey` (keys and gestures fit this computer's keyboard and trackpad; never synced,
+always backed up). A binding is:
+
+- `id`: stored, never changing (`b-<n>`), what Usage and the `IGlobalKey` owner are made from;
+- `trigger`: its kind (`key`, `shortcut`, `button-bar`, `button-notch`, `edge`, `corner`, `mouse-edge`, `mouse-corner`)
+  and its place (`Right Option`, `Control+Option+Left`, `left`, `top-right`), by those names, never renamed;
+- `action` and `parameters`: a `DeckKey`'s;
+- `on`: off keeps it in Settings but unwatched, as a Draw tool that's off does now.
+
+`Presses` (Core, `[Singleton]`) is the one thing that watches: it reads the store, watches each key binding through
+`IGlobalKey` with owner `Press.<binding id>`, listens to the touch source for gestures, and hands every down and up to
+`PressRules` and on to the action through `DeckService` (so `Usage` is `deck/<id>` with `from`: `key`, `trackpad`,
+`mouse`, `bar`, `notch`, `phone`). Core knows no chip: it knows actions by id from `IActionCatalog`.
+
+A chip no longer watches a key. It declares its actions, and, where it wants a key to start with, a **suggested
+binding** (`chip.SuggestBinding("dictation.talk", "Right Option")`), offered in Get started and on its own page,
+never bound by itself.
+
+## 3. Quick buttons: any Deck action
+
+The bar under every tab and the closed notch's left wing show bindings of the `button-bar` and `button-notch` kinds:
+any action, with its parameters, so a button can open a particular tab, run a script, set a light to a colour, start a
+five-minute timer or switch to a scene. What a button looks like:
+
+- the action's `Look` (its symbol and tint), or a key's own picture where the action gives one (`Image`);
+- lit while `State.IsActive`, as Deck keys and today's quick tools are; restyled in place by `ILiveView.Tick`, never
+  rebuilt for it;
+- its `State.Value` small under the symbol where there's room (the timer's time left), on the bar only;
+- the action's `Describe` as its hint.
+
+Pressing one is a down and an up like any trigger, so a held action can be a button (hold the Dictation button to
+talk). An action that `NeedsPicking` is set up in the same editor a Deck key uses (`DeckKeyEditor`, shared, laid out at
+the panel's width), so nothing new is written for parameters.
+
+`IQuickToolSource` goes: each tool is already, or becomes, a Deck action with its id (`capture.area`, `draw.pen`,
+`mirror.bubble`, `timer.toggle`). `QuickToolsService` becomes the buttons' view of the store. Picking a button
+(Settings ▸ Notch, its section renamed **Buttons**) is the action list with the search, grouped as the Deck editor
+groups them, and each picked one can be dragged into order.
+
+The notch's wing keeps its rules: only with `ClickToOpen`, first of the parts, widening by whole steps (`SteadyWings`).
+More than fit fold under a `…` that opens the panel's bar.
+
+## 4. Keys, off the features' pages
+
+Each feature's Settings page keeps a **Keys** row for its own actions: the bindings that press them, each shown with
+its trigger, and **Add a key** opening the same picker Settings ▸ Keys and gestures has, already on that action. One
+store, two views, so a key is never set in two places that disagree, and a feature's page still says how to reach it.
+
+What moves out of each chip:
+
+| Today | Becomes |
+|---|---|
+| `DictationKey` and its watch | `dictation.talk` (`Hold`: listening while held, typing on the way up; a tap is hands free) and `dictation.toggle` |
+| The Assistant's key (`"Assistant"`) | `assistant.talk` (`Hold`: push to talk on the open conversation) |
+| `CaptureKey` | `capture.area` and the rest, already actions |
+| `MenuBarKey` | `menubar.show` |
+| Minutes' shortcut | `minutes.record` (still only a person's press, see **Rules**) |
+| `NotchMenuKey` | `notch.menu` |
+| Captions' shortcut | `presentation.captions` |
+| On air's two shortcuts | `onair.lowerthird`, `onair.brb` |
+| Snap's per layout | `snap.<layout>`, one action with a layout parameter |
+| Draw's per tool (`DrawToolEntry.Key`, `Toggles`) and `DrawClearKey` | `draw.tool` with a `tool` parameter, its style from the tool's kind; `draw.clear` |
+| The KVM's `Kvm.Next`, `Kvm.Lock` | `kvm.next`, `kvm.lock`: caught in the capture's handler as now, so they work while driving another computer (see **Rules**) |
+
+`Draw.ShowInput` (`WatchAll`, every key for Show keys and clicks) and Esc stay as they are: they aren't bindings.
+
+## 5. The trackpad and the Magic Mouse
+
+### What it reads
+
+The head's `ITouchSource` (SDK): every finger on a built-in trackpad, a Magic Trackpad or a Magic Mouse, as frames of
+touches in the pad's own unit square (0 to 1 each way), with a finger id, a state (touching, lifted) and a time,
+handed over on a thread of its own. `TouchGestures` (SDK, no clock, tested with recorded frames) turns frames into
+gestures; the head only reads.
+
+- **macOS**: `MultitouchSupport.framework` (private, as `CoreDisplay` and `SkyLight` are elsewhere in Notcho), its
+  device list and contact callback through `LibraryImport` and an `UnmanagedCallersOnly` callback, devices found again
+  when one is plugged in. It asks for no permission to read. Holding the pointer still needs Accessibility (an event
+  tap), which Notcho asks for already for keys.
+- **Windows**: precision touchpads through Raw Input (the HID digitizer, usage page `0x0D`, usage `0x05`, with
+  `RIDEV_INPUTSINK`), contacts read from the report with the device's own descriptor (`HidP_GetUsageValue`), on the
+  same kind of message-loop thread as the KVM's Raw Input. Untried until it's on a PC with one; none for mice.
+- **Linux**: none. `IsSupported` false, the section hidden.
+
+### Gestures
+
+- **Edge slides**, one finger starting within `TouchGestures.EdgeBand` of an edge (left, right, top, bottom). Nothing
+  happens until it's moved `SlideStart` (10% of the pad) along the edge, so a brush is nothing. Bound to:
+  - an **absolute dial** (volume, brightness, the keyboard's light, a light's brightness), moved by how far the
+    finger slides, up or right raising it;
+  - a **relative dial** (frames, lines, slides), stepped as the finger passes each `SlideStep`;
+  - **two actions**, one each way (next and previous, Snap left and right, copy and paste).
+- **Corner taps**: two taps within `CornerTapTime` in a corner (`CornerSize`, 8% in from it, scaled by the pad's
+  shape), bound to any action that takes a tap.
+- **The feel**, Settings ▸ Keys and gestures:
+  - a **fine** modifier (held ⇧⌥ or Shift Alt) for quarter steps;
+  - each side edge active **anywhere** or only its lower or upper part (half or three quarters);
+  - **only while Fn or Control is held**, off to start with, for slides only;
+  - a **second finger** cancels a slide, and nothing starts again until every finger is lifted;
+  - **holding the pointer still** while sliding, on to start with (a Mac: an event tap swallowing moves while a
+    slide is under way; Windows: the cursor put back, never `ClipCursor`, as the KVM does).
+
+### Feedback
+
+The system's own volume and brightness bezels show where the action uses the system's level. Anything else shows the
+**slide pill** (`ISlidePill`: Notcho's own small pill by the notch with the action's symbol and its value, a
+`DeckActionState.Value` or the dial's `Format`), gone half a second after lift. Corner taps show the same pill briefly
+with the action's name. Never a window that takes the mouse.
+
+### Conflicts
+
+- **Tap to click**: a corner's double tap is also a double click where the pointer is. A Mac's event tap drops the
+  clicks that land within the corner tap's time (Accessibility); without it, corners are offered only with tap to
+  click off, and Settings says why. Windows' hook does the same. To be tried first, before anything else in this part:
+  it decides whether corners can be offered at all.
+- **The system's own gestures** are two fingers and more (Notification Centre from the right edge, Spaces): one finger
+  at an edge is free. A pad's edge is also where palms rest: `TouchGestures` ignores a touch larger than
+  `PalmSize`.
+- **Presentation mode** and **the KVM driving another computer** pause gestures: a slide meant for the other computer
+  mustn't change this one's volume.
+
+## 6. Settings ▸ Keys and gestures
+
+A page of Notcho settings' own (a row under More, as it's for everything rather than one feature), `ShowsInPanel`:
+
+- **Keys**: every key and shortcut binding, its action and on switch, Add a key (the action list and search, then the
+  key, offering only free ones through `Watched`);
+- **Trackpad**: a drawing of the pad with its four edges and four corners, each pressed to pick its action (or none),
+  and the feel's settings;
+- **Magic Mouse**: off to start with; its switch, then the same drawing;
+- **Buttons**: the bar's and the notch's, as Settings ▸ Notch shows them (one store, the same picker).
+
+## 7. Carrying people's settings over
+
+`PressesMigration` runs once (`AppSettings.PressesMoved`), at the first start of the version that brings it, before
+any chip watches a key:
+
+- every chip's key setting is read by its name and written as a binding, its own setting then emptied (never
+  renamed or deleted, so an older Notcho reading a backup still finds a value; it finds it empty);
+- each Draw tool's key and `Toggles`, each Snap layout's shortcut;
+- `QuickToolsBar` and `QuickToolsNotch`, each id mapped to its action and parameters (`draw.<tool id>` to `draw.tool`
+  with that tool);
+- a key that two would now share (it can't happen today, `Watched` forbids it) keeps the first, by chip id.
+
+`PressesMigrationTests` pins every one of today's settings by name with the binding it becomes, and fails when a chip
+adds a key setting without a mapping. Settings sync carries none of it: keys are `MachineKeys` on both sides.
+
+## 8. Rules that still hold
+
+- **Minutes starts only from a person's press.** A key, a button or a gesture the person bound is their press. The
+  Assistant still can't (`DeckAiRules.PersonOnly`), and nothing binds `minutes.record` for them: it's never suggested.
+- **Push to talk takes turns** through `VoiceInputs.TakeAsync`, whatever pressed it.
+- **The KVM's keys** stay caught in the capture's handler while driving, before anything is sent: `Presses` hands
+  `kvm.next` and `kvm.lock` bindings to the KVM's capture (`IInputCapture`'s own list) instead of watching them, so they
+  work whatever the other computer is doing.
+- **Esc** still goes to every held action that's going (`Escape`), and to features that watch it for themselves.
+- **Usage and breadcrumbs** carry the action's id and the trigger's kind, never a parameter's value (a script, an
+  address, typed text), never the key.
+- **Names**: binding ids, trigger kinds and places, and `Press.<id>` owners are added to **Names that share one space**.
+
+## Phases
+
+1. **Held presses.** `DeckPressStyle`, `Hold`, `Escape`, `PressRules` (Draw's `PointerKey` moved over, tested), and
+   the held actions: `dictation.talk`, `assistant.talk`, `draw.tool`. Nothing changes for the person yet.
+2. **Bindings and keys.** The store, `Presses`, `PressesMigration` and its tests, each chip's watch taken out, the Keys
+   row on each feature's page, Settings ▸ Keys and gestures with Keys only. One release on its own: everyone's keys
+   must work the morning after.
+3. **Quick buttons.** Any action on the bar and the notch, `IQuickToolSource` folded into actions, the shared key
+   editor, the Buttons section.
+4. **Phones hold.** `KeyDown` and `KeyUp` on the Deck's hub, the lost-hold rule, the Deck page sending them for held
+   actions.
+5. **The Mac's trackpad.** First the tap-to-click question (see **Conflicts**). Then `MacTouchSource`,
+   `TouchGestures`, edges, corners, the feel, the slide pill and the Trackpad section.
+6. **The Magic Mouse.** Its edges and corners, off to start with.
+7. **Windows' precision touchpads.** Untried until it's on a PC with one.
+8. **New actions** that make gestures worth having, each its own small piece: rewrite the selection with the
+   Assistant's service (`IAiChat`, the Mac's own model included: concise, or professional), the keyboard's light
+   (`media.keylight`, a dial, where the Mac has one), Night Shift, the last app, the next display (a Snap action).
+
+## Open questions
+
+- Can a Mac drop the click a corner tap makes without being late for ordinary clicks? Try it with an event tap on
+  `kCGEventLeftMouseDown` before building anything for corners.
+- Does `MultitouchSupport` still hand over contacts for a Magic Mouse on the current macOS? Check before phase 6 is
+  planned in detail.
+- Should a slide over a quick button's place (the bar) be possible? Leave it out unless asked.
