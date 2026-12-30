@@ -27,7 +27,7 @@ public sealed class UninstallChip : NotchoChip
             t.Keywords = sp => sp.GetRequiredService<UninstallChipLocalized>().AppsKeywords;
             t.About = sp => sp.GetRequiredService<UninstallChipLocalized>().AppsAbout;
             t.Group = TabGroup.System;
-            t.GroupOrder = 8;
+            t.GroupOrder = 7;
             t.CanBeWidget = false;
             t.IsAvailable = sp => sp.GetRequiredService<UninstallService>().IsSupported;
             t.OnOpen = sp => sp.GetRequiredService<UninstallService>().Opened();

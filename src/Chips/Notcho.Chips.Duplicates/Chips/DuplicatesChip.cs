@@ -35,7 +35,7 @@ public sealed class DuplicatesChip : NotchoChip
             t.Keywords = sp => sp.GetRequiredService<DuplicatesChipLocalized>().DuplicatesKeywords;
             t.About = sp => sp.GetRequiredService<DuplicatesChipLocalized>().DuplicatesAbout;
             t.Group = TabGroup.System;
-            t.GroupOrder = 8;
+            t.GroupOrder = 6;
             t.CanBeWidget = false;
             t.RebuildOn<DuplicatesService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
             t.RebuildOnSettings<DuplicatesSettings>(nameof(DuplicatesSettings.DuplicatesFolders), nameof(DuplicatesSettings.DuplicatesKeep), nameof(DuplicatesSettings.DuplicatesMinimumMegabytes));

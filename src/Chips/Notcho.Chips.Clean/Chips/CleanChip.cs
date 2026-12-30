@@ -31,7 +31,7 @@ public sealed class CleanChip : NotchoChip
             t.Keywords = sp => sp.GetRequiredService<CleanChipLocalized>().CleanKeywords;
             t.About = sp => sp.GetRequiredService<CleanChipLocalized>().CleanAbout;
             t.Group = TabGroup.System;
-            t.GroupOrder = 6;
+            t.GroupOrder = 9;
             t.IsAvailable = sp => sp.GetRequiredService<CleanService>().IsSupported;
             t.RebuildOn<CleanService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
             t.RebuildOnSettings<CleanSettings>(nameof(CleanSettings.CleanSeconds));
