@@ -41,4 +41,20 @@ public interface IFileActions
     /// Disk Access, but Finder may empty it when asked. True when it was emptied; false where there's no such way.
     /// </summary>
     Task<bool> EmptyTrashAsync() => Task.FromResult(false);
+
+    /// <summary>
+    /// Whether this head can put files in the Trash (the Recycle Bin, the desktop's trash) rather than deleting them. What
+    /// can't be made again (a large file, an installer, a duplicate, an app) is only ever cleaned this way; where it's
+    /// false, those features aren't offered.
+    /// </summary>
+    bool CanTrash => false;
+
+    /// <summary>
+    /// Puts each path in the Trash, as the file manager's own Move to Trash does, so it can be put back. Never deletes:
+    /// what can't be moved there is left where it is and listed in the result.
+    /// </summary>
+    Task<TrashResult> MoveToTrashAsync(IReadOnlyList<string> paths) => Task.FromResult(new TrashResult(0, paths));
 }
+
+/// <summary>What <see cref="IFileActions.MoveToTrashAsync"/> did: how many went to the Trash, and the paths left where they were.</summary>
+public sealed record TrashResult(int Moved, IReadOnlyList<string> Left);
