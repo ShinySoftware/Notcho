@@ -18,7 +18,24 @@ namespace Notcho.MacOS;
 /// Accessibility (each app's <c>AXExtrasMenuBar</c>), pictured from a capture of the menu bar, and pressed with
 /// <c>AXPress</c> or, for the system's own (which have no actions), a click posted at their centre.
 /// </summary>
-/// <remarks>See docs/plans/menu-bar.md for what was measured on macOS 27.2.</remarks>
+/// <remarks>
+/// <para>What was measured on macOS 27.2, which this is built on:</para>
+/// <list type="bullet">
+/// <item>Status items aren't windows any more: the window list has one <c>Menubar</c> window (the Window Server's, layer 24)
+/// and a <c>MenuBarAgent</c> one, so finding items by their windows finds nothing.</item>
+/// <item>Accessibility still lists them, each app's <c>AXExtrasMenuBar</c> a child per item with its place and size. Apps'
+/// own have <c>AXPress</c>; the system's (clock, Wi-Fi, battery, Control Center) are <c>com.apple.MenuBarAgent</c>'s and have
+/// no actions. Titles and descriptions are mostly empty, so the picture tells them apart.</item>
+/// <item>An item macOS has dropped is gone from Accessibility altogether, so a hidden item is shown, pressed and hidden again.</item>
+/// <item>A divider stretched far (5000 pt) is dropped itself and moves nothing, but one sized to the room left of it, less a few
+/// points, takes that room and macOS drops every item left of it.</item>
+/// <item>New status items go in on the left, and <c>autosaveName</c> keeps where the person ⌘-drags them.</item>
+/// <item>Once anything is dropped, <c>MenuBarAgent</c> adds its own "Show Hidden Menu Bar Items" chevron (18 pt) left of the
+/// rest, so the room left free includes it (44 pt in all), and the tab leaves it out.</item>
+/// <item><c>CGWindowListCreateImage</c> of the menu bar's strip still gives each shown item's picture, under Screen
+/// Recording.</item>
+/// </list>
+/// </remarks>
 [Singleton]
 sealed class MacMenuBar : IMenuBarExtras, IDisposable
 {
