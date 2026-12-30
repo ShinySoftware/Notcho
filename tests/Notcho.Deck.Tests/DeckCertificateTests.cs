@@ -53,7 +53,7 @@ public class DeckCertificateTests
     public async Task The_deck_serves_over_https_and_offers_its_certificate()
     {
         using var certificate = DeckCertificate.Create("localhost", [], DateTimeOffset.UtcNow);
-        await using var server = new DeckServer(new FakeHost(), new MemoryDeviceStore(), new DeckServerOptions
+        await using var server = new DeckServer(new MemoryDeviceStore(), new DeckServerOptions
         {
             Port = 0,
             Address = IPAddress.Loopback,

@@ -8,7 +8,7 @@
 @* The bar over every page: the title (the computer's name, unless the page puts something of its own there), a tab for
    each page shown (all of them: the bar scrolls sideways if they ever don't fit), and the connection. *@
 <header class="bar">
-    <SectionContent SectionName="@TitleSection"><span class="bar-title">@Session.Deck?.ComputerName</span></SectionContent>
+    <SectionContent SectionName="@TitleSection"><span class="bar-title">@Session.ComputerName</span></SectionContent>
     <SectionOutlet SectionName="@TitleSection" />
     @if (this.Pages.Count > 1)
     {

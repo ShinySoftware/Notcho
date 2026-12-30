@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <!-- Serves the deck to phones on the local network: the HTTP API, pairing and device tokens, the live
          event stream, and the phone app itself (Notcho.Deck.Web, published and embedded below). No MAUI:
-         it talks to whatever owns the deck through IDeckHost, so it can be tested on its own. -->
+         it knows nothing of the deck (that is the Deck chip's keys module), so it can be tested on its own. -->
     <PropertyGroup>
         <TargetFramework>net11.0</TargetFramework>
         <IsPackable>false</IsPackable>

@@ -19,4 +19,19 @@
   <data name="Cancel" xml:space="preserve">
     <value>Annuler</value>
   </data>
+  <data name="NoSuchKey" xml:space="preserve">
+    <value>Cette touche n'existe pas sur le Deck.</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>Cette touche est désactivée.</value>
+  </data>
+  <data name="DidntWork" xml:space="preserve">
+    <value>Ça n'a pas marché.</value>
+  </data>
+  <data name="CantReach" xml:space="preserve">
+    <value>Impossible de joindre Notcho.</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connexion au Deck…</value>
+  </data>
 </root>

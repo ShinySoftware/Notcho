@@ -10,13 +10,16 @@ namespace Notcho.Deck.Web.Services;
 /// <summary>The device token was refused: this phone isn't paired (any more).</summary>
 public sealed class NotPairedException() : Exception("This device isn't paired.");
 
-/// <summary>Talks to Notcho: pairing, the deck, presses, dials, images, and the stream of changes.</summary>
+/// <summary>
+/// Talks to Notcho over plain HTTP: pairing, who the computer is, which pages it shows, the other computers, a module's
+/// files, and the stream the shell follows. What a page does is on its module's hub.
+/// </summary>
 public sealed class DeckClient(HttpClient http, IJSRuntime js, DeckClientLocalized l)
 {
     const string TokenKey = "notcho.deck.token";
     const string DeviceKey = "notcho.deck.device";
 
-    readonly Dictionary<string, string> images = new();
+    readonly Dictionary<string, string> files = new();
 
     public string? Token { get; private set; }
 
@@ -34,7 +37,7 @@ public sealed class DeckClient(HttpClient http, IJSRuntime js, DeckClientLocaliz
     {
         this.Token = null;
         this.DeviceId = null;
-        this.images.Clear();
+        this.files.Clear();
         await js.InvokeVoidAsync("notchoDeck.setItem", TokenKey, null);
         await js.InvokeVoidAsync("notchoDeck.setItem", DeviceKey, null);
     }
@@ -73,7 +76,7 @@ public sealed class DeckClient(HttpClient http, IJSRuntime js, DeckClientLocaliz
             return false;
         try
         {
-            using var request = this.Request(HttpMethod.Get, DeckRoutes.Deck);
+            using var request = this.Request(HttpMethod.Get, DeckRoutes.Hello);
             using var response = await http.SendAsync(request);
             return response.StatusCode != HttpStatusCode.Unauthorized;
         }
@@ -83,13 +86,14 @@ public sealed class DeckClient(HttpClient http, IJSRuntime js, DeckClientLocaliz
         }
     }
 
-    public async Task<DeckView> GetDeckAsync(CancellationToken cancellationToken = default)
+    /// <summary>Who the computer is. Throws <see cref="NotPairedException"/> when it turns this phone's token away.</summary>
+    public async Task<DeckHello> GetHelloAsync(CancellationToken cancellationToken = default)
     {
-        using var request = this.Request(HttpMethod.Get, DeckRoutes.Deck);
+        using var request = this.Request(HttpMethod.Get, DeckRoutes.Hello);
         using var response = await http.SendAsync(request, cancellationToken);
         await ThrowIfUnauthorized(response);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync(DeckJson.Default.DeckView, cancellationToken) ?? throw new InvalidOperationException("No deck.");
+        return await response.Content.ReadFromJsonAsync(DeckJson.Default.DeckHello, cancellationToken) ?? throw new InvalidOperationException("No answer.");
     }
 
     /// <summary>
@@ -136,75 +140,25 @@ public sealed class DeckClient(HttpClient http, IJSRuntime js, DeckClientLocaliz
     public static IReadOnlyCollection<string> Shown(IEnumerable<PageState> pages)
         => pages.Where(p => p.Shown).Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
 
-    /// <returns>Null when it ran; otherwise why not.</returns>
-    public async Task<string?> PressAsync(string id)
-    {
-        try
-        {
-            using var request = this.Request(HttpMethod.Post, DeckRoutes.Press(id));
-            using var response = await http.SendAsync(request);
-            await ThrowIfUnauthorized(response);
-            return response.IsSuccessStatusCode ? null : await this.ErrorAsync(response);
-        }
-        catch (HttpRequestException)
-        {
-            return l.CantReach;
-        }
-    }
-
-    public async Task<string?> SetDialAsync(string id, double value)
-    {
-        try
-        {
-            using var request = this.Request(HttpMethod.Post, DeckRoutes.Dial(id));
-            request.Content = JsonContent.Create(new DialRequest(value), DeckJson.Default.DialRequest);
-            using var response = await http.SendAsync(request);
-            await ThrowIfUnauthorized(response);
-            return response.IsSuccessStatusCode ? null : await this.ErrorAsync(response);
-        }
-        catch (HttpRequestException)
-        {
-            return l.CantReach;
-        }
-    }
-
     /// <summary>
-    /// Turns a relative dial (a jog wheel) by some notches, positive clockwise. A computer from before relative dials
-    /// takes it as a value of 0, which only a dial it has can't be; it has none of these.
+    /// One of a module's files (<c>/api/p/{module}/f/{name}</c>) as a data URL, fetched once: it needs the token, which an
+    /// img tag can't send. Null when there's no such file, or the computer can't be reached.
     /// </summary>
-    /// <returns>Null when it turned; otherwise why not.</returns>
-    public async Task<string?> TurnDialAsync(string id, int notches)
+    public async Task<string?> FileUrlAsync(string moduleId, string name)
     {
-        try
-        {
-            using var request = this.Request(HttpMethod.Post, DeckRoutes.Dial(id));
-            request.Content = JsonContent.Create(new DialRequest(Turn: notches), DeckJson.Default.DialRequest);
-            using var response = await http.SendAsync(request);
-            await ThrowIfUnauthorized(response);
-            return response.IsSuccessStatusCode ? null : await this.ErrorAsync(response);
-        }
-        catch (HttpRequestException)
-        {
-            return l.CantReach;
-        }
-    }
-
-    /// <summary>A key image as a data URL, fetched once (images need the token, which an img tag can't send).</summary>
-    public async Task<string?> ImageAsync(string imageId)
-    {
-        if (this.images.TryGetValue(imageId, out var cached))
+        var key = moduleId + "/" + name;
+        if (this.files.TryGetValue(key, out var cached))
             return cached;
         try
         {
-            using var request = this.Request(HttpMethod.Get, DeckRoutes.Image(imageId));
+            using var request = this.Request(HttpMethod.Get, DeckRoutes.File(moduleId, name));
             using var response = await http.SendAsync(request);
             if (!response.IsSuccessStatusCode)
                 return null;
-            var image = await response.Content.ReadFromJsonAsync(DeckJson.Default.ImageResponse);
-            if (image == null)
-                return null;
-            var url = $"data:{image.ContentType};base64,{image.Data}";
-            this.images[imageId] = url;
+            var type = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            var url = $"data:{type};base64,{Convert.ToBase64String(bytes)}";
+            this.files[key] = url;
             return url;
         }
         catch (HttpRequestException)

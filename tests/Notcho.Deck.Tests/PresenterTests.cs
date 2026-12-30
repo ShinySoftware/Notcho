@@ -576,7 +576,6 @@ sealed class FakeUploads : IDeckSocketModule, IDeckUploads
 /// <summary>The Deck server's uploads for modules (tus), through a real server on loopback.</summary>
 public sealed class ModuleUploadTests : IAsyncLifetime
 {
-    readonly FakeHost host = new();
     readonly FakeUploads module = new();
     readonly MemoryDeviceStore store = new();
     readonly FakeTimeProvider time = new(DateTimeOffset.Parse("2026-12-08T12:00:00Z"));
@@ -589,7 +588,7 @@ public sealed class ModuleUploadTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        this.server = new DeckServer(this.host, this.store, new DeckServerOptions
+        this.server = new DeckServer(this.store, new DeckServerOptions
         {
             Port = 0,
             Address = IPAddress.Loopback,
@@ -806,7 +805,6 @@ public sealed class ModuleUploadTests : IAsyncLifetime
 /// </summary>
 public sealed class PresenterServerTests : IAsyncLifetime
 {
-    readonly FakeHost host = new();
     readonly MemoryDeviceStore store = new();
     readonly DesktopSettings settings = new();
     readonly string folder = Path.Combine(Path.GetTempPath(), "notcho-presenter-tests", Guid.NewGuid().ToString("N"));
@@ -831,7 +829,7 @@ public sealed class PresenterServerTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        this.server = new DeckServer(this.host, this.store, new DeckServerOptions
+        this.server = new DeckServer(this.store, new DeckServerOptions
         {
             Port = 0,
             Address = IPAddress.Loopback,

@@ -419,7 +419,6 @@ public sealed class LightsModuleTests : IDisposable
 
 public sealed class LightsHubTests : IAsyncLifetime
 {
-    readonly FakeHost host = new();
     readonly FakeLights lights = new();
     readonly LightsModule module;
     readonly MemoryDeviceStore store = new();
@@ -431,7 +430,7 @@ public sealed class LightsHubTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        this.server = new DeckServer(this.host, this.store, new DeckServerOptions
+        this.server = new DeckServer(this.store, new DeckServerOptions
         {
             Port = 0,
             Address = IPAddress.Loopback,

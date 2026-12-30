@@ -44,7 +44,7 @@ public sealed record KeyView(
 /// <param name="Display">The value as text ("62%", "1:24 / 3:40"); for a relative dial, what it reads now (the shuttle's speed).</param>
 /// <param name="Relative">
 /// An endless wheel rather than a value in a range: the phone draws a wheel and sends the notches it's turned
-/// (<see cref="DialRequest.Turn"/>), and the range and value mean nothing. A phone from before draws a slider that can't
+/// (<see cref="IKeysHub.TurnDial"/>), and the range and value mean nothing. A phone from before draws a slider that can't
 /// be moved, since the value is null.
 /// </param>
 public sealed record DialView(
@@ -65,11 +65,11 @@ public sealed record DialView(
     string Name,
     bool Relative = false);
 
-/// <summary>A key or dial changed state (event <see cref="DeckEvents.State"/>).</summary>
+/// <summary>A key or dial changed state (<see cref="IKeysHub.State"/>).</summary>
 /// <param name="Value">The key's live value, drawn large in place of its icon (see <see cref="KeyView.Value"/>).</param>
 public sealed record StateEvent(string Id, bool IsActive, bool Enabled, string? LabelOverride, string? Value = null);
 
-/// <summary>A dial's value or range changed (event <see cref="DeckEvents.Dial"/>).</summary>
+/// <summary>A dial's value or range changed (<see cref="IKeysHub.Dial"/>).</summary>
 /// <param name="Source">The device that turned it, so that device can ignore its own echo; null when it changed on the computer.</param>
 public sealed record DialEvent(string Id, double Minimum, double Maximum, double? Value, string Display, bool Enabled, string? Source);
 
@@ -99,15 +99,13 @@ public sealed record PairRequest(string Code, string DeviceName);
 /// <param name="Token">Sent as "Authorization: Bearer …" from now on.</param>
 public sealed record PairResponse(string Token, string DeviceId, string ComputerName);
 
-/// <summary>A dial turned from a phone: to a value (an absolute dial), or by some notches (a relative one).</summary>
-/// <param name="Value">Where an absolute dial was turned to; what phones from before always send.</param>
-/// <param name="Turn">The notches a relative dial was turned since the last request, positive clockwise; null for an absolute dial.</param>
-public sealed record DialRequest(double Value = 0, int? Turn = null);
+/// <summary>
+/// Who the phone is talking to (<see cref="DeckRoutes.Hello"/>): what the bar calls the computer. Read once the phone is
+/// paired, which also says whether its pairing still holds.
+/// </summary>
+public sealed record DeckHello(string ComputerName);
 
 public sealed record ErrorResponse(string Error);
-
-/// <summary>A key image, base64, for the phone to show as a data URL.</summary>
-public sealed record ImageResponse(string ContentType, string Data);
 
 /// <summary>
 /// One of the computer's page modules and whether phones see its page (<see cref="DeckRoutes.Pages"/> and event
@@ -207,6 +205,7 @@ public static class DeckHubs
         Shiny.Json.AddContext(ScanJson.Default);
         Shiny.Json.AddContext(GamepadJson.Default);
         Shiny.Json.AddContext(UptimeJson.Default);
+        Shiny.Json.AddContext(KeysJson.Default);
     }
 
     static int registered;
@@ -222,9 +221,6 @@ public sealed partial class DeckHubJson : JsonSerializerContext;
 /// <summary>The server-sent event names.</summary>
 public static class DeckEvents
 {
-    public const string State = "state";
-    public const string Dial = "dial";
-    public const string Layout = "layout";
     public const string Revoked = "revoked";
     public const string Hello = "hello";
     public const string Pages = "pages";
@@ -234,11 +230,9 @@ public static class DeckEvents
 public static class DeckRoutes
 {
     public const string Pair = "/api/pair";
-    public const string Deck = "/api/deck";
+    /// <summary>Who the phone is talking to (<see cref="DeckHello"/>).</summary>
+    public const string Hello = "/api/hello";
     public const string Events = "/api/events";
-    public const string PressPrefix = "/api/press/";
-    public const string DialPrefix = "/api/dial/";
-    public const string ImagePrefix = "/api/images/";
     public const string Pages = "/api/pages";
 
     /// <summary>The other Notchos on the network with their Deck on (<see cref="DeckComputer"/>).</summary>
@@ -286,12 +280,6 @@ public static class DeckRoutes
     public static string File(string moduleId, string name) => ModulePrefix + moduleId + FileSegment + Uri.EscapeDataString(name);
 
     public static string Uploads(string moduleId) => ModulePrefix + moduleId + UploadSegment;
-
-    public static string Press(string keyId) => PressPrefix + Uri.EscapeDataString(keyId);
-
-    public static string Dial(string dialId) => DialPrefix + Uri.EscapeDataString(dialId);
-
-    public static string Image(string imageId) => ImagePrefix + Uri.EscapeDataString(imageId);
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
@@ -300,9 +288,8 @@ public static class DeckRoutes
 [JsonSerializable(typeof(DialEvent))]
 [JsonSerializable(typeof(PairRequest))]
 [JsonSerializable(typeof(PairResponse))]
-[JsonSerializable(typeof(DialRequest))]
+[JsonSerializable(typeof(DeckHello))]
 [JsonSerializable(typeof(ErrorResponse))]
-[JsonSerializable(typeof(ImageResponse))]
 [JsonSerializable(typeof(DeckLayout))]
 [JsonSerializable(typeof(PageState[]))]
 [JsonSerializable(typeof(DeckComputer[]))]

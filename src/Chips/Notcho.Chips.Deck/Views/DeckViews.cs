@@ -763,8 +763,8 @@ sealed class DeckGridView : Border, IDisposable
         if (left > TimeSpan.Zero)
             await Task.Delay(left);
         view.Scale = 1;
-        view.Flash(result.Status == Notcho.Deck.Server.PressStatus.Ok);
-        if (result.Status != Notcho.Deck.Server.PressStatus.Ok)
+        view.Flash(result.Status == Notcho.Services.Deck.PressStatus.Ok);
+        if (result.Status != Notcho.Services.Deck.PressStatus.Ok)
             view.Say(L.DidntWork);
 
     }

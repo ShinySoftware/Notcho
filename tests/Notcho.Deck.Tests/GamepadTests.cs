@@ -271,7 +271,6 @@ public sealed class GamepadModuleTests
 /// <summary>A phone on the Gamepad page through the real Deck server and its gamepad hub.</summary>
 public sealed class GamepadHubTests : IAsyncLifetime
 {
-    readonly FakeHost host = new();
     readonly FakeGamepads pads = new();
     readonly GamepadModule module;
     readonly MemoryDeviceStore store = new();
@@ -282,7 +281,7 @@ public sealed class GamepadHubTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        this.server = new DeckServer(this.host, this.store, new DeckServerOptions
+        this.server = new DeckServer(this.store, new DeckServerOptions
         {
             Port = 0,
             Address = IPAddress.Loopback,

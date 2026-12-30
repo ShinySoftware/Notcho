@@ -328,7 +328,6 @@ public sealed class TeleprompterModuleTests : IDisposable
 /// </summary>
 public sealed class TeleprompterHubTests : IAsyncLifetime
 {
-    readonly FakeHost host = new();
     readonly FakeTeleprompter prompter = new();
     readonly TeleprompterModule module;
     readonly MemoryDeviceStore store = new();
@@ -340,7 +339,7 @@ public sealed class TeleprompterHubTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        this.server = new DeckServer(this.host, this.store, new DeckServerOptions
+        this.server = new DeckServer(this.store, new DeckServerOptions
         {
             Port = 0,
             Address = IPAddress.Loopback,

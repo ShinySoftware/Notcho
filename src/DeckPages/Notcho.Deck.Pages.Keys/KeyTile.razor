@@ -72,7 +72,7 @@
         if (image == this.loadedImage)
             return;
         this.loadedImage = image;
-        this.imageUrl = image == null ? null : await Client.ImageAsync(image);
+        this.imageUrl = image == null ? null : await Client.FileUrlAsync(KeysRoutes.Module, image);
     }
 
     void OnDown(PointerEventArgs e)

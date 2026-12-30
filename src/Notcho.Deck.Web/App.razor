@@ -15,7 +15,7 @@
 {
     <PairScreen @ref="this.pin" @bind-Code="this.code" Pair="this.PairAsync" Pairing="this.pairing" Error="@this.pairError" />
 }
-else if (this.screen == Screen.Deck && Session.Deck != null && this.Current is { } current)
+else if (this.screen == Screen.Deck && Session.ComputerName != null && this.Current is { } current)
 {
     var second = this.Second;
     <main class="@this.DeckClass(second)">

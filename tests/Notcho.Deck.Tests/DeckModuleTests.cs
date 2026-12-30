@@ -76,7 +76,6 @@ sealed class FakeModule(string id) : IDeckSocketModule, IDeckFiles
 
 public sealed class DeckModuleTests : IAsyncLifetime
 {
-    readonly FakeHost host = new();
     readonly FakeModule fake = new("fake");
     readonly FakeModule other = new("other");
     readonly MemoryDeviceStore store = new();
@@ -89,7 +88,7 @@ public sealed class DeckModuleTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        this.server = new DeckServer(this.host, this.store, new DeckServerOptions
+        this.server = new DeckServer(this.store, new DeckServerOptions
         {
             Port = 0,
             Address = IPAddress.Loopback,

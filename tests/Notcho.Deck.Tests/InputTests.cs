@@ -233,7 +233,6 @@ sealed class FakeInput : IDeckInput
 
 public sealed class InputSocketTests : IAsyncLifetime
 {
-    readonly FakeHost host = new();
     readonly FakeInput input = new();
     readonly InputModule module;
     readonly MemoryDeviceStore store = new();
@@ -246,7 +245,7 @@ public sealed class InputSocketTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        this.server = new DeckServer(this.host, this.store, new DeckServerOptions
+        this.server = new DeckServer(this.store, new DeckServerOptions
         {
             Port = 0,
             Address = IPAddress.Loopback,
@@ -419,7 +418,7 @@ public sealed class InputSocketTests : IAsyncLifetime
     [Fact]
     public async Task IsntThereWithoutInput()
     {
-        await using var plain = new DeckServer(this.host, new MemoryDeviceStore(), new DeckServerOptions { Port = 0, Address = IPAddress.Loopback, Time = this.time });
+        await using var plain = new DeckServer(new MemoryDeviceStore(), new DeckServerOptions { Port = 0, Address = IPAddress.Loopback, Time = this.time });
         await plain.StartAsync();
         using var socket = new ClientWebSocket();
         socket.Options.SetRequestHeader("Origin", $"http://127.0.0.1:{plain.Port}");

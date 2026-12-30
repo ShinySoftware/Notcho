@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Shiny;
 using Notcho.Deck;
+using Notcho.Deck.Modules;
 using Notcho.Deck.Server;
 using Notcho.Views;
 
@@ -12,11 +13,11 @@ public readonly record struct DeckKeyStatus(bool IsActive, bool Enabled, string?
 
 /// <summary>
 /// The deck: its layout, what each key looks like and does, and pressing them - from the notch and, through
-/// <see cref="IDeckHost"/>, from phones. Lives on the main thread; the server's calls are marshalled onto it.
+/// <see cref="IDeckKeys"/>, from phones. Lives on the main thread; the server's calls are marshalled onto it.
 /// </summary>
-/// <remarks>Registered as itself: Shiny's generator would otherwise register it only as <see cref="IDeckHost"/>.</remarks>
+/// <remarks>Registered as itself: Shiny's generator would otherwise register it only as <see cref="IDeckKeys"/>.</remarks>
 [Singleton(AsSelf = true)]
-public sealed class DeckService : IDeckHost
+public sealed class DeckService : IDeckKeys
 {
     static readonly ActionLook FolderLook = new(DeckCatalog.Icon("folder"), null, DeckStyle.DefaultTrackColor, false);
     static readonly ActionLook BackLook = new(DeckCatalog.Icon("arrow-left", "chevron-left"), null, DeckStyle.DefaultTrackColor, false);
@@ -33,7 +34,7 @@ public sealed class DeckService : IDeckHost
     readonly Dictionary<string, StateEvent> states = new();
     readonly Dictionary<string, DialEvent> dialValues = new();
     /// <summary>Key images read, by file, with when the file last changed: one entry a file however often it's rewritten.</summary>
-    readonly Dictionary<string, (long Written, ImageResponse Image)> imageCache = new();
+    readonly Dictionary<string, (long Written, DeckFile Image)> imageCache = new();
     volatile DeckView view;
     /// <summary>Image ids the current view hands out, to the files they're read from. Replaced, never changed.</summary>
     volatile IReadOnlyDictionary<string, string> images = new Dictionary<string, string>();
@@ -94,7 +95,7 @@ public sealed class DeckService : IDeckHost
     /// <summary>A dial's value, range or text changed.</summary>
     public event EventHandler<DialEvent>? DialChanged;
 
-    /// <summary>For the phones (see <see cref="IDeckHost"/>).</summary>
+    /// <summary>For the phones (see <see cref="IDeckKeys"/>).</summary>
     public event EventHandler<DeckHostEvent>? Changed;
 
     DeckLayout Load()
@@ -609,12 +610,12 @@ public sealed class DeckService : IDeckHost
     }
 
     /// <summary>A key image for a phone: the picture itself, or the file manager's icon for an app or file.</summary>
-    public ImageResponse? Image(string imageId)
+    public DeckFile? Image(string imageId)
     {
         if (!this.images.TryGetValue(imageId, out var path))
             return null;
 
-        ImageResponse? image = null;
+        DeckFile? image = null;
         try
         {
             // Kept with when the file last changed, so a picture replaced under the same name is read again (and replaces
@@ -631,7 +632,7 @@ public sealed class DeckService : IDeckHost
             if (ImageExtensions.Contains(extension) && file.Exists && file.Length <= MaxImageBytes)
             {
                 var type = extension switch { ".png" => "image/png", ".gif" => "image/gif", ".webp" => "image/webp", _ => "image/jpeg" };
-                image = new ImageResponse(type, Convert.ToBase64String(File.ReadAllBytes(path)));
+                image = new DeckFile(type, File.ReadAllBytes(path));
             }
             else
             {
@@ -640,7 +641,7 @@ public sealed class DeckService : IDeckHost
                 var icon = this.dispatcher.DispatchAsync(() => Ui.Platform.FileIcon(path, 256));
                 var png = icon.Wait(TimeSpan.FromSeconds(5)) ? icon.Result : null;
                 if (png != null)
-                    image = new ImageResponse("image/png", Convert.ToBase64String(png));
+                    image = new DeckFile("image/png", png);
             }
 
             // Nothing is kept for one that couldn't be had (an icon that took too long, say): the next ask tries again.

@@ -12,9 +12,10 @@ watch beyond a line or two, Tizen and Garmin.
 - **The Deck's server** (`src/Notcho.Deck.Server`) already serves paired devices over the local network:
   - `POST /api/pair` with the six-digit code returns a device token (`DeckRoutes.Pair`, `PairRequest`/`PairResponse`).
     A watch pairs like any phone and shows in Settings ▸ Paired Devices.
-  - `POST /api/press/<key id>` presses a key (`DeckRoutes.Press`). A key id names a key on this person's deck, not an
-    action, so it suits a phone showing that deck, not a watch that wants "next slide" whatever the deck holds.
-  - `GET /api/events` is the live stream the phone app listens to (server-sent events).
+  - The Deck page's keys module (`keys`, `IKeysHub.Press`) presses a key by its id. A key id names a key on this
+    person's deck, not an action, so it suits a phone showing that deck, not a watch that wants "next slide" whatever
+    the deck holds.
+  - `GET /api/events` is the stream the phone app's shell listens to (server-sent events): the pages shown, a phone removed.
   - The token travels in a header, never in a URL.
   - HTTPS is optional, with the computer's own certificate (`DeckUseHttps`); plain HTTP otherwise.
 - **The presenter** (`PresenterModule`, module id `presenter`, `PresenterWire.cs`) drives Notcho's own slide show:

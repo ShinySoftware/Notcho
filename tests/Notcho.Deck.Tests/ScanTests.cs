@@ -361,7 +361,6 @@ public sealed class ScanModuleTests : IDisposable
 /// <summary>A phone on the Scan page through the real Deck server: the hub, its grant, and a picture sent on it as a file.</summary>
 public sealed class ScanHubTests : IAsyncLifetime
 {
-    readonly FakeHost host = new();
     readonly FakeScanDesk desk = new();
     readonly MemoryDeviceStore store = new();
     readonly string uploads = Path.Combine(Path.GetTempPath(), "notcho-scan-hub", Guid.NewGuid().ToString("N"));
@@ -373,7 +372,7 @@ public sealed class ScanHubTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        this.server = new DeckServer(this.host, this.store, new DeckServerOptions
+        this.server = new DeckServer(this.store, new DeckServerOptions
         {
             Port = 0,
             Address = IPAddress.Loopback,

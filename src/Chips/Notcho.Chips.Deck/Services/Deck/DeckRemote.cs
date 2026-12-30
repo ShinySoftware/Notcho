@@ -45,7 +45,7 @@ public sealed class DeckRemote : IDisposable
         this.time = time;
         this.logger = logger;
         this.secrets = secrets;
-        this.server = new DeckServer(deck, new SettingsDeviceStore(settings, secrets), new DeckServerOptions
+        this.server = new DeckServer(new SettingsDeviceStore(settings, secrets), new DeckServerOptions
         {
             ComputerName = deck.ComputerName,
             Time = time,

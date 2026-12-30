@@ -83,7 +83,9 @@ public sealed class DeckChip : NotchoChip
         chip.PresentationStep<RemotePresentationStep>();
         chip.PresentationStep<SlideKeysPresentationStep>();
         chip.PresentationStep<PhoneInputPresentationStep>();
-        // The phone app's Remote and Gamepad pages: their settings and permissions are the Deck's, so their modules are too.
+        // The phone app's Deck, Remote and Gamepad pages: the deck, their settings and permissions are the Deck's, so their
+        // modules are too.
+        chip.DeckPage<KeysModule>();
         chip.DeckPage<InputModule>();
         chip.DeckPage<GamepadModule>();
         chip.Services.AddSingleton<RemoteAtLaunch>();

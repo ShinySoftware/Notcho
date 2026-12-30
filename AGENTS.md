@@ -19,7 +19,9 @@ agents alike. The README's **How it works** has the detail of each feature; this
   `UseDeckHttp()`) or the shared `deck-socket.js` (`IDeckSocketModule`: only Remote's input and the Microphone), never a
   WebSocket of its own: iOS won't open a WebSocket to the Deck's certificate until it's trusted, and both fall back to
   plain HTTP on their own (the hub's Server-Sent Events at `/api/p/{id}/sse`, the socket's `/open`, `/stream` and
-  `/send`). A new page prefers a hub.
+  `/send`). A new page prefers a hub. Every page is a module, the Deck page's keys too (`KeysModule`, `keys`, in the Deck
+  chip; the page's id stays `deck`): the server keeps only the shell (pairing, `/api/hello`, `/api/pages`,
+  `/api/computers` and `/api/events`, which says only `hello`, `pages` and `revoked`), so nothing a page does is in it.
 - **Hub delivery** (Shiny.UniversalHubs 4): an event that's the whole of what a page shows is
   `[HubDelivery(HubDelivery.Latest)]`, so a slow phone jumps to now; such pushes aren't kept for a phone whose line
   dropped, so `DeckHubLink` joins again after a resume, and every module's `Join` may be called again. What the phone

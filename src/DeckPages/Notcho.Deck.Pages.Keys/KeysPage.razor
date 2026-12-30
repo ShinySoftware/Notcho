@@ -1,12 +1,22 @@
+@implements IAsyncDisposable
 @inject KeysState State
+@inject IUniversalHubClient<IKeysHub> Client
+@inject DeckSession Session
+@inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject IDialogService Dialogs
 @inject IToastService Toasts
 @inject KeysPageLocalized L
 
 @* The Deck page: the keys and dials of the folder it's in. Inside a folder, the bar shows the folder's name and a way
-   back instead of the computer's name (or the second pane's title does, in split view). *@
-@if (this.Context.Deck is { } deck && this.Folder is { } folder)
+   back instead of the computer's name (or the second pane's title does, in split view). It holds the line to the keys
+   module's hub (DeckHubLink): the deck comes as it joins, again when its layout changes, and each key's state as it
+   changes; presses and turns go on the same line. *@
+@if (State.Deck is not { } deck)
+{
+    <div class="keys-note">@this.Waiting</div>
+}
+else if (this.Folder is { } folder)
 {
     @if (folder.ParentId != null)
     {
@@ -28,7 +38,7 @@
                     else
                     {
                         var live = State.States.GetValueOrDefault(key.Id);
-                        <KeyTile @key="key.Id" Key="key" IsActive="live?.IsActive ?? key.IsActive" Enabled="(live?.Enabled ?? key.Enabled) && this.Context.IsConnected"
+                        <KeyTile @key="key.Id" Key="key" IsActive="live?.IsActive ?? key.IsActive" Enabled="(live?.Enabled ?? key.Enabled) && this.IsLive"
                                  LabelOverride="@(live == null ? key.LabelOverride : live.LabelOverride)" Value="@(live == null ? key.Value : live.Value)" Press="this.PressKeyAsync" />
                     }
                 }
@@ -46,7 +56,7 @@
                         {
                             var live = State.States.GetValueOrDefault(dial.Id);
                             <DialTile @key="dial.Id" Dial="dial" Live="State.DialValues.GetValueOrDefault(dial.Id)" DeviceId="@this.Context.DeviceId"
-                                      IsActive="live?.IsActive ?? dial.IsActive" Connected="this.Context.IsConnected"
+                                      IsActive="live?.IsActive ?? dial.IsActive" Connected="this.IsLive"
                                       Turn="this.TurnDialAsync" TurnBy="this.TurnDialByAsync" Press="this.PressDialAsync" />
                         }
                     }
@@ -76,11 +86,64 @@
 
     static int TallRows(int columns, int rows) => (int)Math.Ceiling(columns * rows / (double)TallColumns(columns));
 
-    FolderView? Folder => this.Context.Deck?.Folders.FirstOrDefault(f => f.Id == State.FolderId) ?? this.Context.Deck?.Folders.FirstOrDefault(f => f.Id == this.Context.Deck.RootId);
+    DeckHubLink<IKeysHub>? link;
+    string status = DeckLinkStatus.Connecting;
+
+    /// <summary>Whether a press can go now: the line's up (a deck kept from before shows, its keys off, until it is).</summary>
+    bool IsLive => this.status == DeckLinkStatus.Live;
+
+    /// <summary>What shows before the first deck has come.</summary>
+    string Waiting => this.status switch
+    {
+        DeckLinkStatus.Offline or DeckLinkStatus.Unpaired or DeckLinkStatus.Gone => L.CantReach,
+        _ => L.Connecting
+    };
+
+    FolderView? Folder => State.Deck?.Folders.FirstOrDefault(f => f.Id == State.FolderId) ?? State.Deck?.Folders.FirstOrDefault(f => f.Id == State.Deck.RootId);
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        // Joined again after every drop and resume: the hub keeps only the newest of each push, and none for a phone away.
+        var link = new DeckHubLink<IKeysHub>(Client, Session, new Uri(Navigation.BaseUri), async hub => this.OnDeck(await hub.Join()));
+        link.Hub.Layout += this.OnDeck;
+        link.Hub.State += this.OnState;
+        link.Hub.Dial += this.OnDial;
+        link.StatusChanged += this.OnStatus;
+        this.link = link;
+        link.Start();
+    }
+
+    void OnStatus()
+    {
+        if (this.link is not { } link)
+            return;
+        this.status = link.Status;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    void OnDeck(DeckView deck) => _ = InvokeAsync(() =>
+    {
+        State.OnDeck(deck);
+        StateHasChanged();
+    });
+
+    void OnState(string id, StateEvent state) => _ = InvokeAsync(() =>
+    {
+        State.OnState(state);
+        StateHasChanged();
+    });
+
+    void OnDial(string id, DialEvent dial) => _ = InvokeAsync(() =>
+    {
+        State.OnDial(dial);
+        StateHasChanged();
+    });
 
     void Open(string? id)
     {
-        State.FolderId = id ?? this.Context.Deck?.RootId;
+        State.FolderId = id ?? State.Deck?.RootId;
         StateHasChanged();
     }
 
@@ -100,23 +163,60 @@
 
         if (key.Confirm && !await Dialogs.Confirm(L.RunConfirmFormat(key.Name), "", L.Run, L.Cancel, null))
             return null;
-        return await this.ReportAsync(await this.Context.Client.PressAsync(key.Id));
+        return await this.ReportAsync(await this.SendAsync(hub => hub.Press(key.Id)));
     }
 
-    async Task<bool?> PressDialAsync(DialView dial) => await this.ReportAsync(await this.Context.Client.PressAsync(dial.Id));
+    async Task<bool?> PressDialAsync(DialView dial) => await this.ReportAsync(await this.SendAsync(hub => hub.Press(dial.Id)));
 
     async Task TurnDialAsync(DialView dial, double value)
     {
-        var error = await this.Context.Client.SetDialAsync(dial.Id, value);
+        var error = await this.SendAsync(hub => hub.SetDial(dial.Id, value));
         if (error != null)
             await Toasts.DangerAsync(error, null);
     }
 
     async Task TurnDialByAsync(DialView dial, int notches)
     {
-        var error = await this.Context.Client.TurnDialAsync(dial.Id, notches);
+        var error = await this.SendAsync(hub => hub.TurnDial(dial.Id, notches));
         if (error != null)
             await Toasts.DangerAsync(error, null);
+    }
+
+    /// <returns>Null when it went; otherwise why not, in the phone's language (only a key's own words come as they are).</returns>
+    async Task<string?> SendAsync(Func<IKeysHub, Task<KeyAnswer>> send)
+    {
+        if (this.link is not { Status: DeckLinkStatus.Live } link)
+            return L.CantReach;
+        KeyAnswer answer;
+        try
+        {
+            answer = await send(link.Hub);
+        }
+        catch (Exception)
+        {
+            // The line dropped under it: the status says so, and the next press goes on the line that comes back.
+            return L.CantReach;
+        }
+        return answer.Outcome switch
+        {
+            KeyOutcome.Ok => null,
+            KeyOutcome.NotFound => L.NoSuchKey,
+            KeyOutcome.Disabled => answer.Message ?? L.KeyOff,
+            _ => answer.Message ?? L.DidntWork
+        };
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (this.link is { } link)
+        {
+            this.link = null;
+            link.Hub.Layout -= this.OnDeck;
+            link.Hub.State -= this.OnState;
+            link.Hub.Dial -= this.OnDial;
+            link.StatusChanged -= this.OnStatus;
+            await link.DisposeAsync();
+        }
     }
 
     async Task<bool> ReportAsync(string? error)

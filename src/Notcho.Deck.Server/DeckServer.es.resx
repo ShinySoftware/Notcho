@@ -34,20 +34,8 @@
   <data name="Declined" xml:space="preserve">
     <value>La vinculación se rechazó en la computadora.</value>
   </data>
-  <data name="DialValue" xml:space="preserve">
-    <value>Envía el valor del dial como un número.</value>
-  </data>
-  <data name="NoImage" xml:space="preserve">
-    <value>Esa imagen no existe.</value>
-  </data>
   <data name="OnlyDeckPage" xml:space="preserve">
     <value>Solo la página del Deck puede usar el mouse y el teclado.</value>
-  </data>
-  <data name="NoSuchKey" xml:space="preserve">
-    <value>Esa tecla no existe en el Deck.</value>
-  </data>
-  <data name="KeyOff" xml:space="preserve">
-    <value>Esa tecla está desactivada.</value>
   </data>
   <data name="DidntWork" xml:space="preserve">
     <value>Eso no funcionó.</value>

@@ -26,10 +26,8 @@ public sealed class DeckPageContext(DeckSession session, DeckPageInfo page, bool
 
     public bool IsConnected => session.IsConnected;
 
-    /// <summary>The deck as last fetched; the app only shows a page once there is one.</summary>
-    public DeckView? Deck => session.Deck;
-
-    public string? ComputerName => session.Deck?.ComputerName;
+    /// <summary>What the computer calls itself; the app only shows a page once it's been reached.</summary>
+    public string? ComputerName => session.ComputerName;
 
     public string? DeviceId => session.Client.DeviceId;
 

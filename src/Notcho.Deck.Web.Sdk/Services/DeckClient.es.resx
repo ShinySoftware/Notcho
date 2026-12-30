@@ -10,9 +10,6 @@
   <data name="CantReachPairing" xml:space="preserve">
     <value>No se puede conectar con Notcho. Comprueba que este teléfono esté en la misma red Wi-Fi y que Remoto esté activado.</value>
   </data>
-  <data name="CantReach" xml:space="preserve">
-    <value>No se puede conectar con Notcho.</value>
-  </data>
   <data name="NotchoSaid" xml:space="preserve">
     <value>Notcho respondió {0}.</value>
   </data>

@@ -236,7 +236,6 @@ public sealed class MusicModuleTests : IDisposable
 
 public sealed class MusicHubTests : IAsyncLifetime
 {
-    readonly FakeHost host = new();
     readonly FakeMusic music = new();
     readonly MusicModule module;
     readonly MemoryDeviceStore store = new();
@@ -248,7 +247,7 @@ public sealed class MusicHubTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        this.server = new DeckServer(this.host, this.store, new DeckServerOptions
+        this.server = new DeckServer(this.store, new DeckServerOptions
         {
             Port = 0,
             Address = IPAddress.Loopback,

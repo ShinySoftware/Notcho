@@ -348,7 +348,6 @@ public sealed class SoundModuleTests : IDisposable
 
 public sealed class SoundHubTests : IAsyncLifetime
 {
-    readonly FakeHost host = new();
     readonly FakeSoundDevices devices = new();
     readonly SoundModule module;
     readonly MemoryDeviceStore store = new();
@@ -360,7 +359,7 @@ public sealed class SoundHubTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        this.server = new DeckServer(this.host, this.store, new DeckServerOptions
+        this.server = new DeckServer(this.store, new DeckServerOptions
         {
             Port = 0,
             Address = IPAddress.Loopback,

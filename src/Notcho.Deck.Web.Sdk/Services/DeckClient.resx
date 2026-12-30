@@ -10,9 +10,6 @@
   <data name="CantReachPairing" xml:space="preserve">
     <value>Can't reach Notcho. Check this phone is on the same Wi-Fi and Remote is on.</value>
   </data>
-  <data name="CantReach" xml:space="preserve">
-    <value>Can't reach Notcho.</value>
-  </data>
   <data name="NotchoSaid" xml:space="preserve">
     <value>Notcho said {0}.</value>
     <comment>{0} is an HTTP status code</comment>

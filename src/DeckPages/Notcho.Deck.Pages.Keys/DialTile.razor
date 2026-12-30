@@ -122,7 +122,7 @@
         if (image != this.loadedImage)
         {
             this.loadedImage = image;
-            this.imageUrl = image == null ? null : await Client.ImageAsync(image);
+            this.imageUrl = image == null ? null : await Client.FileUrlAsync(KeysRoutes.Module, image);
         }
     }
 

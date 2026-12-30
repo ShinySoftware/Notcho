@@ -488,6 +488,19 @@ button {
 /* The Deck page's keys and dials. Its styles stay here rather than in Notcho.Deck.Pages.Keys: scoped there, every rule
    would outrank Shiny's own on the icons and sliders inside the tiles (.shiny-motion-icon beats .key-icon today), and
    the keys would look different. The grid's size comes in on the element (--cols, --rows...). */
+/* The Deck page before its first deck has come: connecting, or why the computer can't be reached. */
+.keys-note {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 24px;
+    text-align: center;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--secondary);
+}
+
 .bezel {
     /* The black bezel the keys sit in, as on the notch: its padding comes off the room for keys. */
     --rim: calc(var(--gap) + 2px);

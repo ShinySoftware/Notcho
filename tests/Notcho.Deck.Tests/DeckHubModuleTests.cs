@@ -86,7 +86,6 @@ public sealed class EchoHub(FakeHubModule module) : UniversalHub<IEchoHub>
 /// </summary>
 public sealed class DeckHubModuleTests : IAsyncLifetime
 {
-    readonly FakeHost host = new();
     readonly FakeHubModule echo = new("echo");
     readonly FakeModule socket = new("fake");
     readonly MemoryDeviceStore store = new();
@@ -96,7 +95,7 @@ public sealed class DeckHubModuleTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        this.server = new DeckServer(this.host, this.store, new DeckServerOptions
+        this.server = new DeckServer(this.store, new DeckServerOptions
         {
             Port = 0,
             Address = IPAddress.Loopback,

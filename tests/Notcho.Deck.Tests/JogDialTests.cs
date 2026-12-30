@@ -91,19 +91,6 @@ public sealed class JogDialTests
     }
 
     [Fact]
-    public void A_dial_request_from_before_has_no_turn_and_one_now_has_one()
-    {
-        var old = JsonSerializer.Deserialize("{\"value\":42}", DeckJson.Default.DialRequest)!;
-        Assert.Equal(42, old.Value);
-        Assert.Null(old.Turn);
-
-        var turn = JsonSerializer.Deserialize("{\"turn\":-3}", DeckJson.Default.DialRequest)!;
-        Assert.Equal(-3, turn.Turn);
-
-        Assert.Contains("\"turn\":5", JsonSerializer.Serialize(new DialRequest(Turn: 5), DeckJson.Default.DialRequest));
-    }
-
-    [Fact]
     public void A_dial_from_before_relative_dials_is_a_slider()
     {
         var face = new ResolvedFace("volume", null, "#FFFFFF", "#1C1C1E", "Volume");

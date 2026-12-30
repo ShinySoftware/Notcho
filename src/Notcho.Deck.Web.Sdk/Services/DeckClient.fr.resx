@@ -10,9 +10,6 @@
   <data name="CantReachPairing" xml:space="preserve">
     <value>Impossible de joindre Notcho. Vérifiez que ce téléphone est sur le même Wi-Fi et que « À distance » est activé.</value>
   </data>
-  <data name="CantReach" xml:space="preserve">
-    <value>Impossible de joindre Notcho.</value>
-  </data>
   <data name="NotchoSaid" xml:space="preserve">
     <value>Notcho a répondu {0}.</value>
   </data>

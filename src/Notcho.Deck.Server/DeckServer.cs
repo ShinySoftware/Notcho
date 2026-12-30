@@ -85,15 +85,11 @@ public enum DeckServerStatus
 }
 
 /// <summary>
-/// The deck on the local network: Shiny.Net.HttpServer serving the phone app, an API to read the deck and
-/// press its keys, and a stream of changes. Started and stopped as often as the user likes.
+/// The deck on the local network: Shiny.Net.HttpServer serving the phone app, pairing, the pages' modules behind its
+/// checks (the deck's keys among them, the Deck chip's keys module), and a stream of what the shell follows (pages shown
+/// or hidden, a phone removed). Started and stopped as often as the user likes.
 /// </summary>
 /// <remarks>
-/// <para>
-/// A phone can only press keys and turn dials that are on the deck, by id. What a key does, and every
-/// parameter it runs with, comes from the deck; the one value a phone sends is a dial's position, which
-/// the host clamps to the dial's range.
-/// </para>
 /// <para>
 /// Every <c>/api</c> request but pairing carries a device token. Only a SHA-256 of each token is kept.
 /// </para>
@@ -116,14 +112,12 @@ public sealed partial class DeckServer : IAsyncDisposable
     /// </summary>
     static readonly DeckServerLocalized L = new(Strings.For<DeckServer>());
 
-    readonly IDeckHost host;
     readonly IDeckDeviceStore store;
     readonly DeckServerOptions options;
     readonly ILogger logger;
     readonly SemaphoreSlim lifecycle = new(1, 1);
     readonly Lock gate = new();
     readonly ConcurrentDictionary<Guid, Connection> connections = new();
-    readonly ConcurrentDictionary<string, DialSlot> dials = new();
     readonly ConcurrentDictionary<Guid, Peer> peers = new();
     readonly Dictionary<IPAddress, Queue<DateTimeOffset>> pairAttempts = new();
     /// <summary>
@@ -133,9 +127,8 @@ public sealed partial class DeckServer : IAsyncDisposable
     List<DeckDevice>? devices;
     HttpServer? server;
 
-    public DeckServer(IDeckHost host, IDeckDeviceStore store, DeckServerOptions options)
+    public DeckServer(IDeckDeviceStore store, DeckServerOptions options)
     {
-        this.host = host;
         this.store = store;
         this.options = options;
         this.logger = options.Logger;
@@ -230,7 +223,6 @@ public sealed partial class DeckServer : IAsyncDisposable
             this.HttpsPort = ReadPort(started.ListenUrls, "https");
             this.IsHttps = this.HttpsPort != null;
             started.StateTransitioned += this.OnServerState;
-            this.host.Changed += this.OnHostChanged;
             this.StartModules();
             await this.StartHubsAsync();
             this.Pairing.Start();
@@ -258,7 +250,6 @@ public sealed partial class DeckServer : IAsyncDisposable
 
     async Task StopCoreAsync()
     {
-        this.host.Changed -= this.OnHostChanged;
         this.StopModules();
         this.Pairing.Stop();
         foreach (var connection in this.connections.Values)
@@ -476,16 +467,10 @@ public sealed partial class DeckServer : IAsyncDisposable
             return;
         }
 
-        if (get && path == DeckRoutes.Deck)
-            await SendJson(ctx, 200, this.host.Snapshot(), DeckJson.Default.DeckView);
+        if (get && path == DeckRoutes.Hello)
+            await SendJson(ctx, 200, new DeckHello(this.options.ComputerName), DeckJson.Default.DeckHello);
         else if (get && path == DeckRoutes.Events)
             await this.EventsAsync(ctx, device);
-        else if (post && Tail(path, DeckRoutes.PressPrefix) is { } keyId)
-            await Respond(ctx, await this.host.PressAsync(keyId, device.Id, ctx.RequestAborted));
-        else if (post && Tail(path, DeckRoutes.DialPrefix) is { } dialId)
-            await this.DialAsync(ctx, dialId, device);
-        else if (get && Tail(path, DeckRoutes.ImagePrefix) is { } imageId)
-            await this.ImageAsync(ctx, imageId);
         else if (get && path == DeckRoutes.Pages)
             await SendJson(ctx, 200, this.PageStates(), DeckJson.Default.PageStateArray);
         else if (get && path == DeckRoutes.Computers)
@@ -499,9 +484,6 @@ public sealed partial class DeckServer : IAsyncDisposable
         else
             await SendError(ctx, 404, L.NothingHere);
     }
-
-    static string? Tail(string path, string prefix)
-        => path.StartsWith(prefix, StringComparison.Ordinal) && path.Length > prefix.Length ? Uri.UnescapeDataString(path[prefix.Length..]) : null;
 
     // ---------------------------------------------------------------------------------------------
     // Pairing and devices
@@ -609,106 +591,6 @@ public sealed partial class DeckServer : IAsyncDisposable
     static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     // ---------------------------------------------------------------------------------------------
-    // Dials
-    // ---------------------------------------------------------------------------------------------
-
-    /// <summary>
-    /// A drag sends many values, and a spin many turns. One set runs at a time per dial; values arriving meanwhile replace
-    /// each other, and turns add up, so the newest value (or every notch turned since, as one turn) goes when the running
-    /// one finishes, and a burst becomes a few calls. A request with a <see cref="DialRequest.Turn"/> is a turn of a
-    /// relative dial; one without is a value, as phones from before send.
-    /// </summary>
-    async Task DialAsync(HttpContext ctx, string dialId, DeckDevice device)
-    {
-        var request = await ReadAsync(ctx, DeckJson.Default.DialRequest);
-        if (request == null || !Double.IsFinite(request.Value))
-        {
-            await SendError(ctx, 400, L.DialValue);
-            return;
-        }
-
-        var slot = this.dials.GetOrAdd(dialId, _ => new DialSlot());
-        lock (slot)
-        {
-            if (request.Turn is { } turn)
-                slot.Turned = DialSlot.Add(slot.Turned, turn);
-            else
-                slot.Pending = request.Value;
-            slot.DeviceId = device.Id;
-            if (slot.Running)
-            {
-                ctx.Response.StatusCode = 204;
-                return;
-            }
-            slot.Running = true;
-        }
-
-        PressResult first = PressResult.Ok;
-        var isFirst = true;
-        while (true)
-        {
-            double? value;
-            int turned;
-            string deviceId;
-            lock (slot)
-            {
-                if (slot.Pending == null && slot.Turned == 0)
-                {
-                    slot.Running = false;
-                    break;
-                }
-                value = slot.Pending;
-                turned = slot.Turned;
-                deviceId = slot.DeviceId!;
-                slot.Pending = null;
-                slot.Turned = 0;
-            }
-
-            PressResult result;
-            try
-            {
-                result = value is { } v
-                    ? await this.host.SetDialAsync(dialId, v, deviceId, CancellationToken.None)
-                    : await this.host.TurnDialAsync(dialId, turned, deviceId, CancellationToken.None);
-            }
-            catch
-            {
-                // Let the next value through: left running, the dial would take every later one and set none.
-                lock (slot)
-                    slot.Running = false;
-                throw;
-            }
-            if (isFirst)
-                first = result;
-            isFirst = false;
-        }
-        await Respond(ctx, first);
-    }
-
-    /// <summary>What's waiting to be set on one dial while a set runs.</summary>
-    sealed class DialSlot
-    {
-        /// <summary>The most notches one turn carries: a phone can't spin further than this between two sets.</summary>
-        public const int MaxTurn = 200;
-
-        public double? Pending;
-        /// <summary>The notches turned since the last set, added up, positive clockwise.</summary>
-        public int Turned;
-        public string? DeviceId;
-        public bool Running;
-
-        public static int Add(int turned, int more) => Math.Clamp(turned + Math.Clamp(more, -MaxTurn, MaxTurn), -MaxTurn, MaxTurn);
-    }
-
-    async Task ImageAsync(HttpContext ctx, string imageId)
-    {
-        if (this.host.Image(imageId) is { } image)
-            await SendJson(ctx, 200, image, DeckJson.Default.ImageResponse);
-        else
-            await SendError(ctx, 404, L.NoImage);
-    }
-
-    // ---------------------------------------------------------------------------------------------
     // Events
     // ---------------------------------------------------------------------------------------------
 
@@ -740,18 +622,6 @@ public sealed partial class DeckServer : IAsyncDisposable
             this.connections.TryRemove(id, out _);
             this.Changed?.Invoke(this, EventArgs.Empty);
         }
-    }
-
-    void OnHostChanged(object? sender, DeckHostEvent e)
-    {
-        var (name, data) = e switch
-        {
-            { State: { } state } => (DeckEvents.State, JsonSerializer.Serialize(state, DeckJson.Default.StateEvent)),
-            { Dial: { } dial } => (DeckEvents.Dial, JsonSerializer.Serialize(dial, DeckJson.Default.DialEvent)),
-            _ => (DeckEvents.Layout, "{}")
-        };
-        foreach (var connection in this.connections.Values)
-            connection.Channel.Writer.TryWrite((name, data));
     }
 
     static async Task CloseQuietly(Shiny.Net.HttpServer.WebSockets.WebSocket socket, WebSocketCloseStatus status, string reason)
@@ -789,22 +659,6 @@ public sealed partial class DeckServer : IAsyncDisposable
     }
 
     static Task SendError(HttpContext ctx, int status, string message) => SendJson(ctx, status, new ErrorResponse(message), DeckJson.Default.ErrorResponse);
-
-    static Task Respond(HttpContext ctx, PressResult result)
-    {
-        switch (result.Status)
-        {
-            case PressStatus.Ok:
-                ctx.Response.StatusCode = 204;
-                return Task.CompletedTask;
-            case PressStatus.NotFound:
-                return SendError(ctx, 404, result.Message ?? L.NoSuchKey);
-            case PressStatus.Disabled:
-                return SendError(ctx, 409, result.Message ?? L.KeyOff);
-            default:
-                return SendError(ctx, 500, result.Message ?? L.DidntWork);
-        }
-    }
 
     public async ValueTask DisposeAsync()
     {

@@ -22,4 +22,19 @@
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="NoSuchKey" xml:space="preserve">
+    <value>There's no such key on the deck.</value>
+  </data>
+  <data name="KeyOff" xml:space="preserve">
+    <value>That key is turned off.</value>
+  </data>
+  <data name="DidntWork" xml:space="preserve">
+    <value>That didn't work.</value>
+  </data>
+  <data name="CantReach" xml:space="preserve">
+    <value>Can't reach Notcho.</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connecting to the deck…</value>
+  </data>
 </root>

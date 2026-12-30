@@ -5,14 +5,13 @@ using Notcho.Deck.Web.Services;
 namespace Notcho.Deck.Web;
 
 /// <summary>
-/// The phone's connection to the computer, for every page: pairing, the deck fetched and its stream of changes followed
-/// for as long as the app is open (starting over after a drop, and at once when the phone wakes), which pages the
-/// computer shows, and back to pairing when the phone is removed. The app draws the screens; pages read it through
-/// <see cref="DeckPageContext"/> and hear the stream through <see cref="IDeckEvents"/>.
+/// The phone's connection to the computer, for every page: pairing, who the computer is and its stream of changes
+/// followed for as long as the app is open (starting over after a drop, and at once when the phone wakes), which pages
+/// the computer shows, and back to pairing when the phone is removed. The app draws the screens; pages read it through
+/// <see cref="DeckPageContext"/>, and each talks to its own module (<see cref="DeckHubLink{T}"/>).
 /// </summary>
-public sealed class DeckSession(DeckClient client, IJSRuntime js, IEnumerable<IDeckEvents> listeners) : IAsyncDisposable
+public sealed class DeckSession(DeckClient client, IJSRuntime js) : IAsyncDisposable
 {
-    readonly IDeckEvents[] listeners = listeners.ToArray();
     readonly CancellationTokenSource life = new();
     CancellationTokenSource? listening;
     CancellationTokenSource? waiting;
@@ -21,18 +20,18 @@ public sealed class DeckSession(DeckClient client, IJSRuntime js, IEnumerable<ID
 
     public DeckClient Client => client;
 
-    /// <summary>The deck as last fetched; null until the first fetch, and again once the phone is removed.</summary>
-    public DeckView? Deck { get; private set; }
+    /// <summary>What the computer calls itself; null until it's first reached, and again once the phone is removed.</summary>
+    public string? ComputerName { get; private set; }
 
     public bool IsConnected { get; private set; }
 
-    /// <summary>The computer couldn't be reached and no deck has come yet: the waiting screen says so.</summary>
+    /// <summary>The computer couldn't be reached and hasn't been yet: the waiting screen says so.</summary>
     public bool IsUnreachable { get; private set; }
 
     /// <summary>The modules whose pages the computer shows; null when it hasn't said (no /api/pages), which means all.</summary>
     public IReadOnlyCollection<string>? ShownModules { get; private set; }
 
-    /// <summary>Anything above changed, or a page's listener said what it shows did: redraw.</summary>
+    /// <summary>Anything above changed: redraw.</summary>
     public event Action? Changed;
 
     /// <summary>The computer turned this phone away: it's unpaired now, and the app goes back to pairing.</summary>
@@ -56,7 +55,7 @@ public sealed class DeckSession(DeckClient client, IJSRuntime js, IEnumerable<ID
         return await client.PairAsync(code, name);
     }
 
-    /// <summary>Starts fetching the deck and following its changes, until the phone is removed or the app closes.</summary>
+    /// <summary>Starts reaching the computer and following its changes, until the phone is removed or the app closes.</summary>
     public void Start()
     {
         this.running = true;
@@ -64,7 +63,7 @@ public sealed class DeckSession(DeckClient client, IJSRuntime js, IEnumerable<ID
     }
 
     /// <summary>
-    /// Fetches the deck and listens for changes, for as long as the page is open: after a drop (the phone
+    /// Reaches the computer and listens for changes, for as long as the page is open: after a drop (the phone
     /// slept, Remote was turned off, the network changed) it waits a moment and does both again.
     /// </summary>
     async Task RunAsync()
@@ -75,9 +74,9 @@ public sealed class DeckSession(DeckClient client, IJSRuntime js, IEnumerable<ID
             this.listening = CancellationTokenSource.CreateLinkedTokenSource(this.life.Token);
             try
             {
-                var fresh = await client.GetDeckAsync(this.listening.Token);
+                var hello = await client.GetHelloAsync(this.listening.Token);
                 this.ShownModules = await client.GetShownModulesAsync(this.listening.Token);
-                this.Apply(fresh);
+                this.ComputerName = hello.ComputerName;
                 this.IsConnected = true;
                 this.IsUnreachable = false;
                 backoff = TimeSpan.FromSeconds(1);
@@ -91,7 +90,7 @@ public sealed class DeckSession(DeckClient client, IJSRuntime js, IEnumerable<ID
             }
             catch (Exception) when (!this.life.IsCancellationRequested)
             {
-                this.IsUnreachable = this.Deck == null;
+                this.IsUnreachable = this.ComputerName == null;
             }
             catch (Exception)
             {
@@ -149,20 +148,10 @@ public sealed class DeckSession(DeckClient client, IJSRuntime js, IEnumerable<ID
         }
     }
 
-    void Apply(DeckView fresh)
-    {
-        this.Deck = fresh;
-        foreach (var listener in this.listeners)
-            listener.OnDeck(fresh);
-    }
-
     async Task OnEventAsync(string name, string data)
     {
         switch (name)
         {
-            case DeckEvents.Layout:
-                this.Apply(await client.GetDeckAsync(this.listening?.Token ?? default));
-                break;
             case DeckEvents.Revoked:
                 await this.BackToPairingAsync();
                 return;
@@ -170,13 +159,8 @@ public sealed class DeckSession(DeckClient client, IJSRuntime js, IEnumerable<ID
                 this.ShownModules = DeckClient.Shown(pages);
                 break;
             default:
-                // Every page hears it, whichever is showing; one that changed is enough to redraw.
-                var changed = false;
-                foreach (var listener in this.listeners)
-                    changed |= listener.OnEvent(name, data);
-                if (!changed)
-                    return;
-                break;
+                // Hello, a heartbeat, or something a newer computer says that this app doesn't know.
+                return;
         }
         this.Changed?.Invoke();
     }
@@ -186,7 +170,7 @@ public sealed class DeckSession(DeckClient client, IJSRuntime js, IEnumerable<ID
         this.running = false;
         this.listening?.Cancel();
         await client.ForgetAsync();
-        this.Deck = null;
+        this.ComputerName = null;
         this.IsConnected = false;
         this.Revoked?.Invoke();
     }

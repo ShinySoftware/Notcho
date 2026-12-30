@@ -15,7 +15,6 @@ namespace Notcho.Deck.Tests;
 /// </summary>
 public sealed class DeckFallbackTests : IAsyncLifetime
 {
-    readonly FakeHost host = new();
     readonly FakeModule fake = new("fake");
     readonly MemoryDeviceStore store = new();
     readonly FakeTimeProvider time = new(DateTimeOffset.Parse("2026-12-13T12:00:00Z"));
@@ -26,7 +25,7 @@ public sealed class DeckFallbackTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        this.server = new DeckServer(this.host, this.store, new DeckServerOptions
+        this.server = new DeckServer(this.store, new DeckServerOptions
         {
             Port = 0,
             Address = IPAddress.Loopback,
