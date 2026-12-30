@@ -6,7 +6,7 @@ using Notcho.Platform;
 
 namespace Notcho.MacOS;
 
-/// <summary>The pasteboard, Finder, AirDrop and Gatekeeper.</summary>
+/// <summary>The pasteboard, Finder, the Trash, AirDrop and Gatekeeper.</summary>
 [Singleton]
 sealed class MacFileActions : IFileActions
 {
@@ -37,6 +37,30 @@ sealed class MacFileActions : IFileActions
 
     public void Open(string path)
         => NSWorkspace.SharedWorkspace.OpenUrl(NSUrl.CreateFileUrl(path, null));
+
+    public bool CanTrash => true;
+
+    /// <summary>
+    /// Each path into the Trash through <c>NSFileManager.TrashItem</c>, as Finder's Move to Trash does (so Put Back works),
+    /// one at a time off the main thread. Never deletes: what the Trash won't take (another user's, a disk without one) is
+    /// left where it is and listed.
+    /// </summary>
+    public Task<TrashResult> MoveToTrashAsync(IReadOnlyList<string> paths) => Task.Run(() =>
+    {
+        var left = new List<string>();
+        var moved = 0;
+        foreach (var path in paths)
+        {
+            var there = File.Exists(path) || Directory.Exists(path);
+            var url = NSUrl.CreateFileUrl(path, null);
+            var trashed = there && NSFileManager.DefaultManager.TrashItem(url, out _, out _);
+            if (trashed)
+                moved++;
+            else
+                left.Add(path);
+        }
+        return new TrashResult(moved, left);
+    });
 
     public string? ShareName => "AirDrop";
 
