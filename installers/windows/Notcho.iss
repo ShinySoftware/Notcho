@@ -140,9 +140,11 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "net.shiny.notcho"; ValueType: none; Flags: uninsdeletevalue
 
 [Run]
-; skipifsilent: there's no in-app updater on Windows, so a silent install is someone deploying it, who
-; decides when it starts. Add the launch back for silent runs if the app ever updates itself this way.
+; skipifsilent: a silent install is someone deploying it, who decides when it starts.
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,Notcho}"; Flags: nowait postinstall skipifsilent
+; Notcho's own updater (WindowsAppUpdater) runs this silently with /RELAUNCH, having quit for it: the new version opens
+; once it's in, as it does on a Mac. A silent install without the flag still leaves starting it to whoever deployed it.
+Filename: "{app}\{#AppExe}"; Flags: nowait; Check: RelaunchAfterUpdate
 
 [UninstallRun]
 ; The notch is always running, which would hold its files open.
@@ -152,6 +154,19 @@ Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM {#AppExe}"; Flags: runhidden
 ; take them with it.
 
 [Code]
+// Whether Notcho's updater started this install (/RELAUNCH, ReleaseAssets.RelaunchFlag): only then does a silent
+// install open the new version. One with the wizard has its own Launch Notcho box, so it never opens twice.
+function RelaunchAfterUpdate: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  if WizardSilent then
+    for I := 1 to ParamCount do
+      if CompareText(ParamStr(I), '/RELAUNCH') = 0 then
+        Result := True;
+end;
+
 // A running Shiny Notch holds its exe open, and InstallDelete can't remove an exe that's running.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NoPkexec" xml:space="preserve">
+    <value>l'installation a besoin de pkexec (polkit), que cet ordinateur n'a pas. Installez-le, ou téléchargez le paquet et installez-le avec votre gestionnaire de paquets.</value>
+  </data>
+  <data name="NoPackageTool" xml:space="preserve">
+    <value>aucun gestionnaire de paquets n'a été trouvé pour l'installer.</value>
+  </data>
+  <data name="InstallerNotStarted" xml:space="preserve">
+    <value>le gestionnaire de paquets n'a pas pu être lancé.</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>le mot de passe n'a pas été donné, rien n'a donc été installé.</value>
+  </data>
+  <data name="InstallFailed" xml:space="preserve">
+    <value>le gestionnaire de paquets s'est arrêté sur une erreur ({0}).</value>
+  </data>
+</root>

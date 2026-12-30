@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NoPkexec" xml:space="preserve">
+    <value>para instalar hace falta pkexec (polkit), que este ordenador no tiene. Instálalo, o descarga el paquete e instálalo con tu gestor de paquetes.</value>
+  </data>
+  <data name="NoPackageTool" xml:space="preserve">
+    <value>no se encontró ningún gestor de paquetes con el que instalarlo.</value>
+  </data>
+  <data name="InstallerNotStarted" xml:space="preserve">
+    <value>no se pudo iniciar el gestor de paquetes.</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>no se dio la contraseña, así que no se instaló nada.</value>
+  </data>
+  <data name="InstallFailed" xml:space="preserve">
+    <value>el gestor de paquetes se detuvo con un error ({0}).</value>
+  </data>
+</root>

@@ -16,8 +16,10 @@ namespace Notcho.Services;
 /// <para>
 /// Prereleases (6.1.0-beta1) count only for someone who asked for previews (<see cref="AppSettings.UpdatePreviews"/>);
 /// everyone else is offered releases alone. A release is only offered when it carries this head's download (see
-/// <see cref="IAppUpdater.AssetName"/>), so a release still being built isn't. Without an
-/// <see cref="IAppUpdater"/> (Windows, Linux) nothing is ever checked.
+/// <see cref="IAppUpdater.AssetName"/>), so a release still being built isn't. Every head has an updater (macOS's
+/// zip, Windows' installer, Linux's .deb or .rpm); one that can't update this copy (<see cref="IAppUpdater.CanInstall"/>:
+/// a build run from its output folder, a Linux copy no package manager installed) leaves nothing to check with, and
+/// Settings shows no updates.
 /// </para>
 /// <para>
 /// With <see cref="AppSettings.UpdateAutomatically"/> on, a release found isn't shown: it installs by itself (and
@@ -56,7 +58,7 @@ public sealed class UpdateService
     public UpdateService(AppSettings settings, IEnumerable<IAppUpdater> updaters, IDispatcher dispatcher, TimeProvider time, ChipRegistry chips, ILogger<UpdateService> logger)
     {
         this.settings = settings;
-        this.updater = updaters.FirstOrDefault();
+        this.updater = updaters.FirstOrDefault(u => u.CanInstall);
         this.dispatcher = dispatcher;
         this.time = time;
         this.chips = chips;
@@ -343,6 +345,11 @@ public sealed class UpdateService
         if (download == null)
             return null;
 
+        var checksums = r.GetProperty("assets").EnumerateArray()
+            .Where(a => a.GetProperty("name").GetString() == ReleaseAssets.ChecksumsName)
+            .Select(a => a.GetProperty("browser_download_url").GetString())
+            .FirstOrDefault();
+
         return new AppRelease(
             version,
             r.GetProperty("name").GetString() is { Length: > 0 } name ? name : $"Notcho {version}",
@@ -350,7 +357,8 @@ public sealed class UpdateService
             r.GetProperty("published_at").GetDateTimeOffset(),
             r.GetProperty("prerelease").GetBoolean(),
             new Uri(r.GetProperty("html_url").GetString()!),
-            new Uri(download)
+            new Uri(download),
+            checksums == null ? null : new Uri(checksums)
         );
     }
 

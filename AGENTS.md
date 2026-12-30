@@ -36,9 +36,25 @@ agents alike. The README's **How it works** has the detail of each feature; this
   short under 480 high. Only the bar, which spans the screen, goes by `@media`. Split view (`deck.js`'s `watchLayout`,
   wide or a fold from viewport segments) draws a second page with `DeckPageContext.IsSecond`; a page that writes a title
   of its own uses `Context.TitleSection`, never `DeckBar.TitleSection`.
+- **Every feature is built for every head** (macOS, Windows and Linux) unless there's a reason it can't be, and that
+  reason is written in AGENTS.md, in **Where a head goes without** below. "Not done yet" isn't a reason: something built
+  for one head first is a gap there until the others have it, listed as one. A new platform service comes with a class
+  for each head that can do it, and a line below for each that can't.
 - **Platform services** are an interface in `Notcho.Sdk/Platform` and a `[Singleton]` class per head that can do it. A
   chip takes `IEnumerable<IThing>` and uses the first, so a head without one (Linux, mostly) just hides the feature
   (`IsSupported`, the tab's `IsAvailable`, the Settings page's `IsShown`).
+- **Updates** are an `IAppUpdater` per head (Core's `Platform/IAppUpdater.cs`), found and offered by `UpdateService` from
+  the GitHub releases, which offers only a release that carries this head's file (`AssetName`). `MacAppUpdater` swaps in
+  the signed zip's bundle (checked by its signature and team); `WindowsAppUpdater` runs the release's Inno Setup
+  installer for this architecture silently with `/RELAUNCH` (`ReleaseAssets.WindowsInstallerArguments`; Notcho.iss opens
+  Notcho again only with that flag, so a silent deploy still doesn't), then quits; `LinuxAppUpdater` installs the .deb or
+  .rpm, whichever dpkg or rpm says owns `/opt/notcho/Notcho.Linux`, through `pkexec` and the system's package manager
+  (`LinuxPackageInstall`: apt-get or dpkg, dnf, zypper or rpm), then starts the new version as it quits. Neither the
+  installer nor the packages are signed, so both download through `ReleaseDownload`, which refuses a file the release's
+  `SHA256SUMS.txt` doesn't list or that doesn't match. A copy an updater can't update (`CanInstall` false: a build run from
+  its output folder, a Windows copy without the installer's uninstaller beside it, a Linux one no package owns) never
+  checks, and Settings shows no updates. The asset names are `ReleaseAssets`, tested against a real release; the release
+  workflow's names and SHA256SUMS.txt are what installed copies look for, so never rename them.
 - **DI** is Shiny's generator: `[Singleton]` classes, registered per project by the generated
   `Add<Chip>ChipServices()`.
 - **Permissions** a chip needs the system to allow (`IChipPermission`, `chip.Permission<T>()`) show under Settings ▸
@@ -140,13 +156,64 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   on a thread of their own with a message loop, per-monitor DPI aware. `WS_EX_TRANSPARENT` lets clicks through;
   `WS_EX_NOACTIVATE` and `MA_NOACTIVATE` keep the app in front. `WDA_EXCLUDEFROMCAPTURE` only for what shouldn't be seen
   in a share (the edge light), never for what should (Draw). `WM_DISPLAYCHANGE` lays them out again.
-- **Linux**: none under Wayland; say so in the README.
+- **Linux**: none under Wayland (a Reason in **Where a head goes without**); on X11 they're possible, so one a Mac
+  and Windows have and Linux on X11 doesn't is a Gap there. Say which in the README.
 - **Presentation mode clears the desktop**: decorations, the plate (`NotchoPlate`, closed, so a kept-clear band is
   given back), every desktop widget (`DesktopWidgets`, plate ones too) and Pixel Pals' desktop window (`PixelsWindows`)
   each watch `IPresentationMode` and go while it's on, back as they were when it stops; never by changing a setting.
   Anything new Notcho puts on the desktop does the same.
 - The Windows head can't be built on a Mac (its XAML compiler won't run there). Type-check a Windows-only file in a
   scratch `net11.0` project that compiles it against `Notcho.Sdk` and SkiaSharp, and say it's untried on a PC.
+
+## Where a head goes without
+
+Each line is a feature, or part of one, that a head doesn't have, and why. **Reason** is something the platform doesn't
+allow or doesn't have; **Gap** is only not built yet, and is to be filled. A feature that's missing from a head and isn't
+here is a gap nobody wrote down: add it.
+
+- **Overlays under Wayland** (Draw, live captions, the Assistant's screen highlight, the tours, the edge light, the
+  plate, desktop widgets floated over apps, the camera bubble, On air's cards, Snap): Reason. Wayland lets no app keep a
+  window over the others, place its own windows or move another's.
+- **Draw, live captions and the Assistant's highlight on Linux under X11** (`IScreenDrawing`, `ICaptionOverlay`,
+  `IAgentHighlight`): Gap. X11 allows them, as the edge light shows.
+- **The slide show on Linux** (`IShowWindows`): Gap. GTK can put a window full screen on a display of its choosing, under
+  Wayland too.
+- **Notcho Plate on Linux** (`IPlateWindows`): Gap on X11, Reason under Wayland.
+- **Snap on Linux** (`IWindowSnapper`): Gap on X11, Reason under Wayland.
+- **Decorations falling and celebrations on Linux** (`CanFall`, `CanCelebrate`): Reason. Without a compositor every piece
+  would mean redrawing the screen.
+- **Meeting minutes on Windows and Linux** (`IMeetingRecorder`): Gap. WASAPI loopback and PulseAudio's monitor hear the
+  computer's sound already (`IComputerSound`); only the recorder of both sides into one file isn't built.
+- **The on-device model on Windows and Linux** (`IOnDeviceModel`): Reason. It's macOS's FoundationModels; neither system
+  has a model that comes with it for every computer.
+- **Share's photo library on Windows and Linux** (`IPhotoLibrary`): Reason. Windows has no public photo library, Linux none.
+- **Files dragged over the edge in Keyboard and Mouse on Windows and Linux** (`IFileDrag`): Gap. Windows can see an OLE
+  drag in progress; only the Mac's is built.
+- **Keyboard and Mouse on Linux** (`IInputCapture`, and driving it: `LinuxRemoteInput` isn't built): Gap. On Wayland it
+  goes through the RemoteDesktop and InputCapture portals, with the desktop's own consent dialog.
+- **A phone's mouse and keyboard on Linux** (`LinuxRemoteInput`, the Remote page, the deck's keystroke keys): Gap, as above.
+- **The window in front for Capture's and the Assistant's screenshots on Windows and Linux** (`FrontWindowAsync`): Gap on
+  Windows (the foreground window's bounds through DWM), Reason under Wayland, which never says which window is in front.
+- **The Assistant's Screen on Linux** (`IScreenFeed`, `IScreenElements`): Gap. The ScreenCast portal gives the picture;
+  AT-SPI gives the controls.
+- **Dictation's overlay on Windows and Linux** (`IDictationOverlay`): Gap on Windows and on Linux under X11.
+- **Text expansion on Linux** (`ITypingWatcher`): Gap on X11 (XInput2 hears keys), Reason under Wayland, which gives no
+  app another's keys.
+- **Clean's keyboard and screen modes on Linux** (`IInputBlocker`): Gap on X11, Reason under Wayland.
+- **Apps (the uninstaller) on Linux** (`IInstalledApps`): Reason. Its package managers own what's installed and how it goes.
+- **Leftovers of apps already gone, on Windows** (Uninstall): Reason. Only a Mac can say which apps it knows of
+  (Spotlight), which is what makes a leftover safe to call an orphan.
+- **Clones told from copies in Duplicates, on Windows and Linux**: Reason. Only APFS makes clones and says which they are.
+- **Scan's text on Linux** (`IScreenCapture.ReadsFileText`): Reason. No text recognition comes with the system.
+- **The share sheet on Linux** (`IShareSheet`): Reason. Linux desktops have none.
+- **Focus on Windows** (`IFocusMode`): Reason. Windows' Do Not Disturb has no setting an app may change.
+- **Game controllers from phones on Windows** (`IVirtualGamepads`): Gap. Taken out with NativeAOT (7.1), as its ViGEmBus
+  client couldn't run ahead of time; a source-generated one brings it back.
+- **The menu bar's hidden items and its look** (`IMenuBarExtras`, `IMenuBarLook`), **the Mac's own Edge Light**
+  (`ISystemEdgeLight`) and **App Nap** (`IBusyWork`): Reason. They're the Mac's: Windows and Linux have no menu bar of
+  icons to hide, no system edge light, and nothing that slows an app in the background.
+- **The pointer leaving the notch** (`IPointerPresence`, Linux only): Reason. Only XWayland loses the news; the other
+  heads always hear it.
 
 ## Assistant (AI chat)
 

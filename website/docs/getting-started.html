@@ -46,8 +46,8 @@
       <table>
         <tr><th>Computer</th><th>File</th><th>Good to know</th></tr>
         <tr><td>macOS 14 or later, Apple silicon</td><td><code>Notcho-&lt;version&gt;.zip</code></td><td>Signed and notarized. Updates itself when a new release is out.</td></tr>
-        <tr><td>Windows 10 or 11, x64 or Arm64</td><td><code>Notcho-&lt;version&gt;-windows-&lt;arch&gt;-setup.exe</code></td><td>Installs for you alone, no administrator needed. Not code-signed yet, so SmartScreen warns about an unknown publisher.</td></tr>
-        <tr><td>Linux, x64 or arm64</td><td><code>Notcho-&lt;version&gt;-linux-&lt;arch&gt;.deb</code> or <code>.rpm</code></td><td>Needs GTK 4.</td></tr>
+        <tr><td>Windows 10 or 11, x64 or Arm64</td><td><code>Notcho-&lt;version&gt;-windows-&lt;arch&gt;-setup.exe</code></td><td>Installs for you alone, no administrator needed. Not code-signed yet, so SmartScreen warns about an unknown publisher. Updates itself when a new release is out.</td></tr>
+        <tr><td>Linux, x64 or arm64</td><td><code>Notcho-&lt;version&gt;-linux-&lt;arch&gt;.deb</code> or <code>.rpm</code></td><td>Needs GTK 4. Updates itself when a new release is out.</td></tr>
       </table>
       <p>Each release has a <code>SHA256SUMS.txt</code> with the checksum of every download, if you'd like to check yours.</p>
 
@@ -76,9 +76,9 @@
       <p>After an update that brings something new to set up, the window opens once on just that. The <strong>Get started</strong> tab keeps what's left to try for what you picked, each with a button that takes you there and ticked off as you do it, with anything still to set up at the top. <strong>Change</strong> opens the window again to pick more, and once everything's done the tab offers to leave your favourites.</p>
 
       <h2>Updates</h2>
-      <p>On a Mac, Notcho checks for a new release and installs it when you say so, with the notes of every release you missed. Settings ▸ General has <strong>Check for Updates</strong>, and a waiting update shows at the top of that page with <strong>Install and Restart</strong>. If an install fails for any reason, <strong>Download in Browser</strong> opens the release's page.</p>
+      <p>Notcho checks for a new release and installs it when you say so, with the notes of every release you missed, on a Mac, Windows and Linux. Settings ▸ General has <strong>Check for Updates</strong>, and a waiting update shows at the top of that page with <strong>Install and Restart</strong>. If an install fails for any reason, <strong>Download in Browser</strong> opens the release's page.</p>
       <p>Want the next Notcho early? Turn on <strong>Get previews of new versions</strong> in Settings ▸ General, and betas are offered as updates too, before they're released. They can be rough. Turn it off again and you're offered the next release, not another preview.</p>
-      <p>Windows and Linux builds don't update themselves yet: download the new release and install it over the old one. Your settings stay.</p>
+      <p>On Windows the new installer runs by itself and Notcho opens again when it's done. On Linux the new <code>.deb</code> or <code>.rpm</code> is installed with your package manager, so your computer asks for your password, and Notcho opens again. Both check the download against the release's <code>SHA256SUMS.txt</code> first and install nothing that doesn't match. A copy on Linux that you didn't install from the package doesn't update itself: download the new release and install it over the old one. Your settings stay.</p>
 
       <h2>Permissions</h2>
       <p>Notcho asks for nothing up front. Each permission is asked for the first time a feature needs it, and most features need none at all. On a Mac, Settings ▸ General ▸ <strong>Permissions</strong> lists the ones the features you use need, each marked <strong>Allowed</strong>, <strong>Turned off</strong> or <strong>Not asked yet</strong>. The calendar's and the contacts' are at the top of Settings ▸ Calendar and Settings ▸ Contacts instead.</p>

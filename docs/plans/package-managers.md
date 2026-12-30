@@ -164,7 +164,10 @@ Two ways in:
    the age rating questionnaire.
 4. **The submission**: the installers' versioned release URLs for x64 and arm64, with the silent switches
    `/VERYSILENT /SUPPRESSMSGBOXES`.
-5. **`WindowsAppUpdater`**, which every Windows copy gains from, not only the Store's:
+5. **`WindowsAppUpdater`**, which every Windows copy gains from, not only the Store's. Built (with `LinuxAppUpdater`,
+   which installs the .deb or .rpm through pkexec, so a package's copy updates itself too and 2a's "updates come from
+   your package manager" isn't needed): until the installer is signed it checks the download against the release's
+   SHA256SUMS.txt rather than its Authenticode signature. The plan as it was:
    - `AssetName` is `Notcho-<version>-windows-<arch>-setup.exe`, for the running architecture.
    - It downloads the installer and checks its Authenticode signature is ours (the publisher's name), as the Mac
      checks the bundle's team, then runs it with `/VERYSILENT /SUPPRESSMSGBOXES /RELAUNCH` and quits.

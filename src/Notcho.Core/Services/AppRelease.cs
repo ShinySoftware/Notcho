@@ -3,6 +3,10 @@ namespace Notcho.Services;
 /// <summary>A published release on GitHub, with the download this head installs.</summary>
 /// <param name="Version">The tag without its "v": 1.2.0, or 1.2.0-beta2.</param>
 /// <param name="Notes">The release notes, as GitHub's markdown.</param>
+/// <param name="Checksums">
+/// The release's SHA256SUMS.txt, or null when it has none. The Windows and Linux updaters check their download against
+/// it, as neither the installer nor the packages are signed; the Mac's checks the bundle's signature instead.
+/// </param>
 public sealed record AppRelease(
     string Version,
     string Name,
@@ -10,7 +14,8 @@ public sealed record AppRelease(
     DateTimeOffset PublishedAt,
     bool IsPrerelease,
     Uri Page,
-    Uri Download
+    Uri Download,
+    Uri? Checksums = null
 )
 {
     static readonly AppReleaseLocalized L = new(Strings.For<AppRelease>());
