@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apps · Notcho user guide</title>
+<meta name="description" content="Uninstall an app with what it left behind, every bit of it to the Trash, so anything can be put back; reset an app's data, and find what apps already gone left.">
+<meta name="theme-color" content="#140a05">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="docs.css?v=2">
+</head>
+<body data-page="apps">
+<header class="d-top">
+  <button class="d-menu" id="docs-menu" type="button">Menu</button>
+  <a class="d-brand" href="index.html"><img src="../assets/icon.svg" alt="">Notcho <span>guide</span></a>
+  <span class="d-spacer"></span>
+  <a class="d-link" href="../">Website</a>
+  <a class="d-link" href="https://github.com/ShinySoftware/Notcho/releases/latest">Download</a>
+</header>
+<div class="d-shell">
+  <aside class="d-side" id="docs-side"></aside>
+  <main class="d-main">
+    <article class="doc">
+      <p class="crumb">At a glance</p>
+      <h1>Apps</h1>
+      <p class="lede">Take an app away with what it left behind, all of it to the Trash, so anything can be put back. New in 8.3, on the <b>Clean</b> tab under <b>Apps</b>, beside Disk space and Keyboard and screen. Nothing is ever deleted for good.</p>
+      <ul class="d-facts">
+        <li class="yes">macOS</li>
+        <li class="yes">Windows (untried on a PC)</li>
+        <li class="no">Not on Linux</li>
+      </ul>
+
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Open the notch, go to the <b>Clean</b> tab and pick <b>Apps</b> in the switch along its top (or type "uninstall" in the search).</li>
+        <li>Find the app: show only those <b>Not opened in</b> 3 months, 6 months or a year, or the <b>Intel only</b> ones, sort by name, size or last opened, or search with the search button (it opens the typing popup).</li>
+        <li>Pick it. Notcho looks for what it keeps elsewhere and lists it, ticked by how sure it is.</li>
+        <li>Press <b>Uninstall</b>, check the list in the confirmation, and confirm.</li>
+      </ol>
+
+      <h2>The list</h2>
+      <p>Every app in <code>/Applications</code>, <code>~/Applications</code> and the Applications folder of another disk Notcho may write to (a Mac), or every program in Settings ▸ Apps (Windows), with its icon, version, size and when it was last opened (as Spotlight keeps it; else when it was last started). Apple's own apps that the system protects, like Safari, are never offered, nor is Notcho.</p>
+
+      <h2 id="leftovers">What it left</h2>
+      <p>Pick an app and Notcho looks for its leftovers in the Library, each under how sure it is that it's that app's:</p>
+      <table>
+        <tr><th>Tier</th><th>What's in it</th><th>Ticked</th></tr>
+        <tr><td>Named by its id</td><td>The app's bundle id exactly, where macOS files things by it: Application Support, Caches, Preferences, Containers, Group Containers, Saved Application State, HTTPStorages, WebKit, Logs, Cookies and LaunchAgents in your Library, and Application Support, Caches, Preferences, LaunchAgents, LaunchDaemons and PrivilegedHelperTools in <code>/Library</code>.</td><td>Yes</td></tr>
+        <tr><td>Named for it</td><td>The app's name as a folder in Application Support or Caches, or its id with more after it (a helper's, an extra file).</td><td>Yes</td></tr>
+        <tr><td>Maybe its</td><td>A looser match: a name that starts the same, or an updater from the same maker. Look before you tick it.</td><td>Never, to start with</td></tr>
+      </table>
+      <p>Anything that another installed app's id or name also matches is never offered, and neither is anything in a place Notcho never cleans (the system's folders, your secrets, a project's history, your own folders).</p>
+
+      <h2 id="uninstall">Uninstall</h2>
+      <p>A confirmation lists the app and everything ticked, each with its size. Then the app is asked to quit, never forced: if it won't, nothing is touched and it says so. The app goes to the Trash, then its leftovers.</p>
+      <ul>
+        <li>What only an administrator may move (a launch daemon, a privileged helper, an app installed for every user) is moved to your Trash after one password prompt, the system's own.</li>
+        <li>Taking a launch daemon or a system extension away says a restart may be needed to stop what it runs.</li>
+        <li>If macOS won't let Notcho move the app, allow Notcho under App Management in System Settings ▸ Privacy &amp; Security.</li>
+      </ul>
+
+      <h2 id="reset">Reset its data</h2>
+      <p>The same leftovers without the app, for an app that's started misbehaving. It's asked to quit first.</p>
+
+      <h2 id="orphans">Leftovers</h2>
+      <p>On a Mac, <b>Leftovers</b> lists what apps already gone left: only items named by an app's id, untouched for a month, whose app isn't anywhere on this computer as Spotlight knows it. A launch agent or daemon only when the program it starts is gone too. With Spotlight off, or not knowing every app here, nothing is offered, as it can't be trusted to say an app is gone. Homebrew's casks are left to <code>brew</code>, which knows which app each one put where.</p>
+
+      <h2 id="windows">On Windows</h2>
+      <p><b>Run its uninstaller</b> runs the program's own uninstaller, so you see what it does. Once the program's gone, what it left in <code>%APPDATA%</code>, <code>%LOCALAPPDATA%</code> and <code>%PROGRAMDATA%</code> (by its publisher and name, tiered the same way) and the folder it was installed in, if that's still there, are offered for the Trash.</p>
+
+      <div class="callout warn"><span class="callout-title">Where it runs</span><p>Apps is on macOS and Windows, only where Notcho can put things in the Trash. The Windows version is built but hasn't been tried on a PC yet. It isn't on Linux, where the package manager owns what's installed.</p></div>
+
+      <h2>Related</h2>
+      <p><a href="tidy.html">Disk space</a> gets space back from what can be made again, <a href="disk-map.html">Disk map</a> shows what takes up the space, and <a href="duplicates.html">Duplicates</a> finds the same file twice.</p>
+    </article>
+    <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
+    <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
+  </main>
+</div>
+<script src="docs.js?v=10"></script>
+</body>
+</html>

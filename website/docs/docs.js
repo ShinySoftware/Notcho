@@ -32,7 +32,7 @@
       ['keyboard-mouse', 'Keyboard and Mouse', 'One keyboard and mouse for all your computers, the clipboard and files going with it.'],
       ['clipboard', 'Clipboard and snippets', 'History, snippets, text expansion and sharing.'],
       ['notcho-drop', 'Notcho Drop', 'Send files to a Notcho nearby.'],
-      ['share', 'Share', 'Hand over a folder, not your whole computer.'],
+      ['share', 'Share', 'Hand over a folder or your photos, not your whole computer.'],
       ['phone-sync', 'Contacts and calendars on your phone', 'CalendarDAV and ContactDAV.']
     ] },
     { title: 'Screen and windows', pages: [
@@ -59,7 +59,10 @@
       ['scores-news', 'Scores, stocks and news', 'Sports, Stocks, News and RSS.'],
       ['system', 'System and processes', 'CPU, memory, disks, network, addresses and speed tests.'],
       ['uptime', 'Uptime', 'Your sites, certificates, ports, names and hosts watched, the notch red when one is down.'],
-      ['tidy', 'Tidy', 'Disk space back from build output, caches, temp and the Trash, on the Clean tab.'],
+      ['tidy', 'Tidy', 'Disk space back from build output, caches, temp and the Trash, and your own big old files, on the Clean tab.'],
+      ['disk-map', 'Disk map', 'What takes up the space, folder by folder, with a treemap.'],
+      ['duplicates', 'Duplicates', 'The same file in more than one place, the extra copies to the Trash.'],
+      ['apps', 'Apps', 'Uninstall an app and what it left behind, all to the Trash.'],
       ['in-use', 'In Use', 'Which programs have a file, folder or disk open, and eject it.'],
       ['keep-awake', 'Keep Awake', 'Keep the computer up for as long as you like.'],
       ['pixel-pals', 'Pixel Pals', 'A little 8-bit scene that gets on with its day.'],
@@ -73,7 +76,7 @@
       ['passwords', 'Passwords', 'Make a strong one in a click.'],
       ['hosts', 'Hosts', 'The hosts file without a text editor.'],
       ['ports', 'Ports', 'What’s listening on your computer, which project it’s from, and a watch on it.'],
-      ['assistant', 'Assistant', 'Chat with the AI of your choice, and let it use your calendar and contacts.'],
+      ['assistant', 'Assistant', 'Chat with the AI of your choice, let it use the rest of Notcho and do what a Deck key does.'],
       ['post-social', 'Post, Social and Code', 'One post for every network, and your inbox.'],
       ['contacts', 'Contacts', 'Your people, a hover away.']
     ] },

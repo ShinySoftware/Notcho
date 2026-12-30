@@ -26,7 +26,7 @@
     <article class="doc">
       <p class="crumb">At a glance</p>
       <h1>Tidy</h1>
-      <p class="lede">Tidy gets disk space back from what can be made again, without a cleaner app that guesses: your projects' build output, Xcode's leftovers, developer caches, temp files, the Trash and old logs. You tick what to clean, and every clean shows you what goes and its size before anything is deleted.</p>
+      <p class="lede">Tidy gets disk space back from what can be made again, without a cleaner app that guesses: your projects' build output, Xcode's leftovers, developer caches, temp files, the Trash and old logs. It also lists your own large, old files, installers and phone backups for you to move to the Trash. You tick what to clean, and every clean shows you what goes and its size before anything is deleted.</p>
       <ul class="d-facts">
         <li class="yes">macOS</li>
         <li class="yes">Windows (untried on a PC)</li>
@@ -47,9 +47,9 @@
       </ol>
       <p>Tidy only measures when you press <b>Scan</b>, never by itself. Later, <b>Scan again</b> sits beside how long ago the last scan was. After a clean, the rows cleaned show as emptied without measuring again. Only rows that are there and hold something are listed.</p>
 
-      <div class="callout warn"><span class="callout-title">Deleted for good</span><p>What Tidy cleans isn't put in the Trash and can't be put back. It's all made again by a build or downloaded again when it's needed, so the next build may be slower. That's why nothing goes until you press <b>Delete</b>, every time.</p></div>
+      <div class="callout warn"><span class="callout-title">Deleted for good</span><p>Caches and build output aren't put in the Trash and can't be put back. They're all made again by a build or downloaded again when they're needed, so the next build may be slower. That's why nothing goes until you press <b>Delete</b>, every time. Your own files, under <a href="#your-files">Your files</a>, are different: they only ever go to the Trash.</p></div>
 
-      <div class="callout"><span class="callout-title">Now on the Clean tab</span><p>New in 8.2: Tidy is the <b>Disk space</b> part of the <b>Clean</b> tab, beside <a href="clean.html">Keyboard and screen</a>, rather than a row of its own in the list called Tidy. The tab opens on whichever part was open last. Its settings are Settings ▸ Disk space (Settings ▸ Tidy before 8.2), and the gear opens them while it shows.</p></div>
+      <div class="callout"><span class="callout-title">Now on the Clean tab</span><p>New in 8.2: Tidy is the <b>Disk space</b> part of the <b>Clean</b> tab, beside <a href="clean.html">Keyboard and screen</a>, rather than a row of its own in the list called Tidy. New in 8.3, the tab has three more parts: <a href="disk-map.html">Disk map</a>, <a href="duplicates.html">Duplicates</a> and <a href="apps.html">Apps</a>. The tab opens on whichever part was open last. Its settings are Settings ▸ Disk space (Settings ▸ Tidy before 8.2), and the gear opens them while it shows.</p></div>
 
       <h2>What it cleans</h2>
       <h3>Projects</h3>
@@ -75,6 +75,15 @@
 
       <h3>Developer caches</h3>
       <p>NuGet's packages and downloads, npm, Yarn, pnpm, Bun, pip, Gradle (and its wrapper downloads), Maven, Cargo, Go's modules and build cache, Homebrew and CocoaPods, each where its tool keeps it on your system, or where you've moved it (<code>NUGET_PACKAGES</code>, <code>npm_config_cache</code>, <code>GRADLE_USER_HOME</code>, <code>CARGO_HOME</code>, <code>GOMODCACHE</code>, <code>GOCACHE</code> or <code>XDG_CACHE_HOME</code>). Each is downloaded again when it's next needed. Maven's includes anything you <code>mvn install</code>ed yourself.</p>
+      <p>New in 8.3, also:</p>
+      <table>
+        <tr><th>Row</th><th>What goes</th></tr>
+        <tr><td>Docker's build cache</td><td>Where <code>docker</code> is installed, cleaned by <code>docker builder prune --all --force</code>. Images, containers, volumes and Docker's disk image are never touched. Its size is what <code>docker system df</code> says, or — when Docker isn't running or doesn't answer within 10 seconds.</td></tr>
+        <tr><td>VS Code's caches and logs</td><td>VS Code, its Insiders build and VSCodium: <code>Cache</code>, <code>CachedData</code>, <code>CachedExtensionVSIXs</code>, <code>Code Cache</code>, <code>GPUCache</code> and <code>logs</code>, never <code>User</code> (your settings) or <code>extensions</code>. Only what's gone untouched for a week.</td></tr>
+        <tr><td>JetBrains IDEs' caches</td><td><code>~/Library/Caches/JetBrains</code>, <code>%LOCALAPPDATA%\JetBrains\*\caches</code> or <code>~/.cache/JetBrains</code>, only what's gone untouched for a week.</td></tr>
+        <tr><td>AI models</td><td>Ollama's (<code>~/.ollama/models</code>, or <code>OLLAMA_MODELS</code>) and Hugging Face's hub cache (<code>HF_HUB_CACHE</code>, <code>HF_HOME/hub</code> or <code>~/.cache/huggingface/hub</code>), where MLX downloads its models too. They come back only by downloading them again, often gigabytes, so the row says so and they're never ticked to start with.</td></tr>
+        <tr><td>Browsers' caches</td><td>Safari (Mac), Chrome, Edge, Brave and Firefox, in every profile: the web cache and compiled scripts only, never cookies, history or extensions, and only what's gone untouched for a week.</td></tr>
+      </table>
 
       <h3>System</h3>
       <table>
@@ -86,6 +95,31 @@
         <tr><td>App caches</td><td>On a Mac and on Linux, caches untouched for a week. A folder in the caches that another row covers is left to that row.</td></tr>
       </table>
       <p>Temp files, logs and app caches only go once they've been untouched for a week, so nothing an app is using now goes. They're measured again just before they're deleted, so anything touched since the scan stays.</p>
+      <p>New in 8.3, also, and never ticked to start with:</p>
+      <table>
+        <tr><th>Row</th><th>What goes</th></tr>
+        <tr><td>Local Time Machine snapshots</td><td>On a Mac, thinned by <code>tmutil thinlocalsnapshots / … 4</code>. Time Machine doesn't say how big they are, so the size shows as —.</td></tr>
+        <tr><td>Mail's downloaded attachments</td><td>On a Mac, untouched for a week. Mail downloads them again when they're opened.</td></tr>
+        <tr><td><code>.DS_Store</code> and <code>Thumbs.db</code> files</td><td>The folders' view settings, which come back when a folder is next opened: looked for in your project folders and your home folder's visible folders, never inside a protected place. <code>desktop.ini</code> is never touched: it holds a folder's settings.</td></tr>
+      </table>
+
+      <h3 id="your-files">Your files</h3>
+      <p>New in 8.3. What can't be made again, listed where the system has a Trash, item by item for you to tick: each with its name, its folder, its size and when it was last opened, and a magnifier that shows it in Finder, File Explorer or Files.</p>
+      <table>
+        <tr><th>Row</th><th>What's listed</th></tr>
+        <tr><td>Large files you haven't opened lately</td><td>In your home folder, at least 100 MB (or 50 or 500, in Settings ▸ Disk space) and not opened for 6 months (or 3 or 12), by the last time it was opened where the disk keeps that, else when it was written. Hidden folders, <code>~/Library</code> (Mac), <code>AppData</code> (Windows), apps' and libraries' bundles (a photo library's originals), <code>node_modules</code> and the protected places aren't looked in.</td></tr>
+        <tr><td>Installers</td><td>Disk images, packages and ISOs (and on Windows, <code>.msi</code> files and setup programs) over 5 MB in Downloads and on the Desktop. Zips are left out: too many aren't installers.</td></tr>
+        <tr><td>iPhone and iPad backups</td><td>A row each, by the device's name and dated by its last backup. On a Mac in <code>~/Library/Application Support/MobileSync/Backup</code>, which needs Full Disk Access to be seen (the row says so); on Windows in <code>%APPDATA%\Apple Computer\MobileSync\Backup</code> and <code>%USERPROFILE%\Apple\MobileSync\Backup</code>.</td></tr>
+        <tr><td>iPhone and iPad software updates</td><td><code>.ipsw</code> files in iTunes' <code>… Software Updates</code> folders and Downloads.</td></tr>
+      </table>
+      <div class="callout"><span class="callout-title">Only ever to the Trash</span><p>Nothing under Your files is ever ticked to start with, picks aren't remembered, and an automatic clean never takes any of it. It only ever goes to the Trash (the Recycle Bin), so it can be put back: the confirmation lists every file with its size and says so.</p></div>
+
+      <h3 id="protected">Protected places</h3>
+      <p>New in 8.3. On top of every other rule, nothing Disk space offers or deletes, by hand or by itself, may be the system's own folders, your keys and secrets (<code>.ssh</code>, <code>.gnupg</code>, <code>.aws</code>, a kube config, <code>.env</code> files and the like), Docker's disk image, a project's <code>.git</code> or an editor's settings for it (<code>.idea</code>, <code>.vscode</code>, <code>.vs</code>), the fonts' and icons' caches, your home folder or Notcho's own folder, nor any folder holding one.</p>
+      <p>What a rule found (a cache, build output) is never in Documents, Desktop, Downloads, Movies, Music or Pictures unless it's inside one of your project folders, so build output in <code>~/Documents/GitHub</code> still counts; your own files may be there, as you pick them. Everything is asked again just before it goes, and a folder that's about to be deleted whole is looked through for anything protected first: what's refused then is left, and the tab says how many were.</p>
+
+      <h3 id="trash">The Trash</h3>
+      <p>New in 8.3, each system's own: on a Mac, Finder's Move to Trash (so Put Back works); on Windows, the Recycle Bin, only on fixed drives, with Windows asking before it would ever delete something too big for the bin; on Linux, <code>gio trash</code> where it's installed, else the freedesktop Trash, so the file manager can restore it. Anything the Trash won't take stays where it is, and the tab says how many.</p>
 
       <h2 id="automatic">Automatic cleaning</h2>
       <p>Tidy can clean by itself, on a schedule, while you're away from the computer. In Settings ▸ Disk space ▸ <b>Automatic cleaning</b>:</p>
@@ -122,6 +156,8 @@
         <tr><td>Folders to ignore</td><td>Tidy never touches these. Nothing in one is searched for projects or offered to clean, nor any folder holding one (cleaning that would take the ignored folder with it), whichever row it would be in.</td></tr>
         <tr><td>Automatic cleaning</td><td>Cleans that run by themselves when due and the computer is idle, each with what it cleans and how often. See <a href="#automatic">Automatic cleaning</a>.</td></tr>
         <tr><td>Leave alone projects built in the last</td><td><b>Clean them all</b>, <b>Day</b>, <b>Week</b> or <b>Month</b>. A week to start with.</td></tr>
+        <tr><td>Large files from</td><td>How big a file must be to be listed under <a href="#your-files">Your files</a>: 50, 100 or 500 MB, 100 to start with.</td></tr>
+        <tr><td>Not opened for</td><td>How long since it was last opened: 3, 6 or 12 months, 6 to start with.</td></tr>
       </table>
       <p>What's ticked is chosen on the tab, not here. Both lists of folders, and the automatic cleans, are kept to this computer: they're backed up, but not synced to your other computers. Nothing in Settings starts a scan; a change shows at the tab's next <b>Scan</b>.</p>
       <div class="callout"><span class="callout-title">Code somewhere else?</span><p>If your code isn't in one of the usual places, say in <code>~/Desktop/dev</code> or on another drive, add its folder under <b>Folders to look in</b>, or the Projects rows find nothing. To keep a project's build output, add the project's folder under <b>Folders to ignore</b>.</p></div>
@@ -131,19 +167,20 @@
         <li>Links are never followed, not when searching, measuring or deleting: only the link itself goes.</li>
         <li>Hidden folders and <code>node_modules</code> aren't searched for projects, and Notcho's own folder is never offered.</li>
         <li>Empty files are left in temp, logs and caches, as a live connection (a tmux session's socket, say) looks like one.</li>
-        <li>Xcode's Archives, iPhone backups and your Downloads are never offered.</li>
+        <li>Xcode's Archives are never offered. Your own files (iPhone backups, installers in Downloads, large old files) are listed only under <a href="#your-files">Your files</a>, never ticked to start with, and only ever moved to the Trash.</li>
+        <li>Nothing in a <a href="#protected">protected place</a> is ever offered or deleted.</li>
         <li>A file in use (on Windows) or another user's is left where it is, and the tab says how many stayed.</li>
       </ul>
 
-      <div class="callout warn"><span class="callout-title">Where it runs</span><p>Tidy is plain file work, so it's on macOS, Windows and Linux; the Xcode rows are a Mac's only. The Windows version is built but hasn't been tried on a PC yet.</p></div>
+      <div class="callout warn"><span class="callout-title">Where it runs</span><p>Tidy is plain file work, so it's on macOS, Windows and Linux; the Xcode rows, Time Machine's snapshots and Mail's downloads are a Mac's only. The Windows and Linux versions are built but haven't been tried on a PC or a Linux desktop yet, nor has either's Trash.</p></div>
 
       <h2>Related</h2>
-      <p><a href="system.html">System and processes</a> shows your drives' free space. <a href="in-use.html">In Use</a> finds what's holding a file or a disk.</p>
+      <p><a href="disk-map.html">Disk map</a> shows what takes up the space, <a href="duplicates.html">Duplicates</a> finds the same file twice, and <a href="apps.html">Apps</a> takes an app away with what it left. <a href="system.html">System and processes</a> shows your drives' free space. <a href="in-use.html">In Use</a> finds what's holding a file or a disk.</p>
     </article>
     <nav class="d-pager" id="docs-pager" aria-label="More of the guide"></nav>
     <p class="d-foot">Notcho is made by ShinySoft Technologies. Something wrong or missing here? <a href="https://github.com/ShinySoftware/Notcho/issues">Tell us</a>.</p>
   </main>
 </div>
-<script src="docs.js?v=9"></script>
+<script src="docs.js?v=10"></script>
 </body>
 </html>

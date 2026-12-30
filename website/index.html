@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Notcho</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Notcho 8.3: the room upvotes its questions and reads your captions on their own phones, in their own language, and your clipboard and files go across with the pointer. On top of On air, Draw's markup, task lists, meeting minutes and the works, for macOS, Windows and Linux.">
+<meta name="description" content="Notcho 8.3: the room upvotes its questions and reads your captions on their own phones, in their own language, the Assistant does what a Deck key does, and your clipboard and files go across with the pointer. On top of On air, Draw's markup, task lists, meeting minutes and the works, for macOS, Windows and Linux.">
 <meta name="theme-color" content="#140a05">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Notcho 8.3: ask it, read it, carry it. On top of the works.">
-<meta property="og:description" content="The room asks, upvotes and reads your captions on their own phones, in their own language. Copy on one computer and paste on the next, and drag files across the edge. Plus a wrap-up of your day, and Uptime watching ports, names and pings.">
+<meta property="og:description" content="The room asks, upvotes and reads your captions on their own phones, in their own language. Copy on one computer and paste on the next, and drag files across the edge. Plus an Assistant that does what a Deck key does, a disk map, duplicates and apps on the Clean tab, a wrap-up of your day, and Uptime watching ports, names and pings.">
 <meta property="og:url" content="https://shinysoftware.github.io/Notcho/">
 <meta property="og:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
 <meta property="og:image:width" content="1200">
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="Notcho: a MacBook notch opened into a weather panel, next to the nacho hat logo and the slogan Notcho Notcho Man, we got all the fixins">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Notcho 8.3: ask it, read it, carry it. On top of the works.">
-<meta name="twitter:description" content="The room asks, upvotes and reads your captions on their own phones, in their own language. Copy on one computer and paste on the next, and drag files across the edge. Plus a wrap-up of your day, and Uptime watching ports, names and pings.">
+<meta name="twitter:description" content="The room asks, upvotes and reads your captions on their own phones, in their own language. Copy on one computer and paste on the next, and drag files across the edge. Plus an Assistant that does what a Deck key does, a disk map, duplicates and apps on the Clean tab, a wrap-up of your day, and Uptime watching ports, names and pings.">
 <meta name="twitter:image" content="https://shinysoftware.github.io/Notcho/assets/social-card.png?v=2">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/icon.png" sizes="256x256">
@@ -154,7 +154,7 @@
         <img src="assets/icon.svg" alt="Notcho logo: a nacho hat piled with cheese and jalapeños" width="168" height="168">
         <span class="hat-tip">click me</span>
       </button>
-      <p class="eyebrow reveal"><span class="pulse-dot"></span>Version 8.3 · Room Q&amp;A · Captions on phones · Clipboard across · macOS 14+</p>
+      <p class="eyebrow reveal"><span class="pulse-dot"></span>Version 8.3 · Room Q&amp;A · The Assistant does it · Clipboard across · macOS 14+</p>
       <h1 class="hero-title" id="heroTitle">Notcho Notcho <em>Man!</em></h1>
       <div class="reveal neon-stage"><span class="v4-rays" aria-hidden="true"></span><span class="v4-ring" aria-hidden="true"></span><i class="neon-two" id="neonVer" aria-hidden="true">8.3</i>
         <a class="v2-sticker" href="#new" aria-label="New in 8.3: Ask the room"><span>New!<b>Ask the<br>room</b>in 8.3</span></a></div>
@@ -185,14 +185,17 @@
             <h3>The room votes</h3>
             <p>Every question on the room's phones, upvoted by the people who want it answered, so the one they want most is on top. Put one on your lower third, with who asked.</p>
           </a>
-          <a class="wn-card" href="#phone-captions">
-            <div class="wn-shot wn-capphones" aria-hidden="true">
-              <span class="wp-phone p1"><em>English</em><i></i><b>Welcome, everyone.</b></span>
-              <span class="wp-phone p2"><em>Français</em><i></i><b>Bienvenue à tous.</b></span>
-              <span class="wp-phone p3"><em>日本語</em><i></i><b>皆さん、ようこそ。</b></span>
+          <a class="wn-card" href="#assistant-actions">
+            <div class="wn-shot wn-ask" aria-hidden="true">
+              <div class="wa-chat">
+                <span class="wa-me">A 25 minute timer, please</span>
+                <span class="wa-dots"><i></i><i></i><i></i></span>
+                <span class="wa-ai"><b></b><b style="width:70%"></b></span>
+                <span class="wa-card"><em>Timer 25:00</em><u>Started</u></span>
+              </div>
             </div>
-            <h3>Captions in their language</h3>
-            <p>Your live captions on the room's phones, under the slide, each phone in the language it picks, every line translated once it's said.</p>
+            <h3>The Assistant does it</h3>
+            <p>Ask for anything a Deck key does, in your own words, and with Allow changes on it does it. It reads your meetings, your day, Uptime, Ports, the File Tray, the weather and the markets, and points at things on your screen.</p>
           </a>
           <a class="wn-card" href="#kvm-carry">
             <div class="wn-shot wn-carry" aria-hidden="true">
@@ -206,6 +209,12 @@
           </a>
         </div>
         <ul class="wn-list">
+          <li><a href="#phone-captions"><span data-ic="languages"></span><b>Captions on their phones</b> in the language each one picks</a></li>
+          <li><a href="#assistant-screen"><span data-ic="scan-eye"></span><b>The Assistant sees the screen</b> and points at the answer</a></li>
+          <li><a href="#assistant-yours"><span data-ic="square-slash"></span><b>Your prompts and instructions</b> with search and what it costs</a></li>
+          <li><a href="#assistant-on-device"><span data-ic="cpu"></span><b>The model on your Mac</b> free, private and offline</a></li>
+          <li><a href="#share-photos"><span data-ic="images"></span><b>Share your photos</b> albums, read only, on a Mac</a></li>
+          <li><a href="#disk-map"><span data-ic="layout-dashboard"></span><b>Disk map, Duplicates and Apps</b> new on the Clean tab</a></li>
           <li><a href="#wrap-up"><span data-ic="sunset"></span><b>Wrap up the day</b> what got done, and what's left</a></li>
           <li><a href="#uptime-checks"><span data-ic="radar"></span><b>Ports, names and pings</b> watched by Uptime</a></li>
           <li><a href="docs/phone-pages.html#uptime"><span data-ic="smartphone"></span><b>Uptime on your phone</b> every watch, with Check now</a></li>
@@ -256,6 +265,14 @@
             <div class="fc-links"><a class="fc-how" href="docs/audience.html#upvotes">Let the room ask <span>→</span></a></div>
           </div>
         </article>
+        <article class="fcard wn-card is-new reveal" id="assistant-actions">
+          <span class="fc-thumb fc-icon" style="--c:#BF5AF2" data-ic="bot" role="img" aria-label="The Assistant does it"></span>
+          <div class="fc-body">
+            <h3>The Assistant does it <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 8.3</span></h3>
+            <p>Ask for anything a NotchoDeck key does, in your own words: “turn it down a bit”, “a 25 minute timer”, “the desk lamp warm white”. With <b>Deck actions</b> on it finds the action, and with <b>Allow changes</b> it does it, as pressing the key would, checking with you before anything disruptive. More chips lend it their tools too: your recorded meetings, your day on Today, Uptime's watches, what's listening on your Ports, the File Tray's files and the text in them, the weather, exchange rates and stock prices, and what you've copied, which is off until you turn it on, as what you copy is often private. Recording a meeting is never its to start or stop: only your own press.</p>
+            <div class="fc-links"><a class="fc-how" href="docs/assistant.html#tools">Put it to work <span>→</span></a></div>
+          </div>
+        </article>
         <article class="fcard wn-card is-new reveal" id="phone-captions">
           <span class="fc-thumb fc-icon" style="--c:#30D158" data-ic="languages" role="img" aria-label="Captions in their language"></span>
           <div class="fc-body">
@@ -270,6 +287,70 @@
             <h3>Copy here, paste there, drag it across <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 8.3</span></h3>
             <p>Keyboard and Mouse takes more with the pointer. What you copied goes onto the other computer's clipboard as the pointer crosses, and what you copy there comes back with it, text and pictures alike, sent only when it's changed. Drag files on a Mac to the edge and on across, and they land in the other computer's File Tray through Notcho Drop, which pops open there to say so. And a Windows PC's keyboard and mouse can drive your other computers now too: that part is brand new and hasn't been tried on a PC yet, so tell us how it goes.</p>
             <div class="fc-links"><a class="fc-how" href="docs/keyboard-mouse.html#clipboard">Carry it over <span>→</span></a></div>
+          </div>
+        </article>
+        <article class="fcard wn-card is-new reveal" id="assistant-screen">
+          <span class="fc-thumb fc-icon" style="--c:#5E5CE6" data-ic="scan-eye" role="img" aria-label="The Assistant sees the screen"></span>
+          <div class="fc-body">
+            <h3>The Assistant sees the screen <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 8.3</span></h3>
+            <p>Turn on <b>Screen</b> in Settings ▸ Assistant and ask “where's the export button?”: the Assistant looks at the window you're in and circles it, points at it or draws an arrow to it. While it looks, a border lights the window with a pill saying so, and <b>Stop</b> ends the turn. It only looks and points, never clicks or types, and the picture goes to the service that answers without being kept with the conversation. Off until you turn it on. macOS and Windows.</p>
+            <div class="fc-links"><a class="fc-how" href="docs/assistant.html#screen">Show me where <span>→</span></a></div>
+          </div>
+        </article>
+        <article class="fcard wn-card is-new reveal" id="assistant-yours">
+          <span class="fc-thumb fc-icon" style="--c:#FF9F0A" data-ic="square-slash" role="img" aria-label="Your prompts, your history, your bill"></span>
+          <div class="fc-body">
+            <h3>Your prompts, your history, your bill <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 8.3</span></h3>
+            <p>Tell the Assistant once how you like your answers, in Settings ▸ Assistant ▸ <b>Your instructions</b>, and keep prompts you use often: type <b>/</b> at the start of a message and the matching ones show over the box, with <code>{clipboard}</code>, <code>{date}</code> and <code>{time}</code> filled in. Both sync to your other computers. A box over the list finds a past conversation by its title or anything said in it. And each conversation shows the tokens it took, while <b>This month</b> adds up each service's, with an estimate when you give a service its price.</p>
+            <div class="fc-links"><a class="fc-how" href="docs/assistant.html#prompts">Make it yours <span>→</span></a></div>
+          </div>
+        </article>
+        <article class="fcard wn-card is-new reveal" id="assistant-on-device">
+          <span class="fc-thumb fc-icon" style="--c:#64D2FF" data-ic="cpu" role="img" aria-label="The model on your Mac"></span>
+          <div class="fc-body">
+            <h3>The model on your Mac <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 8.3</span></h3>
+            <p>On a Mac with macOS 26 or later and Apple Intelligence, <b>Apple Intelligence</b> is an Assistant service of its own: the system's model, run on the Mac itself, so it's free, private and works offline, with no key or model to set up. It answers in words only for now, without the chips' tools, and its memory of a conversation is short. Mac only.</p>
+            <div class="fc-links"><a class="fc-how" href="docs/assistant.html#on-device">Keep it on your Mac <span>→</span></a></div>
+          </div>
+        </article>
+        <article class="fcard wn-card is-new reveal" id="share-photos">
+          <span class="fc-thumb fc-icon" style="--c:#FF375F" data-ic="images" role="img" aria-label="Share your photos"></span>
+          <div class="fc-body">
+            <h3>Share your photos <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 8.3</span></h3>
+            <p>On a Mac, Share has a third choice beside a folder and files: <b>Photos</b>. Share every album or tick a few; visitors see them as folders with thumbnails, and open photos and videos in the same viewer, previous and next included. A HEIC photo comes as a JPEG their browser shows, with a second button for the original. Always read only, whatever Read &amp; write says, and your access code still applies. Notcho asks to read your photos only when you pick it. Mac only.</p>
+            <div class="fc-links"><a class="fc-how" href="docs/share.html#photos">Share an album <span>→</span></a></div>
+          </div>
+        </article>
+        <article class="fcard wn-card is-new reveal" id="disk-map">
+          <span class="fc-thumb fc-icon" style="--c:#30D158" data-ic="layout-dashboard" role="img" aria-label="Disk map"></span>
+          <div class="fc-body">
+            <h3>Disk map <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 8.3</span></h3>
+            <p>A new part of the Clean tab, for when the disk is full and nothing you can clean explains it. Press <b>Scan</b> on the home folder, a disk or a folder you pick, and see what takes the space: a list biggest first with each row's share, a tap to go into a folder and breadcrumbs back up, a treemap of the folder, and chips that size everything by videos, audio, photos, apps, documents or archives. Each file counts as the space the disk really gives it. Show any row in the file manager, or move it to the Trash after a confirmation; the system's folders, your secrets and your own folders themselves are locked. Kept in memory only. macOS, Windows and Linux.</p>
+            <div class="fc-links"><a class="fc-how" href="docs/disk-map.html">Map the disk <span>→</span></a></div>
+          </div>
+        </article>
+        <article class="fcard wn-card is-new reveal" id="duplicates">
+          <span class="fc-thumb fc-icon" style="--c:#FFD60A" data-ic="copy" role="img" aria-label="Duplicates"></span>
+          <div class="fc-body">
+            <h3>Duplicates <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 8.3</span></h3>
+            <p>The same file in more than one place, in the folders you pick (Downloads, Documents, Desktop and Pictures to start with), found by size, then the first 4 KB, then a SHA-256 of the whole file, only when you press <b>Scan</b>. Groups come biggest saving first, the copy kept listed first. Hard links, and on a Mac APFS clones, already share their space, so they're counted as freeing nothing. <b>Move to Trash…</b> lists what goes and what stays, every file is checked again just before, and at least one copy of every group always stays. macOS, Windows and Linux.</p>
+            <div class="fc-links"><a class="fc-how" href="docs/duplicates.html">Find the doubles <span>→</span></a></div>
+          </div>
+        </article>
+        <article class="fcard wn-card is-new reveal" id="clean-apps">
+          <span class="fc-thumb fc-icon" style="--c:#0A84FF" data-ic="package-x" role="img" aria-label="Apps"></span>
+          <div class="fc-body">
+            <h3>Apps <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 8.3</span></h3>
+            <p>An uninstaller on the Clean tab: every app with its icon, version, size and when it was last opened, filtered to those you haven't opened in months or that are Intel only. Pick one and Notcho finds what it left in the Library, in tiers of how sure it is: named by its id, named for it, or maybe its, the last never ticked to start with. <b>Uninstall</b> asks the app to quit, never forcing it, then moves it and its leftovers to the Trash, so anything can be put back. <b>Reset its data</b> does the same without the app, and <b>Leftovers</b> finds what apps already gone left. On Windows it runs the program's own uninstaller, then offers what it left. macOS and Windows.</p>
+            <div class="fc-links"><a class="fc-how" href="docs/apps.html">Take an app away <span>→</span></a></div>
+          </div>
+        </article>
+        <article class="fcard wn-card is-new reveal" id="your-files">
+          <span class="fc-thumb fc-icon" style="--c:#FF9F0A" data-ic="shield-check" role="img" aria-label="Disk space, safer and deeper"></span>
+          <div class="fc-body">
+            <h3>Disk space, safer and deeper <span class="new-pill" style="font-size:10px;padding:2px 7px;vertical-align:middle">NEW IN 8.3</span></h3>
+            <p>Disk space keeps to <b>protected places</b>: never the system's folders, your keys and secrets, a project's <code>.git</code>, Docker's disk image or your home folder, and never a cache or build output in Documents, Desktop or your other folders unless it's in one of your projects. A new <b>Your files</b> group lists large files you haven't opened lately, installers, and iPhone and iPad backups and software updates, never ticked to start with and only ever moved to the Trash. And more caches: Docker's build cache, VS Code and JetBrains, Ollama and Hugging Face models, and browsers' caches, plus Time Machine's local snapshots and Mail's downloads on a Mac, and <code>.DS_Store</code> files.</p>
+            <div class="fc-links"><a class="fc-how" href="docs/tidy.html#your-files">What it cleans now <span>→</span></a></div>
           </div>
         </article>
         <article class="fcard wn-card is-new reveal" id="wrap-up">
@@ -1312,7 +1393,7 @@
     <div class="wrap closer-inner reveal">
       <img class="closer-icon" src="assets/icon.svg" alt="Notcho logo, the nacho hat" width="160" height="160">
       <h2>Your notch is <em>hungry.</em></h2>
-      <p class="lede" style="margin:0 auto 10px;max-width:520px">Version 8.3 lets the room ask, reads them your words in their own language, and carries your clipboard to the next computer. Every fixin on the menu, and a few we made up.</p>
+      <p class="lede" style="margin:0 auto 10px;max-width:520px">Version 8.3 lets the room ask, reads them your words in their own language, puts the Assistant to work across Notcho, and carries your clipboard to the next computer. Every fixin on the menu, and a few we made up.</p>
       <p class="slogan">Notcho Notcho Man. We got all the <span class="fixins">“fixins”</span>.</p>
       <a data-download="version" class="btn btn-primary magnetic" href="https://github.com/ShinySoftware/Notcho/releases/latest" target="_blank" rel="noopener">Download Notcho 8.3</a>
     </div>
