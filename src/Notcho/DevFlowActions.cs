@@ -1060,6 +1060,17 @@ public static class DevFlowActions
     public static Task<string> DeckPress(string action)
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() => PressDeckKey(action));
 
+    [DevFlowAction("deck-run", Description = "Runs a Deck action by its id (capture.screen, slides.next) on no key, as the Assistant's run_action does, and says how it went")]
+    public static Task<string> DeckRun(string action)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(async () =>
+        {
+            var found = Services.GetRequiredService<Services.Deck.DeckCatalog>().Action(action);
+            if (found == null)
+                return $"No action {action}";
+            var result = await Services.GetRequiredService<Services.Deck.DeckService>().RunActionAsync(found, new Dictionary<string, string>(), "devflow");
+            return $"{action}: {result.Status} {result.Message}";
+        });
+
     static async Task<string> PressDeckKey(string action)
     {
         var deck = Services.GetRequiredService<Services.Deck.DeckService>();

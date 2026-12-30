@@ -48,6 +48,34 @@ sealed class SlideShowCard
         return Ui.Card(body, background: Ui.Raised);
     }
 
+    /// <summary>
+    /// Which slide is showing, set again in place as the show moves while the card is on screen: the card is built again
+    /// only when the deck changes, never for each slide.
+    /// </summary>
+    static Label ShowingCaption(PresenterShowService shows, SlideShowSession session, SlideShowCardLocalized l)
+    {
+        // Upper case as every caption is: Ui.Caption makes it so only for the text it starts with.
+        var caption = Ui.Caption("", Ui.Green);
+        void Update()
+        {
+            var (position, count) = session.Controller.Progress;
+            caption.Text = l.ShowingFormat(position, count).ToUpperInvariant();
+        }
+        void OnChanged(object? sender, EventArgs e) => caption.Dispatcher.Dispatch(() =>
+        {
+            if (shows.Session == session)
+                Update();
+        });
+        Update();
+        caption.Loaded += (_, _) =>
+        {
+            shows.Changed += OnChanged;
+            Update();
+        };
+        caption.Unloaded += (_, _) => shows.Changed -= OnChanged;
+        return caption;
+    }
+
     static View DeckRow(PresenterShowService shows, LoadedDeck deck, SlideShowCardLocalized l)
     {
         var picture = new Image { Aspect = Aspect.AspectFit, WidthRequest = ThumbnailWidth, HeightRequest = ThumbnailWidth * 9 / 16 };
@@ -66,8 +94,7 @@ sealed class SlideShowCard
         var buttons = new HorizontalStackLayout { Spacing = 8, Margin = new Thickness(0, 6, 0, 0) };
         if (shows.Session is { } session)
         {
-            var (position, count) = session.Controller.Progress;
-            info.Children.Add(Ui.Caption(l.ShowingFormat(position, count), Ui.Green));
+            info.Children.Add(ShowingCaption(shows, session, l));
             buttons.Children.Add(Ui.Chip(l.EndShow, shows.End, selected: true, tint: Ui.Red, symbol: "stop.fill", id: "SlideShowEnd"));
             buttons.Children.Add(FullScreenChip(shows, l));
         }

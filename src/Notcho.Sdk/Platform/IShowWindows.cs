@@ -30,7 +30,7 @@ public enum ShowWindowRole
 /// <summary>
 /// The windows of Notcho's own slide show (the Presentation chip's), shaped once they have their native window: the
 /// audience window full screen on a chosen display without a Space of its own, or in an ordinary window to share in a
-/// call; the presenter window beside it. Optional: a head without one doesn't offer the show (macOS has one for now).
+/// call; the presenter window beside it. Optional: a head without one doesn't offer the show (every head has one).
 /// </summary>
 /// <remarks>Called on the main thread. Points from the top left of the primary display, y down.</remarks>
 public interface IShowWindows

@@ -91,7 +91,7 @@ sealed class LinuxVirtualDisplays : IVirtualDisplays
     public async Task CreateAsync(VirtualDisplaySpec spec)
     {
         await this.RemoveAsync(spec.Serial);
-        var connection = DBusConnection.Session;
+        var connection = await InputPortal.ConnectAsync();
         var session = await this.CreateSessionAsync(connection);
         try
         {
@@ -146,7 +146,7 @@ sealed class LinuxVirtualDisplays : IVirtualDisplays
         if (cast == null)
             return;
         cast.Stop();
-        await CloseSessionAsync(DBusConnection.Session, cast.SessionPath);
+        await CloseSessionAsync(await InputPortal.ConnectAsync(), cast.SessionPath);
     }
 
     /// <summary>The window takes over reading the stream while it's open; the display's own read starts again once it closes.</summary>
@@ -183,7 +183,7 @@ sealed class LinuxVirtualDisplays : IVirtualDisplays
         if (cast == null)
             return;
         cast.Stop();
-        _ = CloseSessionAsync(DBusConnection.Session, cast.SessionPath);
+        _ = Task.Run(async () => await CloseSessionAsync(await InputPortal.ConnectAsync(), cast.SessionPath));
         this.Ended?.Invoke(this, serial);
     }
 

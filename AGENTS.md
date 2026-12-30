@@ -172,8 +172,6 @@ here is a gap nobody wrote down: add it.
   window over the others, place its own windows or move another's.
 - **Draw, live captions and the Assistant's highlight on Linux under X11** (`IScreenDrawing`, `ICaptionOverlay`,
   `IAgentHighlight`): Gap. X11 allows them, as the edge light shows.
-- **The slide show on Linux** (`IShowWindows`): Gap. GTK can put a window full screen on a display of its choosing, under
-  Wayland too.
 - **Notcho Plate on Linux** (`IPlateWindows`): Gap on X11, Reason under Wayland.
 - **Snap on Linux** (`IWindowSnapper`): Gap on X11, Reason under Wayland.
 - **Decorations falling and celebrations on Linux** (`CanFall`, `CanCelebrate`): Reason. Without a compositor every piece

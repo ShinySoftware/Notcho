@@ -30,6 +30,11 @@ sealed class PrompterScriptView : Grid
     readonly Label?[] lines;
     readonly string? fontFamily;
     readonly Color highlight;
+    /// <summary>
+    /// Behind the word being read: the highlight a fifth of the way over the script's background, worked out rather than
+    /// drawn with alpha, as GTK's labels draw a span's background at full strength and the word vanished into it.
+    /// </summary>
+    readonly Color behindWord;
     readonly double fontSize;
     readonly bool leads;
     /// <summary>The script's window: its height, or what the panel's edge is being dragged to.</summary>
@@ -47,6 +52,7 @@ sealed class PrompterScriptView : Grid
         this.viewportHeight = look.Height;
         this.fontFamily = FontFamily(settings.TeleprompterFont);
         this.highlight = Highlight(settings.TeleprompterHighlight);
+        this.behindWord = Mix(look.Background, this.highlight, 0.2f);
 
         this.lines = prompter.Follower.Paragraphs
             .Select(text => ScriptWordsLine(text) ? this.Line(text, look.Width) : null)
@@ -262,12 +268,18 @@ sealed class PrompterScriptView : Grid
                 Spans =
                 {
                     this.Span(text[..word.Start], Ui.Secondary),
-                    this.Span(text[word.Start..end], this.highlight, this.highlight.WithAlpha(0.2f)),
+                    this.Span(text[word.Start..end], this.highlight, this.behindWord),
                     this.Span(text[end..], Ui.Text)
                 }
             };
         }
     }
+
+    /// <summary>An opaque colour <paramref name="share"/> of the way from <paramref name="under"/> to <paramref name="over"/>.</summary>
+    static Color Mix(Color under, Color over, float share) => new(
+        under.Red + (over.Red - under.Red) * share,
+        under.Green + (over.Green - under.Green) * share,
+        under.Blue + (over.Blue - under.Blue) * share);
 
     Span Span(string text, Color color, Color? background = null) => new()
     {

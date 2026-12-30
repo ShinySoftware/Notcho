@@ -3,8 +3,11 @@ using Tmds.DBus.Protocol;
 namespace Notcho.Linux;
 
 /// <summary>
-/// The desktop portal for keys under Wayland: GlobalShortcuts (<see cref="PortalGlobalKeys"/>) and RemoteDesktop
-/// (<see cref="PortalTyping"/>). On a session bus connection of its own, which tells the portal Notcho's app id before
+/// The desktop portal: GlobalShortcuts (<see cref="PortalGlobalKeys"/>), RemoteDesktop (<see cref="PortalTyping"/>),
+/// ScreenCast (<see cref="LinuxVirtualDisplays"/>) and Screenshot (<see cref="LinuxScreenCapture"/>). Every portal call
+/// that answers through a Request goes on this connection, never <c>DBusConnection.Session</c>: that one connects by
+/// itself as it's first used, and refuses <c>UniqueName</c>, which a Request's path is made from. On a session bus
+/// connection of its own, which tells the portal Notcho's app id before
 /// anything else (the host Registry, xdg-desktop-portal 1.19 and later): a desktop remembers the shortcuts it bound and
 /// the typing it allowed by that id, and an app outside a sandbox has none otherwise. Older portals have no Registry, and
 /// go by the .desktop file the app was started from.

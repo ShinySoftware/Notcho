@@ -65,8 +65,9 @@ public sealed class PrompterScreens
     public IReadOnlyList<ShowDisplay> Displays => this.windows?.Displays ?? [];
 
     /// <summary>
-    /// The display it covers: the one picked while it's connected, else the first that isn't built in (the one a
-    /// teleprompter or a second monitor is on), else the primary.
+    /// The display it covers: the one picked while it's connected, else the first that's neither built in nor the
+    /// primary (the one a teleprompter or a second monitor is on, also on a desktop with no built-in screen, where the
+    /// primary isn't built in either), else the first that isn't built in, else the primary.
     /// </summary>
     public ShowDisplay? Display
     {
@@ -74,6 +75,7 @@ public sealed class PrompterScreens
         {
             var displays = this.Displays;
             return displays.FirstOrDefault(d => d.Id == this.settings.TeleprompterScreenDisplay)
+                ?? displays.Skip(1).FirstOrDefault(d => !d.IsBuiltIn)
                 ?? displays.FirstOrDefault(d => !d.IsBuiltIn)
                 ?? displays.FirstOrDefault();
         }

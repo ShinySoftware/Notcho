@@ -89,7 +89,7 @@ sealed class LinuxScreenCapture(IScreenRecorder recorder) : IScreenCapture
     /// </summary>
     public async Task ScreenshotAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken)
     {
-        var connection = DBusConnection.Session;
+        var connection = await InputPortal.ConnectAsync();
         var token = $"notcho{Guid.NewGuid():N}";
         var sender = (connection.UniqueName ?? "").TrimStart(':').Replace('.', '_');
         var request = $"{PortalPath}/request/{sender}/{token}";
