@@ -97,9 +97,18 @@ sealed class MacFileDialogs : IFileDialogs
         var owner = Owner();
         if (owner == null)
         {
-            panel.Level = AboveNotcho();
-            var ok = panel.RunModal() == (nint)(long)NSModalResponse.OK;
-            return Task.FromResult(ok ? picked() : cancelled);
+            var lowered = LowerNotcho(panel);
+            try
+            {
+                panel.Level = AboveNotcho();
+                var ok = panel.RunModal() == (nint)(long)NSModalResponse.OK;
+                return Task.FromResult(ok ? picked() : cancelled);
+            }
+            finally
+            {
+                foreach (var (window, level) in lowered)
+                    window.Level = level;
+            }
         }
 
         var done = new TaskCompletionSource<T>();
@@ -108,6 +117,25 @@ sealed class MacFileDialogs : IFileDialogs
     }
 
     static Task<string?> RunAsync(NSSavePanel panel, Func<string?> picked) => RunAsync(panel, picked, null);
+
+    /// <summary>
+    /// Puts every window of Notcho's that floats above other apps (the notch, its panel pinned open) down among ordinary
+    /// windows while a picker runs on its own, and says what each was so it can be put back. The open and save panels are
+    /// drawn by the system out of Notcho's process, and their window stays at the ordinary level whatever level is asked
+    /// for, so a pinned panel covered the picker, and with the picker's modal run waiting nothing else answered: Notcho
+    /// was locked until it was quit.
+    /// </summary>
+    static List<(NSWindow Window, NSWindowLevel Level)> LowerNotcho(NSWindow picker)
+    {
+        var lowered = NSApplication.SharedApplication.DangerousWindows
+            .OfType<NSWindow>()
+            .Where(w => w != picker && w.IsVisible && w.Level > NSWindowLevel.Normal)
+            .Select(w => (Window: w, Level: w.Level))
+            .ToList();
+        foreach (var (window, _) in lowered)
+            window.Level = NSWindowLevel.Normal;
+        return lowered;
+    }
 
     /// <summary>
     /// A level over every window of Notcho's that shows: the notch's panel sits above the menu bar, so one pinned open
