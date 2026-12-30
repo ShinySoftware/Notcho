@@ -8,10 +8,10 @@
     <value>Disk space</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>tidy, disk space, folders, projects, bin, obj, node_modules, build output, cache, xcode, temp, trash</value>
+    <value>tidy, disk space, folders, projects, bin, obj, node_modules, build output, cache, xcode, temp, trash, large files, installers, iphone backups, docker, browser cache</value>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>Get disk space back from build output, developer caches, Xcode, temp and the Trash.</value>
+    <value>Get disk space back from build output, caches, Xcode, temp and the Trash, and find your own large files to put in the Trash.</value>
   </data>
   <data name="Folders" xml:space="preserve">
     <value>Folders to look in</value>
@@ -53,13 +53,13 @@
     <value>Everything else</value>
   </data>
   <data name="CachesList" xml:space="preserve">
-    <value>Temporary files, app caches and old logs</value>
+    <value>Temporary files, app, editor and browser caches, and old logs</value>
   </data>
   <data name="AgesNote" xml:space="preserve">
     <value>Only what's gone untouched for a week, so nothing an app is using now. Empty files are always left, as a live connection can look like one.</value>
   </data>
   <data name="CachesNote" xml:space="preserve">
-    <value>Tick what to clean on the Tidy tab. Xcode's archives are never offered, as they hold what reads a release's crash reports; nor are iPhone backups or your Downloads.</value>
+    <value>Tick what to clean on the Disk space tab. Xcode's archives are never offered, as they hold what reads a release's crash reports. The system's folders, your keys and secrets (.ssh, .env files and the like), Docker's disk image and projects' .git folders are never deleted, whatever asks.</value>
   </data>
   <data name="Ignored" xml:space="preserve">
     <value>Folders to ignore</value>
@@ -132,5 +132,20 @@
   </data>
   <data name="NotRunYet" xml:space="preserve">
     <value>not run yet</value>
+  </data>
+  <data name="YourFiles" xml:space="preserve">
+    <value>Your files</value>
+  </data>
+  <data name="YourFilesFooter" xml:space="preserve">
+    <value>Large files, installers, and iPhone and iPad backups and software updates are listed on the tab one by one, for you to tick. They're never ticked to start with, never taken by an automatic clean, and only ever put in the Trash, so they can be put back.</value>
+  </data>
+  <data name="LargerThan" xml:space="preserve">
+    <value>Large files from</value>
+  </data>
+  <data name="NotOpenedFor" xml:space="preserve">
+    <value>Not opened for</value>
+  </data>
+  <data name="Months" xml:space="preserve">
+    <value>{0} months</value>
   </data>
 </root>

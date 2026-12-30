@@ -8,10 +8,10 @@
     <value>Espace disque</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>ménage, espace disque, dossiers, projets, bin, obj, node_modules, sorties de build, cache, xcode, fichiers temporaires, corbeille</value>
+    <value>ménage, espace disque, dossiers, projets, bin, obj, node_modules, sorties de build, cache, xcode, fichiers temporaires, corbeille, gros fichiers, programmes d'installation, sauvegardes iphone, docker, cache du navigateur</value>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>Récupérez de l'espace pris par les sorties de build, les caches de développement, Xcode, les fichiers temporaires et la Corbeille.</value>
+    <value>Récupérez de l'espace pris par les sorties de build, les caches, Xcode, les fichiers temporaires et la Corbeille, et trouvez vos gros fichiers à mettre à la corbeille.</value>
   </data>
   <data name="Folders" xml:space="preserve">
     <value>Dossiers où chercher</value>
@@ -53,13 +53,13 @@
     <value>Tout le reste</value>
   </data>
   <data name="CachesList" xml:space="preserve">
-    <value>Fichiers temporaires, caches des apps et anciens journaux</value>
+    <value>Fichiers temporaires, caches des apps, des éditeurs et des navigateurs, et anciens journaux</value>
   </data>
   <data name="AgesNote" xml:space="preserve">
     <value>Seulement ce qui n'a pas changé depuis une semaine, donc rien qu'une app utilise en ce moment. Les fichiers vides restent toujours, car une connexion active peut en avoir l'air.</value>
   </data>
   <data name="CachesNote" xml:space="preserve">
-    <value>Cochez ce qu'il faut nettoyer dans l'onglet Ménage. Les archives Xcode ne sont jamais proposées, car elles servent à lire les rapports de plantage d'une version ; ni les sauvegardes d'iPhone, ni vos Téléchargements.</value>
+    <value>Cochez ce qu'il faut nettoyer dans l'onglet Espace disque. Les archives Xcode ne sont jamais proposées, car elles servent à lire les rapports de plantage d'une version. Les dossiers du système, vos clés et secrets (.ssh, fichiers .env et autres), l'image disque de Docker et les dossiers .git des projets ne sont jamais supprimés, quoi qu'on demande.</value>
   </data>
   <data name="Ignored" xml:space="preserve">
     <value>Dossiers à ignorer</value>
@@ -132,5 +132,20 @@
   </data>
   <data name="NotRunYet" xml:space="preserve">
     <value>jamais lancé</value>
+  </data>
+  <data name="YourFiles" xml:space="preserve">
+    <value>Vos fichiers</value>
+  </data>
+  <data name="YourFilesFooter" xml:space="preserve">
+    <value>Les gros fichiers, les programmes d'installation, et les sauvegardes et mises à jour d'iPhone et d'iPad sont listés un par un dans l'onglet, à cocher vous-même. Ils ne sont jamais cochés au départ, jamais pris par un nettoyage automatique, et ne vont jamais qu'à la corbeille, d'où ils peuvent être remis en place.</value>
+  </data>
+  <data name="LargerThan" xml:space="preserve">
+    <value>Gros fichiers à partir de</value>
+  </data>
+  <data name="NotOpenedFor" xml:space="preserve">
+    <value>Pas ouverts depuis</value>
+  </data>
+  <data name="Months" xml:space="preserve">
+    <value>{0} mois</value>
   </data>
 </root>

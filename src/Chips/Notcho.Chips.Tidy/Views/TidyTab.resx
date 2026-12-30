@@ -32,7 +32,7 @@
     <value>PROJECTS</value>
   </data>
   <data name="GroupCaches" xml:space="preserve">
-    <value>DEVELOPER CACHES</value>
+    <value>CACHES</value>
   </data>
   <data name="GroupSystem" xml:space="preserve">
     <value>SYSTEM</value>
@@ -134,7 +134,7 @@
     <value>The Trash was emptied.</value>
   </data>
   <data name="Hint" xml:space="preserve">
-    <value>Everything here is made again by a build or downloaded again when needed. You'll see what goes before anything is deleted.</value>
+    <value>Caches and build output are made again when needed, and deleted for good; your own files only ever go to the Trash. You'll see what goes before anything is.</value>
   </data>
   <data name="Settings" xml:space="preserve">
     <value>Settings</value>
@@ -192,5 +192,92 @@
   </data>
   <data name="Files" xml:space="preserve">
     <value>{0} files</value>
+  </data>
+  <data name="GroupYourFiles" xml:space="preserve">
+    <value>YOUR FILES</value>
+  </data>
+  <data name="FullDiskAccess" xml:space="preserve">
+    <value>Needs Full Disk Access to be seen: System Settings ▸ Privacy &amp; Security</value>
+  </data>
+  <data name="Pick" xml:space="preserve">
+    <value>{0} found · tick the ones to move to the {1}</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>and {0} more, smaller</value>
+  </data>
+  <data name="BackedUp" xml:space="preserve">
+    <value>Backed up {0}</value>
+  </data>
+  <data name="Opened" xml:space="preserve">
+    <value>{0} · opened {1}</value>
+  </data>
+  <data name="Reveal" xml:space="preserve">
+    <value>Show in {0}</value>
+  </data>
+  <data name="DockerDetail" xml:space="preserve">
+    <value>Cleaned by docker builder prune: images, containers and volumes stay</value>
+  </data>
+  <data name="Snapshots" xml:space="preserve">
+    <value>{0} snapshots · thinned by Time Machine, which doesn't say their size</value>
+  </data>
+  <data name="DsStoreDetail" xml:space="preserve">
+    <value>{0} files · folders' view settings, made again when a folder is next opened</value>
+  </data>
+  <data name="ModelsDetail" xml:space="preserve">
+    <value>Made again only by downloading them again, often gigabytes</value>
+  </data>
+  <data name="ProtectedLeft" xml:space="preserve">
+    <value>{0} in protected places were left alone.</value>
+  </data>
+  <data name="ConfirmTrashNote" xml:space="preserve">
+    <value>Your files go to the {0}, where they can be put back from until it's emptied. They're never deleted for good here.</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Move {0} to the {1}</value>
+  </data>
+  <data name="ConfirmTrashTitle" xml:space="preserve">
+    <value>Move these to the {0}?</value>
+  </data>
+  <data name="ConfirmBothTitle" xml:space="preserve">
+    <value>Delete these for good, and move your files to the {0}?</value>
+  </data>
+  <data name="DockerBuildCache" xml:space="preserve">
+    <value>Docker build cache</value>
+  </data>
+  <data name="VsCodeCaches" xml:space="preserve">
+    <value>VS Code caches and logs</value>
+  </data>
+  <data name="JetBrainsCaches" xml:space="preserve">
+    <value>JetBrains IDE caches</value>
+  </data>
+  <data name="OllamaModels" xml:space="preserve">
+    <value>Ollama models</value>
+  </data>
+  <data name="HuggingFaceModels" xml:space="preserve">
+    <value>Hugging Face and MLX models</value>
+  </data>
+  <data name="BrowserCache" xml:space="preserve">
+    <value>{0} cache</value>
+  </data>
+  <data name="TimeMachineSnapshots" xml:space="preserve">
+    <value>Local Time Machine snapshots</value>
+  </data>
+  <data name="MailDownloads" xml:space="preserve">
+    <value>Mail's downloaded attachments</value>
+  </data>
+  <data name="FolderViewFiles" xml:space="preserve">
+    <value>.DS_Store and Thumbs.db files</value>
+  </data>
+  <data name="LargeFiles" xml:space="preserve">
+    <value>Large files you haven't opened lately</value>
+  </data>
+  <data name="Installers" xml:space="preserve">
+    <value>Installers</value>
+  </data>
+  <data name="PhoneBackups" xml:space="preserve">
+    <value>iPhone and iPad backups</value>
+  </data>
+  <data name="PhoneFirmware" xml:space="preserve">
+    <value>iPhone and iPad software updates</value>
   </data>
 </root>

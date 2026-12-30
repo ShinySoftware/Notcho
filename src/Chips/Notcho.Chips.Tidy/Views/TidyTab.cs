@@ -3,15 +3,19 @@ using Notcho.Services;
 namespace Notcho.Views;
 
 /// <summary>
-/// The Tidy tab: everything that can be cleaned, grouped (projects' build output, Xcode, developer caches, the system), a
-/// row each with its size and a tick; and a Clean button for the ticked ones, which first shows them all, with the total,
-/// to delete or cancel. While it scans or cleans, a spinner, which row it's on and Stop. Nothing is measured until Scan is
+/// The Tidy tab: everything that can be cleaned, grouped (projects' build output, Xcode, caches, the system), a row each
+/// with its size and a tick; the person's own files (where the head has a Trash) under Your files, a line each with its
+/// own tick, never ticked to start with, and Reveal; and a Clean button for what's ticked, which first shows it all, with
+/// the total, to delete (or put in the Trash) or cancel. While it scans or cleans, a spinner, which row it's on and Stop. Nothing is measured until Scan is
 /// clicked.
 /// </summary>
 /// <remarks>Built again whole when a scan or clean starts, moves on or ends, or a row is ticked.</remarks>
 sealed class TidyTab : VerticalStackLayout
 {
     const double RowHeight = 32;
+
+    /// <summary>The most of a row's files listed to pick from, biggest (or newest) first.</summary>
+    const int MostFiles = 50;
     /// <summary>Rows shown before the list scrolls.</summary>
     const int RowsShown = 9;
 
@@ -115,8 +119,13 @@ sealed class TidyTab : VerticalStackLayout
             caption.Margin = new Thickness(0, lines == 0 ? 2 : 8, 0, 2);
             list.Children.Add(caption);
             foreach (var row in group)
-                list.Children.Add(this.Row(row, chosen.Contains(row.Id)));
-            lines += group.Count() + 1;
+            {
+                if (row.IsYours)
+                    lines += this.AddYours(list, row);
+                else
+                    list.Children.Add(this.Row(row, chosen.Contains(row.Id)));
+            }
+            lines += group.Count(r => !r.IsYours) + 1;
         }
         var scroller = GrowingList.Attach(this, list, Math.Min(lines, RowsShown) * RowHeight);
         // Put back where it was once it's laid out (AppKit's scroll views otherwise start wherever they like).
@@ -172,6 +181,96 @@ sealed class TidyTab : VerticalStackLayout
         return busy ? line : line.Pressable(() => this.tidy.Toggle(row.Id));
     }
 
+    /// <summary>
+    /// A row of the person's own files: its name, what it found and their size, without a tick of its own; then a line per
+    /// file to pick, each with its tick, name, folder and when it was last opened (or backed up), size and Reveal. Returns
+    /// how many lines it added.
+    /// </summary>
+    int AddYours(VerticalStackLayout list, TidyRow row)
+    {
+        var title = Ui.Label(this.Name(row.Id), 12, color: Ui.Text);
+        title.MaxLines = 1;
+        title.LineBreakMode = LineBreakMode.TailTruncation;
+        var files = row.Files ?? [];
+        var note = Ui.Label(row.Blocked && files.Count == 0 ? this.l.FullDiskAccess : this.l.PickFormat(files.Count.ToString("N0"), this.Bin), 10, color: Ui.Tertiary);
+        note.MaxLines = 1;
+        note.LineBreakMode = LineBreakMode.TailTruncation;
+        var text = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { title, note } };
+        var size = Ui.Label(row.Blocked && row.Bytes == 0 ? "—" : ByteText.Bytes(row.Bytes), 11, color: Ui.Secondary);
+        size.HorizontalTextAlignment = TextAlignment.End;
+        size.VerticalOptions = LayoutOptions.Center;
+        var icon = Ui.Symbol("trash", 12, Ui.Tertiary);
+        icon.VerticalOptions = LayoutOptions.Center;
+        list.Children.Add(new Grid
+        {
+            HeightRequest = RowHeight,
+            ColumnSpacing = 8,
+            AutomationId = $"Tidy {row.Id}",
+            ColumnDefinitions = [new ColumnDefinition(18), new ColumnDefinition(GridLength.Star), new ColumnDefinition(80)],
+            Children = { icon.At(column: 0), text.At(column: 1), size.At(column: 2) }
+        });
+
+        var shown = files.Take(MostFiles).ToList();
+        var picked = this.tidy.Picked;
+        foreach (var file in shown)
+            list.Children.Add(this.FileLine(row, file, picked.Contains(file.Path)));
+        if (files.Count <= shown.Count)
+            return shown.Count + 1;
+        var more = Ui.Label(this.l.MoreFormat((files.Count - shown.Count).ToString("N0")), 10, color: Ui.Tertiary);
+        more.Margin = new Thickness(26, 2, 0, 4);
+        list.Children.Add(more);
+        return shown.Count + 2;
+    }
+
+    /// <summary>
+    /// One of the person's files: tapping its tick, name or size picks it or unpicks it; Reveal beside it shows it in the
+    /// file manager. Named by kind, never by the file, for the breadcrumbs.
+    /// </summary>
+    View FileLine(TidyRow row, FoundFile file, bool picked)
+    {
+        var busy = this.tidy.Scanning || this.tidy.Cleaning != null;
+        var tick = Ui.Symbol(picked ? "checkmark.circle.fill" : "circle", 13, picked ? Ui.Blue : Ui.Tertiary);
+        tick.VerticalOptions = LayoutOptions.Center;
+        var name = Ui.Label(file.Name, 11, color: Ui.Text);
+        name.MaxLines = 1;
+        name.LineBreakMode = LineBreakMode.MiddleTruncation;
+        var age = TabParts.Age(DateTimeOffset.UtcNow - new DateTimeOffset(DateTime.SpecifyKind(file.LastUsed, DateTimeKind.Utc)));
+        var where = Home(Path.GetDirectoryName(file.Path) ?? "");
+        var about = row.Id == DevSpace.PhoneBackupsId ? this.l.BackedUpFormat(age) : this.l.OpenedFormat(where, age);
+        var note = Ui.Label(about, 10, color: Ui.Tertiary);
+        note.MaxLines = 1;
+        note.LineBreakMode = LineBreakMode.MiddleTruncation;
+        var text = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center, Children = { name, note } };
+        var size = Ui.Label(ByteText.Bytes(file.Bytes), 11, color: picked ? Ui.Text : Ui.Secondary);
+        size.HorizontalTextAlignment = TextAlignment.End;
+        size.VerticalOptions = LayoutOptions.Center;
+
+        var pick = new Border
+        {
+            StrokeThickness = 0,
+            BackgroundColor = Colors.Transparent,
+            AutomationId = "Tidy file",
+            Content = new Grid
+            {
+                ColumnSpacing = 8,
+                ColumnDefinitions = [new ColumnDefinition(18), new ColumnDefinition(GridLength.Star), new ColumnDefinition(70)],
+                Children = { tick.At(column: 0), text.At(column: 1), size.At(column: 2) }
+            }
+        };
+        SemanticProperties.SetDescription(pick, $"{file.Name}, {size.Text}, {(picked ? this.l.Ticked : this.l.NotTicked)}");
+        View picker = busy ? pick : pick.Pressable(() => this.tidy.TogglePick(file.Path)).Named("tidy.pick");
+        var reveal = Ui.SymbolButton("magnifyingglass", () => this.tidy.Reveal(file.Path), 11, Ui.Secondary, this.l.RevealFormat(this.tidy.FileManagerName), padding: new Thickness(4), id: "Tidy reveal");
+        reveal.Named("tidy.reveal");
+        return new Grid
+        {
+            HeightRequest = RowHeight,
+            Margin = new Thickness(18, 0, 0, 0),
+            ColumnSpacing = 4,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { picker.At(column: 0), reveal.At(column: 1) }
+        };
+    }
+
     /// <summary>The row's second line: how many projects, or where it is, or why its size isn't known.</summary>
     string Detail(TidyRow row)
     {
@@ -185,9 +284,20 @@ sealed class TidyTab : VerticalStackLayout
             return this.l.TrashByFinder;
         if (row.Id == TidyService.SimulatorsId)
             return this.l.SimulatorsFormat(row.Targets.Count);
+        if (row.Id == DevSpace.DockerId)
+            return this.l.DockerDetail;
+        if (row.Id == DevSpace.TimeMachineId)
+            return this.l.SnapshotsFormat(row.Targets.Count.ToString("N0"));
+        if (row.Id == DevSpace.DsStoreId)
+            return this.l.DsStoreDetailFormat(row.Targets.Count.ToString("N0"));
+        if (row.Id is DevSpace.OllamaId or DevSpace.HuggingFaceId)
+            return this.l.ModelsDetail;
         var where = row.Where is { } path ? Home(path) : "";
-        return row.Id is "temp" or "app-caches" or "logs" ? this.l.UntouchedFormat(where) : where;
+        return Ages(row.Id) ? this.l.UntouchedFormat(where) : where;
     }
+
+    /// <summary>The rows whose contents go only once untouched for a week, which their second line says.</summary>
+    static bool Ages(string id) => id is "temp" or "app-caches" or "logs" or "vscode-caches" or "jetbrains-caches" or "mail-downloads" || id.StartsWith("browser-", StringComparison.Ordinal);
 
     /// <summary>What a clean of the ticked rows comes to, and the way to Settings; what the last clean freed, once one has.</summary>
     View Footer()
@@ -309,50 +419,88 @@ sealed class TidyTab : VerticalStackLayout
         var text = freed.Failed > 0
             ? this.l.FreedLeftFormat(this.Amount(freed.Files, freed.Bytes), freed.Failed)
             : this.l.FreedFormat(this.Amount(freed.Files, freed.Bytes));
+        if (freed.Protected > 0)
+            text = $"{text} {this.l.ProtectedLeftFormat(freed.Protected.ToString("N0"))}";
         return this.tidy.LastEmptiedTrash ? $"{text} {this.l.TrashEmptied}" : text;
     }
 
-    /// <summary>Every ticked row with its size, the total, and Cancel or Delete: shown before every clean.</summary>
+    /// <summary>The Trash as this system calls it.</summary>
+    string Bin => OperatingSystem.IsWindows() ? this.l.RecycleBin : this.l.Trash;
+
+    /// <summary>
+    /// Every ticked row with its size, then every picked file with its own (under its row's name), the total, what happens
+    /// to each (deleted for good, or put in the Trash), and Cancel or Delete: shown before every clean.
+    /// </summary>
     View Confirmation(IReadOnlyList<TidyRow> rows)
     {
         var list = new VerticalStackLayout { Spacing = 2 };
+        var lines = 0;
         foreach (var row in rows)
         {
-            var name = Ui.Label(this.Name(row.Id), 12, color: Ui.Text);
-            name.MaxLines = 1;
-            name.LineBreakMode = LineBreakMode.TailTruncation;
-            var size = Ui.Label(row.Blocked && row.Bytes == 0 ? "—" : ByteText.Bytes(row.Bytes), 11, color: Ui.Secondary);
-            size.HorizontalTextAlignment = TextAlignment.End;
-            list.Children.Add(new Grid
-            {
-                ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(80)],
-                Children = { name.At(column: 0), size.At(column: 1) }
-            });
+            list.Children.Add(ConfirmLine(this.Name(row.Id), row.Blocked && row.Bytes == 0 ? "—" : ByteText.Bytes(row.Bytes), row.IsYours));
+            var files = row.IsYours ? row.Files ?? [] : [];
+            foreach (var file in files)
+                list.Children.Add(ConfirmLine(file.Name, ByteText.Bytes(file.Bytes), false, indent: true));
+            lines += 1 + files.Count;
         }
-        var scroller = GrowingList.Attach(this, list, Math.Min(rows.Count, RowsShown) * 20);
+        var scroller = GrowingList.Attach(this, list, Math.Min(lines, RowsShown) * 20);
 
-        var warning = Ui.Label(this.l.ConfirmNote, 11, color: Ui.Secondary);
-        warning.LineBreakMode = LineBreakMode.WordWrap;
-        warning.MaxLines = 3;
+        var forGood = rows.Any(r => !r.IsYours);
+        var toTrash = rows.Any(r => r.IsYours);
+        var notes = new VerticalStackLayout { Spacing = 4 };
+        if (forGood)
+            notes.Children.Add(Wrapped(this.l.ConfirmNote));
+        if (toTrash)
+            notes.Children.Add(Wrapped(this.l.ConfirmTrashNoteFormat(this.Bin)));
 
         var total = ByteText.Bytes(rows.Sum(r => r.Bytes));
+        var go = forGood
+            ? Ui.Chip(this.l.DeleteFormat(total), this.tidy.Confirm, selected: true, tint: Ui.Red, symbol: "trash.fill", id: "Tidy delete")
+            : Ui.Chip(this.l.MoveFormat(total, this.Bin), this.tidy.Confirm, selected: true, tint: Ui.Blue, symbol: "trash", id: "Tidy delete");
         var buttons = new HorizontalStackLayout
         {
             Spacing = 8,
             HorizontalOptions = LayoutOptions.End,
-            Children =
-            {
-                Ui.Chip(this.l.Cancel, this.tidy.Cancel, id: "Tidy cancel"),
-                Ui.Chip(this.l.DeleteFormat(total), this.tidy.Confirm, selected: true, tint: Ui.Red, symbol: "trash.fill", id: "Tidy delete")
-            }
+            Children = { Ui.Chip(this.l.Cancel, this.tidy.Cancel, id: "Tidy cancel"), go }
         };
 
-        var title = Ui.Label(this.l.ConfirmTitle, 13, bold: true, color: Ui.Text);
+        var heading = (forGood, toTrash) switch
+        {
+            (true, true) => this.l.ConfirmBothTitleFormat(this.Bin),
+            (false, true) => this.l.ConfirmTrashTitleFormat(this.Bin),
+            _ => this.l.ConfirmTitle
+        };
+        var title = Ui.Label(heading, 13, bold: true, color: Ui.Text);
+        title.LineBreakMode = LineBreakMode.WordWrap;
         return new VerticalStackLayout
         {
             Spacing = 8,
-            Children = { title, Ui.Card(scroller, new Thickness(12, 6)), warning, buttons }
+            Children = { title, Ui.Card(scroller, new Thickness(12, 6)), notes, buttons }
         };
+    }
+
+    /// <summary>A line of the confirmation: a row (a heading for the person's files) or one picked file under it.</summary>
+    static Grid ConfirmLine(string what, string amount, bool heading, bool indent = false)
+    {
+        var name = Ui.Label(what, indent ? 11 : 12, bold: heading, color: indent ? Ui.Secondary : Ui.Text);
+        name.MaxLines = 1;
+        name.LineBreakMode = indent ? LineBreakMode.MiddleTruncation : LineBreakMode.TailTruncation;
+        var size = Ui.Label(amount, 11, color: Ui.Secondary);
+        size.HorizontalTextAlignment = TextAlignment.End;
+        return new Grid
+        {
+            Margin = new Thickness(indent ? 14 : 0, 0, 0, 0),
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(80)],
+            Children = { name.At(column: 0), size.At(column: 1) }
+        };
+    }
+
+    static Label Wrapped(string text)
+    {
+        var label = Ui.Label(text, 11, color: Ui.Secondary);
+        label.LineBreakMode = LineBreakMode.WordWrap;
+        label.MaxLines = 4;
+        return label;
     }
 
     Label Note(string text)
@@ -368,6 +516,7 @@ sealed class TidyTab : VerticalStackLayout
         TidyGroup.Projects => this.l.GroupProjects,
         TidyGroup.Xcode => "XCODE",
         TidyGroup.Caches => this.l.GroupCaches,
+        TidyGroup.YourFiles => this.l.GroupYourFiles,
         _ => this.l.GroupSystem
     };
 
@@ -405,6 +554,23 @@ sealed class TidyTab : VerticalStackLayout
         "crash-reports" => l.CrashReports,
         "logs" => l.Logs,
         "app-caches" => l.AppCaches,
+        DevSpace.DockerId => l.DockerBuildCache,
+        "vscode-caches" => l.VsCodeCaches,
+        "jetbrains-caches" => l.JetBrainsCaches,
+        DevSpace.OllamaId => l.OllamaModels,
+        DevSpace.HuggingFaceId => l.HuggingFaceModels,
+        "browser-safari" => l.BrowserCacheFormat("Safari"),
+        "browser-chrome" => l.BrowserCacheFormat("Chrome"),
+        "browser-edge" => l.BrowserCacheFormat("Edge"),
+        "browser-brave" => l.BrowserCacheFormat("Brave"),
+        "browser-firefox" => l.BrowserCacheFormat("Firefox"),
+        DevSpace.TimeMachineId => l.TimeMachineSnapshots,
+        "mail-downloads" => l.MailDownloads,
+        DevSpace.DsStoreId => l.FolderViewFiles,
+        DevSpace.LargeFilesId => l.LargeFiles,
+        DevSpace.InstallersId => l.Installers,
+        DevSpace.PhoneBackupsId => l.PhoneBackups,
+        DevSpace.PhoneFirmwareId => l.PhoneFirmware,
         _ => id
     };
 

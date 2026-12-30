@@ -9,7 +9,7 @@
     <comment>Tab name</comment>
   </data>
   <data name="TidyKeywords" xml:space="preserve">
-    <value>orden, espacio en disco, liberar espacio, limpiar, bin, obj, node_modules, salida de compilación, caché, nuget, npm, yarn, pnpm, pip, gradle, maven, cargo, go, homebrew, cocoapods, xcode, derived data, device support, simuladores, archivos temporales, papelera, informes de fallos, registros</value>
+    <value>orden, espacio en disco, liberar espacio, limpiar, bin, obj, node_modules, salida de compilación, caché, nuget, npm, yarn, pnpm, pip, gradle, maven, cargo, go, homebrew, cocoapods, docker, vs code, jetbrains, ollama, hugging face, caché del navegador, xcode, derived data, device support, simuladores, archivos temporales, papelera, informes de fallos, registros, archivos grandes, instaladores, dmg, copias del iphone, time machine, ds_store</value>
     <comment>Search words, comma separated</comment>
   </data>
   <data name="GuideScan" xml:space="preserve">

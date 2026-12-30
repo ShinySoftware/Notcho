@@ -8,10 +8,10 @@
     <value>Espacio en disco</value>
   </data>
   <data name="Keywords" xml:space="preserve">
-    <value>orden, espacio en disco, carpetas, proyectos, bin, obj, node_modules, salida de compilación, caché, xcode, archivos temporales, papelera</value>
+    <value>orden, espacio en disco, carpetas, proyectos, bin, obj, node_modules, salida de compilación, caché, xcode, archivos temporales, papelera, archivos grandes, instaladores, copias del iphone, docker, caché del navegador</value>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>Recupera espacio de la salida de compilación, las cachés de desarrollo, Xcode, los archivos temporales y la Papelera.</value>
+    <value>Recupera espacio de la salida de compilación, las cachés, Xcode, los archivos temporales y la Papelera, y encuentra tus archivos grandes para llevarlos a la papelera.</value>
   </data>
   <data name="Folders" xml:space="preserve">
     <value>Carpetas donde buscar</value>
@@ -53,13 +53,13 @@
     <value>Todo lo demás</value>
   </data>
   <data name="CachesList" xml:space="preserve">
-    <value>Archivos temporales, cachés de las apps y registros antiguos</value>
+    <value>Archivos temporales, cachés de apps, editores y navegadores, y registros antiguos</value>
   </data>
   <data name="AgesNote" xml:space="preserve">
     <value>Solo lo que lleva una semana sin tocarse, así que nada que una app esté usando ahora. Los archivos vacíos siempre se quedan, porque una conexión activa puede parecerlo.</value>
   </data>
   <data name="CachesNote" xml:space="preserve">
-    <value>Marca lo que quieres limpiar en la pestaña Orden. Los archivos de Xcode nunca se ofrecen, porque sirven para leer los informes de fallos de una versión; tampoco las copias de seguridad del iPhone ni tus Descargas.</value>
+    <value>Marca lo que quieres limpiar en la pestaña Espacio en disco. Los archivos de Xcode nunca se ofrecen, porque sirven para leer los informes de fallos de una versión. Las carpetas del sistema, tus claves y secretos (.ssh, archivos .env y demás), la imagen de disco de Docker y las carpetas .git de los proyectos nunca se borran, lo pida quien lo pida.</value>
   </data>
   <data name="Ignored" xml:space="preserve">
     <value>Carpetas que ignorar</value>
@@ -132,5 +132,20 @@
   </data>
   <data name="NotRunYet" xml:space="preserve">
     <value>aún no se ha ejecutado</value>
+  </data>
+  <data name="YourFiles" xml:space="preserve">
+    <value>Tus archivos</value>
+  </data>
+  <data name="YourFilesFooter" xml:space="preserve">
+    <value>Los archivos grandes, los instaladores y las copias y actualizaciones de iPhone y iPad aparecen uno a uno en la pestaña, para que los marques tú. Nunca empiezan marcados, nunca los toma una limpieza automática y solo van a la papelera, de donde se pueden recuperar.</value>
+  </data>
+  <data name="LargerThan" xml:space="preserve">
+    <value>Archivos grandes desde</value>
+  </data>
+  <data name="NotOpenedFor" xml:space="preserve">
+    <value>Sin abrir desde hace</value>
+  </data>
+  <data name="Months" xml:space="preserve">
+    <value>{0} meses</value>
   </data>
 </root>

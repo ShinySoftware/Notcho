@@ -49,6 +49,26 @@ public sealed class TidySettings : ChipSettings
         set => this.Set(nameof(this.TidyKeepDays), value);
     }
 
+    /// <summary>
+    /// Large files at least this many megabytes are listed under Your files (<see cref="YourFiles.SizeChoices"/>: 50, 100 to
+    /// start with, or 500).
+    /// </summary>
+    public int TidyLargeMinMb
+    {
+        get => (int)this.Double(nameof(this.TidyLargeMinMb), 100);
+        set => this.Set(nameof(this.TidyLargeMinMb), (double)value);
+    }
+
+    /// <summary>
+    /// Large files not opened for this many months are listed under Your files (<see cref="YourFiles.MonthChoices"/>: 3, 6
+    /// to start with, or 12).
+    /// </summary>
+    public int TidyLargeUnusedMonths
+    {
+        get => (int)this.Double(nameof(this.TidyLargeUnusedMonths), 6);
+        set => this.Set(nameof(this.TidyLargeUnusedMonths), (double)value);
+    }
+
     /// <summary>The automatic cleans set up in Settings, with when each last ran here (<see cref="TidyJob.ToLine"/>).</summary>
     public IReadOnlyList<TidyJob> TidyJobs
     {

@@ -15,16 +15,46 @@ public sealed record TidyScan(IReadOnlyList<BuildOutput> Projects, IReadOnlyList
 /// <param name="Projects">For a kind of project: how many would be cleaned.</param>
 /// <param name="Kept">For a kind of project: how many built lately are left alone.</param>
 /// <param name="Where">Where it is, for the row's second line: its first folder.</param>
-public sealed record TidyRow(string Id, TidyGroup Group, IReadOnlyList<string> Targets, long Bytes, bool Blocked = false, int Projects = 0, int Kept = 0, string? Where = null)
+/// <param name="How">How it's cleaned: <see cref="TidyHow.Trash"/> for the person's own files, picked one by one.</param>
+/// <param name="Files">For <see cref="TidyHow.Trash"/>: what was found, or (in what's to clean) what was picked.</param>
+public sealed record TidyRow(string Id, TidyGroup Group, IReadOnlyList<string> Targets, long Bytes, bool Blocked = false, int Projects = 0, int Kept = 0, string? Where = null, TidyHow How = TidyHow.Whole, IReadOnlyList<FoundFile>? Files = null)
 {
-    /// <summary>There's something to clean: bytes, or a Trash whose size can't be read.</summary>
-    public bool HasAny => this.Bytes > 0 || (this.Blocked && this.Id == TidyService.TrashId);
+    /// <summary>
+    /// There's something to show: bytes; a Trash whose size can't be read; a tool's row whose size it wouldn't say (Docker
+    /// asleep, Time Machine's snapshots, never measured); or phones' backups that need Full Disk Access to be seen.
+    /// </summary>
+    public bool HasAny => this.Bytes > 0 || (this.Blocked && (this.Id is TidyService.TrashId or DevSpace.PhoneBackupsId || this.How == TidyHow.Tool));
+
+    /// <summary>The person's own files, only ever put in the Trash, picked item by item.</summary>
+    public bool IsYours => this.How == TidyHow.Trash;
 }
+
+/// <summary>What a scan is given: the settings and the answers of the tools, read before it goes off the main thread.</summary>
+/// <param name="Only">An automatic clean's rows, or null for all of them.</param>
+/// <param name="CanTrash">The head can put files in the Trash: the person's own files are looked for only then.</param>
+/// <param name="Docker">The <c>docker</c> command, or null where there's none.</param>
+/// <param name="DockerBytes">What Docker said its build cache could free, or null when it didn't say in time.</param>
+/// <param name="Snapshots">Time Machine's local snapshots, by name.</param>
+public sealed record TidyScanPlan(
+    IReadOnlyList<string> Folders,
+    IReadOnlyList<string> Spare,
+    IReadOnlyList<string> Simulators,
+    TidyGuard Guard,
+    DateTimeOffset At,
+    IReadOnlySet<string>? Only = null,
+    bool CanTrash = false,
+    long LargeMinBytes = 100_000_000,
+    TimeSpan LargeUnused = default,
+    string? Docker = null,
+    long? DockerBytes = null,
+    IReadOnlyList<string>? Snapshots = null);
 
 /// <summary>
 /// Tidy: measures what can be cleaned (projects' build output in the chosen folders, Xcode's leftovers, developer caches,
 /// temp, the Trash) when asked to, never by itself, keeps which rows are ticked, and cleans the ticked ones only once a
-/// confirmation listing them is accepted. The automatic cleans (<see cref="CleanByItselfAsync"/>) measure and clean just
+/// confirmation listing them is accepted. The person's own files (large ones, installers, phones' backups) are listed
+/// item by item where the head has a Trash, picked one by one (in memory only, never ticked to start with), and only ever
+/// put in the Trash. Nothing <see cref="ProtectedPlaces"/> refuses is offered or taken. The automatic cleans (<see cref="CleanByItselfAsync"/>) measure and clean just
 /// their own rows. One scan or clean at a time, off the main thread; <see cref="Changed"/> is raised on the main one.
 /// Work belongs to this service, not the tab, so it carries on to the end with the panel closed (held at full speed by
 /// <see cref="IBusyWork"/>), unless <see cref="Stop"/> is pressed.
@@ -44,7 +74,11 @@ public sealed class TidyService
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
     readonly ILogger logger;
+    readonly ProtectedPlaces places;
     readonly SemaphoreSlim gate = new(1, 1);
+
+    /// <summary>The person's files picked to go to the Trash, by path: never stored, so never synced, and gone at a restart.</summary>
+    readonly HashSet<string> picked = new(StringComparer.Ordinal);
 
     /// <summary>Tells Get started when the person has done one of its steps.</summary>
     readonly GuideMarks? guide;
@@ -55,9 +89,11 @@ public sealed class TidyService
     /// <summary>Holds the system to full speed while work is under way.</summary>
     IDisposable? busy;
 
-    public TidyService(TidySettings settings, IEnumerable<IFileActions> files, IEnumerable<IBusyWork> busyWork, IDispatcher dispatcher, TimeProvider time, ILogger<TidyService> logger, GuideMarks? guide = null)
+    /// <param name="places">The places nothing may delete; this computer's (<see cref="ProtectedPlaces.Here"/>) unless given.</param>
+    public TidyService(TidySettings settings, IEnumerable<IFileActions> files, IEnumerable<IBusyWork> busyWork, IDispatcher dispatcher, TimeProvider time, ILogger<TidyService> logger, GuideMarks? guide = null, ProtectedPlaces? places = null)
     {
         this.guide = guide;
+        this.places = places ?? ProtectedPlaces.Here;
         this.settings = settings;
         this.files = files.FirstOrDefault();
         this.busyWork = busyWork.FirstOrDefault();
@@ -130,6 +166,32 @@ public sealed class TidyService
     /// <summary>The rows ticked.</summary>
     public IReadOnlySet<string> Chosen => this.settings.TidyChosen.ToHashSet();
 
+    /// <summary>Whether the head can put files in the Trash: the rows of the person's own files are offered only then.</summary>
+    public bool CanTrash => this.files?.CanTrash == true;
+
+    /// <summary>The system file manager's name, for the person's files' Reveal.</summary>
+    public string FileManagerName => this.files?.FileManagerName ?? "";
+
+    /// <summary>The person's files picked to go to the Trash, by path.</summary>
+    public IReadOnlySet<string> Picked => this.picked;
+
+    /// <summary>Picks one of the person's files to go to the Trash, or unpicks it.</summary>
+    public void TogglePick(string path)
+    {
+        if (!this.picked.Remove(path))
+            this.picked.Add(path);
+        this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Shows one of the person's files in the file manager.</summary>
+    public void Reveal(string path) => this.files?.Reveal([path]);
+
+    /// <summary>Large files at least this big are listed.</summary>
+    public long LargeMinBytes => (long)this.settings.TidyLargeMinMb * 1000 * 1000;
+
+    /// <summary>Large files not opened for this long are listed.</summary>
+    public TimeSpan LargeUnused => TimeSpan.FromDays(this.settings.TidyLargeUnusedMonths * 30.44);
+
     /// <summary>Ticks a row, or unticks it.</summary>
     public void Toggle(string id)
     {
@@ -188,22 +250,47 @@ public sealed class TidyService
                 rows.Add(new TidyRow(kind.Id, TidyGroup.Projects, cleanable.SelectMany(p => p.Paths).ToList(), cleanable.Sum(p => p.Bytes), Projects: cleanable.Count, Kept: all.Count - cleanable.Count));
         }
         var items = scan.Items
-            .Select(u => new TidyRow(u.Item.Id, u.Item.Group, u.Targets, u.Bytes, u.Blocked, Where: u.Item.Paths.FirstOrDefault(Directory.Exists)))
+            .Where(u => u.Item.How != TidyHow.Trash || this.CanTrash)
+            .Select(u => new TidyRow(u.Item.Id, u.Item.Group, u.Targets, u.Bytes, u.Blocked, Where: u.Where, How: u.Item.How, Files: u.Files))
             .Where(r => r.HasAny);
         rows.AddRange(items);
         return rows;
     }
 
-    /// <summary>The ticked rows of the last scan that hold anything: what a clean would do now.</summary>
-    public IReadOnlyList<TidyRow> ToClean()
+    /// <summary>
+    /// What a clean would do now: the ticked rows of the last scan that hold anything, and each row of the person's files
+    /// with only what's picked in it (its targets, bytes and files those alone).
+    /// </summary>
+    public IReadOnlyList<TidyRow> ToClean() => this.Last is { } scan ? ToClean(this.Rows(scan), this.Chosen, this.picked) : [];
+
+    /// <summary>The rows a clean takes: ticked ones, and the person's files picked from theirs. Never a row of theirs ticked whole.</summary>
+    public static IReadOnlyList<TidyRow> ToClean(IReadOnlyList<TidyRow> rows, IReadOnlySet<string> chosen, IReadOnlySet<string> picked) => rows
+        .Select(r => r.IsYours ? Only(r, picked) : chosen.Contains(r.Id) && r.HasAny ? r : null)
+        .OfType<TidyRow>()
+        .ToList();
+
+    /// <summary>A row of the person's files with just what's picked in it; null with nothing picked.</summary>
+    static TidyRow? Only(TidyRow row, IReadOnlySet<string> picked)
     {
-        var chosen = this.Chosen;
-        return this.Last is { } scan ? this.Rows(scan).Where(r => chosen.Contains(r.Id) && r.HasAny).ToList() : [];
+        var files = (row.Files ?? []).Where(f => picked.Contains(f.Path)).ToList();
+        return files.Count == 0 ? null : row with { Files = files, Targets = files.Select(f => f.Path).ToList(), Bytes = files.Sum(f => f.Bytes) };
     }
 
-    /// <summary>Every row id there can be on this computer, in the tab's order: what an automatic clean can be given.</summary>
+    /// <summary>
+    /// Every row id an automatic clean can be given on this computer, in the tab's order: never the person's own files,
+    /// which are only ever picked by hand, nor Docker's where there's no <c>docker</c>.
+    /// </summary>
     public static IReadOnlyList<string> AllRowIds()
-        => [.. DevSpace.Kinds(DevSpace.ThisOs).Select(k => k.Id), .. DevSpace.Items().Select(i => i.Id)];
+    {
+        var docker = DockerCli.Find(DevSpace.ThisOs, Home, Environment.GetEnvironmentVariable) != null;
+        var items = DevSpace.Items()
+            .Where(i => i.How != TidyHow.Trash)
+            .Where(i => docker || i.Id != DevSpace.DockerId)
+            .Select(i => i.Id);
+        return [.. DevSpace.Kinds(DevSpace.ThisOs).Select(k => k.Id), .. items];
+    }
+
+    static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
     /// <summary>
     /// Stops the scan or clean under way. A stopped scan is thrown away (the last one stays); a stopped clean keeps what it
@@ -248,11 +335,15 @@ public sealed class TidyService
         try
         {
             this.Set(() => this.Scanning = true);
-            var folders = this.Folders;
-            var spare = this.Spare;
-            var simulators = OperatingSystem.IsMacOS() ? await UnavailableSimulatorsAsync().ConfigureAwait(false) : [];
-            var scan = await Task.Run(() => Scan(folders, spare, simulators, this.time.GetUtcNow(), null, ct), ct).ConfigureAwait(false);
-            this.Set(() => this.Last = scan);
+            var plan = await this.PlanAsync(null).ConfigureAwait(false);
+            var scan = await Task.Run(() => Scan(plan, ct), ct).ConfigureAwait(false);
+            this.Set(() =>
+            {
+                this.Last = scan;
+                // What was picked and is no longer offered can't be cleaned by accident later.
+                var offered = scan.Items.SelectMany(u => u.Files ?? []).Select(f => f.Path).ToHashSet(StringComparer.Ordinal);
+                this.picked.RemoveWhere(p => !offered.Contains(p));
+            });
             this.guide?.Mark(TidyGuide.Scanned);
         }
         catch (Exception) when (ct.IsCancellationRequested)
@@ -272,30 +363,103 @@ public sealed class TidyService
     }
 
     /// <summary>
-    /// Measures every row, or only those in <paramref name="only"/> (an automatic clean's); throws when
-    /// <paramref name="ct"/> stops it.
+    /// What a scan needs that has to be read here or asked of a tool first: the settings, the protected places, Xcode's
+    /// unavailable simulators, Docker's build cache and Time Machine's snapshots, each only when its row is wanted.
     /// </summary>
-    static TidyScan Scan(IReadOnlyList<string> folders, IReadOnlyList<string> spare, IReadOnlyList<string> simulators, DateTimeOffset at, IReadOnlySet<string>? only, CancellationToken ct)
+    async Task<TidyScanPlan> PlanAsync(IReadOnlySet<string>? only)
     {
-        var kinds = DevSpace.Kinds(DevSpace.ThisOs).Where(k => only == null || only.Contains(k.Id)).ToList();
+        bool Wants(string id) => only == null || only.Contains(id);
+        var folders = this.Folders;
+        var mac = OperatingSystem.IsMacOS();
+        var simulators = mac && Wants(SimulatorsId) ? await UnavailableSimulatorsAsync().ConfigureAwait(false) : [];
+        var docker = Wants(DevSpace.DockerId) ? DockerCli.Find(DevSpace.ThisOs, Home, Environment.GetEnvironmentVariable) : null;
+        long? dockerBytes = null;
+        if (docker != null)
+        {
+            var (code, output) = await RunAsync(docker, ["system", "df", "--format", "{{.Type}}|{{.Reclaimable}}"], TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+            dockerBytes = code == 0 ? DockerCli.BuildCacheBytes(output) : null;
+        }
+        IReadOnlyList<string> snapshots = [];
+        if (mac && Wants(DevSpace.TimeMachineId))
+        {
+            var (code, output) = await RunAsync("/usr/bin/tmutil", ["listlocalsnapshots", "/"], TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+            snapshots = code == 0 ? TimeMachineSnapshots.Read(output) : [];
+        }
+        return new TidyScanPlan(folders, this.Spare, simulators, new TidyGuard(this.places, folders), this.time.GetUtcNow(), only,
+            this.CanTrash, this.LargeMinBytes, this.LargeUnused, docker, dockerBytes, snapshots);
+    }
+
+    /// <summary>
+    /// Measures every row, or only those in the plan's <see cref="TidyScanPlan.Only"/> (an automatic clean's); throws when
+    /// <paramref name="ct"/> stops it. Nothing the protected places refuse is offered: build output and caches as found by
+    /// a rule (<see cref="ProtectedUse.Found"/>, the project folders chosen for it), the person's files as theirs to pick.
+    /// </summary>
+    public static TidyScan Scan(TidyScanPlan plan, CancellationToken ct) => Scan(plan, DevSpace.Items(), DevSpace.Kinds(DevSpace.ThisOs), Home, ct);
+
+    /// <summary>A scan of the rows given, for tests that pretend to be another system.</summary>
+    public static TidyScan Scan(TidyScanPlan plan, IReadOnlyList<TidyItem> all, IReadOnlyList<ProjectKind> allKinds, string home, CancellationToken ct)
+    {
+        bool Wants(string id) => plan.Only == null || plan.Only.Contains(id);
+        var guard = plan.Guard;
+        bool Found(string path) => guard.Offers(path, ProtectedUse.Found);
+        var at = plan.At.UtcDateTime;
+
+        var kinds = allKinds.Where(k => Wants(k.Id)).ToList();
         var projects = kinds.Count == 0
             ? Task.FromResult<IReadOnlyList<BuildOutput>>([])
-            : Task.Run(() => DevSpace.FindBuildOutput(folders, kinds, spare, ct), ct);
-        var items = DevSpace.Items()
-            .Where(i => only == null || only.Contains(i.Id))
-            .Select(i => i.Id == SimulatorsId ? i with { Paths = simulators } : i)
+            : Task.Run(() => DevSpace.FindBuildOutput(plan.Folders, kinds, plan.Spare, ct, Found), ct);
+
+        var wanted = all.Where(i => Wants(i.Id)).Where(i => i.How != TidyHow.Trash || plan.CanTrash).ToList();
+        var ids = wanted.Select(i => i.Id).ToHashSet();
+        var large = ids.Contains(DevSpace.LargeFilesId);
+        var litter = ids.Contains(DevSpace.DsStoreId);
+        var appData = OperatingSystem.IsWindows() ? Path.Combine(home, "AppData") : OperatingSystem.IsMacOS() ? Path.Combine(home, "Library") : null;
+        var walk = large || litter
+            ? Task.Run(() => YourFiles.WalkHome(home, plan.Folders, appData, plan.LargeMinBytes, at - plan.LargeUnused, large, litter, guard.Places, plan.Spare, ct), ct)
+            : Task.FromResult(new YourFiles.HomeFinds([], []));
+
+        var measured = wanted
+            .Where(i => !FoundBySelf.Contains(i.Id) && i.How != TidyHow.Trash)
+            .Select(i => i.Id == SimulatorsId ? i with { Paths = plan.Simulators } : i)
             .AsParallel()
             .AsOrdered()
             .WithCancellation(ct)
-            .Select(i => DevSpace.Measure(i, at.UtcDateTime, ct, spare))
+            .Select(i => DevSpace.Measure(i, at, ct, plan.Spare, Found))
+            .ToDictionary(u => u.Item.Id);
+
+        var os = DevSpace.ThisOs;
+        ItemUse? FoundItself(TidyItem item) => item.Id switch
+        {
+            DevSpace.DockerId => new ItemUse(item, [], plan.DockerBytes ?? 0, plan.Docker != null && plan.DockerBytes == null),
+            DevSpace.TimeMachineId => new ItemUse(item, plan.Snapshots ?? [], 0, plan.Snapshots is { Count: > 0 }),
+            DevSpace.DsStoreId => Litter(item, walk.Result.Litter),
+            DevSpace.LargeFilesId => YourFiles.Of(item, walk.Result.Large, where: home),
+            DevSpace.InstallersId => YourFiles.Of(item, YourFiles.FilesIn(item.Paths, n => YourFiles.IsInstaller(n, os), YourFiles.InstallerMinBytes, guard.Places, plan.Spare, ct)),
+            DevSpace.PhoneFirmwareId => YourFiles.Of(item, YourFiles.FilesIn(item.Paths, YourFiles.IsFirmware, 1, guard.Places, plan.Spare, ct)),
+            DevSpace.PhoneBackupsId => Backups(item, YourFiles.PhoneBackups(item.Paths, guard.Places, plan.Spare, ct)),
+            _ => null
+        };
+        var items = wanted
+            .Select(i => measured.TryGetValue(i.Id, out var use) ? use : FoundItself(i))
+            .OfType<ItemUse>()
             .ToList();
-        return new TidyScan(projects.Result.OrderByDescending(p => p.Bytes).ToList(), items, at);
+        return new TidyScan(projects.Result.OrderByDescending(p => p.Bytes).ToList(), YourFiles.WithoutRepeats(items), plan.At);
     }
+
+    /// <summary>The rows whose targets a scan finds itself, or asks a tool for, rather than measuring folders.</summary>
+    static readonly HashSet<string> FoundBySelf = [DevSpace.DockerId, DevSpace.TimeMachineId, DevSpace.DsStoreId];
+
+    /// <summary>The folders' view settings, as a row deleted for good: each file a target.</summary>
+    static ItemUse Litter(TidyItem item, IReadOnlyList<FoundFile> files)
+        => new(item, files.Select(f => f.Path).ToList(), files.Sum(f => f.Bytes), false);
+
+    static ItemUse Backups(TidyItem item, (IReadOnlyList<FoundFile> Backups, bool Blocked) found)
+        => YourFiles.Of(item, found.Backups, found.Blocked, item.Paths.FirstOrDefault(Directory.Exists));
 
     /// <summary>The folders of the simulators Xcode lists as unavailable (their runtime is gone), from <c>simctl</c>.</summary>
     static async Task<IReadOnlyList<string>> UnavailableSimulatorsAsync()
     {
-        var (code, output) = await RunAsync("/usr/bin/xcrun", "simctl", "list", "devices", "unavailable", "-j").ConfigureAwait(false);
+        var (code, output) = await RunAsync("/usr/bin/xcrun", ["simctl", "list", "devices", "unavailable", "-j"], TimeSpan.FromMinutes(1)).ConfigureAwait(false);
         if (code != 0 || output.Length == 0)
             return [];
         try
@@ -356,8 +520,10 @@ public sealed class TidyService
                 this.LastFreed = freed;
                 this.LastEmptiedTrash = emptiedTrash;
                 this.LastByItself = null;
-                this.Keep(new TidyRun(started, false, ct.IsCancellationRequested, freed.Failed, parts));
+                this.Keep(new TidyRun(started, false, ct.IsCancellationRequested, freed.Failed + freed.Protected, parts));
                 this.Last = this.Last is { } last ? Forget(last, done) : null;
+                // What went to the Trash can't be picked again; what stayed is still picked, to try again.
+                this.picked.RemoveWhere(p => !File.Exists(p) && !Directory.Exists(p));
             });
         }
         finally
@@ -380,20 +546,20 @@ public sealed class TidyService
         var ct = this.Begin("Tidy automatic clean");
         try
         {
-            var only = rowIds.ToHashSet();
-            var folders = this.Folders;
-            var spare = this.Spare;
-            var simulators = OperatingSystem.IsMacOS() && only.Contains(SimulatorsId) ? await UnavailableSimulatorsAsync().ConfigureAwait(false) : [];
-            var now = this.time.GetUtcNow();
-            var scan = await Task.Run(() => Scan(folders, spare, simulators, now, only, ct), ct).ConfigureAwait(false);
-            var rows = this.Rows(scan).Where(r => only.Contains(r.Id) && r.Bytes > 0 && !r.Blocked).ToList();
+            // Never the person's own files, whatever a stored job says: those are only ever picked by hand.
+            var yours = DevSpace.Items().Where(i => i.How == TidyHow.Trash).Select(i => i.Id).ToHashSet();
+            var only = rowIds.Where(id => !yours.Contains(id)).ToHashSet();
+            var plan = await this.PlanAsync(only).ConfigureAwait(false);
+            var now = plan.At;
+            var scan = await Task.Run(() => Scan(plan, ct), ct).ConfigureAwait(false);
+            var rows = this.Rows(scan).Where(r => only.Contains(r.Id) && !r.IsYours && r.Bytes > 0 && !r.Blocked).ToList();
             var (freed, _, done, parts) = await this.CleanRowsAsync(rows, scan, ct).ConfigureAwait(false);
             this.Set(() =>
             {
                 this.LastFreed = freed;
                 this.LastEmptiedTrash = false;
                 this.LastByItself = now;
-                this.Keep(new TidyRun(now, true, ct.IsCancellationRequested, freed.Failed, parts));
+                this.Keep(new TidyRun(now, true, ct.IsCancellationRequested, freed.Failed + freed.Protected, parts));
                 this.Last = this.Last is { } last ? Forget(last, done) : null;
             });
             return freed;
@@ -431,6 +597,8 @@ public sealed class TidyService
         var emptiedTrash = false;
         var done = new List<TidyRow>();
         var parts = new List<TidyRunRow>();
+        var cleaner = new TidyCleaner(new TidyGuard(this.places, this.Folders), this.Folders, this.Spare, this.files, () => this.time.GetUtcNow().UtcDateTime, RunAsync,
+            rows.Any(r => r.Id == DevSpace.DockerId) ? DockerCli.Find(DevSpace.ThisOs, Home, Environment.GetEnvironmentVariable) : null);
         try
         {
             for (var i = 0; i < rows.Count && !ct.IsCancellationRequested; i++)
@@ -447,7 +615,7 @@ public sealed class TidyService
                 }
                 else
                 {
-                    var one = await Task.Run(() => this.CleanRowAsync(row, scan, ct)).ConfigureAwait(false);
+                    var one = await Task.Run(() => cleaner.CleanAsync(row, scan, ct)).ConfigureAwait(false);
                     freed += one;
                     if (one.Bytes > 0 || one.Files > 0)
                         parts.Add(new TidyRunRow(row.Id, one.Bytes, one.Files));
@@ -455,7 +623,10 @@ public sealed class TidyService
                 if (!ct.IsCancellationRequested)
                     done.Add(row);
             }
-            this.logger.LogInformation("Tidy: cleaned {Rows}{Stopped}, {Bytes} bytes freed, {Files} files deleted, {Failed} files left", String.Join(", ", done.Select(r => r.Id)), ct.IsCancellationRequested ? " (stopped)" : "", freed.Bytes, freed.Files, freed.Failed);
+            this.logger.LogInformation("Tidy: cleaned {Rows}{Stopped}, {Bytes} bytes freed, {Files} files deleted, {Failed} files left, {Protected} protected", String.Join(", ", done.Select(r => r.Id)), ct.IsCancellationRequested ? " (stopped)" : "", freed.Bytes, freed.Files, freed.Failed, freed.Protected);
+            var trashed = done.Where(r => r.IsYours).ToList();
+            if (trashed.Count > 0)
+                Usage.Action("tidy.trash", ("rows", trashed.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("items", trashed.Sum(r => r.Files?.Count ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
         catch (Exception e)
         {
@@ -469,66 +640,26 @@ public sealed class TidyService
     /// project whose output was all cleaned is gone, and each item cleaned holds nothing. A file that was in use and stayed
     /// shows again at the next Scan.
     /// </summary>
+    /// <remarks>A row of the person's files loses only what's no longer where it was (in the Trash now); the rest stays to pick.</remarks>
     public static TidyScan Forget(TidyScan scan, IReadOnlyList<TidyRow> cleaned)
     {
         var gone = cleaned.Where(r => r.Group == TidyGroup.Projects).SelectMany(r => r.Targets).ToHashSet(StringComparer.Ordinal);
-        var emptied = cleaned.Where(r => r.Group != TidyGroup.Projects).Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+        var emptied = cleaned.Where(r => r.Group != TidyGroup.Projects && !r.IsYours).Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+        var trashed = cleaned.Where(r => r.IsYours).SelectMany(r => r.Targets).Where(p => !File.Exists(p) && !Directory.Exists(p)).ToHashSet(StringComparer.Ordinal);
         var projects = scan.Projects.Where(p => !p.Paths.All(gone.Contains)).ToList();
-        var items = scan.Items.Select(u => emptied.Contains(u.Item.Id) ? u with { Targets = [], Bytes = 0, Blocked = false } : u).ToList();
+        var items = scan.Items.Select(u => emptied.Contains(u.Item.Id)
+            ? u with { Targets = [], Bytes = 0, Blocked = false }
+            : u.Files is { } files && files.Any(f => trashed.Contains(f.Path))
+                ? YourFiles.Of(u.Item, files.Where(f => !trashed.Contains(f.Path)).ToList(), u.Blocked, u.Where)
+                : u).ToList();
         return scan with { Projects = projects, Items = items };
     }
 
     /// <summary>
-    /// One row. Projects whose output changed since the scan (built since) are passed over; what ages out is measured again
-    /// first, so nothing touched since the scan goes; Xcode's unavailable simulators are deleted by <c>simctl</c>.
+    /// Runs a tool to its end, or until <paramref name="timeout"/> (when it's stopped, and fails): its exit code and what it
+    /// printed. -1 when it isn't there (no Xcode command line tools, no Docker) or took too long.
     /// </summary>
-    async Task<Freed> CleanRowAsync(TidyRow row, TidyScan scan, CancellationToken ct)
-    {
-        if (row.Id == SimulatorsId)
-        {
-            var (code, _) = await RunAsync("/usr/bin/xcrun", "simctl", "delete", "unavailable").ConfigureAwait(false);
-            return code == 0 ? new Freed(row.Bytes, 0) : new Freed(0, 1);
-        }
-
-        // A folder ignored since the scan is spared as well, and a folder no longer looked in is left: a scan is only
-        // done when asked, so it may be from before either changed.
-        var spare = this.Spare;
-        if (row.Group == TidyGroup.Projects)
-        {
-            var folders = this.Folders;
-            var unchanged = row.Targets
-                .Where(p => folders.Any(f => DevSpace.Holds(f, p)))
-                .Where(p => !DevSpace.Touches(p, spare))
-                .Where(p => Directory.GetLastWriteTimeUtc(p) < scan.At.UtcDateTime);
-            return unchanged
-                .TakeWhile(_ => !ct.IsCancellationRequested)
-                .Aggregate(default(Freed), (sum, path) => sum + DevSpace.Delete(path, ct));
-        }
-
-        var item = scan.Items.First(u => u.Item.Id == row.Id).Item;
-        var targets = item.How == TidyHow.Contents
-            ? MeasureAgain(item, spare, ct)
-            : row.Targets.Where(p => !DevSpace.Touches(p, spare)).ToList();
-        var keepEmpty = item.OlderThan > TimeSpan.Zero;
-        return targets
-            .TakeWhile(_ => !ct.IsCancellationRequested)
-            .Aggregate(default(Freed), (sum, path) => sum + DevSpace.Delete(path, ct, keepEmpty));
-    }
-
-    /// <summary>What ages out of an item now, or nothing once stopped.</summary>
-    IReadOnlyList<string> MeasureAgain(TidyItem item, IReadOnlyCollection<string> spare, CancellationToken ct)
-    {
-        try
-        {
-            return DevSpace.Measure(item, this.time.GetUtcNow().UtcDateTime, ct, spare).Targets;
-        }
-        catch (OperationCanceledException)
-        {
-            return [];
-        }
-    }
-
-    static async Task<(int Code, string Output)> RunAsync(string file, params string[] args)
+    static async Task<(int Code, string Output)> RunAsync(string file, IReadOnlyList<string> args, TimeSpan timeout)
     {
         try
         {
@@ -540,12 +671,20 @@ public sealed class TidyService
                 return (-1, "");
             var output = process.StandardOutput.ReadToEndAsync();
             _ = process.StandardError.ReadToEndAsync();
-            await process.WaitForExitAsync().ConfigureAwait(false);
+            using var limit = new CancellationTokenSource(timeout);
+            try
+            {
+                await process.WaitForExitAsync(limit.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                process.Kill(entireProcessTree: true);
+                return (-1, "");
+            }
             return (process.ExitCode, await output.ConfigureAwait(false));
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            // No Xcode command line tools.
             return (-1, "");
         }
     }

@@ -32,7 +32,7 @@
     <value>PROYECTOS</value>
   </data>
   <data name="GroupCaches" xml:space="preserve">
-    <value>CACHÉS DE DESARROLLO</value>
+    <value>CACHÉS</value>
   </data>
   <data name="GroupSystem" xml:space="preserve">
     <value>SISTEMA</value>
@@ -134,7 +134,7 @@
     <value>Se vació la Papelera.</value>
   </data>
   <data name="Hint" xml:space="preserve">
-    <value>Todo esto se vuelve a crear al compilar o se descarga de nuevo cuando hace falta. Verás lo que se borra antes de borrar nada.</value>
+    <value>Las cachés y la salida de compilación se vuelven a crear cuando hace falta y se borran para siempre; tus archivos solo van a la papelera. Verás lo que se va antes de nada.</value>
   </data>
   <data name="Settings" xml:space="preserve">
     <value>Ajustes</value>
@@ -192,5 +192,92 @@
   </data>
   <data name="Files" xml:space="preserve">
     <value>{0} archivos</value>
+  </data>
+  <data name="GroupYourFiles" xml:space="preserve">
+    <value>TUS ARCHIVOS</value>
+  </data>
+  <data name="FullDiskAccess" xml:space="preserve">
+    <value>Hace falta acceso total al disco para verlas: Ajustes del Sistema ▸ Privacidad y seguridad</value>
+  </data>
+  <data name="Pick" xml:space="preserve">
+    <value>{0} encontrados · marca los que quieras llevar a la {1}</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>y {0} más, más pequeños</value>
+  </data>
+  <data name="BackedUp" xml:space="preserve">
+    <value>Copia de seguridad {0}</value>
+  </data>
+  <data name="Opened" xml:space="preserve">
+    <value>{0} · abierto {1}</value>
+  </data>
+  <data name="Reveal" xml:space="preserve">
+    <value>Mostrar en {0}</value>
+  </data>
+  <data name="DockerDetail" xml:space="preserve">
+    <value>Lo limpia docker builder prune: las imágenes, los contenedores y los volúmenes se quedan</value>
+  </data>
+  <data name="Snapshots" xml:space="preserve">
+    <value>{0} instantáneas · las reduce Time Machine, que no dice su tamaño</value>
+  </data>
+  <data name="DsStoreDetail" xml:space="preserve">
+    <value>{0} archivos · ajustes de vista de las carpetas, se vuelven a crear al abrirlas</value>
+  </data>
+  <data name="ModelsDetail" xml:space="preserve">
+    <value>Solo vuelven descargándolos otra vez, a menudo gigabytes</value>
+  </data>
+  <data name="ProtectedLeft" xml:space="preserve">
+    <value>{0} en lugares protegidos se dejaron como estaban.</value>
+  </data>
+  <data name="ConfirmTrashNote" xml:space="preserve">
+    <value>Tus archivos van a la {0}, de donde puedes recuperarlos hasta que se vacíe. Aquí nunca se borran para siempre.</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Llevar {0} a la {1}</value>
+  </data>
+  <data name="ConfirmTrashTitle" xml:space="preserve">
+    <value>¿Llevar esto a la {0}?</value>
+  </data>
+  <data name="ConfirmBothTitle" xml:space="preserve">
+    <value>¿Borrar esto para siempre y llevar tus archivos a la {0}?</value>
+  </data>
+  <data name="DockerBuildCache" xml:space="preserve">
+    <value>Caché de compilación de Docker</value>
+  </data>
+  <data name="VsCodeCaches" xml:space="preserve">
+    <value>Cachés y registros de VS Code</value>
+  </data>
+  <data name="JetBrainsCaches" xml:space="preserve">
+    <value>Cachés de los IDE de JetBrains</value>
+  </data>
+  <data name="OllamaModels" xml:space="preserve">
+    <value>Modelos de Ollama</value>
+  </data>
+  <data name="HuggingFaceModels" xml:space="preserve">
+    <value>Modelos de Hugging Face y MLX</value>
+  </data>
+  <data name="BrowserCache" xml:space="preserve">
+    <value>Caché de {0}</value>
+  </data>
+  <data name="TimeMachineSnapshots" xml:space="preserve">
+    <value>Instantáneas locales de Time Machine</value>
+  </data>
+  <data name="MailDownloads" xml:space="preserve">
+    <value>Adjuntos descargados por Mail</value>
+  </data>
+  <data name="FolderViewFiles" xml:space="preserve">
+    <value>Archivos .DS_Store y Thumbs.db</value>
+  </data>
+  <data name="LargeFiles" xml:space="preserve">
+    <value>Archivos grandes que no has abierto últimamente</value>
+  </data>
+  <data name="Installers" xml:space="preserve">
+    <value>Instaladores</value>
+  </data>
+  <data name="PhoneBackups" xml:space="preserve">
+    <value>Copias de seguridad de iPhone y iPad</value>
+  </data>
+  <data name="PhoneFirmware" xml:space="preserve">
+    <value>Actualizaciones de software de iPhone y iPad</value>
   </data>
 </root>

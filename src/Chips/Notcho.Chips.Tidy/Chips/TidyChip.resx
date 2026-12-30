@@ -9,7 +9,7 @@
     <comment>Tab name</comment>
   </data>
   <data name="TidyKeywords" xml:space="preserve">
-    <value>tidy, disk space, free space, clean, bin, obj, node_modules, build output, cache, nuget, npm, yarn, pnpm, pip, gradle, maven, cargo, go, homebrew, cocoapods, xcode, derived data, device support, simulators, temp, trash, recycle bin, crash reports, logs</value>
+    <value>tidy, disk space, free space, clean, bin, obj, node_modules, build output, cache, nuget, npm, yarn, pnpm, pip, gradle, maven, cargo, go, homebrew, cocoapods, docker, vs code, jetbrains, ollama, hugging face, browser cache, xcode, derived data, device support, simulators, temp, trash, recycle bin, crash reports, logs, large files, installers, dmg, iphone backups, time machine, ds_store</value>
     <comment>Search words, comma separated</comment>
   </data>
   <data name="GuideScan" xml:space="preserve">

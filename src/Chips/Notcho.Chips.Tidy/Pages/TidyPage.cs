@@ -49,6 +49,8 @@ sealed class TidyPage : ChipSettingsPage
         sections.Add(this.IgnoredSection(page));
         sections.Add(this.AutomaticSection(page));
         sections.Add(this.KeepSection());
+        if (this.tidy.CanTrash)
+            sections.Add(this.YourFilesSection());
         sections.Add(this.CachesSection());
     }
 
@@ -246,6 +248,20 @@ sealed class TidyPage : ChipSettingsPage
         List<(int Days, string Text)> choices = [(0, this.l.KeepNone), (1, this.l.KeepDay), (7, this.l.KeepWeek), (30, this.l.KeepMonth)];
         var picked = choices.MinBy(c => Math.Abs(c.Days - days)).Days;
         section.Cells.Add(ChoiceCell(this.l.Keep, "clock", Ui.Blue, choices, picked, d => this.tidy.KeepRecent = TimeSpan.FromDays(d)));
+        return section;
+    }
+
+    /// <summary>
+    /// What counts as a large file not opened lately: from 50, 100 or 500 MB, unopened for 3, 6 or 12 months. Only where the
+    /// head has a Trash, as that's the only place the person's files go.
+    /// </summary>
+    TableSection YourFilesSection()
+    {
+        var section = Section(this.l.YourFiles, this.l.YourFilesFooter);
+        var sizes = YourFiles.SizeChoices.Select(mb => (mb, ByteText.Bytes(mb * 1000L * 1000))).ToList();
+        section.Cells.Add(ChoiceCell(this.l.LargerThan, "doc", Ui.Blue, sizes, this.settings.TidyLargeMinMb, mb => this.settings.TidyLargeMinMb = mb));
+        var months = YourFiles.MonthChoices.Select(m => (m, this.l.MonthsFormat(m))).ToList();
+        section.Cells.Add(ChoiceCell(this.l.NotOpenedFor, "clock", Ui.Blue, months, this.settings.TidyLargeUnusedMonths, m => this.settings.TidyLargeUnusedMonths = m));
         return section;
     }
 

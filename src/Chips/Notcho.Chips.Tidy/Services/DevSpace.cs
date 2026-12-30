@@ -1,7 +1,7 @@
 namespace Notcho.Services;
 
 /// <summary>Where a row is listed on the Tidy tab.</summary>
-public enum TidyGroup { Projects, Xcode, Caches, System }
+public enum TidyGroup { Projects, Xcode, Caches, System, YourFiles }
 
 /// <summary>How an item's folders are cleaned.</summary>
 public enum TidyHow
@@ -13,9 +13,22 @@ public enum TidyHow
     /// the Trash, app caches.
     /// </summary>
     Contents,
-    /// <summary>Measured from its folders, but cleaned by the tool that owns them (Xcode's unavailable simulators).</summary>
-    Tool
+    /// <summary>
+    /// Measured from its folders, or asked of the tool that owns them, and cleaned by that tool (Xcode's unavailable
+    /// simulators, Docker's build cache, Time Machine's local snapshots).
+    /// </summary>
+    Tool,
+    /// <summary>
+    /// What can't be made again (a large file, an installer, a phone's backup): listed item by item for the person to pick,
+    /// never ticked to start with nor taken by an automatic clean, and only ever put in the Trash, never deleted for good.
+    /// </summary>
+    Trash
 }
+
+/// <summary>One of the person's own files (or a phone's backup folder) that a <see cref="TidyHow.Trash"/> row lists.</summary>
+/// <param name="Name">What it's called on the row: the file's name, or the device a backup is of.</param>
+/// <param name="LastUsed">When it was last opened (or written, where the file system doesn't keep that), or backed up.</param>
+public sealed record FoundFile(string Path, string Name, long Bytes, DateTime LastUsed);
 
 /// <summary>A kind of project whose build output can go: what marks one, and the folders beside it that are its output.</summary>
 /// <param name="Id">Saved in the chosen rows: never renamed.</param>
@@ -41,13 +54,19 @@ public sealed record TidyItem(string Id, TidyGroup Group, IReadOnlyList<string> 
 /// <summary>An item as measured: what a clean would delete, and the bytes it holds.</summary>
 /// <param name="Targets">The folders (or, for <see cref="TidyHow.Contents"/>, the entries in them) a clean deletes.</param>
 /// <param name="Blocked">A folder is there but can't be read (the Mac's Trash without Full Disk Access): its size isn't known.</param>
-public sealed record ItemUse(TidyItem Item, IReadOnlyList<string> Targets, long Bytes, bool Blocked);
+/// <param name="Files">For <see cref="TidyHow.Trash"/>: each thing found, for the person to pick from.</param>
+/// <param name="Where">The first of its folders that's there, for the row's second line.</param>
+public sealed record ItemUse(TidyItem Item, IReadOnlyList<string> Targets, long Bytes, bool Blocked, IReadOnlyList<FoundFile>? Files = null, string? Where = null);
 
 /// <summary>What was deleted: the bytes freed, and the files that couldn't be (in use, or not ours to delete).</summary>
 /// <param name="Files">The files deleted, links among them; folders aren't counted. 0 when it isn't known.</param>
-public readonly record struct Freed(long Bytes, int Failed, int Files = 0)
+/// <param name="Protected">
+/// What was left because <see cref="ProtectedPlaces"/> refused it at the last moment: a folder that came to hold a
+/// <c>.git</c> or an <c>.env</c>, a place that's protected.
+/// </param>
+public readonly record struct Freed(long Bytes, int Failed, int Files = 0, int Protected = 0)
 {
-    public static Freed operator +(Freed a, Freed b) => new(a.Bytes + b.Bytes, a.Failed + b.Failed, a.Files + b.Files);
+    public static Freed operator +(Freed a, Freed b) => new(a.Bytes + b.Bytes, a.Failed + b.Failed, a.Files + b.Files, a.Protected + b.Protected);
 }
 
 /// <summary>Which system's folders to name.</summary>
@@ -124,7 +143,11 @@ public static class DevSpace
     /// project's own output. <paramref name="spare"/> are folders never offered, nor searched, nor anything holding them: the
     /// running app's own, and those the person chose to ignore.
     /// </summary>
-    public static IReadOnlyList<BuildOutput> FindBuildOutput(IEnumerable<string> roots, IReadOnlyList<ProjectKind> kinds, IReadOnlyCollection<string> spare, CancellationToken ct)
+    /// <param name="allows">
+    /// Whether a project's output may be offered (<see cref="ProtectedPlaces"/>' answer): a project with any output folder
+    /// refused is left out whole, as one touching a spared folder is.
+    /// </param>
+    public static IReadOnlyList<BuildOutput> FindBuildOutput(IEnumerable<string> roots, IReadOnlyList<ProjectKind> kinds, IReadOnlyCollection<string> spare, CancellationToken ct, Func<string, bool>? allows = null)
     {
         var found = new List<(ProjectKind Kind, DirectoryInfo Project)>();
         var seen = new HashSet<string>(PathComparer);
@@ -159,7 +182,7 @@ public static class DevSpace
         return found
             .AsParallel()
             .WithCancellation(ct)
-            .Select(f => Output(f.Kind, f.Project, spare, ct))
+            .Select(f => Output(f.Kind, f.Project, spare, allows, ct))
             .OfType<BuildOutput>()
             .ToList();
     }
@@ -173,17 +196,17 @@ public static class DevSpace
     static bool IsMarker(DirectoryInfo dir, IReadOnlyList<ProjectKind> kinds) => kinds.Any(k => Marks(k, dir));
 
     /// <summary>A real folder: not a symbolic link, junction or other reparse point.</summary>
-    static bool IsReal(DirectoryInfo dir) => dir.LinkTarget == null && !dir.Attributes.HasFlag(FileAttributes.ReparsePoint);
+    internal static bool IsReal(DirectoryInfo dir) => dir.LinkTarget == null && !dir.Attributes.HasFlag(FileAttributes.ReparsePoint);
 
     /// <summary>A project's output folders, measured; null when it has none, or one touches a folder in <paramref name="spare"/>.</summary>
-    static BuildOutput? Output(ProjectKind kind, DirectoryInfo project, IReadOnlyCollection<string> spare, CancellationToken ct)
+    static BuildOutput? Output(ProjectKind kind, DirectoryInfo project, IReadOnlyCollection<string> spare, Func<string, bool>? allows, CancellationToken ct)
     {
         var paths = kind.Outputs
             .Select(name => new DirectoryInfo(Path.Combine(project.FullName, name)))
             .Where(d => d.Exists && IsReal(d))
             .Select(d => d.FullName)
             .ToList();
-        if (paths.Count == 0 || paths.Any(p => Touches(p, spare)))
+        if (paths.Count == 0 || paths.Any(p => Touches(p, spare)) || (allows != null && !paths.All(allows)))
             return null;
 
         long bytes = 0;
@@ -215,15 +238,20 @@ public static class DevSpace
     /// <summary>
     /// What an item would delete now, and its size: its folders for <see cref="TidyHow.Whole"/> and
     /// <see cref="TidyHow.Tool"/>; for <see cref="TidyHow.Contents"/>, the entries in them untouched long enough. Nothing
-    /// that touches a folder in <paramref name="spare"/> (the ones the person ignores) is ever among them.
+    /// that touches a folder in <paramref name="spare"/> (the ones the person ignores) is ever among them, nor anything
+    /// <paramref name="allows"/> refuses (<see cref="ProtectedPlaces"/>). A path with a <c>*</c> in it stands for every
+    /// folder that matches (<see cref="Expand"/>).
     /// </summary>
-    public static ItemUse Measure(TidyItem item, DateTime now, CancellationToken ct, IReadOnlyCollection<string>? spare = null)
+    public static ItemUse Measure(TidyItem item, DateTime now, CancellationToken ct, IReadOnlyCollection<string>? spare = null, Func<string, bool>? allows = null)
     {
         spare ??= [];
-        var there = item.Paths.Where(Directory.Exists).Where(p => item.How == TidyHow.Contents || !Touches(p, spare)).ToList();
+        allows ??= _ => true;
+        var existing = item.Paths.SelectMany(Expand).Where(Directory.Exists).ToList();
+        var where = existing.FirstOrDefault();
+        var there = existing.Where(p => item.How == TidyHow.Contents || (!Touches(p, spare) && allows(p))).ToList();
         var blocked = there.Any(p => !CanList(p));
         if (item.How != TidyHow.Contents)
-            return new ItemUse(item, there, there.Sum(p => Measure(p, ct).Bytes), blocked);
+            return new ItemUse(item, there, there.Sum(p => Measure(p, ct).Bytes), blocked, Where: where);
 
         var skip = item.Skip ?? [];
         var targets = new List<string>();
@@ -232,6 +260,7 @@ public static class DevSpace
             .SelectMany(p => Children(new DirectoryInfo(p)))
             .Where(e => !skip.Any(s => s.Equals(e.Name, StringComparison.OrdinalIgnoreCase) || PathComparer.Equals(s, e.FullName)))
             .Where(e => !Touches(e.FullName, spare))
+            .Where(e => allows(e.FullName))
             // What ages out (temp, caches, logs) never takes a hidden entry: the system's own (/tmp/.X11-unix) are.
             .Where(e => item.OlderThan <= TimeSpan.Zero || !e.Name.StartsWith('.'));
         foreach (var entry in entries)
@@ -245,13 +274,48 @@ public static class DevSpace
                 bytes += size;
             }
         }
-        return new ItemUse(item, targets, bytes, blocked);
+        return new ItemUse(item, targets, bytes, blocked, Where: where);
+    }
+
+    /// <summary>
+    /// A path with <c>*</c> in some of its parts (<c>…/User Data/*/Cache</c>, <c>…/iTunes/* Software Updates</c>) as every
+    /// real folder that matches, those there are; a path without one as itself. Links are never followed into.
+    /// </summary>
+    public static IReadOnlyList<string> Expand(string pattern)
+    {
+        if (!pattern.Contains('*'))
+            return [pattern];
+        var root = Path.GetPathRoot(pattern) ?? "";
+        var parts = pattern[root.Length..].Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+        IEnumerable<string> found = [root];
+        foreach (var part in parts)
+        {
+            var name = part;
+            found = name.Contains('*')
+                ? found.SelectMany(dir => SubFolders(dir, name)).ToList()
+                : found.Select(dir => Path.Combine(dir, name)).ToList();
+        }
+        return found.ToList();
+    }
+
+    static IReadOnlyList<string> SubFolders(string dir, string pattern)
+    {
+        try
+        {
+            return Directory.Exists(dir)
+                ? new DirectoryInfo(dir).EnumerateDirectories(pattern, Entries).Where(IsReal).Select(d => d.FullName).ToList()
+                : [];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
     }
 
     static long Size(FileSystemInfo entry) => entry is FileInfo { LinkTarget: null } file ? file.Length : 0;
 
     /// <summary>Whether a folder that's there can be read: false for one the system keeps behind a permission.</summary>
-    static bool CanList(string path)
+    internal static bool CanList(string path)
     {
         try
         {
@@ -293,7 +357,7 @@ public static class DevSpace
         }
     }
 
-    static IReadOnlyList<FileSystemInfo> Children(DirectoryInfo dir)
+    internal static IReadOnlyList<FileSystemInfo> Children(DirectoryInfo dir)
     {
         try
         {
@@ -385,7 +449,15 @@ public static class DevSpace
     /// <param name="localAppData">Windows' <c>%LOCALAPPDATA%</c>.</param>
     /// <param name="temp">The user's temp folder.</param>
     /// <param name="recycleBins">Windows: this user's folder in each drive's <c>$Recycle.Bin</c>.</param>
-    public static IReadOnlyList<TidyItem> Items(DevOs os, string home, string localAppData, string temp, Func<string, string?> env, IReadOnlyList<string> recycleBins)
+    /// <param name="appData">Windows' <c>%APPDATA%</c> (roaming); its usual place under the home folder when not given.</param>
+    /// <param name="downloads">The Downloads folder; the home folder's when not given.</param>
+    /// <param name="desktop">The Desktop, which on Windows may be in OneDrive; the home folder's when not given.</param>
+    /// <remarks>
+    /// The rows of <see cref="TidyGroup.YourFiles"/> (<see cref="TidyHow.Trash"/>) are here too, and so are the rows whose
+    /// targets a scan finds itself rather than from folders (<see cref="DsStoreId"/>, <see cref="DockerId"/>,
+    /// <see cref="TimeMachineId"/>): their paths are where to look, or none.
+    /// </remarks>
+    public static IReadOnlyList<TidyItem> Items(DevOs os, string home, string localAppData, string temp, Func<string, string?> env, IReadOnlyList<string> recycleBins, string? appData = null, string? downloads = null, string? desktop = null)
     {
         string Var(string name, string fallback) => env(name) is { Length: > 0 } value ? value : fallback;
         var mac = os == DevOs.MacOS;
@@ -401,6 +473,9 @@ public static class DevSpace
         var cargo = Var("CARGO_HOME", Path.Combine(home, ".cargo"));
         var gradle = Var("GRADLE_USER_HOME", Path.Combine(home, ".gradle"));
         var goPath = Var("GOPATH", Path.Combine(home, "go"));
+        appData ??= Path.Combine(home, "AppData", "Roaming");
+        downloads ??= Path.Combine(home, "Downloads");
+        desktop ??= Path.Combine(home, "Desktop");
 
         var items = new List<TidyItem>();
         if (mac)
@@ -436,6 +511,30 @@ public static class DevSpace
         if (mac)
             items.Add(new("cocoapods", TidyGroup.Caches, [Path.Combine(macCaches, "CocoaPods")]));
 
+        // Measured only where docker is, and cleaned by it: its images, containers and volumes are never touched.
+        items.Add(new(DockerId, TidyGroup.Caches, [], TidyHow.Tool));
+
+        // The VS Code family's caches, beside (never in) the settings and extensions kept in the same folder.
+        var codeSupport = PerOs(Path.Combine(library, "Application Support"), appData, Var("XDG_CONFIG_HOME", Path.Combine(home, ".config")));
+        items.Add(new("vscode-caches", TidyGroup.Caches,
+            CodeEditors.SelectMany(editor => CodeCaches.Select(cache => Path.Combine(codeSupport, editor, cache))).ToList(), TidyHow.Contents, Untouched));
+        items.Add(new("jetbrains-caches", TidyGroup.Caches,
+            [PerOs(Path.Combine(macCaches, "JetBrains"), Path.Combine(localAppData, "JetBrains", "*", "caches"), Path.Combine(xdgCache, "JetBrains"))], TidyHow.Contents, Untouched));
+
+        // Models are made again only by downloading gigabytes: never ticked to start with, and the row says so.
+        items.Add(new(OllamaId, TidyGroup.Caches, [Var("OLLAMA_MODELS", Path.Combine(home, ".ollama", "models"))]));
+        items.Add(new(HuggingFaceId, TidyGroup.Caches, [Var("HF_HUB_CACHE", Path.Combine(Var("HF_HOME", Path.Combine(xdgCache, "huggingface")), "hub"))]));
+
+        // Browsers' caches only: never a profile, extensions, cookies or history.
+        if (mac)
+            items.Add(new("browser-safari", TidyGroup.Caches,
+                [Path.Combine(macCaches, "com.apple.Safari"), Path.Combine(library, "Containers", "com.apple.Safari", "Data", "Library", "Caches")], TidyHow.Contents, Untouched));
+        items.Add(Chromium("browser-chrome", PerOs(Path.Combine(macCaches, "Google", "Chrome"), Path.Combine(localAppData, "Google", "Chrome", "User Data"), Path.Combine(xdgCache, "google-chrome"))));
+        items.Add(Chromium("browser-edge", PerOs(Path.Combine(macCaches, "Microsoft Edge"), Path.Combine(localAppData, "Microsoft", "Edge", "User Data"), Path.Combine(xdgCache, "microsoft-edge"))));
+        items.Add(Chromium("browser-brave", PerOs(Path.Combine(macCaches, "BraveSoftware", "Brave-Browser"), Path.Combine(localAppData, "BraveSoftware", "Brave-Browser", "User Data"), Path.Combine(xdgCache, "BraveSoftware", "Brave-Browser"))));
+        items.Add(new("browser-firefox", TidyGroup.Caches,
+            [Path.Combine(PerOs(Path.Combine(macCaches, "Firefox", "Profiles"), Path.Combine(localAppData, "Mozilla", "Firefox", "Profiles"), Path.Combine(xdgCache, "mozilla", "firefox")), "*", "cache2", "entries")], TidyHow.Contents, Untouched));
+
         items.Add(new("temp", TidyGroup.System, [temp], TidyHow.Contents, Untouched));
         items.Add(new("trash", TidyGroup.System, os switch
         {
@@ -452,6 +551,12 @@ public static class DevSpace
                 [Path.Combine(localAppData, "CrashDumps"), Path.Combine(wer, "ReportArchive"), Path.Combine(wer, "ReportQueue")], TidyHow.Contents));
         }
         if (mac)
+        {
+            items.Add(new(TimeMachineId, TidyGroup.System, [], TidyHow.Tool));
+            items.Add(new("mail-downloads", TidyGroup.System, [Path.Combine(library, "Containers", "com.apple.mail", "Data", "Library", "Mail Downloads")], TidyHow.Contents, Untouched));
+        }
+        items.Add(new(DsStoreId, TidyGroup.System, []));
+        if (mac)
             items.Add(new("logs", TidyGroup.System, [Path.Combine(library, "Logs")], TidyHow.Contents, Untouched,
                 [Path.Combine(library, "Logs", "DiagnosticReports"), Path.Combine(library, "Logs", "CoreSimulator")]));
 
@@ -463,10 +568,49 @@ public static class DevSpace
             items.Add(new("app-caches", TidyGroup.System, [caches], TidyHow.Contents, Untouched, others));
         }
 
+        // What can't be made again, only ever put in the Trash: after the caches, so none of it is left to another row.
+        items.Add(new(LargeFilesId, TidyGroup.YourFiles, [home], TidyHow.Trash));
+        items.Add(new(InstallersId, TidyGroup.YourFiles, [downloads, desktop], TidyHow.Trash));
+        if (mac)
+            items.Add(new(PhoneBackupsId, TidyGroup.YourFiles, [Path.Combine(library, "Application Support", "MobileSync", "Backup")], TidyHow.Trash));
+        if (windows)
+            items.Add(new(PhoneBackupsId, TidyGroup.YourFiles, [Path.Combine(appData, "Apple Computer", "MobileSync", "Backup"), Path.Combine(home, "Apple", "MobileSync", "Backup")], TidyHow.Trash));
+        items.Add(new(PhoneFirmwareId, TidyGroup.YourFiles, os switch
+        {
+            DevOs.MacOS => [Path.Combine(library, "iTunes", "* Software Updates"), downloads],
+            DevOs.Windows => [Path.Combine(appData, "Apple Computer", "iTunes", "* Software Updates"), downloads],
+            _ => [downloads]
+        }, TidyHow.Trash));
+
         // A path named twice (NuGet's downloads, moved to where they already are) is measured and deleted once.
         var comparer = windows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         return items.Select(i => i with { Paths = i.Paths.Distinct(comparer).ToList() }).ToList();
     }
+
+    /// <summary>Rows whose targets a scan finds or asks for itself, by id (stored: never renamed).</summary>
+    public const string DockerId = "docker-build-cache";
+    public const string TimeMachineId = "time-machine-snapshots";
+    public const string DsStoreId = "ds-store";
+    public const string OllamaId = "ollama-models";
+    public const string HuggingFaceId = "huggingface-models";
+    public const string LargeFilesId = "large-files";
+    public const string InstallersId = "installers";
+    public const string PhoneBackupsId = "phone-backups";
+    public const string PhoneFirmwareId = "phone-firmware";
+
+    /// <summary>The VS Code family, by the folder each keeps its own in.</summary>
+    static readonly string[] CodeEditors = ["Code", "Code - Insiders", "VSCodium"];
+
+    /// <summary>What in an editor's folder is cache: never <c>User</c> (its settings) or <c>extensions</c>.</summary>
+    static readonly string[] CodeCaches = ["Cache", "CachedData", "CachedExtensionVSIXs", "Code Cache", "GPUCache", "logs"];
+
+    /// <summary>
+    /// A Chromium browser's caches in every profile under <paramref name="profiles"/>: the web cache and the compiled
+    /// scripts, which are only ever cache, never the profile's other folders.
+    /// </summary>
+    static TidyItem Chromium(string id, string profiles) => new(id, TidyGroup.Caches,
+        [Path.Combine(profiles, "*", "Cache", "Cache_Data"), Path.Combine(profiles, "*", "Code Cache", "js"), Path.Combine(profiles, "*", "Code Cache", "wasm")],
+        TidyHow.Contents, Untouched);
 
     /// <summary>The entry directly inside <paramref name="root"/> that holds <paramref name="path"/>.</summary>
     static string FirstUnder(string root, string path)
@@ -486,7 +630,10 @@ public static class DevSpace
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         Path.TrimEndingDirectorySeparator(Path.GetTempPath()),
         Environment.GetEnvironmentVariable,
-        RecycleBins());
+        RecycleBins(),
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"),
+        Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
 
     /// <summary>Windows: this user's folder in the Recycle Bin of each fixed drive. Empty anywhere else.</summary>
     static IReadOnlyList<string> RecycleBins()

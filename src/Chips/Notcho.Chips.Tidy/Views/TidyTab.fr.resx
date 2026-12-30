@@ -32,7 +32,7 @@
     <value>PROJETS</value>
   </data>
   <data name="GroupCaches" xml:space="preserve">
-    <value>CACHES DE DÉVELOPPEMENT</value>
+    <value>CACHES</value>
   </data>
   <data name="GroupSystem" xml:space="preserve">
     <value>SYSTÈME</value>
@@ -134,7 +134,7 @@
     <value>La Corbeille a été vidée.</value>
   </data>
   <data name="Hint" xml:space="preserve">
-    <value>Tout ici est refait par un build ou téléchargé à nouveau au besoin. Vous verrez ce qui part avant toute suppression.</value>
+    <value>Les caches et les sorties de build sont refaits au besoin, et supprimés définitivement ; vos propres fichiers ne vont jamais qu'à la corbeille. Vous verrez ce qui part avant toute chose.</value>
   </data>
   <data name="Settings" xml:space="preserve">
     <value>Réglages</value>
@@ -192,5 +192,92 @@
   </data>
   <data name="Files" xml:space="preserve">
     <value>{0} fichiers</value>
+  </data>
+  <data name="GroupYourFiles" xml:space="preserve">
+    <value>VOS FICHIERS</value>
+  </data>
+  <data name="FullDiskAccess" xml:space="preserve">
+    <value>Il faut l'accès complet au disque pour les voir : Réglages Système ▸ Confidentialité et sécurité</value>
+  </data>
+  <data name="Pick" xml:space="preserve">
+    <value>{0} trouvés · cochez ceux à mettre dans la {1}</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>et {0} autres, plus petits</value>
+  </data>
+  <data name="BackedUp" xml:space="preserve">
+    <value>Sauvegardé {0}</value>
+  </data>
+  <data name="Opened" xml:space="preserve">
+    <value>{0} · ouvert {1}</value>
+  </data>
+  <data name="Reveal" xml:space="preserve">
+    <value>Afficher dans {0}</value>
+  </data>
+  <data name="DockerDetail" xml:space="preserve">
+    <value>Nettoyé par docker builder prune : les images, conteneurs et volumes restent</value>
+  </data>
+  <data name="Snapshots" xml:space="preserve">
+    <value>{0} instantanés · allégés par Time Machine, qui n'en donne pas la taille</value>
+  </data>
+  <data name="DsStoreDetail" xml:space="preserve">
+    <value>{0} fichiers · réglages d'affichage des dossiers, refaits à la prochaine ouverture</value>
+  </data>
+  <data name="ModelsDetail" xml:space="preserve">
+    <value>Ne reviennent qu'en les téléchargeant à nouveau, souvent des gigaoctets</value>
+  </data>
+  <data name="ProtectedLeft" xml:space="preserve">
+    <value>{0} dans des emplacements protégés n'ont pas été touchés.</value>
+  </data>
+  <data name="ConfirmTrashNote" xml:space="preserve">
+    <value>Vos fichiers vont dans la {0}, d'où vous pouvez les remettre en place tant qu'elle n'est pas vidée. Ils ne sont jamais supprimés définitivement ici.</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Mettre {0} dans la {1}</value>
+  </data>
+  <data name="ConfirmTrashTitle" xml:space="preserve">
+    <value>Mettre ces éléments dans la {0} ?</value>
+  </data>
+  <data name="ConfirmBothTitle" xml:space="preserve">
+    <value>Supprimer ceci définitivement, et mettre vos fichiers dans la {0} ?</value>
+  </data>
+  <data name="DockerBuildCache" xml:space="preserve">
+    <value>Cache de build Docker</value>
+  </data>
+  <data name="VsCodeCaches" xml:space="preserve">
+    <value>Caches et journaux de VS Code</value>
+  </data>
+  <data name="JetBrainsCaches" xml:space="preserve">
+    <value>Caches des IDE JetBrains</value>
+  </data>
+  <data name="OllamaModels" xml:space="preserve">
+    <value>Modèles Ollama</value>
+  </data>
+  <data name="HuggingFaceModels" xml:space="preserve">
+    <value>Modèles Hugging Face et MLX</value>
+  </data>
+  <data name="BrowserCache" xml:space="preserve">
+    <value>Cache de {0}</value>
+  </data>
+  <data name="TimeMachineSnapshots" xml:space="preserve">
+    <value>Instantanés locaux de Time Machine</value>
+  </data>
+  <data name="MailDownloads" xml:space="preserve">
+    <value>Pièces jointes téléchargées par Mail</value>
+  </data>
+  <data name="FolderViewFiles" xml:space="preserve">
+    <value>Fichiers .DS_Store et Thumbs.db</value>
+  </data>
+  <data name="LargeFiles" xml:space="preserve">
+    <value>Gros fichiers que vous n'avez pas ouverts récemment</value>
+  </data>
+  <data name="Installers" xml:space="preserve">
+    <value>Programmes d'installation</value>
+  </data>
+  <data name="PhoneBackups" xml:space="preserve">
+    <value>Sauvegardes d'iPhone et d'iPad</value>
+  </data>
+  <data name="PhoneFirmware" xml:space="preserve">
+    <value>Mises à jour logicielles d'iPhone et d'iPad</value>
   </data>
 </root>
