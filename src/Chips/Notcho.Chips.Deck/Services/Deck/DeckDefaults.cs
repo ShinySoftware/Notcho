@@ -192,6 +192,8 @@ public static class DeckDefaults
         ["present.icons"] = new(IconColor: "#C9A7FF", BackgroundColor: "#2A1F3D"),
         ["present.dock"] = new(IconColor: "#C9A7FF", BackgroundColor: "#2A1F3D"),
         ["slides.black"] = new(IconColor: "#EDEDED", BackgroundColor: "#141414"),
+        ["slides.white"] = new(IconColor: "#1C1C1E", BackgroundColor: "#EDEDED"),
+        ["slides.goto"] = new(IconColor: "#5AB8FF", BackgroundColor: "#10304D"),
         ["slides.end"] = new(IconColor: "#FF6B5E", BackgroundColor: "#4A1512"),
         ["presentation.audience"] = new(IconColor: "#8AC926", BackgroundColor: "#1E3310"),
         ["presentation.invite"] = new(IconColor: "#FFC93C", BackgroundColor: "#3B2610"),

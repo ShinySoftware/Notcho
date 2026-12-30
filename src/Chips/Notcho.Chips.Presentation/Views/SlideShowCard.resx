@@ -109,4 +109,8 @@
   <data name="SettingsFooter" xml:space="preserve">
     <value>The slides play on every display picked (Automatic: an external display when there is one); the presenter window, with the notes, timer and next slide, goes on its own display (Automatic: the built-in one, or another not showing slides), or nowhere with None. Changed during a show, the windows move at once; Draw from a phone follows the first slides display. In a show: → or Space for the next click, ← back, B black, W white, a slide number then Return to go there, Esc to end.</value>
   </data>
+  <data name="MissingFonts" xml:space="preserve">
+    <value>Fonts this computer doesn't have, drawn in another, so lines may break differently: {0}</value>
+    <comment>Under a deck on the slide show card: its fonts that aren't installed, by name.</comment>
+  </data>
 </root>

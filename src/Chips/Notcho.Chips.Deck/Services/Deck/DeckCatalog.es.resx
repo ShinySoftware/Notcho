@@ -391,4 +391,25 @@
   <data name="ShuttleBackwardFormat" xml:space="preserve">
     <value>◀ {0}×</value>
   </data>
+  <data name="WhiteScreen" xml:space="preserve">
+    <value>Pantalla blanca</value>
+  </data>
+  <data name="White" xml:space="preserve">
+    <value>Blanco</value>
+  </data>
+  <data name="GoToSlide" xml:space="preserve">
+    <value>Ir a una diapositiva</value>
+  </data>
+  <data name="GoTo" xml:space="preserve">
+    <value>Ir a</value>
+  </data>
+  <data name="SlideNumber" xml:space="preserve">
+    <value>Diapositiva</value>
+  </data>
+  <data name="Slide" xml:space="preserve">
+    <value>Diapo {0}</value>
+  </data>
+  <data name="NoSlideNumber" xml:space="preserve">
+    <value>La tecla no tiene número de diapositiva.</value>
+  </data>
 </root>

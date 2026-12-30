@@ -306,6 +306,8 @@ public sealed class DeckCatalog : IActionCatalog, IDisposable
         yield return this.KeysAction("slides.previous", c.l.PreviousSlide, c.l.GroupPresent, Look("arrow-left"), "Left", _ => c.l.Back);
         yield return this.KeysAction("slides.start", c.l.StartShow, c.l.GroupPresent, Look("play", null, Green), StartShowKeys, _ => c.l.Start);
         yield return this.KeysAction("slides.black", c.l.BlackScreen, c.l.GroupPresent, Look("moon"), "B", _ => c.l.Black);
+        yield return this.KeysAction("slides.white", c.l.WhiteScreen, c.l.GroupPresent, Look("sun"), "W", _ => c.l.White);
+        yield return this.GoToSlideAction();
         yield return this.KeysAction("slides.end", c.l.EndShow, c.l.GroupPresent, Look("x-circle", null, Red), "Esc", _ => c.l.End);
         yield return this.KeysAction("keys.press", c.l.PressKeys, c.l.GroupRun, Look("edit", "edit"), "", k => KeyCombo.Parse(k.Parameter("keys"))?.Format(OperatingSystem.IsMacOS()) ?? c.l.Keys);
 
@@ -399,6 +401,32 @@ public sealed class DeckCatalog : IActionCatalog, IDisposable
             return Done(() => this.input.Press(combo));
         },
         Describe = describe
+    };
+
+    /// <summary>
+    /// Goes to a slide by its number: Notcho's show jumps there (or starts there, with a deck open in Notcho), and
+    /// otherwise the number's digits and Return are pressed in the app in front, which is how PowerPoint and Keynote go
+    /// to a slide.
+    /// </summary>
+    DeckAction GoToSlideAction() => new()
+    {
+        Id = SlideKeys.GoTo, Name = this.l.GoToSlide, Group = this.l.GroupPresent, Look = Look("hash"),
+        Parameters = [new DeckParameter("slide", this.l.SlideNumber, DeckParameterKind.Number, "1", null, 1, 999)],
+        Available = () => this.input.IsAvailable || SlideKeys.CanDrive(this.shows),
+        Run = (k, _) =>
+        {
+            var slide = SlideKeys.SlideNumber(k.Parameter("slide"));
+            if (slide == null)
+                throw new InvalidOperationException(this.l.NoSlideNumber);
+            if (SlideKeys.Drive(this.shows, SlideKeys.GoTo, slide))
+                return Task.CompletedTask;
+            return Done(() =>
+            {
+                foreach (var combo in SlideKeys.GoToKeys(slide).Select(KeyCombo.Parse).OfType<KeyCombo>())
+                    this.input.Press(combo);
+            });
+        },
+        Describe = k => SlideKeys.SlideNumber(k.Parameter("slide")) is { } n ? this.l.SlideFormat(n) : this.l.GoTo
     };
 
     /// <summary>Runs a multi action's steps in order, each with its own action and settings, pausing where asked.</summary>

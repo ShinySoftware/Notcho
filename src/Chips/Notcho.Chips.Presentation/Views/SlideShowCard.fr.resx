@@ -88,4 +88,7 @@
   <data name="SettingsFooter" xml:space="preserve">
     <value>Les diapositives passent sur chaque écran choisi (Automatique : un écran externe s'il y en a un) ; la fenêtre du présentateur, avec les notes, le chrono et la diapositive suivante, va sur son propre écran (Automatique : l'écran intégré, ou un autre sans diapositives), ou nulle part avec Aucune. Changés pendant le diaporama, les choix déplacent aussitôt les fenêtres ; Dessiner depuis un téléphone suit le premier écran des diapositives. Pendant le diaporama : → ou Espace pour avancer, ← pour revenir, B noir, W blanc, un numéro puis Retour pour aller à cette diapositive, Échap pour terminer.</value>
   </data>
+  <data name="MissingFonts" xml:space="preserve">
+    <value>Polices absentes de cet ordinateur, remplacées par une autre, donc les lignes peuvent se couper autrement : {0}</value>
+  </data>
 </root>

@@ -508,4 +508,32 @@
     <value>◀ {0}×</value>
     <comment>The shuttle dial's reading: playing backward at {0} times.</comment>
   </data>
+  <data name="WhiteScreen" xml:space="preserve">
+    <value>White screen</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="White" xml:space="preserve">
+    <value>White</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="GoToSlide" xml:space="preserve">
+    <value>Go to a slide</value>
+    <comment>Deck action name.</comment>
+  </data>
+  <data name="GoTo" xml:space="preserve">
+    <value>Go to</value>
+    <comment>Short label on a deck key.</comment>
+  </data>
+  <data name="SlideNumber" xml:space="preserve">
+    <value>Slide</value>
+    <comment>The go to key's setting: the slide's number.</comment>
+  </data>
+  <data name="Slide" xml:space="preserve">
+    <value>Slide {0}</value>
+    <comment>Short label on a deck key: the slide it goes to.</comment>
+  </data>
+  <data name="NoSlideNumber" xml:space="preserve">
+    <value>The key has no slide number to go to.</value>
+    <comment>Error when a go to key has no number.</comment>
+  </data>
 </root>

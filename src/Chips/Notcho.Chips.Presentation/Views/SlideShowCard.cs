@@ -90,6 +90,8 @@ sealed class SlideShowCard
         info.Children.Add(Ui.Caption(deck.Count == 1 ? l.OneSlide : l.SlidesFormat(deck.Count)));
         if (deck.Unsupported.Count > 0)
             info.Children.Add(Wrapped(l.NotDrawnFormat(String.Join(", ", deck.Unsupported)), Ui.Orange));
+        if (deck.MissingFonts.Count > 0)
+            info.Children.Add(Wrapped(l.MissingFontsFormat(String.Join(", ", deck.MissingFonts)), Ui.Orange));
 
         var buttons = new HorizontalStackLayout { Spacing = 8, Margin = new Thickness(0, 6, 0, 0) };
         if (shows.Session is { } session)

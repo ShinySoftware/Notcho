@@ -33,6 +33,7 @@ public class SlideKeysTests
     [InlineData("slides.next")]
     [InlineData("slides.previous")]
     [InlineData("slides.black")]
+    [InlineData("slides.white")]
     [InlineData("slides.end")]
     [InlineData("slides.start")]
     public void WithoutAShowEveryKeyPressesItsKeystrokes(string id)
@@ -84,5 +85,37 @@ public class SlideKeysTests
         shows.Current = Show();
         Assert.Equal("4 / 12", SlideKeys.Label(shows, "slides.next"));
         Assert.Null(SlideKeys.Label(shows, "slides.previous"));
+    }
+
+    [Fact]
+    public void WhiteTogglesAsBlackDoes()
+    {
+        var shows = new FakeShows { Current = Show() };
+        SlideKeys.Drive(shows, "slides.white");
+        shows.Current = Show(ShowScreen.White);
+        SlideKeys.Drive(shows, "slides.white");
+        Assert.Equal(["screen White", "screen Slide"], shows.Calls);
+    }
+
+    [Fact]
+    public void GoToJumpsByTheDecksNumberOrStartsThere()
+    {
+        var shows = new FakeShows { Open = new OpenDeck("deck", "Talk", 12) };
+        Assert.True(SlideKeys.Drive(shows, SlideKeys.GoTo, 5));
+        shows.Current = Show();
+        Assert.True(SlideKeys.Drive(shows, SlideKeys.GoTo, 7));
+        Assert.Equal(["start", "goto 6"], shows.Calls);
+        Assert.False(SlideKeys.Drive(new FakeShows(), SlideKeys.GoTo, 5));
+    }
+
+    [Fact]
+    public void GoToWithoutAShowTypesTheNumberThenReturn()
+    {
+        Assert.Equal(["1", "2", "Enter"], SlideKeys.GoToKeys(12));
+        Assert.Empty(SlideKeys.GoToKeys(null));
+        Assert.Equal(12, SlideKeys.SlideNumber(" 12 "));
+        Assert.Null(SlideKeys.SlideNumber("0"));
+        Assert.Null(SlideKeys.SlideNumber("-3"));
+        Assert.Null(SlideKeys.SlideNumber("two"));
     }
 }

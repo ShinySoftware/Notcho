@@ -88,4 +88,7 @@
   <data name="SettingsFooter" xml:space="preserve">
     <value>Las diapositivas se ven en cada pantalla elegida (Automática: una pantalla externa si la hay); la ventana del presentador, con las notas, el tiempo y la siguiente diapositiva, va a su propia pantalla (Automática: la integrada, u otra sin diapositivas), o a ninguna con Ninguna. Si se cambian durante la presentación, las ventanas se mueven al instante; Dibujar desde un teléfono sigue la primera pantalla de diapositivas. Durante la presentación: → o Espacio para avanzar, ← para volver, B negro, W blanco, un número y Retorno para ir a esa diapositiva, Esc para terminar.</value>
   </data>
+  <data name="MissingFonts" xml:space="preserve">
+    <value>Fuentes que esta computadora no tiene, dibujadas con otra, así que las líneas pueden cortarse de otro modo: {0}</value>
+  </data>
 </root>

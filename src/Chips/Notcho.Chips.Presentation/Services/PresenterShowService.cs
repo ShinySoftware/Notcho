@@ -12,9 +12,14 @@ using Shiny.Controls.Office.Skia;
 
 namespace Notcho.Services;
 
-/// <summary>A deck opened and checked, ready to show: its model, its pictures, and what the renderer said it can't draw.</summary>
+/// <summary>
+/// A deck opened and checked, ready to show: its model, its pictures, what the renderer said it can't draw, and the
+/// fonts its text is set in that this computer doesn't have (<see cref="DeckFonts"/>).
+/// </summary>
 public sealed record LoadedDeck(string Path, string Title, string DeckId, SlideDeck Deck, IReadOnlyList<string> Unsupported, SlideThumbnails Thumbnails, byte[]? First)
 {
+    public IReadOnlyList<string> MissingFonts { get; init; } = [];
+
     public int Count => this.Deck.Slides.Count;
 }
 
@@ -640,7 +645,10 @@ sealed class PresenterShowService : ISlideShows
         var first = await thumbnails.GetAsync(FirstShown(deck), 480).ConfigureAwait(false);
         var features = unsupported.Features.Select(f => f.Feature).Distinct().ToList();
         var title = System.IO.Path.GetFileNameWithoutExtension(path);
-        return (DeckRefusal.None, new LoadedDeck(path, title, DeckId(path), deck, features, thumbnails, first));
+        return (DeckRefusal.None, new LoadedDeck(path, title, DeckId(path), deck, features, thumbnails, first)
+        {
+            MissingFonts = DeckFonts.Missing(deck)
+        });
     }
 
     /// <summary>A hash of the path and the time it was written, so a deck edited since gets new pictures.</summary>
