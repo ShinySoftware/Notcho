@@ -152,13 +152,22 @@ sealed class MacFileDialogs : IFileDialogs
         return (NSWindowLevel)Math.Max(highest + 1, (long)NSWindowLevel.Status + 2);
     }
 
-    /// <summary>The window of Notcho's that asked, when it's one with a title bar that a sheet can hang from.</summary>
+    /// <summary>
+    /// The window of Notcho's that asked, when it's one with a title bar that a sheet can hang from and nothing of Notcho's
+    /// that shows is over it (the setup window, the update window). Only the key window counts, never the main one: a
+    /// desktop widget is titled and becomes key and main once clicked, so after a click on one the main window was a widget
+    /// down at the desktop's level, and the picker went on it as a sheet behind every window, the panel pinned open
+    /// included, with nothing put down to show it. A titled window under the notch's level (a widget, AirPlay's, a
+    /// virtual display's, the slide show's in a window) has the picker run on its own instead.
+    /// </summary>
     static NSWindow? Owner()
     {
-        var app = NSApplication.SharedApplication;
-        var window = app.KeyWindow ?? app.MainWindow;
-        if (window == null || !window.IsVisible || window.AttachedSheet != null)
+        var window = NSApplication.SharedApplication.KeyWindow;
+        if (window == null || !window.IsVisible || window.AttachedSheet != null || !window.StyleMask.HasFlag(NSWindowStyle.Titled))
             return null;
-        return window.StyleMask.HasFlag(NSWindowStyle.Titled) ? window : null;
+        var covered = NSApplication.SharedApplication.DangerousWindows
+            .OfType<NSWindow>()
+            .Any(w => w != window && w.IsVisible && w.Level > window.Level);
+        return covered ? null : window;
     }
 }

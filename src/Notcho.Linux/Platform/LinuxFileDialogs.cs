@@ -75,15 +75,20 @@ sealed class LinuxFileDialogs : IFileDialogs
 
     /// <summary>
     /// The window of Notcho's that asked (the notch's panel, Settings), so the picker opens over it: with no parent it could
-    /// open under a notch kept above everything.
+    /// open under a notch kept above everything. The active window, else the notch's: under X11 the panel takes no input
+    /// unless it's being typed in, so it's seldom the active one, and the picker went under the panel pinned open.
     /// </summary>
     static Gtk.Window? Owner()
     {
         var toplevels = Gtk.Window.GetToplevels();
-        return Enumerable.Range(0, (int)toplevels.GetNItems())
+        var active = Enumerable.Range(0, (int)toplevels.GetNItems())
             .Select(i => toplevels.GetObject((uint)i))
             .OfType<Gtk.Window>()
             .FirstOrDefault(w => w.IsActive);
+        if (active != null)
+            return active;
+        var notch = NotchWindowCorners.Find();
+        return notch?.GetVisible() == true ? notch : null;
     }
 
     static Gtk.FileDialog Dialog(string title)

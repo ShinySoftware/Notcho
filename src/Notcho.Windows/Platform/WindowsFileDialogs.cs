@@ -39,7 +39,7 @@ sealed class WindowsFileDialogs : IFileDialogs
     {
         var info = new BrowseInfo
         {
-            Owner = GetActiveWindow(),
+            Owner = Owner(),
             Title = title,
             Flags = BifReturnOnlyFileSystemDirectories | BifNewDialogStyle
         };
@@ -75,7 +75,7 @@ sealed class WindowsFileDialogs : IFileDialogs
             var dialog = new OpenFileName
             {
                 StructSize = Marshal.SizeOf<OpenFileName>(),
-                Owner = GetActiveWindow(),
+                Owner = Owner(),
                 Filter = filter,
                 File = buffer,
                 MaxFile = MaxPath,
@@ -126,8 +126,39 @@ sealed class WindowsFileDialogs : IFileDialogs
     [DllImport("comdlg32.dll", CharSet = CharSet.Unicode, EntryPoint = "GetOpenFileNameW")]
     static extern bool GetOpenFileName(ref OpenFileName dialog);
 
+    /// <summary>
+    /// The window the dialog belongs to, which Windows keeps it over. The active window when it's one kept over others
+    /// (the setup window), else the notch's: the panel is topmost and never activated (<c>WS_EX_NOACTIVATE</c>), so
+    /// <c>GetActiveWindow</c> was usually nothing, or a desktop widget clicked earlier, and a dialog with that owner opened
+    /// under the panel pinned open, waiting where it couldn't be seen while Notcho was held by its modal loop.
+    /// </summary>
+    static IntPtr Owner()
+    {
+        var active = GetActiveWindow();
+        if (active != IntPtr.Zero && (GetWindowLongPtr(active, GwlExStyle) & WsExTopmost) != 0)
+            return active;
+        var notch = Microsoft.Maui.Controls.Application.Current?.Windows
+            .Where(w => w.Title == "Notch")
+            .Select(w => w.Handler?.PlatformView)
+            .OfType<Microsoft.UI.Xaml.Window>()
+            .FirstOrDefault();
+        if (notch == null)
+            return active;
+        var handle = WinRT.Interop.WindowNative.GetWindowHandle(notch);
+        return IsWindowVisible(handle) ? handle : active;
+    }
+
+    const int GwlExStyle = -20;
+    const long WsExTopmost = 0x8;
+
     [DllImport("user32.dll")]
     static extern IntPtr GetActiveWindow();
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    static extern long GetWindowLongPtr(IntPtr window, int index);
+
+    [DllImport("user32.dll")]
+    static extern bool IsWindowVisible(IntPtr window);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct BrowseInfo
