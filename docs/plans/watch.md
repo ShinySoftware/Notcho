@@ -1,8 +1,9 @@
 # Plan: Notcho on the watch
 
 A presenter's remote on the wrist: discreet taps (or the crown) to move the slides, the slide and the time at a glance,
-and a tap on the wrist when time's nearly up or a slide has run long, which nobody else in the room notices. Wear OS
-first, then watchOS. The Mac (and Windows) side is small; the work is the two watch apps.
+and a tap on the wrist when time's nearly up or a slide has run long, which nobody else in the room notices. One watch
+app for both Wear OS and watchOS, written in C# with Shiny.Orbit. The computer's side is small; the work is the watch
+app.
 
 Out of scope for now: drawing or the laser from the watch, the keys grid, the teleprompter's script, notes on the
 watch beyond a line or two, Tizen and Garmin.
@@ -27,9 +28,19 @@ watch beyond a line or two, Tizen and Garmin.
   (`DeckNeighbours`).
 - **Polls and the audience view** have deck actions already (`presentation.pollnext`, `presentation.pollresults`,
   `presentation.invite`, `presentation.audience`), and the audience room counts questions.
-- **Shiny.Wearables** (`shiny:shiny-wearables`) links a native phone app to its watch app: WatchConnectivity on iOS,
-  the Data Layer on Wear OS, including a .NET Wear OS app. Notcho's phone side is a web app with no native iOS or
-  Android app, so it helps only if we build a companion phone app (step 4), or for a .NET Wear OS app.
+- **Shiny.Orbit** (`~/Desktop/dev/shinyorg/orbit`, 1.0.0-beta.1 on NuGet) builds watchOS and Wear OS apps from one C#
+  project: an Elm-style program (`WatchProgram<TModel, TMsg>`: `Init`, `Update`, `View`) whose view tree is drawn by
+  SwiftUI on watchOS (the C# compiled with NativeAOT) and by Jetpack Compose on Wear OS (.NET for Android). It has what
+  this needs: buttons, the Digital Crown and the rotating bezel (`DigitalCrownRotation`), haptics (`WatchCmd.Haptic`),
+  timer subscriptions (`Sub`), saved preferences, HTTP that works on a real watch (`WatchHttp.CreateClient()`,
+  `URLSession` on watchOS, where raw sockets are restricted), complications and Smart Stack widgets on watchOS and
+  tiles on Wear OS (`OrbitWidget`), and phone ⇄ watch messages (`Shiny.Orbit.Companion`) if a companion phone app is
+  ever needed. Its caveats, which are this plan's too:
+  - watchOS 27 and later only (NativeAOT can't target `arm64_32`, and watchOS 27 runs only on arm64 watches).
+  - watchOS through NativeAOT with restamped iOS objects isn't a toolchain Apple or Microsoft supports. Orbit's
+    archive passes its import audit, but App Store acceptance is unproven until a TestFlight upload.
+  - Nothing has run on a real watch yet, only the simulator and the Wear OS emulator.
+  - On watchOS `OperatingSystem` says iOS (`WatchDevice.Current.Platform` is right), and globalization is invariant.
 
 ## What the watch does
 
@@ -66,69 +77,80 @@ The parts every watch app needs, in Notcho itself (one chip's worth, in the Pres
 4. **Tests** for the state's shape, the long poll's timing and revision, and command handling, as the Deck's other
    modules have.
 
-Windows gets this for free, since it's the server's. Linux has no slide show.
+Every head gets this, since it's the Deck server's and Notcho's slide show runs on macOS, Windows and Linux.
 
-## Wear OS app (first)
+## The watch app (Shiny.Orbit)
 
-- **Why first:** a standalone Wear OS app on Wi-Fi can reach the computer over HTTP, with no phone app in between. It's
-  the shortest path to something on a wrist, and it proves the API.
-- **Stack:** Kotlin with Compose for Wear OS, for the native look (curved text, rotary input, haptics). The API is a few
-  small JSON objects, so sharing C# contracts isn't worth a .NET Android app. If we'd rather stay in .NET, .NET for
-  Android runs on Wear OS, at the cost of Compose's watch components.
+One project, `src/Watch/Notcho.Watch/`, on `Shiny.Orbit.Sdk`, with two heads: `net11.0` (watchOS, NativeAOT, SwiftUI)
+and `net11.0-android` (Wear OS). Not in `Notcho.slnx`, as it needs Xcode and the Android SDK; built and released by a
+job of its own.
+
+- **The program:** `NotchoWatch : WatchProgram<Model, Msg>`.
+  - The model: the computer it's paired with, the last state, and the pairing step it's on.
+  - Navigation is model state (Orbit's `Navigation(pages, ...)`): pairing, the show, the audience extras.
+  - `Update` is plain C#, so the rules (what a checkpoint buzzes, what the crown does at the first or last slide) are
+    tested with Orbit's `ProgramTester`, without a watch.
+- **The wire is shared:** the state and command records live in a `WatchWire.cs` in `Notcho.Deck.Contracts` with
+  their source-generated JSON context, and the watch project compiles that one file in (as Share's viewer compiles
+  `ShareContracts.cs`), so it never takes in the contracts' hub packages. Notcho's server and the watch can't drift.
+- **Talking to the computer:** `WatchHttp.CreateClient()` for the state's long poll and the commands, run as `Cmd`s;
+  a `Sub` keeps the poll going while the show page is up and stops it when it isn't, or with the show over. The token
+  goes in a header.
+- **Controls:** next and back by tap and by the crown or bezel (`DigitalCrownRotation` with a step a slide, the
+  model's slide number its value); a long press for black screen; start and end.
+- **Haptics:** `WatchCmd.Haptic` with a different `HapticType` per checkpoint, from `Update` when the state says one
+  was reached.
+- **On the watch face:** a complication on watchOS and a tile on Wear OS (`OrbitWidget`, written with
+  `WidgetData.Set`): the slide and the talk's time, so a glance needs no app open.
 - **Pairing:**
-  1. List the Notchos found over NSD (`_notchodeck._tcp`), or type the address.
-  2. Enter the six-digit code on a number pad.
-  3. Keep the token in encrypted preferences.
-- **Network:**
-  - Cleartext HTTP to local addresses needs a network security config.
-  - HTTPS with the computer's own certificate needs it pinned at pairing: trust on first use, comparing with the
-    fingerprint Settings shows.
-  - To confirm: whether a watch on Wi-Fi keeps Wi-Fi up during a talk, or drops to Bluetooth through the phone, which
-    can't reach a local address.
-- **Haptics:** `Vibrator` with predefined effects, a distinct pattern per checkpoint.
-- **Where it lives:** `src/Watch/wearos/`, a Gradle project, not in `Notcho.slnx`.
-- **Distribution:** Google Play, or a signed APK sideloaded for a start.
+  1. The computers found on the network (`_notchodeck._tcp`), or the address typed.
+  2. The six-digit code on a number pad.
+  3. The token kept on the watch.
+- **Network, per platform:**
+  - Wear OS: cleartext HTTP to local addresses needs a network security config; Orbit's Wear defaults are where it
+    goes.
+  - watchOS: the local network permission (`NSLocalNetworkUsageDescription`) and App Transport Security for local
+    HTTP (`NSAllowsLocalNetworking`), in the watch head's Info.plist.
+  - HTTPS with the computer's own certificate needs it pinned at pairing on both: trust on first use, compared with
+    the fingerprint Settings shows.
+  - To confirm on real watches: whether a watch on Wi-Fi keeps Wi-Fi up during a talk, and whether a request from a
+    watch whose traffic goes through its phone (Bluetooth) reaches a local address at all.
+- **Distribution:** watchOS through the App Store or TestFlight (`OrbitWatchArchive` makes the signed watch-only IPA),
+  under an Apple developer account; Wear OS through Google Play, or a signed APK sideloaded to start.
 
-## watchOS app (second)
+### What Orbit needs first
 
-- **Stack:** SwiftUI, standalone (no iPhone app needed to install it, watchOS 9+).
-- **Network: the part to prove first, on real hardware.**
-  - `URLSession` requests work. Low-level networking and WebSockets are limited to certain kinds of app on the watch,
-    which is why the API above is plain HTTP with a long poll.
-  - To confirm: a request to a local address from a watch whose traffic goes through its iPhone (rather than its own
-    Wi-Fi) may not reach the Mac.
-  - The local network permission (`NSLocalNetworkUsageDescription`) and App Transport Security for plain HTTP to local
-    addresses (`NSAllowsLocalNetworking`) are needed.
-  - HTTPS needs the certificate pinned, as on Wear OS.
-- **Pairing:** finding the computer by Bonjour from the watch is limited, so the address may need typing once, or
-  coming from a companion phone app. Then the code, as on Wear OS.
-- **Haptics:** `WKInterfaceDevice.play(_:)` (notification, directionUp, retry, and so on). Firing with the wrist down
-  needs an extended runtime session; which kind applies to a talk is to be confirmed.
-- **Controls:** the Digital Crown with `digitalCrownRotation` for next and back, with a detent per slide.
-- **Where it lives:** `src/Watch/watchos/`, an Xcode project, not in `Notcho.slnx`.
-- **Distribution:** the App Store or TestFlight, under an Apple developer account (Notcho's Mac app is notarized
-  outside the store, but a watch app can only be installed through the store).
+Shiny.Orbit doesn't have these yet; they're added to it (and its tests and samples), not worked round in Notcho:
 
-## If standalone watchOS isn't reliable: a companion phone app
+- **Buzzing with the wrist down:** a watchOS extended runtime session and a Wear OS ongoing activity, so checkpoints
+  keep firing through a talk with the screen off. Which watchOS session kind fits a talk is to be found out.
+- **Certificate pinning in `WatchHttp`:** a way to trust one certificate by its fingerprint (the `URLSession`
+  delegate's server trust on watchOS, the handler's validation callback on Wear OS).
+- **Finding services on the network:** `_notchodeck._tcp` through NSD on Wear OS and Bonjour on watchOS (watchOS
+  allows it only in some cases: to find out), or the address typed when it can't.
+- **Keeping a secret:** the device token in the Keychain on watchOS and encrypted on Wear OS, rather than in plain
+  preferences.
 
-The fallback is an iPhone app that holds the connection to the computer and relays to the watch over
-WatchConnectivity, using Shiny.Wearables:
-- **Messages** carry commands.
-- **The context** carries the latest state.
+## If a standalone watch can't reach the computer: a companion phone app
 
-That's a native iOS app Notcho doesn't have today (its phone side is a web app), so it's only worth it if step 3 shows
-the watch can't reach the computer on its own. The same companion could later carry Live Activities or notifications
-(see `notifications-and-live-activities.md`).
+If watches whose traffic goes through their phone can't reach a local address, a phone app holds the connection
+instead and relays to the watch with `Shiny.Orbit.Companion` (WatchConnectivity on Apple, the Data Layer on Android):
+messages carry commands, the shared context carries the latest state. Orbit's MAUI integration embeds the same watch
+project in the phone app (`<WatchApp Include=... />`, `UseWatchCompanion()`), so the watch app doesn't change. But it's
+a native phone app Notcho doesn't have today (its phone side is a web app), so only if step 3 below says so. The same
+companion could later carry Live Activities or notifications (see `notifications-and-live-activities.md`).
 
 ## Order
 
-1. **Mac side:** the `watch` grant, `/api/p/watch/state` with the long poll, `/api/p/watch/command`, and the talk length
-   and slide budget with checkpoints, with tests. Try it with `curl`.
-2. **Wear OS app:** pairing, next and back, slide and timers, and haptic checkpoints. Then polls, black screen and the
-   question count.
-3. **A watchOS spike** on a real watch before building the app: can a standalone app reach a Mac on the local network,
-   on Wi-Fi and through the iPhone, over HTTP and HTTPS, and can it buzz with the wrist down?
-4. **watchOS app,** standalone if the spike says so, otherwise with the companion iPhone app over Shiny.Wearables.
+1. **The computer's side:** the `watch` grant, `WatchWire.cs`, `/api/p/watch/state` with the long poll,
+   `/api/p/watch/command`, and the talk length and slide budget with checkpoints, with tests. Try it with `curl`.
+2. **Orbit's additions** above, each with its tests and a sample in Orbit.
+3. **The watch app on the simulator and the emulator:** pairing, next and back, the slide and timers, and haptic
+   checkpoints, with `ProgramTester` tests; then polls, black screen and the question count, and the complication and
+   tile.
+4. **Real watches:** an Apple Watch on watchOS 27 and a Wear OS watch, on Wi-Fi and through their phones, over HTTP
+   and HTTPS, buzzing with the wrist down; and a TestFlight upload, which is Orbit's own unproven step. If a watch can't
+   reach the computer through its phone, the companion app above.
 5. **The guide** gets a watch page (website/docs), the README a section, and Settings ▸ Paired Devices shows watches
    with a watch icon.
 
