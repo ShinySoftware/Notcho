@@ -24,12 +24,14 @@ public sealed class DiskMapService
     readonly IBusyWork? busyWork;
     readonly IDispatcher dispatcher;
     readonly ILogger logger;
+    readonly TimeProvider time;
 
     /// <summary>Stops the scan under way; null when none is.</summary>
     CancellationTokenSource? stop;
 
-    public DiskMapService(IEnumerable<IFileActions> files, IEnumerable<IFileDialogs> dialogs, IEnumerable<IBusyWork> busyWork, IDispatcher dispatcher, ILogger<DiskMapService> logger)
+    public DiskMapService(IEnumerable<IFileActions> files, IEnumerable<IFileDialogs> dialogs, IEnumerable<IBusyWork> busyWork, IDispatcher dispatcher, ILogger<DiskMapService> logger, TimeProvider? time = null)
     {
+        this.time = time ?? TimeProvider.System;
         this.files = files.FirstOrDefault();
         this.dialogs = dialogs.FirstOrDefault();
         this.busyWork = busyWork.FirstOrDefault();
@@ -38,6 +40,9 @@ public sealed class DiskMapService
         this.Trash = new MapTrash(ProtectedPlaces.Here, this.files);
         this.Disks = [];
     }
+
+    /// <summary>The time now, from the clock the service was given, for what the tab says about how long ago.</summary>
+    public DateTimeOffset Now => this.time.GetUtcNow();
 
     /// <summary>Raised on the main thread when a scan starts or ends, the folder shown or the filter changes, or a row is moved.</summary>
     public event EventHandler? Changed;
@@ -177,7 +182,7 @@ public sealed class DiskMapService
             this.Root = root;
             this.Shown = root;
             this.Mapped = place;
-            this.MappedAt = DateTimeOffset.UtcNow;
+            this.MappedAt = this.time.GetUtcNow();
             this.Filter = null;
             this.LastTrash = null;
         }

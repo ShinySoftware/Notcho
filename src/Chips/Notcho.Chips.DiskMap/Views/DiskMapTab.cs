@@ -159,7 +159,7 @@ sealed class DiskMapTab : VerticalStackLayout, ILiveView
         var right = new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center };
         if (this.map.MappedAt is { } mappedAt)
         {
-            var age = Ui.Label(this.l.ScannedFormat(TabParts.Age(DateTimeOffset.UtcNow - mappedAt)), 10, color: Ui.Tertiary);
+            var age = Ui.Label(this.l.ScannedFormat(TabParts.Age(this.map.Now - mappedAt)), 10, color: Ui.Tertiary);
             age.VerticalOptions = LayoutOptions.Center;
             right.Children.Add(age);
         }

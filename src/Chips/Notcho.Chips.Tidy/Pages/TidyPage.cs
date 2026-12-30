@@ -228,7 +228,7 @@ sealed class TidyPage : ChipSettingsPage
             _ => this.l.EveryMonth
         };
         var last = job.LastRun is { } at
-            ? this.l.LastRanFormat(TabParts.Age(DateTimeOffset.UtcNow - at), ByteText.Bytes(job.LastFreed))
+            ? this.l.LastRanFormat(TabParts.Age(this.tidy.Now - at), ByteText.Bytes(job.LastFreed))
             : this.l.NotRunYet;
         return $"{every} · {last}";
     }

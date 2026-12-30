@@ -47,7 +47,10 @@ public sealed class TidyYourFilesTests : IDisposable
 
     TidyGuard Guard(params string[] chosen) => new(this.Places(), chosen);
 
-    static readonly DateTime Now = DateTime.UtcNow;
+    // The tests make real files, which the file system stamps with the computer's clock.
+    static readonly TimeProvider Clock = TestClock.FromFiles();
+
+    static DateTime Now => Clock.GetUtcNow().UtcDateTime;
 
     // The paths of the new rows, as each system keeps them.
 
@@ -452,7 +455,10 @@ public sealed class TidyYourFilesTests : IDisposable
         var programs = this.Dir("Programs");
         var desktop = this.File(1, "Programs", "Docker", "Docker", "resources", "bin", "docker.exe");
 
-        Assert.Equal(docker, DockerCli.Find(DevOs.Linux, this.Home, v => v == "PATH" ? $"/nowhere:{bin}" : null));
+        // A Linux path is split at its colons, so it can't hold a folder with a drive letter: that half needs a test folder
+        // without one.
+        if (!OperatingSystem.IsWindows())
+            Assert.Equal(docker, DockerCli.Find(DevOs.Linux, this.Home, v => v == "PATH" ? $"/nowhere:{bin}" : null));
         // An app started from Start doesn't have the terminal's path: Docker Desktop's own folder is looked in too.
         Assert.Equal(desktop, DockerCli.Find(DevOs.Windows, this.Home, v => v == "ProgramFiles" ? programs : null));
     }
@@ -507,7 +513,7 @@ public sealed class TidyYourFilesTests : IDisposable
     {
         var file = new FoundFile(this.Under("big.bin"), "big.bin", 500, Now);
         var item = new TidyItem(DevSpace.LargeFilesId, TidyGroup.YourFiles, [this.Home], TidyHow.Trash);
-        var scan = new TidyScan([], [YourFiles.Of(item, [file])], DateTimeOffset.UtcNow);
+        var scan = new TidyScan([], [YourFiles.Of(item, [file])], Clock.GetUtcNow());
 
         Assert.DoesNotContain(Service(new FakeTrash(canTrash: false)).Rows(scan), r => r.Id == DevSpace.LargeFilesId);
         var row = Assert.Single(Service(new FakeTrash()).Rows(scan), r => r.Id == DevSpace.LargeFilesId);
@@ -519,7 +525,7 @@ public sealed class TidyYourFilesTests : IDisposable
     public void ABackupThatCantBeSeenSaysSo()
     {
         var item = new TidyItem(DevSpace.PhoneBackupsId, TidyGroup.YourFiles, ["/MobileSync/Backup"], TidyHow.Trash);
-        var scan = new TidyScan([], [YourFiles.Of(item, [], blocked: true)], DateTimeOffset.UtcNow);
+        var scan = new TidyScan([], [YourFiles.Of(item, [], blocked: true)], Clock.GetUtcNow());
 
         Assert.True(Assert.Single(Service(new FakeTrash()).Rows(scan), r => r.Id == DevSpace.PhoneBackupsId).Blocked);
     }
@@ -534,9 +540,9 @@ public sealed class TidyYourFilesTests : IDisposable
         var kinds = DevSpace.Kinds(DevOs.MacOS);
         var folders = new[] { this.Under("Documents", "GitHub") };
 
-        var refused = TidyService.Scan(new TidyScanPlan(folders, [], [], this.Guard(folders), DateTimeOffset.UtcNow), items, kinds, this.Home, CancellationToken.None);
+        var refused = TidyService.Scan(new TidyScanPlan(folders, [], [], this.Guard(folders), Clock.GetUtcNow()), items, kinds, this.Home, CancellationToken.None);
         var documents = new[] { this.Under("Documents") };
-        var allowed = TidyService.Scan(new TidyScanPlan(documents, [], [], this.Guard(documents), DateTimeOffset.UtcNow), items, kinds, this.Home, CancellationToken.None);
+        var allowed = TidyService.Scan(new TidyScanPlan(documents, [], [], this.Guard(documents), Clock.GetUtcNow()), items, kinds, this.Home, CancellationToken.None);
 
         // The project's output is in a folder chosen for it, so it counts either way; the cache only once Documents is chosen.
         Assert.Equal(300, Assert.Single(refused.Projects).Bytes);
@@ -549,7 +555,7 @@ public sealed class TidyYourFilesTests : IDisposable
     {
         this.File(20_000_000, "Downloads", "Tool.dmg");
         TidyItem[] items = [new(DevSpace.InstallersId, TidyGroup.YourFiles, [this.Under("Downloads")], TidyHow.Trash)];
-        var plan = new TidyScanPlan([], [], [], this.Guard(), DateTimeOffset.UtcNow);
+        var plan = new TidyScanPlan([], [], [], this.Guard(), Clock.GetUtcNow());
 
         Assert.Empty(TidyService.Scan(plan, items, [], this.Home, CancellationToken.None).Items);
         var found = TidyService.Scan(plan with { CanTrash = true }, items, [], this.Home, CancellationToken.None);
@@ -559,7 +565,7 @@ public sealed class TidyYourFilesTests : IDisposable
     TidyCleaner Cleaner(IFileActions? files = null, string[]? folders = null, string[]? chosen = null, Func<string, IReadOnlyList<string>, TimeSpan, Task<(int, string)>>? run = null, string? docker = null)
         => new(this.Guard(chosen ?? folders ?? []), folders ?? [], [], files, () => Now, run ?? ((_, _, _) => Task.FromResult((0, ""))), docker);
 
-    static TidyScan ScanOf(params TidyItem[] items) => new([], items.Select(i => new ItemUse(i, [], 0, false)).ToList(), DateTimeOffset.UtcNow.AddMinutes(1));
+    static TidyScan ScanOf(params TidyItem[] items) => new([], items.Select(i => new ItemUse(i, [], 0, false)).ToList(), Clock.GetUtcNow().AddMinutes(1));
 
     [Fact]
     public void AProjectsOutputHoldingAGitFolderIsLeftAndCounted()
@@ -709,7 +715,7 @@ public sealed class TidyYourFilesTests : IDisposable
         var stayed = this.File(200, "stayed.mov");
         var kept = new FoundFile(stayed, "stayed.mov", 200, Now);
         var item = new TidyItem(DevSpace.LargeFilesId, TidyGroup.YourFiles, [this.Home], TidyHow.Trash);
-        var scan = new TidyScan([], [YourFiles.Of(item, [gone, kept])], DateTimeOffset.UtcNow);
+        var scan = new TidyScan([], [YourFiles.Of(item, [gone, kept])], Clock.GetUtcNow());
         var cleaned = new TidyRow(DevSpace.LargeFilesId, TidyGroup.YourFiles, [gone.Path, stayed], 300, How: TidyHow.Trash, Files: [gone, kept]);
 
         var after = TidyService.Forget(scan, [cleaned]);

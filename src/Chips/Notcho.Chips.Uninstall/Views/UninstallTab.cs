@@ -157,7 +157,7 @@ sealed class UninstallTab : VerticalStackLayout
         if (app.Version is { Length: > 0 } version)
             parts.Add(version);
         if (app.LastOpened is { } opened)
-            parts.Add(this.l.OpenedFormat(TabParts.Age(DateTimeOffset.Now - opened)));
+            parts.Add(this.l.OpenedFormat(TabParts.Age(this.apps.Now - opened)));
         else if (app.Installed is { } installed)
             parts.Add(this.l.InstalledFormat(installed.ToLocalTime().ToString("d")));
         if (app.Publisher is { Length: > 0 } publisher)

@@ -12,6 +12,9 @@ namespace Notcho.Core.Tests;
 /// </summary>
 public sealed class DuplicatesTests : IDisposable
 {
+    // The tests make real files, which the file system stamps with the computer's clock.
+    static readonly TimeProvider Clock = TestClock.FromFiles();
+
     const int Mb = 1024 * 1024;
 
     readonly string root = Path.Combine(Path.GetTempPath(), "notcho-duplicates-" + Guid.NewGuid().ToString("N"));
@@ -53,7 +56,7 @@ public sealed class DuplicatesTests : IDisposable
     DuplicateScan Find(IFileIdentities? identities = null, long minimum = Mb, List<DuplicateProgress>? progress = null)
     {
         var finder = new DuplicateFinder(this.places, identities, threads: 2);
-        return finder.Find([this.root], minimum, DateTimeOffset.UtcNow, p =>
+        return finder.Find([this.root], minimum, Clock.GetUtcNow(), p =>
         {
             if (progress != null)
             {
@@ -117,7 +120,7 @@ public sealed class DuplicatesTests : IDisposable
         stop.Cancel();
         var finder = new DuplicateFinder(this.places, null);
 
-        Assert.ThrowsAny<OperationCanceledException>(() => finder.Find([this.root], Mb, DateTimeOffset.UtcNow, null, stop.Token));
+        Assert.ThrowsAny<OperationCanceledException>(() => finder.Find([this.root], Mb, Clock.GetUtcNow(), null, stop.Token));
     }
 
     [Fact]
@@ -145,6 +148,7 @@ public sealed class DuplicatesTests : IDisposable
     [Fact]
     public void LinksAreNeverFollowed()
     {
+        Links.SkipUnlessAllowed(this.root);
         var bytes = Random(Mb, 9);
         var real = this.Write("real/file.bin", bytes);
         this.Write("elsewhere/twin.bin", bytes);
@@ -163,6 +167,7 @@ public sealed class DuplicatesTests : IDisposable
     [Fact]
     public void APickedFolderThatsALinkIsntWalked()
     {
+        Links.SkipUnlessAllowed(this.root);
         var bytes = Random(Mb, 10);
         this.Write("real/a.bin", bytes);
         this.Write("real/b.bin", bytes);
@@ -170,7 +175,7 @@ public sealed class DuplicatesTests : IDisposable
         Directory.CreateSymbolicLink(link, Path.Combine(this.root, "real"));
         var finder = new DuplicateFinder(this.places, null);
 
-        var scan = finder.Find([link], Mb, DateTimeOffset.UtcNow, null, CancellationToken.None);
+        var scan = finder.Find([link], Mb, Clock.GetUtcNow(), null, CancellationToken.None);
 
         Assert.Empty(scan.Groups);
     }
@@ -183,7 +188,7 @@ public sealed class DuplicatesTests : IDisposable
         this.Write("a/b/y.bin", bytes);
         var finder = new DuplicateFinder(this.places, null);
 
-        var scan = finder.Find([this.root, Path.Combine(this.root, "a"), Path.Combine(this.root, "a", "b")], Mb, DateTimeOffset.UtcNow, null, CancellationToken.None);
+        var scan = finder.Find([this.root, Path.Combine(this.root, "a"), Path.Combine(this.root, "a", "b")], Mb, Clock.GetUtcNow(), null, CancellationToken.None);
 
         Assert.Equal(2, Assert.Single(scan.Groups).Files.Count);
     }

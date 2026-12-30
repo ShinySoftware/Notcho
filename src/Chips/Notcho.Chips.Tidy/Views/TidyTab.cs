@@ -100,7 +100,7 @@ sealed class TidyTab : VerticalStackLayout
     {
         if (this.tidy.Last is not { } last)
             return Ui.Chip(this.l.Scan, () => _ = this.tidy.ScanAsync(), selected: true, tint: Ui.Blue, symbol: "magnifyingglass", id: "Tidy scan");
-        var age = Ui.Label(this.l.ScannedFormat(TabParts.Age(DateTimeOffset.UtcNow - last.At)), 11, color: Ui.Tertiary);
+        var age = Ui.Label(this.l.ScannedFormat(TabParts.Age(this.tidy.Now - last.At)), 11, color: Ui.Tertiary);
         age.VerticalOptions = LayoutOptions.Center;
         var again = Ui.Chip(this.l.ScanAgain, () => _ = this.tidy.ScanAsync(), symbol: "arrow.clockwise", id: "Tidy scan");
         return new HorizontalStackLayout { Spacing = 8, Children = { age, again } };
@@ -234,7 +234,7 @@ sealed class TidyTab : VerticalStackLayout
         var name = Ui.Label(file.Name, 11, color: Ui.Text);
         name.MaxLines = 1;
         name.LineBreakMode = LineBreakMode.MiddleTruncation;
-        var age = TabParts.Age(DateTimeOffset.UtcNow - new DateTimeOffset(DateTime.SpecifyKind(file.LastUsed, DateTimeKind.Utc)));
+        var age = TabParts.Age(this.tidy.Now - new DateTimeOffset(DateTime.SpecifyKind(file.LastUsed, DateTimeKind.Utc)));
         var where = Home(Path.GetDirectoryName(file.Path) ?? "");
         var about = row.Id == DevSpace.PhoneBackupsId ? this.l.BackedUpFormat(age) : this.l.OpenedFormat(where, age);
         var note = Ui.Label(about, 10, color: Ui.Tertiary);
@@ -314,7 +314,7 @@ sealed class TidyTab : VerticalStackLayout
                     ? this.tidy.Stopped == TidyWork.Clean
                         ? this.l.CleanStoppedFormat(this.Freed(freed))
                         : this.tidy.LastByItself is { } at
-                            ? this.l.ByItselfFormat(TabParts.Age(DateTimeOffset.UtcNow - at), this.Freed(freed))
+                            ? this.l.ByItselfFormat(TabParts.Age(this.tidy.Now - at), this.Freed(freed))
                             : this.Freed(freed)
                     : this.l.Hint;
         var hint = Ui.Label(text, 11, color: Ui.Secondary);

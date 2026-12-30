@@ -75,6 +75,18 @@ public static class YourFiles
         return made > latest ? made : latest;
     }
 
+    /// <summary>
+    /// A file big enough to offer, its times read again from the file itself on Windows: a folder's listing gives them from
+    /// the folder's own entry, which NTFS brings up to date lazily, so a file opened lately could still look unused there.
+    /// Only the few files over the size are read again, never every file walked.
+    /// </summary>
+    static FileInfo Fresh(FileInfo file)
+    {
+        if (OperatingSystem.IsWindows())
+            file.Refresh();
+        return file;
+    }
+
     /// <summary>Whether a file is an installer on <paramref name="os"/>: a disk image or package, and on Windows an MSI or a setup program.</summary>
     public static bool IsInstaller(string name, DevOs os)
     {
@@ -153,7 +165,7 @@ public static class YourFiles
                 var entries = DevSpace.Children(dir);
                 foreach (var file in entries.OfType<FileInfo>().Where(IsLocalFile))
                 {
-                    if (large && file.Length >= minBytes && DevSpace.Holds(home, file.FullName) && LastUsed(file) < unusedSince && places.Allows(file.FullName, ProtectedUse.Picked))
+                    if (large && file.Length >= minBytes && DevSpace.Holds(home, file.FullName) && LastUsed(Fresh(file)) < unusedSince && places.Allows(file.FullName, ProtectedUse.Picked))
                         bigs.Add(new FoundFile(file.FullName, file.Name, file.Length, LastUsed(file)));
                     else if (litter && IsLitter(file.Name) && places.Allows(file.FullName, ProtectedUse.Remade))
                         views.Add(new FoundFile(file.FullName, file.Name, file.Length, file.LastWriteTimeUtc));

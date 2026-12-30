@@ -9,6 +9,9 @@ namespace Notcho.Core.Tests;
 /// </summary>
 public sealed class TidyTests : IDisposable
 {
+    // The tests make real files, which the file system stamps with the computer's clock.
+    static readonly TimeProvider Clock = TestClock.FromFiles();
+
     readonly DirectoryInfo root = Directory.CreateTempSubdirectory("notcho-tidy-");
 
     public void Dispose()
@@ -92,8 +95,8 @@ public sealed class TidyTests : IDisposable
         this.File(40, "nuget", "pkg", "pkg.nupkg");
         string[] spare = [Path.Combine(caches, "com.example.keep"), Path.Combine(caches, "com.example.big", "Kept"), Path.Combine(nuget, "pkg")];
 
-        var contents = DevSpace.Measure(new TidyItem("app-caches", TidyGroup.System, [caches], TidyHow.Contents), DateTime.UtcNow, CancellationToken.None, spare);
-        var whole = DevSpace.Measure(new TidyItem("nuget-packages", TidyGroup.Caches, [nuget], TidyHow.Whole), DateTime.UtcNow, CancellationToken.None, spare);
+        var contents = DevSpace.Measure(new TidyItem("app-caches", TidyGroup.System, [caches], TidyHow.Contents), Clock.GetUtcNow().UtcDateTime, CancellationToken.None, spare);
+        var whole = DevSpace.Measure(new TidyItem("nuget-packages", TidyGroup.Caches, [nuget], TidyHow.Whole), Clock.GetUtcNow().UtcDateTime, CancellationToken.None, spare);
 
         Assert.Equal([Path.Combine(caches, "com.example.app")], contents.Targets);
         Assert.Equal(20, contents.Bytes);
@@ -178,6 +181,7 @@ public sealed class TidyTests : IDisposable
     [Fact]
     public void NeverFollowsALinkWhenMeasuringOrDeleting()
     {
+        Links.SkipUnlessAllowed(this.root.FullName);
         var precious = this.File(1000, "precious", "keep.txt");
         this.File(1, "App", "App.csproj");
         this.File(20, "App", "obj", "a.json");
@@ -241,6 +245,7 @@ public sealed class TidyTests : IDisposable
     [Fact]
     public void ALinkInPlaceOfTheFolderIsAllThatGoes()
     {
+        Links.SkipUnlessAllowed(this.root.FullName);
         var precious = this.File(5, "precious", "keep.txt");
         var link = Path.Combine(this.root.FullName, "packages");
         Directory.CreateSymbolicLink(link, Path.GetDirectoryName(precious)!);
@@ -254,7 +259,7 @@ public sealed class TidyTests : IDisposable
     [Fact]
     public void ContentsOnlyTakesWhatsBeenUntouchedLongEnough()
     {
-        var now = DateTime.UtcNow;
+        var now = Clock.GetUtcNow().UtcDateTime;
         var temp = this.Dir("temp");
         var old = this.File(10, "temp", "old.log");
         System.IO.File.SetLastWriteTimeUtc(old, now.AddDays(-30));
@@ -286,7 +291,7 @@ public sealed class TidyTests : IDisposable
         this.File(20, "Caches", "com.example.app", "cache.db");
         this.File(1, "Caches", "desktop.ini");
 
-        var use = DevSpace.Measure(new TidyItem("app-caches", TidyGroup.System, [caches], TidyHow.Contents, Skip: [Path.Combine(caches, "Yarn"), "desktop.ini"]), DateTime.UtcNow, CancellationToken.None);
+        var use = DevSpace.Measure(new TidyItem("app-caches", TidyGroup.System, [caches], TidyHow.Contents, Skip: [Path.Combine(caches, "Yarn"), "desktop.ini"]), Clock.GetUtcNow().UtcDateTime, CancellationToken.None);
 
         Assert.Equal([Path.Combine(caches, "com.example.app")], use.Targets);
         Assert.Equal(20, use.Bytes);

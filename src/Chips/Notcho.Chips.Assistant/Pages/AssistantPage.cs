@@ -511,7 +511,7 @@ sealed class AssistantPage : ChipSettingsPage
             return;
         var heading = Heading(this.l.ToolsWrite, writing ? null : this.l.ToolsWriteOff);
         if (notes != null)
-            notes[source.Id] = on => heading.Description = on ? null : this.l.ToolsWriteOff;
+            notes[source.Id] = on => heading.Description = on ? String.Empty : this.l.ToolsWriteOff;
         section.Cells.Add(heading);
         foreach (var info in writes)
             section.Cells.Add(this.ToolRow(info.Title, info.Description, info.Name, null, info.Default));

@@ -1265,6 +1265,13 @@ The design, so it isn't redone:
 - No `continue` in loops: filter first, or invert the condition and nest. Never construct an object inside an `if`
   condition: assign it to a local first.
 - Doc comments are full sentences saying what a thing is for and why, as the rest of the code is written.
+- Every date and time comes from a `TimeProvider`, in the app and in tests: a service takes `TimeProvider? time = null`
+  (`?? TimeProvider.System`), and a view asks its service (`Now`), never `DateTime.Now`, `DateTime.UtcNow` or
+  `DateTimeOffset.Now`. A test hands over a clock of its own (`TestClock.Fixed()`; `TestClock.FromFiles()` where it
+  makes real files, which the file system stamps with the computer's clock).
+- Tests pass on all three systems: a path is built with `Path.Combine` and compared as the system running the test
+  writes it, and what a system won't let a test do (a symbolic link on Windows without Developer Mode) is skipped there
+  (`Links.SkipUnlessAllowed`), never failed.
 - Every head's release is NativeAOT (`dotnet publish`, see the comments in `src/Notcho/Notcho.csproj`,
   `src/Notcho.Windows/Notcho.Windows.csproj` and `src/Notcho.Linux/Notcho.Linux.csproj`), so Notcho's own code, and
   anything it takes in, works without reflection or a JIT: JSON only through a source-generated `JsonSerializerContext` (DocumentDb with

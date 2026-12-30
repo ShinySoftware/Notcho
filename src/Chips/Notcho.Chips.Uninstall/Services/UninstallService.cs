@@ -71,6 +71,7 @@ public sealed class UninstallService
     /// <summary>Moves on with every pick, so what's found for an app picked before is dropped.</summary>
     int generation;
     DateTimeOffset listedAt;
+    readonly TimeProvider time;
 
     public UninstallService(
         IEnumerable<IInstalledApps> apps,
@@ -79,8 +80,10 @@ public sealed class UninstallService
         Notcho.Services.UninstallServiceLocalized l,
         ILogger<UninstallService> logger,
         ProtectedPlaces? protectedPlaces = null,
-        IReadOnlyList<LeftoverPlace>? places = null)
+        IReadOnlyList<LeftoverPlace>? places = null,
+        TimeProvider? time = null)
     {
+        this.time = time ?? TimeProvider.System;
         this.apps = apps.FirstOrDefault();
         this.files = files.FirstOrDefault();
         this.dispatcher = dispatcher;
@@ -92,6 +95,9 @@ public sealed class UninstallService
 
     /// <summary>Raised on the main thread when anything the tab shows changes.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>The time now, from the clock the service was given, for what the tab says about how long ago.</summary>
+    public DateTimeOffset Now => this.time.GetUtcNow();
 
     /// <summary>
     /// Whether there's an Apps tab here: the head lists apps, and can take one away (a Mac moves it to the Trash, so only
@@ -155,7 +161,7 @@ public sealed class UninstallService
     public IReadOnlySet<string> Ticked => this.ticked;
 
     /// <summary>The list, as the filter, search and sort have it.</summary>
-    public IReadOnlyList<InstalledApp> Shown => this.Apps == null ? [] : AppList.Arrange(this.Apps, this.Filter, this.Sort, this.Search, DateTimeOffset.Now);
+    public IReadOnlyList<InstalledApp> Shown => this.Apps == null ? [] : AppList.Arrange(this.Apps, this.Filter, this.Sort, this.Search, this.time.GetLocalNow());
 
     /// <summary>Whether any app's last opening is known, so the "not opened in" filters mean something.</summary>
     public bool KnowsLastOpened => this.Apps?.Any(a => a.LastOpened != null) == true;
@@ -167,7 +173,7 @@ public sealed class UninstallService
     public void Opened()
     {
         Usage.Action("uninstall.open");
-        if (this.Apps == null || DateTimeOffset.UtcNow - this.listedAt > ListFresh)
+        if (this.Apps == null || this.time.GetUtcNow() - this.listedAt > ListFresh)
             _ = this.ListAsync();
     }
 
@@ -184,7 +190,7 @@ public sealed class UninstallService
             this.OnMain(() =>
             {
                 this.Apps = listed;
-                this.listedAt = DateTimeOffset.UtcNow;
+                this.listedAt = this.time.GetUtcNow();
             });
         }
         catch (Exception e)
@@ -322,7 +328,7 @@ public sealed class UninstallService
                     ? OrphansUnknown.IncompleteIndex
                     : OrphansUnknown.None;
             IReadOnlyList<Leftover> found = unknown == OrphansUnknown.None && known != null
-                ? Measured(LeftoverRules.Orphans(this.places, installed.Select(a => a.BundleId ?? ""), known, source.ProgramMissing, DateTimeOffset.UtcNow, this.protectedPlaces))
+                ? Measured(LeftoverRules.Orphans(this.places, installed.Select(a => a.BundleId ?? ""), known, source.ProgramMissing, this.time.GetUtcNow(), this.protectedPlaces))
                 : [];
             this.OnMain(() =>
             {
@@ -418,7 +424,7 @@ public sealed class UninstallService
             if (listed != null)
             {
                 this.Apps = listed;
-                this.listedAt = DateTimeOffset.UtcNow;
+                this.listedAt = this.time.GetUtcNow();
             }
             this.UninstallerNotStarted = outcome != UninstallerOutcome.Ran;
             this.StillInstalled = outcome == UninstallerOutcome.Ran && !gone;

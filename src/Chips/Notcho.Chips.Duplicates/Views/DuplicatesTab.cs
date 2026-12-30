@@ -117,7 +117,7 @@ sealed class DuplicatesTab : VerticalStackLayout, ILiveView
             return Ui.Chip(this.l.Settings, () => this.host.OpenSettings(), symbol: "gearshape.fill", id: "Duplicates settings");
         if (this.duplicates.Last is not { } last)
             return Ui.Chip(this.l.Scan, () => _ = this.duplicates.ScanAsync(), selected: true, tint: Ui.Blue, symbol: "magnifyingglass", id: "Duplicates scan");
-        var age = Ui.Label(this.l.ScannedFormat(TabParts.Age(DateTimeOffset.UtcNow - last.At)), 11, color: Ui.Tertiary);
+        var age = Ui.Label(this.l.ScannedFormat(TabParts.Age(this.duplicates.Now - last.At)), 11, color: Ui.Tertiary);
         age.VerticalOptions = LayoutOptions.Center;
         var again = Ui.Chip(this.l.ScanAgain, () => _ = this.duplicates.ScanAsync(), symbol: "arrow.clockwise", id: "Duplicates scan");
         return new HorizontalStackLayout { Spacing = 8, Children = { age, again } };

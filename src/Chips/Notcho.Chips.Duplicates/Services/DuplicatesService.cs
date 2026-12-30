@@ -40,6 +40,9 @@ public sealed class DuplicatesService
     /// <summary>Where the scan under way is, written from its threads and read by the tab's tick.</summary>
     DuplicateProgress progress = new(DuplicateStage.Looking, 0, 0);
 
+    /// <summary>The time now, from the clock the service was given, for what the tab says about how long ago.</summary>
+    public DateTimeOffset Now => this.time.GetUtcNow();
+
     public DuplicatesService(
         DuplicatesSettings settings,
         IEnumerable<IFileActions> files,

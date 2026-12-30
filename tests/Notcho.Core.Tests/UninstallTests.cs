@@ -10,6 +10,9 @@ namespace Notcho.Core.Tests;
 /// </summary>
 public sealed class UninstallTests : IDisposable
 {
+    // The tests make real files, which the file system stamps with the computer's clock.
+    static readonly TimeProvider Clock = TestClock.FromFiles();
+
     readonly string root = Path.Combine(Path.GetTempPath(), "notcho-uninstall-" + Guid.NewGuid().ToString("N"));
     readonly string home;
     readonly string shared;
@@ -31,8 +34,10 @@ public sealed class UninstallTests : IDisposable
 
     static readonly AppIdentity Widget = new("Widget", "com.acme.Widget", "ABCDE12345");
 
+    // The kind of the computer running the test, whose paths these are: a Mac's places look for a folder's contents after
+    // a slash, which a Windows path never has.
     ProtectedPlaces Protected(params string[] systemRoots)
-        => new(DevOsKind.MacOS, this.home, systemRoots, [Path.Combine(this.home, "Documents")], [Path.Combine(this.home, "Library", "Application Support", "Notcho")]);
+        => new(OperatingSystem.IsWindows() ? DevOsKind.Windows : DevOsKind.MacOS, this.home, systemRoots, [Path.Combine(this.home, "Documents")], [Path.Combine(this.home, "Library", "Application Support", "Notcho")]);
 
     IReadOnlyList<LeftoverPlace> MacPlaces => LeftoverPlaces.Mac(this.home, this.shared);
 
@@ -220,16 +225,18 @@ public sealed class UninstallTests : IDisposable
     [Fact]
     public void OrphansAreOnlyOldItemsNamedByAnIdNothingKnows()
     {
-        var old = DateTime.UtcNow.AddDays(-90);
+        var old = Clock.GetUtcNow().UtcDateTime.AddDays(-90);
+        // A folder's time through Directory: Windows won't open a folder as File does.
         string Aged(string path)
         {
-            File.SetLastWriteTimeUtc(path, old);
             if (Directory.Exists(path))
             {
-                foreach (var inside in Directory.EnumerateFileSystemEntries(path))
+                foreach (var inside in Directory.EnumerateFiles(path))
                     File.SetLastWriteTimeUtc(inside, old);
                 Directory.SetLastWriteTimeUtc(path, old);
             }
+            else
+                File.SetLastWriteTimeUtc(path, old);
             return path;
         }
         var gone = Aged(this.User("Preferences", "com.gone.app.plist", false));
@@ -246,7 +253,7 @@ public sealed class UninstallTests : IDisposable
         this.User("Caches", "com.gone.fresh");
 
         var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "com.known.suite.helper" };
-        var found = LeftoverRules.Orphans(this.MacPlaces, ["com.here.app"], known, path => path == goneAgent, DateTimeOffset.UtcNow, this.Protected());
+        var found = LeftoverRules.Orphans(this.MacPlaces, ["com.here.app"], known, path => path == goneAgent, Clock.GetUtcNow(), this.Protected());
 
         Assert.Equal(new[] { gone, goneSupport, goneAgent }.Order(), found.Select(f => f.Path).Order());
         Assert.All(found, f => Assert.Equal(LeftoverTier.Guaranteed, f.Tier));

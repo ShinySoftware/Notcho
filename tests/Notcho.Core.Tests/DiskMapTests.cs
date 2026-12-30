@@ -121,6 +121,7 @@ public sealed class DiskMapTests : IDisposable
     [Fact]
     public void LinksAreNeverFollowed()
     {
+        Links.SkipUnlessAllowed(this.root);
         var outside = Path.Combine(this.root, "outside");
         this.Write("outside/huge.bin", 500_000);
         var mapped = Path.Combine(this.root, "mapped");

@@ -90,6 +90,9 @@ public sealed class TidyService
     IDisposable? busy;
 
     /// <param name="places">The places nothing may delete; this computer's (<see cref="ProtectedPlaces.Here"/>) unless given.</param>
+    /// <summary>The time now, from the clock the service was given, for what the tab says about how long ago.</summary>
+    public DateTimeOffset Now => this.time.GetUtcNow();
+
     public TidyService(TidySettings settings, IEnumerable<IFileActions> files, IEnumerable<IBusyWork> busyWork, IDispatcher dispatcher, TimeProvider time, ILogger<TidyService> logger, GuideMarks? guide = null, ProtectedPlaces? places = null)
     {
         this.guide = guide;
