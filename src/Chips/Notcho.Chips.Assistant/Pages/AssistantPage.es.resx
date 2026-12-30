@@ -116,7 +116,7 @@
     <value>Herramientas</value>
   </data>
   <data name="ToolsFooter" xml:space="preserve">
-    <value>Lo que el Asistente puede usar al responder. Los cambios se aplican desde el siguiente mensaje. Con los cambios permitidos, se le pide confirmar antes de eliminar o cambiar algo.</value>
+    <value>Lo que el Asistente puede usar al responder. Los cambios se aplican desde el siguiente mensaje. Con los cambios permitidos, se le pide confirmar antes de eliminar o cambiar algo. Cada herramienta tiene además su propia opción: Permitido, Preguntar antes (permites cada uso en una tarjeta de la conversación) o Nunca.</value>
   </data>
   <data name="NoTools" xml:space="preserve">
     <value>Ningún chip ofrece herramientas aquí.</value>
@@ -210,5 +210,53 @@
   </data>
   <data name="ScreenPermissionsFooter" xml:space="preserve">
     <value>La grabación de pantalla permite que el Asistente vea la pantalla. La accesibilidad le permite leer los botones y campos de una app, para señalar el correcto.</value>
+  </data>
+  <data name="EachToolFormat" xml:space="preserve">
+    <value>Cada herramienta ({0})</value>
+  </data>
+  <data name="EachToolNote" xml:space="preserve">
+    <value>Permitido, Preguntar antes o Nunca, herramienta por herramienta.</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Mostrar</value>
+  </data>
+  <data name="Hide" xml:space="preserve">
+    <value>Ocultar</value>
+  </data>
+  <data name="ToolsRead" xml:space="preserve">
+    <value>Lectura</value>
+  </data>
+  <data name="ToolsWrite" xml:space="preserve">
+    <value>Cambios</value>
+  </data>
+  <data name="ToolsWriteOff" xml:space="preserve">
+    <value>Solo se dan con Permitir cambios activado.</value>
+  </data>
+  <data name="ChoiceAllowed" xml:space="preserve">
+    <value>Permitido</value>
+  </data>
+  <data name="ChoiceAskFirst" xml:space="preserve">
+    <value>Preguntar antes</value>
+  </data>
+  <data name="ChoiceNever" xml:space="preserve">
+    <value>Nunca</value>
+  </data>
+  <data name="ActionsSearch" xml:space="preserve">
+    <value>Buscar acciones</value>
+  </data>
+  <data name="ActionsNoneFound" xml:space="preserve">
+    <value>Ninguna acción coincide.</value>
+  </data>
+  <data name="OnlyYou" xml:space="preserve">
+    <value>Solo tú: el Asistente nunca lo hace.</value>
+  </data>
+  <data name="OnlyToStop" xml:space="preserve">
+    <value>Solo para detenerlo: lo inicias tú.</value>
+  </data>
+  <data name="OnAKey" xml:space="preserve">
+    <value>Solo en una tecla del Deck: hay que elegir algo allí.</value>
+  </data>
+  <data name="UsesToolFormat" xml:space="preserve">
+    <value>Se hace con «{0}», que tiene su propia opción.</value>
   </data>
 </root>

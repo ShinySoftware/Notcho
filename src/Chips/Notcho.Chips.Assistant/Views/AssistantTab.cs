@@ -40,6 +40,8 @@ sealed class AssistantTab : VerticalStackLayout
     readonly AssistantAttachPanel? attachPanel;
     readonly ILogger logger;
     readonly AssistantSearchEntry searchEntry;
+    /// <summary>Asks before a tool set to Ask first runs, drawn in the conversation as a card.</summary>
+    readonly AssistantApprovals approvals;
 
     public AssistantTab(
         AssistantService assistant,
@@ -55,8 +57,10 @@ sealed class AssistantTab : VerticalStackLayout
         ChipTabHost host,
         AssistantTabLocalized l,
         ILogger<AssistantTab> logger,
-        AssistantSearchEntry searchEntry)
+        AssistantSearchEntry searchEntry,
+        AssistantApprovals approvals)
     {
+        this.approvals = approvals;
         this.logger = logger;
         this.searchEntry = searchEntry;
         this.attachments = attachments;
@@ -240,6 +244,12 @@ sealed class AssistantTab : VerticalStackLayout
     {
         var view = new AgentView
         {
+            // Before the runner, so a card already waiting (the tab built again mid-turn) is drawn as one: a tool set to Ask
+            // first waits on it for the person's Allow or Don't.
+            ActivityTemplates = new AgentTemplateDictionary
+            {
+                [AssistantApprovals.ActivityType] = new DataTemplate(() => new AssistantApprovalCard(this.approvals, this.l))
+            },
             Runner = runner,
             HeightRequest = ConversationHeight,
             PlaceholderText = this.l.Placeholder,

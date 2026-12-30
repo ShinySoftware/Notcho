@@ -116,7 +116,7 @@
     <value>Outils</value>
   </data>
   <data name="ToolsFooter" xml:space="preserve">
-    <value>Ce que l’Assistant peut utiliser pour répondre. Les changements s’appliquent dès le message suivant. Avec les modifications autorisées, il lui est demandé de confirmer avant de supprimer ou de modifier quoi que ce soit.</value>
+    <value>Ce que l’Assistant peut utiliser pour répondre. Les changements s’appliquent dès le message suivant. Avec les modifications autorisées, il lui est demandé de confirmer avant de supprimer ou de modifier quoi que ce soit. Chaque outil a aussi son propre choix : Autorisé, Demander d’abord (vous autorisez chaque utilisation sur une carte dans la conversation) ou Jamais.</value>
   </data>
   <data name="NoTools" xml:space="preserve">
     <value>Aucune puce ne propose d’outils ici.</value>
@@ -210,5 +210,53 @@
   </data>
   <data name="ScreenPermissionsFooter" xml:space="preserve">
     <value>L'enregistrement de l'écran permet à l'Assistant de voir l'écran. L'accessibilité lui permet de lire les boutons et les champs d'une app, pour montrer le bon.</value>
+  </data>
+  <data name="EachToolFormat" xml:space="preserve">
+    <value>Chaque outil ({0})</value>
+  </data>
+  <data name="EachToolNote" xml:space="preserve">
+    <value>Autorisé, Demander d’abord ou Jamais, outil par outil.</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Afficher</value>
+  </data>
+  <data name="Hide" xml:space="preserve">
+    <value>Masquer</value>
+  </data>
+  <data name="ToolsRead" xml:space="preserve">
+    <value>Lecture</value>
+  </data>
+  <data name="ToolsWrite" xml:space="preserve">
+    <value>Modifications</value>
+  </data>
+  <data name="ToolsWriteOff" xml:space="preserve">
+    <value>Donnés seulement avec les modifications autorisées.</value>
+  </data>
+  <data name="ChoiceAllowed" xml:space="preserve">
+    <value>Autorisé</value>
+  </data>
+  <data name="ChoiceAskFirst" xml:space="preserve">
+    <value>Demander d’abord</value>
+  </data>
+  <data name="ChoiceNever" xml:space="preserve">
+    <value>Jamais</value>
+  </data>
+  <data name="ActionsSearch" xml:space="preserve">
+    <value>Chercher dans les actions</value>
+  </data>
+  <data name="ActionsNoneFound" xml:space="preserve">
+    <value>Aucune action ne correspond.</value>
+  </data>
+  <data name="OnlyYou" xml:space="preserve">
+    <value>Vous seul : l’Assistant ne le fait jamais.</value>
+  </data>
+  <data name="OnlyToStop" xml:space="preserve">
+    <value>Seulement pour l’arrêter : vous le lancez vous-même.</value>
+  </data>
+  <data name="OnAKey" xml:space="preserve">
+    <value>Seulement sur une touche du Deck : il faut y choisir quelque chose.</value>
+  </data>
+  <data name="UsesToolFormat" xml:space="preserve">
+    <value>Fait avec « {0} », qui a son propre choix.</value>
   </data>
 </root>

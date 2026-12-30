@@ -61,6 +61,12 @@ sealed class CaptureAiTools(
         "the file's name and folder, and that the Capture tab shows it to copy, put in the File Tray or open. If it's called " +
         "off, or can't be taken, say so in a few words.";
 
+    /// <summary>Its tools as Settings ▸ Assistant ▸ Tools lists them, each with a choice of its own.</summary>
+    public IReadOnlyList<AiToolInfo> Describe() =>
+    [
+        new("capture_screenshot", l.CaptureScreenshotTool, l.CaptureScreenshotToolAbout, Writes: true)
+    ];
+
     public IEnumerable<AITool> GetTools(bool write)
     {
         if (!write)

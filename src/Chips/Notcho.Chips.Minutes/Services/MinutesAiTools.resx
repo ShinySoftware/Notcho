@@ -10,4 +10,16 @@
   <data name="Description" xml:space="preserve">
     <value>Find your recorded meetings and read their summaries, action items and transcripts.</value>
   </data>
+  <data name="MinutesSearchTool" xml:space="preserve">
+    <value>Find meetings</value>
+  </data>
+  <data name="MinutesSearchToolAbout" xml:space="preserve">
+    <value>Finds recorded meetings and their summaries.</value>
+  </data>
+  <data name="MinutesGetTool" xml:space="preserve">
+    <value>Read a meeting</value>
+  </data>
+  <data name="MinutesGetToolAbout" xml:space="preserve">
+    <value>Reads a meeting’s summary, action items and transcript.</value>
+  </data>
 </root>

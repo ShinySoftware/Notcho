@@ -10,4 +10,22 @@
   <data name="Description" xml:space="preserve">
     <value>Voir les fichiers du plateau et lire leur texte ; avec l’écriture activée, y enregistrer du texte dans un fichier.</value>
   </data>
+  <data name="TrayListTool" xml:space="preserve">
+    <value>Voir le plateau</value>
+  </data>
+  <data name="TrayListToolAbout" xml:space="preserve">
+    <value>Liste les fichiers du plateau de fichiers.</value>
+  </data>
+  <data name="TrayReadTool" xml:space="preserve">
+    <value>Lire un fichier</value>
+  </data>
+  <data name="TrayReadToolAbout" xml:space="preserve">
+    <value>Lit le texte d’un fichier du plateau.</value>
+  </data>
+  <data name="TrayAddTextTool" xml:space="preserve">
+    <value>Enregistrer du texte dans le plateau</value>
+  </data>
+  <data name="TrayAddTextToolAbout" xml:space="preserve">
+    <value>Écrit du texte dans un fichier et le met dans le plateau.</value>
+  </data>
 </root>

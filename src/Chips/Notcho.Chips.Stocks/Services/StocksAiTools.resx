@@ -10,4 +10,16 @@
   <data name="Description" xml:space="preserve">
     <value>Prices for the symbols you follow, and any other.</value>
   </data>
+  <data name="StocksQuoteTool" xml:space="preserve">
+    <value>Look up a price</value>
+  </data>
+  <data name="StocksQuoteToolAbout" xml:space="preserve">
+    <value>Gets the latest price of any symbol.</value>
+  </data>
+  <data name="StocksFollowedTool" xml:space="preserve">
+    <value>Your followed symbols</value>
+  </data>
+  <data name="StocksFollowedToolAbout" xml:space="preserve">
+    <value>Reads the symbols you follow and how they’re doing.</value>
+  </data>
 </root>

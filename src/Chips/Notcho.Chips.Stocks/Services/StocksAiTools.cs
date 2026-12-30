@@ -27,6 +27,13 @@ sealed class StocksAiTools(StocksService stocks, IDispatcher dispatcher, TimePro
         "Prices come from Yahoo Finance and may be delayed; say when a market is closed. Symbols are Yahoo's: AAPL, " +
         "SHOP.TO for Toronto, ^GSPC for the S&P 500, BTC-USD for bitcoin. Times are the user's local time.";
 
+    /// <summary>Its tools as Settings ▸ Assistant ▸ Tools lists them, each with a choice of its own.</summary>
+    public IReadOnlyList<AiToolInfo> Describe() =>
+    [
+        new("stocks_quote", l.StocksQuoteTool, l.StocksQuoteToolAbout, Writes: false),
+        new("stocks_followed", l.StocksFollowedTool, l.StocksFollowedToolAbout, Writes: false)
+    ];
+
     public IEnumerable<AITool> GetTools(bool write)
     {
         yield return new HandMadeTool("stocks_quote",

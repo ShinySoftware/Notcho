@@ -10,4 +10,10 @@
   <data name="Description" xml:space="preserve">
     <value>Le temps qu’il fait et les prévisions pour vos lieux.</value>
   </data>
+  <data name="WeatherNowTool" xml:space="preserve">
+    <value>La météo</value>
+  </data>
+  <data name="WeatherNowToolAbout" xml:space="preserve">
+    <value>Lit la météo et les prévisions de vos lieux.</value>
+  </data>
 </root>

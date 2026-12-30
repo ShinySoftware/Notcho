@@ -10,4 +10,22 @@
   <data name="Description" xml:space="preserve">
     <value>Read how your watched sites, ports and certificates are doing, check them now and add watches.</value>
   </data>
+  <data name="UptimeStatusTool" xml:space="preserve">
+    <value>See your watches</value>
+  </data>
+  <data name="UptimeStatusToolAbout" xml:space="preserve">
+    <value>Reads how your sites, ports, names and pings are doing.</value>
+  </data>
+  <data name="UptimeCheckNowTool" xml:space="preserve">
+    <value>Check now</value>
+  </data>
+  <data name="UptimeCheckNowToolAbout" xml:space="preserve">
+    <value>Checks your watches again at once.</value>
+  </data>
+  <data name="UptimeAddWatchTool" xml:space="preserve">
+    <value>Add a watch</value>
+  </data>
+  <data name="UptimeAddWatchToolAbout" xml:space="preserve">
+    <value>Starts watching a site, a port, a name or a ping.</value>
+  </data>
 </root>

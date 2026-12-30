@@ -13,4 +13,34 @@
   <data name="Unavailable" xml:space="preserve">
     <value>Autorisez d’abord l’accès aux contacts dans Paramètres ▸ Contacts.</value>
   </data>
+  <data name="SearchContactsTool" xml:space="preserve">
+    <value>Chercher des contacts</value>
+  </data>
+  <data name="SearchContactsToolAbout" xml:space="preserve">
+    <value>Trouve des personnes dans votre carnet d’adresses.</value>
+  </data>
+  <data name="GetContactTool" xml:space="preserve">
+    <value>Lire un contact</value>
+  </data>
+  <data name="GetContactToolAbout" xml:space="preserve">
+    <value>Lit le détail d’un contact.</value>
+  </data>
+  <data name="CreateContactTool" xml:space="preserve">
+    <value>Ajouter un contact</value>
+  </data>
+  <data name="CreateContactToolAbout" xml:space="preserve">
+    <value>Ajoute quelqu’un à votre carnet d’adresses.</value>
+  </data>
+  <data name="UpdateContactTool" xml:space="preserve">
+    <value>Modifier un contact</value>
+  </data>
+  <data name="UpdateContactToolAbout" xml:space="preserve">
+    <value>Modifie un contact existant.</value>
+  </data>
+  <data name="DeleteContactTool" xml:space="preserve">
+    <value>Supprimer un contact</value>
+  </data>
+  <data name="DeleteContactToolAbout" xml:space="preserve">
+    <value>Retire quelqu’un de votre carnet d’adresses.</value>
+  </data>
 </root>

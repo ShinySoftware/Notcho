@@ -39,6 +39,13 @@ sealed class MinutesAiTools(MinutesService minutes, TimeProvider time, MinutesAi
         "and times HH:mm in the user's local time. You can't start or stop a recording: only the user can, from the " +
         "Minutes tab, its deck key or its shortcut.";
 
+    /// <summary>Its tools as Settings ▸ Assistant ▸ Tools lists them, each with a choice of its own.</summary>
+    public IReadOnlyList<AiToolInfo> Describe() =>
+    [
+        new("minutes_search", l.MinutesSearchTool, l.MinutesSearchToolAbout, Writes: false),
+        new("minutes_get", l.MinutesGetTool, l.MinutesGetToolAbout, Writes: false)
+    ];
+
     public IEnumerable<AITool> GetTools(bool write)
     {
         yield return Tool("minutes_search",

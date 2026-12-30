@@ -26,6 +26,14 @@ sealed class TasksAiTools(TasksService tasks, IDispatcher dispatcher, TimeProvid
         "You can read the user's task lists with list_tasks. Days are yyyy-MM-dd and times HH:mm in the user's local time. " +
         "Before checking off a task, say which one.";
 
+    /// <summary>Its tools as Settings ▸ Assistant ▸ Tools lists them, each with a choice of its own.</summary>
+    public IReadOnlyList<AiToolInfo> Describe() =>
+    [
+        new("list_tasks", l.ListTasksTool, l.ListTasksToolAbout, Writes: false),
+        new("add_task", l.AddTaskTool, l.AddTaskToolAbout, Writes: true),
+        new("complete_task", l.CompleteTaskTool, l.CompleteTaskToolAbout, Writes: true)
+    ];
+
     public IEnumerable<AITool> GetTools(bool write)
     {
         yield return new TaskTool("list_tasks",

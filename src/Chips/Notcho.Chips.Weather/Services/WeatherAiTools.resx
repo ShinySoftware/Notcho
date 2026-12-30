@@ -10,4 +10,10 @@
   <data name="Description" xml:space="preserve">
     <value>The conditions now and the forecast for your places.</value>
   </data>
+  <data name="WeatherNowTool" xml:space="preserve">
+    <value>The weather</value>
+  </data>
+  <data name="WeatherNowToolAbout" xml:space="preserve">
+    <value>Reads the weather and the forecast for your places.</value>
+  </data>
 </root>

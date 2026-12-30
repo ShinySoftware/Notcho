@@ -34,4 +34,10 @@
   <data name="Cancelled" xml:space="preserve">
     <value>The screenshot was called off (Esc).</value>
   </data>
+  <data name="CaptureScreenshotTool" xml:space="preserve">
+    <value>Take a screenshot</value>
+  </data>
+  <data name="CaptureScreenshotToolAbout" xml:space="preserve">
+    <value>Saves a picture of a window, the screen or an area you drag out.</value>
+  </data>
 </root>

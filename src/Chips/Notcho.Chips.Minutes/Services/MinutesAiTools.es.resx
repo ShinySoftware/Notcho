@@ -10,4 +10,16 @@
   <data name="Description" xml:space="preserve">
     <value>Buscar tus reuniones grabadas y leer sus resúmenes, tareas pendientes y transcripciones.</value>
   </data>
+  <data name="MinutesSearchTool" xml:space="preserve">
+    <value>Buscar reuniones</value>
+  </data>
+  <data name="MinutesSearchToolAbout" xml:space="preserve">
+    <value>Encuentra reuniones grabadas y sus resúmenes.</value>
+  </data>
+  <data name="MinutesGetTool" xml:space="preserve">
+    <value>Leer una reunión</value>
+  </data>
+  <data name="MinutesGetToolAbout" xml:space="preserve">
+    <value>Lee el resumen, las tareas y la transcripción de una reunión.</value>
+  </data>
 </root>

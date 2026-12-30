@@ -10,4 +10,22 @@
   <data name="Description" xml:space="preserve">
     <value>See the files in the tray and read their text; with writing on, save text into it as a file.</value>
   </data>
+  <data name="TrayListTool" xml:space="preserve">
+    <value>See the tray</value>
+  </data>
+  <data name="TrayListToolAbout" xml:space="preserve">
+    <value>Lists the files in the File Tray.</value>
+  </data>
+  <data name="TrayReadTool" xml:space="preserve">
+    <value>Read a file</value>
+  </data>
+  <data name="TrayReadToolAbout" xml:space="preserve">
+    <value>Reads the text of a file in the tray.</value>
+  </data>
+  <data name="TrayAddTextTool" xml:space="preserve">
+    <value>Save text to the tray</value>
+  </data>
+  <data name="TrayAddTextToolAbout" xml:space="preserve">
+    <value>Writes some text to a file and puts it in the tray.</value>
+  </data>
 </root>

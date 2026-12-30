@@ -58,4 +58,19 @@
   <data name="OwnToolFormat" xml:space="preserve">
     <value>Usa la herramienta {1} para «{0}»: espera a que esté hecho y dice adónde fue.</value>
   </data>
+  <data name="ListActionsTool" xml:space="preserve">
+    <value>Buscar acciones del Deck</value>
+  </data>
+  <data name="ListActionsToolAbout" xml:space="preserve">
+    <value>Repasa lo que Notcho puede hacer, como una tecla del Deck.</value>
+  </data>
+  <data name="RunActionTool" xml:space="preserve">
+    <value>Ejecutar una acción del Deck</value>
+  </data>
+  <data name="RunActionToolAbout" xml:space="preserve">
+    <value>Hace lo que hace una tecla del Deck, con una opción para cada acción.</value>
+  </data>
+  <data name="NeverFormat" xml:space="preserve">
+    <value>El usuario ha elegido que el Asistente nunca ejecute «{0}» (Ajustes ▸ Asistente ▸ Herramientas), así que no se puede: díselo.</value>
+  </data>
 </root>

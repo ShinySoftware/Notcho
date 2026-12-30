@@ -10,4 +10,16 @@
   <data name="Description" xml:space="preserve">
     <value>Read what you've copied lately; with writing on, copy text for you.</value>
   </data>
+  <data name="ClipboardHistoryTool" xml:space="preserve">
+    <value>Read what you copied</value>
+  </data>
+  <data name="ClipboardHistoryToolAbout" xml:space="preserve">
+    <value>Sees the text you copied lately.</value>
+  </data>
+  <data name="ClipboardCopyTool" xml:space="preserve">
+    <value>Copy text</value>
+  </data>
+  <data name="ClipboardCopyToolAbout" xml:space="preserve">
+    <value>Puts some text on the clipboard.</value>
+  </data>
 </root>

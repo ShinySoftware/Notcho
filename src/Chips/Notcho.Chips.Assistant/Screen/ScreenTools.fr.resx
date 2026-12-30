@@ -49,4 +49,22 @@
   <data name="SwitchOnAllow" xml:space="preserve">
     <value>Puis autorisez l'Enregistrement de l'écran quand Notcho le demande.</value>
   </data>
+  <data name="ScreenLookTool" xml:space="preserve">
+    <value>Regarder l’écran</value>
+  </data>
+  <data name="ScreenLookToolAbout" xml:space="preserve">
+    <value>Prend une image de votre écran pour répondre à son sujet.</value>
+  </data>
+  <data name="ScreenPointTool" xml:space="preserve">
+    <value>Montrer quelque chose</value>
+  </data>
+  <data name="ScreenPointToolAbout" xml:space="preserve">
+    <value>Montre où se trouve quelque chose avec un cercle, un instant.</value>
+  </data>
+  <data name="ScreenMarkTool" xml:space="preserve">
+    <value>Annoter l’écran</value>
+  </data>
+  <data name="ScreenMarkToolAbout" xml:space="preserve">
+    <value>Dessine un cercle, une flèche, un cadre ou un surlignage pour vous montrer quelque chose.</value>
+  </data>
 </root>

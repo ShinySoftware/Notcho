@@ -13,4 +13,34 @@
   <data name="Unavailable" xml:space="preserve">
     <value>Allow contacts access in Settings ▸ Contacts first.</value>
   </data>
+  <data name="SearchContactsTool" xml:space="preserve">
+    <value>Search contacts</value>
+  </data>
+  <data name="SearchContactsToolAbout" xml:space="preserve">
+    <value>Finds people in your address book.</value>
+  </data>
+  <data name="GetContactTool" xml:space="preserve">
+    <value>Read a contact</value>
+  </data>
+  <data name="GetContactToolAbout" xml:space="preserve">
+    <value>Reads one contact’s details.</value>
+  </data>
+  <data name="CreateContactTool" xml:space="preserve">
+    <value>Add a contact</value>
+  </data>
+  <data name="CreateContactToolAbout" xml:space="preserve">
+    <value>Adds someone new to your address book.</value>
+  </data>
+  <data name="UpdateContactTool" xml:space="preserve">
+    <value>Change a contact</value>
+  </data>
+  <data name="UpdateContactToolAbout" xml:space="preserve">
+    <value>Edits a contact already there.</value>
+  </data>
+  <data name="DeleteContactTool" xml:space="preserve">
+    <value>Delete a contact</value>
+  </data>
+  <data name="DeleteContactToolAbout" xml:space="preserve">
+    <value>Removes someone from your address book.</value>
+  </data>
 </root>

@@ -116,7 +116,7 @@
     <value>Tools</value>
   </data>
   <data name="ToolsFooter" xml:space="preserve">
-    <value>What the Assistant may use while it answers. Changes apply from the next message. With changes allowed, it’s asked to confirm before deleting or changing anything.</value>
+    <value>What the Assistant may use while it answers. Changes apply from the next message. With changes allowed, it’s asked to confirm before deleting or changing anything. Each tool has its own choice too: Allowed, Ask first (you allow each use on a card in the conversation) or Never.</value>
   </data>
   <data name="NoTools" xml:space="preserve">
     <value>No chip offers tools here.</value>
@@ -211,5 +211,53 @@
   </data>
   <data name="ScreenPermissionsFooter" xml:space="preserve">
     <value>Screen Recording lets the Assistant see the screen. Accessibility lets it read an app's buttons and fields, so it points at the right one.</value>
+  </data>
+  <data name="EachToolFormat" xml:space="preserve">
+    <value>Each tool ({0})</value>
+  </data>
+  <data name="EachToolNote" xml:space="preserve">
+    <value>Allowed, Ask first or Never, tool by tool.</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="ToolsRead" xml:space="preserve">
+    <value>Reads</value>
+  </data>
+  <data name="ToolsWrite" xml:space="preserve">
+    <value>Changes things</value>
+  </data>
+  <data name="ToolsWriteOff" xml:space="preserve">
+    <value>Given only with Allow changes on.</value>
+  </data>
+  <data name="ChoiceAllowed" xml:space="preserve">
+    <value>Allowed</value>
+  </data>
+  <data name="ChoiceAskFirst" xml:space="preserve">
+    <value>Ask first</value>
+  </data>
+  <data name="ChoiceNever" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="ActionsSearch" xml:space="preserve">
+    <value>Search the actions</value>
+  </data>
+  <data name="ActionsNoneFound" xml:space="preserve">
+    <value>No action matches.</value>
+  </data>
+  <data name="OnlyYou" xml:space="preserve">
+    <value>Only you: the Assistant never does it.</value>
+  </data>
+  <data name="OnlyToStop" xml:space="preserve">
+    <value>Only to stop it: you start it yourself.</value>
+  </data>
+  <data name="OnAKey" xml:space="preserve">
+    <value>Only on a Deck key: it needs something picked there.</value>
+  </data>
+  <data name="UsesToolFormat" xml:space="preserve">
+    <value>Done with “{0}”, which has its own choice.</value>
   </data>
 </root>

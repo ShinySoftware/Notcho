@@ -55,6 +55,17 @@ public sealed class AssistantSettings : ChipSettings
     }
 
     /// <summary>
+    /// The person's choice for each tool, and each part of a tool (a Deck action under <c>run_action</c>), that isn't
+    /// its default (see <see cref="AssistantToolRules.Line"/>: <c>name|choice</c>, a part as <c>tool/part|choice</c>).
+    /// Synced with the source switches. The switches stay the masters: a choice counts only while its source is given.
+    /// </summary>
+    public IReadOnlyList<string> AssistantToolChoices
+    {
+        get => this.List(nameof(this.AssistantToolChoices)) ?? [];
+        set => this.Set(nameof(this.AssistantToolChoices), value.ToArray());
+    }
+
+    /// <summary>
     /// Talking to the Assistant: a key held anywhere opens the notch on it and listens. Off unless turned on. It can be on
     /// with Dictation, each on its own key; the key pressed last has the microphone (see <see cref="VoiceInputs"/>).
     /// </summary>
@@ -133,6 +144,15 @@ public sealed class AssistantSettings : ChipSettings
         else
             this.AssistantToolsOn = on ? [.. this.AssistantToolsOn, source.Id] : this.AssistantToolsOn.Where(x => x != source.Id).ToList();
     }
+
+    /// <summary>The choice for a tool, or one of its parts, or <paramref name="fallback"/> (its default) when none was made.</summary>
+    /// <remarks>A method, not a property: every public property of a chip's settings is read as a setting of its own.</remarks>
+    public AiToolChoice ToolChoice(string tool, string? part, AiToolChoice fallback)
+        => AssistantToolRules.Read(this.AssistantToolChoices).TryGetValue(AssistantToolRules.Key(tool, part), out var choice) ? choice : fallback;
+
+    /// <summary>Keeps a tool's (or a part's) choice; one that's its default isn't kept, so a later default reaches it.</summary>
+    public void SetToolChoice(string tool, string? part, AiToolChoice choice, AiToolChoice fallback)
+        => this.AssistantToolChoices = AssistantToolRules.With(this.AssistantToolChoices, AssistantToolRules.Key(tool, part), choice, fallback);
 
     /// <summary>The service that answers now: the one chosen, else the first set up; null when none is.</summary>
     /// <remarks>A method, not a property: every public property of a chip's settings is read as a setting of its own.</remarks>

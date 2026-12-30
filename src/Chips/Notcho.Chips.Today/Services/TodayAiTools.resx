@@ -10,4 +10,16 @@
   <data name="Description" xml:space="preserve">
     <value>Read what your day holds, and gather what got done, the meetings and what’s still open.</value>
   </data>
+  <data name="TodayOverviewTool" xml:space="preserve">
+    <value>Your day</value>
+  </data>
+  <data name="TodayOverviewToolAbout" xml:space="preserve">
+    <value>Reads today’s plan, or tomorrow’s.</value>
+  </data>
+  <data name="TodayWrapupTool" xml:space="preserve">
+    <value>Wrap up the day</value>
+  </data>
+  <data name="TodayWrapupToolAbout" xml:space="preserve">
+    <value>Gathers what got done today and what’s still open.</value>
+  </data>
 </root>

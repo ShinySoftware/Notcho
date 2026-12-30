@@ -28,6 +28,12 @@ sealed class WeatherAiTools(WeatherService weather, IDispatcher dispatcher, Weat
         "weather_now gives the weather for the user's places only: where they are (if they allow it) and the places they " +
         "added in Settings ▸ Weather. Times are each place's local time. Use the temperature unit it gives.";
 
+    /// <summary>Its tools as Settings ▸ Assistant ▸ Tools lists them, each with a choice of its own.</summary>
+    public IReadOnlyList<AiToolInfo> Describe() =>
+    [
+        new("weather_now", l.WeatherNowTool, l.WeatherNowToolAbout, Writes: false)
+    ];
+
     public IEnumerable<AITool> GetTools(bool write)
     {
         yield return new HandMadeTool("weather_now",

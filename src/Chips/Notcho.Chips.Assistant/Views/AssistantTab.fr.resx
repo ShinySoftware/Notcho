@@ -103,4 +103,28 @@
   <data name="TokensFormat" xml:space="preserve">
     <value>{0} entrée · {1} sortie</value>
   </data>
+  <data name="ApprovalAsking" xml:space="preserve">
+    <value>Autoriser ?</value>
+  </data>
+  <data name="ApprovalAllow" xml:space="preserve">
+    <value>Autoriser</value>
+  </data>
+  <data name="ApprovalDont" xml:space="preserve">
+    <value>Refuser</value>
+  </data>
+  <data name="ApprovalAllowed" xml:space="preserve">
+    <value>Autorisé</value>
+  </data>
+  <data name="ApprovalDeclined" xml:space="preserve">
+    <value>Refusé : rien n’a été fait</value>
+  </data>
+  <data name="ApprovalTimedOut" xml:space="preserve">
+    <value>Pas de réponse à temps : rien n’a été fait</value>
+  </data>
+  <data name="ApprovalStopped" xml:space="preserve">
+    <value>Arrêté : rien n’a été fait</value>
+  </data>
+  <data name="ApprovalNote" xml:space="preserve">
+    <value>Demandé d’abord, comme le disent Réglages ▸ Assistant ▸ Outils.</value>
+  </data>
 </root>

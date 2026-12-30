@@ -34,4 +34,10 @@
   <data name="Cancelled" xml:space="preserve">
     <value>La capture d'écran a été annulée (Échap).</value>
   </data>
+  <data name="CaptureScreenshotTool" xml:space="preserve">
+    <value>Faire une capture d’écran</value>
+  </data>
+  <data name="CaptureScreenshotToolAbout" xml:space="preserve">
+    <value>Enregistre une image d’une fenêtre, de l’écran ou d’une zone que vous tracez.</value>
+  </data>
 </root>

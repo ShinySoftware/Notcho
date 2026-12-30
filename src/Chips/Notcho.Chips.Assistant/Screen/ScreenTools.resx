@@ -49,4 +49,22 @@
   <data name="SwitchOnAllow" xml:space="preserve">
     <value>Then allow Screen Recording there when Notcho asks.</value>
   </data>
+  <data name="ScreenLookTool" xml:space="preserve">
+    <value>Look at the screen</value>
+  </data>
+  <data name="ScreenLookToolAbout" xml:space="preserve">
+    <value>Takes a picture of your screen to answer about it.</value>
+  </data>
+  <data name="ScreenPointTool" xml:space="preserve">
+    <value>Point at something</value>
+  </data>
+  <data name="ScreenPointToolAbout" xml:space="preserve">
+    <value>Shows where something is with a ring, for a moment.</value>
+  </data>
+  <data name="ScreenMarkTool" xml:space="preserve">
+    <value>Mark the screen</value>
+  </data>
+  <data name="ScreenMarkToolAbout" xml:space="preserve">
+    <value>Draws a circle, an arrow, a box or a highlight to show you something.</value>
+  </data>
 </root>

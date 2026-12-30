@@ -19,7 +19,9 @@ public enum DeckAiRefusal
     /// <summary>It needs a script, or an address, a file or some text that only a key's editor gives.</summary>
     NeedsPicking,
     /// <summary>The Assistant has a tool of its own for it, which waits for what it makes (<see cref="DeckAiRules.OwnTools"/>).</summary>
-    OwnTool
+    OwnTool,
+    /// <summary>The person set it to Never in Settings ▸ Assistant ▸ Tools.</summary>
+    Never
 }
 
 /// <summary>What was wrong with the parameters the Assistant gave, from <see cref="DeckAiRules.Read"/>.</summary>
@@ -91,11 +93,39 @@ public static partial class DeckAiRules
     [GeneratedRegex("^#?([0-9a-fA-F]{6})$")]
     private static partial Regex Hex { get; }
 
-    /// <summary>Whether <c>list_actions</c> shows it: available here, something a key does, and needing nothing only a key's editor gives.</summary>
-    public static bool IsListed(DeckAction action) => action.IsAvailable && !action.NeedsPicking && !NotActions.Contains(action.Id) && !OwnTools.ContainsKey(action.Id);
+    /// <summary>
+    /// Whether <c>list_actions</c> shows it: available here, something a key does, needing nothing only a key's editor
+    /// gives, and not set to Never by the person (<paramref name="choice"/>, its choice in Settings ▸ Assistant ▸ Tools).
+    /// </summary>
+    public static bool IsListed(DeckAction action, AiToolChoice choice = AiToolChoice.Allowed)
+        => IsOffered(action) && !action.NeedsPicking && !OwnTools.ContainsKey(action.Id) && choice != AiToolChoice.Never;
 
-    /// <summary>Why the model may not run <paramref name="action"/> now; <paramref name="isOn"/> is whether it's lit, so a press would stop it.</summary>
-    public static DeckAiRefusal Refusal(DeckAction? action, bool isOn)
+    /// <summary>Whether Settings ▸ Assistant ▸ Tools lists it under <c>run_action</c>: available here and something a key does.</summary>
+    public static bool IsOffered(DeckAction action) => action.IsAvailable && !NotActions.Contains(action.Id);
+
+    /// <summary>
+    /// Its choice before the person picks one: Ask first for what runs scripts or Shortcuts (left to a key for now, as they
+    /// need one picked, so this holds for any that comes to need none), Allowed for the rest.
+    /// </summary>
+    public static AiToolChoice DefaultChoice(DeckAction action) => action.NeedsScripts ? AiToolChoice.AskFirst : AiToolChoice.Allowed;
+
+    /// <summary>What limits its choice in Settings: only the person (no choice), its own tool (that tool's choice), a key's editor (no choice), or only stopping it.</summary>
+    public static AiToolPartRule RuleOf(DeckAction action)
+    {
+        if (PersonOnly.Contains(action.Id))
+            return AiToolPartRule.PersonOnly;
+        if (OwnTools.ContainsKey(action.Id))
+            return AiToolPartRule.OwnTool;
+        if (action.NeedsPicking)
+            return AiToolPartRule.OnAKey;
+        return StartsOnlyByPerson.Contains(action.Id) ? AiToolPartRule.OnlyToStop : AiToolPartRule.None;
+    }
+
+    /// <summary>
+    /// Why the model may not run <paramref name="action"/> now; <paramref name="isOn"/> is whether it's lit, so a press would
+    /// stop it, and <paramref name="choice"/> the person's choice for it. Never refuses it even when it's named directly.
+    /// </summary>
+    public static DeckAiRefusal Refusal(DeckAction? action, bool isOn, AiToolChoice choice = AiToolChoice.Allowed)
     {
         if (action == null || NotActions.Contains(action.Id))
             return DeckAiRefusal.Unknown;
@@ -103,6 +133,8 @@ public static partial class DeckAiRules
             return DeckAiRefusal.PersonOnly;
         if (OwnTools.ContainsKey(action.Id))
             return DeckAiRefusal.OwnTool;
+        if (choice == AiToolChoice.Never)
+            return DeckAiRefusal.Never;
         if (StartsOnlyByPerson.Contains(action.Id) && !isOn)
             return DeckAiRefusal.StartsOnlyByPerson;
         if (action.NeedsPicking)
@@ -113,11 +145,11 @@ public static partial class DeckAiRules
     /// <summary>
     /// The listed actions a search finds, in the catalogue's order: every word asked for starts a word of the action's id,
     /// name, group or one of its choices, ignoring case and accents; failing that, those any word does. Everything listed
-    /// for no query.
+    /// for no query. <paramref name="choiceOf"/> gives each action's choice, so what's Never is never found.
     /// </summary>
-    public static IReadOnlyList<DeckAction> Find(IEnumerable<DeckAction> actions, string? query)
+    public static IReadOnlyList<DeckAction> Find(IEnumerable<DeckAction> actions, string? query, Func<DeckAction, AiToolChoice>? choiceOf = null)
     {
-        var listed = actions.Where(IsListed).ToList();
+        var listed = actions.Where(a => IsListed(a, choiceOf?.Invoke(a) ?? AiToolChoice.Allowed)).ToList();
         var wanted = Words(query ?? "");
         if (wanted.Count == 0)
             return listed;

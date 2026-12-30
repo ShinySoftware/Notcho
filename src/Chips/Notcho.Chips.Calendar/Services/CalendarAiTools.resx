@@ -13,4 +13,40 @@
   <data name="Unavailable" xml:space="preserve">
     <value>Allow calendar access in Settings ▸ Calendar first.</value>
   </data>
+  <data name="ListCalendarsTool" xml:space="preserve">
+    <value>List calendars</value>
+  </data>
+  <data name="ListCalendarsToolAbout" xml:space="preserve">
+    <value>Sees which calendars you have.</value>
+  </data>
+  <data name="SearchEventsTool" xml:space="preserve">
+    <value>Search events</value>
+  </data>
+  <data name="SearchEventsToolAbout" xml:space="preserve">
+    <value>Finds events by words or dates.</value>
+  </data>
+  <data name="GetEventTool" xml:space="preserve">
+    <value>Read an event</value>
+  </data>
+  <data name="GetEventToolAbout" xml:space="preserve">
+    <value>Reads one event’s details.</value>
+  </data>
+  <data name="CreateEventTool" xml:space="preserve">
+    <value>Add an event</value>
+  </data>
+  <data name="CreateEventToolAbout" xml:space="preserve">
+    <value>Puts a new event on a calendar.</value>
+  </data>
+  <data name="UpdateEventTool" xml:space="preserve">
+    <value>Change an event</value>
+  </data>
+  <data name="UpdateEventToolAbout" xml:space="preserve">
+    <value>Moves or edits an event already there.</value>
+  </data>
+  <data name="DeleteEventTool" xml:space="preserve">
+    <value>Delete an event</value>
+  </data>
+  <data name="DeleteEventToolAbout" xml:space="preserve">
+    <value>Removes an event from its calendar.</value>
+  </data>
 </root>

@@ -23,6 +23,7 @@ public sealed class AssistantService(
     IDispatcher dispatcher,
     ILogger<AssistantService> logger,
     TimeProvider time,
+    AssistantApprovals approvals,
     GuideMarks? guide = null) : IDisposable
 {
     /// <summary>How many conversations the list shows, newest first.</summary>
@@ -178,7 +179,7 @@ public sealed class AssistantService(
             var session = await next();
             if (session != null)
             {
-                this.open = new AssistantAgentSession(session, attachmentStore);
+                this.open = new AssistantAgentSession(session, attachmentStore, approvals);
                 var runner = new AgentRunner(this.open);
                 runner.BusyChanged += this.OnBusyChanged;
                 runner.RunPreparing += this.OnRunPreparing;

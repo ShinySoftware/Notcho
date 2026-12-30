@@ -10,14 +10,17 @@ namespace Notcho.Services;
 /// What every Assistant turn is given: who it is and where it runs, the time now, the tools of each chip's source that's
 /// on and available (the writing ones only where they're allowed), and <c>render_ui</c> to draw A2UI surfaces in the
 /// AgentView. All of it per turn rather than per session, so a switch changed in Settings or a permission given applies
-/// from the next message of an open conversation.
+/// from the next message of an open conversation. Each tool's own choice applies here too, for every source alike: one
+/// that's Never isn't given, and one that's Ask first waits for the person's Allow on a card in the conversation
+/// (<see cref="AssistantApprovals"/>) before it runs; a source never asks itself.
 /// </summary>
 /// <remarks>Registered by Shiny.AiConversation (not [Singleton]), so it runs once per turn, not twice.</remarks>
 public sealed class AssistantInterceptor(
     IEnumerable<IAiToolSource> sources,
     AssistantSettings settings,
     TimeProvider time,
-    ILogger<AssistantInterceptor> logger) : ISessionInterceptor
+    ILogger<AssistantInterceptor> logger,
+    AssistantApprovals? approvals = null) : ISessionInterceptor
 {
     const string Persona =
         """
@@ -30,7 +33,7 @@ public sealed class AssistantInterceptor(
         """;
 
     /// <summary>With writing allowed: Settings says the Assistant confirms before it changes anything, and this is that.</summary>
-    const string ConfirmChanges = "Before you create, change or delete anything with the {0} tools, say exactly what you'll do and ask the user to confirm with ask_user; only go ahead once they have.";
+    const string ConfirmChanges = "Before you create, change or delete anything with the {0} tools, say exactly what you'll do and ask the user to confirm with ask_user; only go ahead once they have. A tool whose description says it shows the user a card to allow it asks them itself: call that one directly.";
 
     const string ReadOnly = "You can only read with the {0} tools: you can't change anything there, so say so if asked to.";
 
@@ -131,7 +134,9 @@ public sealed class AssistantInterceptor(
             var tools = (source is ITurnAiToolSource turn ? turn.GetTools(write, context) : source.GetTools(write)).ToList();
             foreach (var clash in tools.Where(t => given.Contains(t.Name)))
                 logger.LogWarning("The {Source} tools' {Tool} has the name of one already given: left out", source.Id, clash.Name);
-            foreach (var tool in tools.Where(t => given.Add(t.Name)))
+            var sessionId = context.Session?.SessionId;
+            var ask = (AssistantAsk request, CancellationToken ct) => approvals?.AskAsync(sessionId, request, ct) ?? Task.FromResult(AssistantApproval.NoOneToAsk);
+            foreach (var tool in Chosen(source, tools.Where(t => given.Add(t.Name)), settings, ask))
                 context.AddTool(tool);
             var instructions = source.Instructions ?? "";
             var rule = write ? ConfirmChanges : source.HasWriteTools ? WritingOff : ReadOnly;
@@ -143,4 +148,119 @@ public sealed class AssistantInterceptor(
             logger.LogWarning(ex, "The {Source} tools couldn't be given", source.Id);
         }
     }
+
+    /// <summary>
+    /// A source's tools as the person chose them in Settings ▸ Assistant ▸ Tools: one that's Never left out (the model is
+    /// told nothing of it), one that's Ask first, or that has parts (the Deck's actions) of which some may be, made to ask
+    /// through <paramref name="ask"/> before it runs; the rest as they are.
+    /// </summary>
+    internal static IReadOnlyList<AITool> Chosen(IAiToolSource source, IEnumerable<AITool> tools, AssistantSettings settings, Func<AssistantAsk, CancellationToken, Task<AssistantApproval>> ask)
+    {
+        IReadOnlyList<AiToolInfo> described;
+        try
+        {
+            described = source.Describe();
+        }
+        catch (Exception)
+        {
+            described = [];
+        }
+        var infos = described.GroupBy(i => i.Name, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        AITool? Choose(AITool tool)
+        {
+            var info = infos.GetValueOrDefault(tool.Name);
+            var choice = settings.ToolChoice(tool.Name, null, info?.Default ?? AiToolChoice.Allowed);
+            if (choice == AiToolChoice.Never)
+                return null;
+            if (tool is AIFunction function && (choice == AiToolChoice.AskFirst || info?.PartOf != null))
+                return new AskFirstFunction(function, source.Id, info, choice == AiToolChoice.AskFirst, settings, ask);
+            // A tool that can't be made to wait can't ask first: it isn't given rather than run unasked.
+            return choice == AiToolChoice.AskFirst ? null : tool;
+        }
+        return tools.Select(Choose).OfType<AITool>().ToList();
+    }
+}
+
+/// <summary>
+/// A tool that asks the person before it runs: the whole tool when its choice is Ask first, or the part a call is for when
+/// that part's is (a Deck action). Its description tells the model the person is asked, and that it needn't ask them
+/// itself; a call they don't allow isn't run, and the model is told why in the call's result.
+/// </summary>
+sealed class AskFirstFunction(
+    AIFunction inner,
+    string sourceId,
+    AiToolInfo? info,
+    bool always,
+    AssistantSettings settings,
+    Func<AssistantAsk, CancellationToken, Task<AssistantApproval>> ask) : DelegatingAIFunction(inner)
+{
+    const string Asks = "Each call shows the user a card in the conversation to allow it or not before it runs, so call it directly rather than asking them first with ask_user.";
+    const string PartsAsk = "Where list_actions marks an action asks_first, calling it shows the user a card to allow it or not before it runs, so call it directly rather than asking them first with ask_user.";
+
+    const string Declined = "The user declined, so {0} wasn't done. Don't try it again unless they ask for it.";
+    const string TimedOut = "The user didn't answer in time, so {0} wasn't done. Ask them whether they still want it.";
+    const string Stopped = "The turn was stopped before the user answered, so {0} wasn't done.";
+    const string NoOneToAsk = "{0} needs the user to allow it on a card in the Assistant's conversation, which can't be shown for this message (it was spoken), so it wasn't done. Ask them to type the request in the conversation, or to change its choice in Settings ▸ Assistant ▸ Tools.";
+
+    /// <summary>The most characters of any one argument the card shows.</summary>
+    const int MostShown = 120;
+
+    public override string Description => always
+        ? $"{base.Description} {Asks}"
+        : $"{base.Description} {PartsAsk}";
+
+    protected override async ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+    {
+        var part = Part(arguments);
+        var asks = always || part is { IsLocked: false } p && settings.ToolChoice(this.Name, p.Id, p.Default) == AiToolChoice.AskFirst;
+        if (!asks)
+            return await base.InvokeCoreAsync(arguments, cancellationToken).ConfigureAwait(false);
+
+        var title = part?.Title ?? info?.Title ?? this.Name;
+        var answer = await ask(new AssistantAsk(sourceId, this.Name, title, Detail(arguments)), cancellationToken).ConfigureAwait(false);
+        var refusal = answer switch
+        {
+            AssistantApproval.Allowed => null,
+            AssistantApproval.TimedOut => TimedOut,
+            AssistantApproval.Stopped => Stopped,
+            AssistantApproval.NoOneToAsk => NoOneToAsk,
+            _ => Declined
+        };
+        if (refusal == null)
+            return await base.InvokeCoreAsync(arguments, cancellationToken).ConfigureAwait(false);
+        return String.Format(System.Globalization.CultureInfo.InvariantCulture, refusal, $"\"{title}\"");
+    }
+
+    /// <summary>The part the call names, or none (or the tool's own reading of it failing: then the tool's choice alone counts).</summary>
+    AiToolPart? Part(AIFunctionArguments arguments)
+    {
+        try
+        {
+            return info?.PartOf?.Invoke(arguments);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>What the call was given, for the card: each argument by name, cut short, so the person sees what they allow.</summary>
+    internal static string Detail(AIFunctionArguments arguments)
+    {
+        var lines = arguments
+            .Where(a => a.Value != null)
+            .Select(a => (a.Key, Text: Shown(a.Value)))
+            .Where(a => a.Text.Length > 0)
+            .Select(a => $"{a.Key}: {(a.Text.Length > MostShown ? a.Text[..MostShown] + "…" : a.Text)}");
+        return String.Join("\n", lines);
+    }
+
+    static string Shown(object? value) => value switch
+    {
+        System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.String } e => e.GetString() ?? "",
+        System.Text.Json.JsonElement e => e.GetRawText(),
+        string s => s,
+        IFormattable f => f.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+        _ => value?.ToString() ?? ""
+    };
 }

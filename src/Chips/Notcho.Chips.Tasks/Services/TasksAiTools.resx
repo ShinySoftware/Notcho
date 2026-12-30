@@ -10,4 +10,22 @@
   <data name="Description" xml:space="preserve">
     <value>Read your task lists, and add tasks and check them off.</value>
   </data>
+  <data name="ListTasksTool" xml:space="preserve">
+    <value>Read your tasks</value>
+  </data>
+  <data name="ListTasksToolAbout" xml:space="preserve">
+    <value>Sees your lists and what’s on them.</value>
+  </data>
+  <data name="AddTaskTool" xml:space="preserve">
+    <value>Add a task</value>
+  </data>
+  <data name="AddTaskToolAbout" xml:space="preserve">
+    <value>Puts a new task on one of your lists.</value>
+  </data>
+  <data name="CompleteTaskTool" xml:space="preserve">
+    <value>Check off a task</value>
+  </data>
+  <data name="CompleteTaskToolAbout" xml:space="preserve">
+    <value>Marks a task as done.</value>
+  </data>
 </root>

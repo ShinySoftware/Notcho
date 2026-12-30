@@ -27,6 +27,13 @@ sealed class PortsAiTools(PortsService ports, IDispatcher dispatcher, PortsAiToo
         "ports_list gives what's listening on this computer's localhost, the user's own servers first. Before stopping " +
         "anything with ports_stop, say which process and port and wait for the user to agree; Notcho itself can't be stopped.";
 
+    /// <summary>Its tools as Settings ▸ Assistant ▸ Tools lists them, each with a choice of its own.</summary>
+    public IReadOnlyList<AiToolInfo> Describe() =>
+    [
+        new("ports_list", l.PortsListTool, l.PortsListToolAbout, Writes: false),
+        new("ports_stop", l.PortsStopTool, l.PortsStopToolAbout, Writes: true) { Default = AiToolChoice.AskFirst }
+    ];
+
     public IEnumerable<AITool> GetTools(bool write)
     {
         yield return Tool("ports_list",

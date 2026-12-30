@@ -49,4 +49,22 @@
   <data name="SwitchOnAllow" xml:space="preserve">
     <value>Luego permite la Grabación de pantalla cuando Notcho lo pida.</value>
   </data>
+  <data name="ScreenLookTool" xml:space="preserve">
+    <value>Mirar la pantalla</value>
+  </data>
+  <data name="ScreenLookToolAbout" xml:space="preserve">
+    <value>Toma una imagen de tu pantalla para responder sobre ella.</value>
+  </data>
+  <data name="ScreenPointTool" xml:space="preserve">
+    <value>Señalar algo</value>
+  </data>
+  <data name="ScreenPointToolAbout" xml:space="preserve">
+    <value>Muestra dónde está algo con un anillo, por un momento.</value>
+  </data>
+  <data name="ScreenMarkTool" xml:space="preserve">
+    <value>Marcar la pantalla</value>
+  </data>
+  <data name="ScreenMarkToolAbout" xml:space="preserve">
+    <value>Dibuja un círculo, una flecha, un recuadro o un resaltado para mostrarte algo.</value>
+  </data>
 </root>

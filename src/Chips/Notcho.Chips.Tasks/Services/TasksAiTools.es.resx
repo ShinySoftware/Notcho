@@ -10,4 +10,22 @@
   <data name="Description" xml:space="preserve">
     <value>Leer tus listas de tareas, agregar tareas y marcarlas.</value>
   </data>
+  <data name="ListTasksTool" xml:space="preserve">
+    <value>Leer tus tareas</value>
+  </data>
+  <data name="ListTasksToolAbout" xml:space="preserve">
+    <value>Ve tus listas y lo que hay en ellas.</value>
+  </data>
+  <data name="AddTaskTool" xml:space="preserve">
+    <value>Añadir una tarea</value>
+  </data>
+  <data name="AddTaskToolAbout" xml:space="preserve">
+    <value>Pone una tarea nueva en una de tus listas.</value>
+  </data>
+  <data name="CompleteTaskTool" xml:space="preserve">
+    <value>Marcar una tarea</value>
+  </data>
+  <data name="CompleteTaskToolAbout" xml:space="preserve">
+    <value>Marca una tarea como hecha.</value>
+  </data>
 </root>

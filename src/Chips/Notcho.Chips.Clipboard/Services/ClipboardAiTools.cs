@@ -41,6 +41,13 @@ sealed class ClipboardAiTools(ClipboardService clipboard, IDispatcher dispatcher
         "The clipboard history is private: use clipboard_history only when the user refers to something they copied, " +
         "and quote no more of it than they need. Times are the user's local time.";
 
+    /// <summary>Its tools as Settings ▸ Assistant ▸ Tools lists them, each with a choice of its own.</summary>
+    public IReadOnlyList<AiToolInfo> Describe() =>
+    [
+        new("clipboard_history", l.ClipboardHistoryTool, l.ClipboardHistoryToolAbout, Writes: false),
+        new("clipboard_copy", l.ClipboardCopyTool, l.ClipboardCopyToolAbout, Writes: true)
+    ];
+
     public IEnumerable<AITool> GetTools(bool write)
     {
         yield return new HandMadeTool("clipboard_history",

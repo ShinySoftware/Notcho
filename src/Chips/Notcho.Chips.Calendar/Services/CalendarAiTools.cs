@@ -29,6 +29,17 @@ sealed class CalendarAiTools(CalendarService calendar, IServiceProvider services
         "and wait for the user to agree.";
 
     // Built (with every capability) the first time they're asked for.
+    /// <summary>Its tools as Settings ▸ Assistant ▸ Tools lists them, each with a choice of its own.</summary>
+    public IReadOnlyList<AiToolInfo> Describe() =>
+    [
+        new("list_calendars", l.ListCalendarsTool, l.ListCalendarsToolAbout, Writes: false),
+        new("search_events", l.SearchEventsTool, l.SearchEventsToolAbout, Writes: false),
+        new("get_event", l.GetEventTool, l.GetEventToolAbout, Writes: false),
+        new("create_event", l.CreateEventTool, l.CreateEventToolAbout, Writes: true),
+        new("update_event", l.UpdateEventTool, l.UpdateEventToolAbout, Writes: true),
+        new("delete_event", l.DeleteEventTool, l.DeleteEventToolAbout, Writes: true)
+    ];
+
     public IEnumerable<AITool> GetTools(bool write) => services.GetRequiredService<CalendarAITools>().Tools
         .Where(t => write || ReadOnly.Contains(t.Name));
 }

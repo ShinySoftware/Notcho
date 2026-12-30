@@ -13,4 +13,40 @@
   <data name="Unavailable" xml:space="preserve">
     <value>Autorisez d’abord l’accès au calendrier dans Paramètres ▸ Calendrier.</value>
   </data>
+  <data name="ListCalendarsTool" xml:space="preserve">
+    <value>Lister les calendriers</value>
+  </data>
+  <data name="ListCalendarsToolAbout" xml:space="preserve">
+    <value>Voit quels calendriers vous avez.</value>
+  </data>
+  <data name="SearchEventsTool" xml:space="preserve">
+    <value>Chercher des événements</value>
+  </data>
+  <data name="SearchEventsToolAbout" xml:space="preserve">
+    <value>Trouve des événements par mots ou par dates.</value>
+  </data>
+  <data name="GetEventTool" xml:space="preserve">
+    <value>Lire un événement</value>
+  </data>
+  <data name="GetEventToolAbout" xml:space="preserve">
+    <value>Lit le détail d’un événement.</value>
+  </data>
+  <data name="CreateEventTool" xml:space="preserve">
+    <value>Ajouter un événement</value>
+  </data>
+  <data name="CreateEventToolAbout" xml:space="preserve">
+    <value>Met un nouvel événement dans un calendrier.</value>
+  </data>
+  <data name="UpdateEventTool" xml:space="preserve">
+    <value>Modifier un événement</value>
+  </data>
+  <data name="UpdateEventToolAbout" xml:space="preserve">
+    <value>Déplace ou modifie un événement existant.</value>
+  </data>
+  <data name="DeleteEventTool" xml:space="preserve">
+    <value>Supprimer un événement</value>
+  </data>
+  <data name="DeleteEventToolAbout" xml:space="preserve">
+    <value>Retire un événement de son calendrier.</value>
+  </data>
 </root>

@@ -10,4 +10,10 @@
   <data name="Description" xml:space="preserve">
     <value>Convertir des montants d’une devise à l’autre, au cours du jour ou d’un jour passé.</value>
   </data>
+  <data name="CurrencyConvertTool" xml:space="preserve">
+    <value>Convertir une somme</value>
+  </data>
+  <data name="CurrencyConvertToolAbout" xml:space="preserve">
+    <value>Convertit un montant au cours du jour ou d’un jour passé.</value>
+  </data>
 </root>

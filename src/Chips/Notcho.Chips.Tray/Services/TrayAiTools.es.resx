@@ -10,4 +10,22 @@
   <data name="Description" xml:space="preserve">
     <value>Ver los archivos de la bandeja y leer su texto; con la escritura activada, guardar texto en ella como archivo.</value>
   </data>
+  <data name="TrayListTool" xml:space="preserve">
+    <value>Ver la bandeja</value>
+  </data>
+  <data name="TrayListToolAbout" xml:space="preserve">
+    <value>Lista los archivos de la bandeja de archivos.</value>
+  </data>
+  <data name="TrayReadTool" xml:space="preserve">
+    <value>Leer un archivo</value>
+  </data>
+  <data name="TrayReadToolAbout" xml:space="preserve">
+    <value>Lee el texto de un archivo de la bandeja.</value>
+  </data>
+  <data name="TrayAddTextTool" xml:space="preserve">
+    <value>Guardar texto en la bandeja</value>
+  </data>
+  <data name="TrayAddTextToolAbout" xml:space="preserve">
+    <value>Escribe un texto en un archivo y lo pone en la bandeja.</value>
+  </data>
 </root>

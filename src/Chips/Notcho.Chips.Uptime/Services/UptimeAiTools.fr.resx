@@ -10,4 +10,22 @@
   <data name="Description" xml:space="preserve">
     <value>Lire l’état de vos sites, ports et certificats surveillés, les vérifier tout de suite et en ajouter.</value>
   </data>
+  <data name="UptimeStatusTool" xml:space="preserve">
+    <value>Voir vos surveillances</value>
+  </data>
+  <data name="UptimeStatusToolAbout" xml:space="preserve">
+    <value>Lit l’état de vos sites, ports, noms et pings.</value>
+  </data>
+  <data name="UptimeCheckNowTool" xml:space="preserve">
+    <value>Vérifier maintenant</value>
+  </data>
+  <data name="UptimeCheckNowToolAbout" xml:space="preserve">
+    <value>Vérifie de nouveau vos surveillances tout de suite.</value>
+  </data>
+  <data name="UptimeAddWatchTool" xml:space="preserve">
+    <value>Ajouter une surveillance</value>
+  </data>
+  <data name="UptimeAddWatchToolAbout" xml:space="preserve">
+    <value>Commence à surveiller un site, un port, un nom ou un ping.</value>
+  </data>
 </root>

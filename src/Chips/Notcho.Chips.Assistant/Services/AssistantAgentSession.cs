@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
+using System.Threading.Channels;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Text.Json.Nodes;
@@ -20,7 +22,7 @@ namespace Notcho.Services;
 /// sent with files is read back with them: an image or a PDF from the attachment store, a text file by its name (the
 /// model was given its text, which the person never saw).
 /// </summary>
-sealed partial class AssistantAgentSession(IAiSession session, IAiAttachmentStore attachments) : IAgentHistorySession
+sealed partial class AssistantAgentSession(IAiSession session, IAiAttachmentStore attachments, AssistantApprovals? approvals = null) : IAgentHistorySession
 {
     /// <summary>The most messages read back on opening: the start of a very long conversation stays in the store.</summary>
     const int MaxMessages = 400;
@@ -33,13 +35,41 @@ sealed partial class AssistantAgentSession(IAiSession session, IAiAttachmentStor
 
     public string ThreadId => session.SessionId;
 
-    /// <summary>One turn, timed for usage (<c>assistant.turn</c>): how long a reply takes, and whether it failed, by the error's type only.</summary>
+    /// <summary>
+    /// One turn, timed for usage (<c>assistant.turn</c>): how long a reply takes, and whether it failed, by the error's type
+    /// only. The session's events go to the view in their order, and any card asking the person about a tool set to Ask
+    /// first (<see cref="AssistantApprovals"/>) goes in among them as it's asked, while the call waits for the answer.
+    /// </summary>
     public async IAsyncEnumerable<BaseEvent> RunAsync(RunAgentInput input, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         using var turn = Usage.Time("assistant.turn");
-        await using var events = session.RunAgUiAsync(input, cancellationToken).GetAsyncEnumerator(cancellationToken);
-        while (await Next(events, turn).ConfigureAwait(false))
-            yield return events.Current;
+        var events = Channel.CreateUnbounded<BaseEvent>(new UnboundedChannelOptions { SingleReader = true });
+        using var asking = approvals?.Show(session.SessionId, e => events.Writer.TryWrite(e));
+        var pumped = Pump(session.RunAgUiAsync(input, cancellationToken), events.Writer, turn, cancellationToken);
+        await foreach (var next in events.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
+            yield return next;
+        // The session's failure, if it failed, reaches the view as it always did.
+        (await pumped.ConfigureAwait(false))?.Throw();
+    }
+
+    /// <summary>Moves the session's events into the run's channel, and closes it once they end; a failure is handed back to be thrown.</summary>
+    static async Task<ExceptionDispatchInfo?> Pump(IAsyncEnumerable<BaseEvent> run, ChannelWriter<BaseEvent> writer, Activity? turn, CancellationToken ct)
+    {
+        try
+        {
+            await using var events = run.GetAsyncEnumerator(ct);
+            while (await Next(events, turn).ConfigureAwait(false))
+                writer.TryWrite(events.Current);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return ExceptionDispatchInfo.Capture(ex);
+        }
+        finally
+        {
+            writer.TryComplete();
+        }
     }
 
     /// <summary>The turn's next event; a failure marks the turn's timing as an error before it goes on to the view.</summary>

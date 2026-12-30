@@ -10,4 +10,16 @@
   <data name="Description" xml:space="preserve">
     <value>Lire ce que contient votre journée, et rassembler ce qui a été fait, les réunions et ce qui reste à faire.</value>
   </data>
+  <data name="TodayOverviewTool" xml:space="preserve">
+    <value>Votre journée</value>
+  </data>
+  <data name="TodayOverviewToolAbout" xml:space="preserve">
+    <value>Lit le programme d’aujourd’hui, ou de demain.</value>
+  </data>
+  <data name="TodayWrapupTool" xml:space="preserve">
+    <value>Faire le bilan de la journée</value>
+  </data>
+  <data name="TodayWrapupToolAbout" xml:space="preserve">
+    <value>Rassemble ce qui a été fait aujourd’hui et ce qui reste.</value>
+  </data>
 </root>

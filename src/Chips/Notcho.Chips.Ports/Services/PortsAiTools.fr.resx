@@ -10,4 +10,16 @@
   <data name="Description" xml:space="preserve">
     <value>Lister ce qui écoute sur cet ordinateur, avec son processus et son projet, et arrêter un serveur.</value>
   </data>
+  <data name="PortsListTool" xml:space="preserve">
+    <value>Voir ce qui écoute</value>
+  </data>
+  <data name="PortsListToolAbout" xml:space="preserve">
+    <value>Liste les serveurs qui tournent sur cet ordinateur et leurs ports.</value>
+  </data>
+  <data name="PortsStopTool" xml:space="preserve">
+    <value>Arrêter un processus</value>
+  </data>
+  <data name="PortsStopToolAbout" xml:space="preserve">
+    <value>Arrête le programme derrière un port.</value>
+  </data>
 </root>

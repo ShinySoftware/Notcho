@@ -25,6 +25,12 @@ sealed class CurrencyAiTools(CurrencyRates rates, TimeProvider time, CurrencyAiT
         "Convert money with currency_convert rather than from rates you remember: it gives today's rate, or a past day's close. " +
         "Currencies are ISO codes (USD, EUR, JPY).";
 
+    /// <summary>Its tools as Settings ▸ Assistant ▸ Tools lists them, each with a choice of its own.</summary>
+    public IReadOnlyList<AiToolInfo> Describe() =>
+    [
+        new("currency_convert", l.CurrencyConvertTool, l.CurrencyConvertToolAbout, Writes: false)
+    ];
+
     public IEnumerable<AITool> GetTools(bool write)
     {
         yield return new HandMadeTool("currency_convert",

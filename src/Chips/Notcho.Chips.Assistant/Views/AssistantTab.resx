@@ -103,4 +103,28 @@
   <data name="TokensFormat" xml:space="preserve">
     <value>{0} in · {1} out</value>
   </data>
+  <data name="ApprovalAsking" xml:space="preserve">
+    <value>Allow this?</value>
+  </data>
+  <data name="ApprovalAllow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="ApprovalDont" xml:space="preserve">
+    <value>Don’t</value>
+  </data>
+  <data name="ApprovalAllowed" xml:space="preserve">
+    <value>Allowed</value>
+  </data>
+  <data name="ApprovalDeclined" xml:space="preserve">
+    <value>Not allowed: not done</value>
+  </data>
+  <data name="ApprovalTimedOut" xml:space="preserve">
+    <value>No answer in time: not done</value>
+  </data>
+  <data name="ApprovalStopped" xml:space="preserve">
+    <value>Stopped: not done</value>
+  </data>
+  <data name="ApprovalNote" xml:space="preserve">
+    <value>Asked first, as Settings ▸ Assistant ▸ Tools says.</value>
+  </data>
 </root>

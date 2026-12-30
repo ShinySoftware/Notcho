@@ -111,7 +111,7 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | Notcho channel id (`INotchoChannel.Id`) | On the wire between computers (`/link/v1/c/<id>`), so an older Notcho has to know it | Lower case letters, digits and dashes, unique, never renamed. |
 | Notcho stream id (`INotchoStream.Id`) | On the wire between computers (`/link/v1/s/<id>`) | Lower case letters, digits and dashes, unique among streams, never renamed. |
 | AI tool source id (`IAiToolSource.Id`) | The Assistant's tool switches (`AssistantToolsOff`, `AssistantToolsWrite`) | Lower case, unique, never renamed: the chip's id (`contacts`, `calendar`, `tasks`, `deck`). |
-| AI tool name (an `AITool`'s `Name`) | What the model calls, across every chip's tools in one turn | Unique across chips: a clash is dropped and logged, the first source (by id) keeping it. |
+| AI tool name (an `AITool`'s `Name`) | What the model calls, across every chip's tools in one turn; each tool's choice (`AssistantToolChoices`) | Unique across chips: a clash is dropped and logged, the first source (by id) keeping it. Never renamed. |
 | Quick tool id (`QuickTool.Id`) | Where each is put (`QuickToolsBar`, `QuickToolsNotch`) | `<source id>.<what>` (`capture.area`, `draw.pen`), unique, never renamed. |
 | Photo target id (`IPhotoTarget.Id`) | What a phone's Scan page names to send a picture to | Lower case, unique, never renamed (`assistant`). |
 | Voice input id (`IVoiceInput.Id`) | Which push-to-talk feature has the turn (`VoiceInputs.TakeAsync`), what the phone's Microphone page offers | Lower case, unique, never renamed (`dictation`, `assistant`, `captions`). |
@@ -198,8 +198,11 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   `IsReady`. Never a reference to the Assistant chip, and never a client of their own.
 - **Tools** come from chips: an `IAiToolSource` (`chip.AiTools<T>()`, registered by it alone) gives its read tools always
   and its writing ones only with `AssistantToolsWrite` on for it. `AssistantInterceptor` adds them per turn, so Settings
-  and permissions apply at once. A tool source never adds approval cards: read or write is the Settings switch, and its
-  `Instructions` say what to confirm first. A tool is written by hand (SDK `AiToolKit.cs`: `HandMadeTool` or
+  and permissions apply at once. A tool source never asks the person itself: approval is Settings' per-tool choice
+  (below), applied by the Assistant for every source alike, and its `Instructions` say what to confirm first. Every
+  source describes its tools for Settings (`Describe()`: an `AiToolInfo` each, its name, a title and a line in the
+  person's words in all three languages, whether it writes, and its `Default`), and `AssistantToolChoiceTests` checks that
+  every registered source describes every tool it gives. A tool is written by hand (SDK `AiToolKit.cs`: `HandMadeTool` or
   `AiToolKit.Tool`, a JSON schema and a function, its arguments read with `ToolArgs` or `AiToolKit`'s `Text`, `Flag`,
   `Number`, `Day` and `Cut`), never made from a method by reflection, which NativeAOT can't do; it answers compact JSON
   built from `JsonNode`s, or a sentence when there's nothing to give. Its name starts with its source's id
@@ -237,6 +240,26 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
     `PersonOnly` (`minutes.record`) and runs `StartsOnlyByPerson` (the camera bubble, On air's cards, the lights'
     music) only to stop them. An action AGENTS.md says only a person's press starts goes in one of those two lists as
     it's added.
+- **Each tool's choice** (Settings ▸ Assistant ▸ Tools, under each source, folded away to start with: its read tools
+  apart from those that change things) is **Allowed**, **Ask first** or **Never**, kept in `AssistantToolChoices`
+  (`name|choice` lines, a part as `tool/part|choice`, only what differs from its default; synced, never in `Usage`). The
+  source switch and Allow changes stay the masters: a choice counts only while its tool is given. The rules are
+  `AssistantToolRules` and `AssistantInterceptor.Chosen` (tested): Never isn't given and the model is told nothing of it;
+  Ask first is wrapped (`AskFirstFunction`), its description saying the person is asked. Everything is Allowed to start
+  with but `ports_stop` (`Default`) and what runs scripts or Shortcuts (`DeckAiRules.DefaultChoice`), which ask first. A
+  tool with parts gives them as `AiToolInfo.Parts`, and `PartOf` names the part a call is for: every Deck action under
+  `run_action`, grouped as the catalogue groups them, with a search that filters the rows in place; the Deck reads the
+  choices through the SDK's `IAiToolChoices` (the Assistant's), so `DeckAiRules` leaves a Never action out of
+  `list_actions`, refuses it by name (`DeckAiRefusal.Never`) and marks one that asks first `asks_first`. `PersonOnly` is
+  "Only you", `OwnTools` points at its tool and one that `NeedsPicking` is only on a key, all without a choice;
+  `StartsOnlyByPerson` has one, for stopping it.
+- **Ask first** is Notcho's own, as Shiny.AiConversation's AG-UI bridge interrupts only for `ask_user`, which ends the
+  run and leaves the answer to the model: the wrapped call waits on `AssistantApprovals`, which posts an AG-UI activity
+  (`notcho-approval`) into the run the AgentView is drawing (`AssistantAgentSession.RunAsync` merges it among the
+  session's events), drawn by `AssistantApprovalCard` with Allow and Don't. Only that press answers; no answer within
+  `AssistantApprovals.Wait` (two minutes), the turn stopping, or no conversation on screen (a spoken turn) is a no, and
+  the call's result tells the model why. `Usage` `assistant.tool.asked` and `assistant.tool.declined`, with the source's
+  id only, never the arguments.
 - **Screen** (`Screen/`, tool source `screen`, the plan `docs/plans/assistant-screen.md`) is the one source off until
   switched on (`IAiToolSource.OnByDefault` false, `AssistantToolsOn`), Guide only so far: `screen_look`, `screen_point`,
   `screen_mark`, never a click or a key. A look is the head's `IScreenFeed` (a still of the display with the window in

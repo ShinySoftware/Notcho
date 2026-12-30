@@ -28,6 +28,16 @@ sealed class ContactsAiTools(ContactsService contacts, IServiceProvider services
         "contact and what will change, and wait for the user to agree.";
 
     // Built (with every capability) the first time they're asked for, never on a head without a contact store.
+    /// <summary>Its tools as Settings ▸ Assistant ▸ Tools lists them, each with a choice of its own.</summary>
+    public IReadOnlyList<AiToolInfo> Describe() =>
+    [
+        new("search_contacts", l.SearchContactsTool, l.SearchContactsToolAbout, Writes: false),
+        new("get_contact", l.GetContactTool, l.GetContactToolAbout, Writes: false),
+        new("create_contact", l.CreateContactTool, l.CreateContactToolAbout, Writes: true),
+        new("update_contact", l.UpdateContactTool, l.UpdateContactToolAbout, Writes: true),
+        new("delete_contact", l.DeleteContactTool, l.DeleteContactToolAbout, Writes: true)
+    ];
+
     public IEnumerable<AITool> GetTools(bool write) => services.GetRequiredService<ContactAITools>().Tools
         .Where(t => write || ReadOnly.Contains(t.Name));
 }

@@ -66,6 +66,14 @@ sealed class TrayAiTools(FileTrayService tray, IDispatcher dispatcher, IEnumerab
         "The File Tray holds files the user put there to work with. Use tray_list to see them and tray_read for a file's text " +
         "when the user refers to one. Pictures are read as the text in them, where this computer can; a file's text may be cut short.";
 
+    /// <summary>Its tools as Settings ▸ Assistant ▸ Tools lists them, each with a choice of its own.</summary>
+    public IReadOnlyList<AiToolInfo> Describe() =>
+    [
+        new("tray_list", l.TrayListTool, l.TrayListToolAbout, Writes: false),
+        new("tray_read", l.TrayReadTool, l.TrayReadToolAbout, Writes: false),
+        new("tray_add_text", l.TrayAddTextTool, l.TrayAddTextToolAbout, Writes: true)
+    ];
+
     public IEnumerable<AITool> GetTools(bool write)
     {
         yield return new HandMadeTool("tray_list",

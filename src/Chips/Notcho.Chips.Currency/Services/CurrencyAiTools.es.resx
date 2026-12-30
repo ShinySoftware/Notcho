@@ -10,4 +10,10 @@
   <data name="Description" xml:space="preserve">
     <value>Convertir importes entre divisas, al cambio de hoy o de un día pasado.</value>
   </data>
+  <data name="CurrencyConvertTool" xml:space="preserve">
+    <value>Convertir dinero</value>
+  </data>
+  <data name="CurrencyConvertToolAbout" xml:space="preserve">
+    <value>Convierte una cantidad al cambio de hoy o de un día pasado.</value>
+  </data>
 </root>

@@ -31,6 +31,13 @@ sealed class TodayAiTools(TodayService today, TodayWrapUp wrapUp, IDispatcher di
         "time, what's to do, tomorrow, markets and headlines, with the weather. today_wrapup gathers what got done today, " +
         "the meetings and what's still open; write any recap yourself from it. Days are yyyy-MM-dd and times HH:mm, local.";
 
+    /// <summary>Its tools as Settings ▸ Assistant ▸ Tools lists them, each with a choice of its own.</summary>
+    public IReadOnlyList<AiToolInfo> Describe() =>
+    [
+        new("today_overview", l.TodayOverviewTool, l.TodayOverviewToolAbout, Writes: false),
+        new("today_wrapup", l.TodayWrapupTool, l.TodayWrapupToolAbout, Writes: false)
+    ];
+
     public IEnumerable<AITool> GetTools(bool write)
     {
         yield return Tool("today_overview",

@@ -58,4 +58,19 @@
   <data name="OwnToolFormat" xml:space="preserve">
     <value>Utilisez l'outil {1} pour « {0} » : il attend que ce soit fait et dit où c'est allé.</value>
   </data>
+  <data name="ListActionsTool" xml:space="preserve">
+    <value>Chercher des actions du Deck</value>
+  </data>
+  <data name="ListActionsToolAbout" xml:space="preserve">
+    <value>Parcourt ce que Notcho sait faire, comme une touche du Deck.</value>
+  </data>
+  <data name="RunActionTool" xml:space="preserve">
+    <value>Lancer une action du Deck</value>
+  </data>
+  <data name="RunActionToolAbout" xml:space="preserve">
+    <value>Fait ce que fait une touche du Deck, avec un choix pour chaque action.</value>
+  </data>
+  <data name="NeverFormat" xml:space="preserve">
+    <value>L’utilisateur a choisi que l’Assistant ne lance jamais « {0} » (Réglages ▸ Assistant ▸ Outils) : ce n’est donc pas possible, dites-le-lui.</value>
+  </data>
 </root>

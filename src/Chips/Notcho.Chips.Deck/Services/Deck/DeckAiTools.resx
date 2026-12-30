@@ -58,4 +58,19 @@
   <data name="OwnToolFormat" xml:space="preserve">
     <value>Use the {1} tool for "{0}": it waits for it to be done and says where it went.</value>
   </data>
+  <data name="ListActionsTool" xml:space="preserve">
+    <value>Find Deck actions</value>
+  </data>
+  <data name="ListActionsToolAbout" xml:space="preserve">
+    <value>Looks through what Notcho can do as a Deck key would.</value>
+  </data>
+  <data name="RunActionTool" xml:space="preserve">
+    <value>Run a Deck action</value>
+  </data>
+  <data name="RunActionToolAbout" xml:space="preserve">
+    <value>Does what a Deck key does, with a choice for each action.</value>
+  </data>
+  <data name="NeverFormat" xml:space="preserve">
+    <value>The user has set "{0}" never to be run by the Assistant (Settings ▸ Assistant ▸ Tools), so it can't be done: tell them so.</value>
+  </data>
 </root>

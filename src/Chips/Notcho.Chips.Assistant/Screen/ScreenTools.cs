@@ -104,6 +104,14 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
           "(what they're looking at, an error, a page), don't just say you can't see it: tell them how to let you, in " +
           $"these words: \"{this.l.SwitchOn}{(this.feed.Permission == CapturePermission.Granted ? "" : " " + this.l.SwitchOnAllow)}\"";
 
+    /// <summary>Its tools as Settings ▸ Assistant ▸ Tools lists them, each with a choice of its own.</summary>
+    public IReadOnlyList<AiToolInfo> Describe() =>
+    [
+        new("screen_look", this.l.ScreenLookTool, this.l.ScreenLookToolAbout, Writes: false),
+        new("screen_point", this.l.ScreenPointTool, this.l.ScreenPointToolAbout, Writes: false),
+        new("screen_mark", this.l.ScreenMarkTool, this.l.ScreenMarkToolAbout, Writes: false)
+    ];
+
     public IEnumerable<AITool> GetTools(bool write) => this.Tools(null);
 
     public IEnumerable<AITool> GetTools(bool write, TurnContext turn) => this.Tools(turn);

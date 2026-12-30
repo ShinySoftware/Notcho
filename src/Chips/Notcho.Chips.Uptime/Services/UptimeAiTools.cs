@@ -33,6 +33,14 @@ sealed class UptimeAiTools(UptimeService uptime, IDispatcher dispatcher, TimePro
         "uptime_status lists what Uptime watches from this computer (sites, ports, names, pings and certificates) and how " +
         "each is doing. A watch is down only after two failed checks in a row. Times are the user's local time.";
 
+    /// <summary>Its tools as Settings ▸ Assistant ▸ Tools lists them, each with a choice of its own.</summary>
+    public IReadOnlyList<AiToolInfo> Describe() =>
+    [
+        new("uptime_status", l.UptimeStatusTool, l.UptimeStatusToolAbout, Writes: false),
+        new("uptime_check_now", l.UptimeCheckNowTool, l.UptimeCheckNowToolAbout, Writes: true),
+        new("uptime_add_watch", l.UptimeAddWatchTool, l.UptimeAddWatchToolAbout, Writes: true)
+    ];
+
     public IEnumerable<AITool> GetTools(bool write)
     {
         yield return Tool("uptime_status",

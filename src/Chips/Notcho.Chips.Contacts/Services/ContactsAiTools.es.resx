@@ -13,4 +13,34 @@
   <data name="Unavailable" xml:space="preserve">
     <value>Permite primero el acceso a los contactos en Ajustes ▸ Contactos.</value>
   </data>
+  <data name="SearchContactsTool" xml:space="preserve">
+    <value>Buscar contactos</value>
+  </data>
+  <data name="SearchContactsToolAbout" xml:space="preserve">
+    <value>Encuentra personas en tu libreta de direcciones.</value>
+  </data>
+  <data name="GetContactTool" xml:space="preserve">
+    <value>Leer un contacto</value>
+  </data>
+  <data name="GetContactToolAbout" xml:space="preserve">
+    <value>Lee los detalles de un contacto.</value>
+  </data>
+  <data name="CreateContactTool" xml:space="preserve">
+    <value>Añadir un contacto</value>
+  </data>
+  <data name="CreateContactToolAbout" xml:space="preserve">
+    <value>Añade a alguien nuevo a tu libreta de direcciones.</value>
+  </data>
+  <data name="UpdateContactTool" xml:space="preserve">
+    <value>Cambiar un contacto</value>
+  </data>
+  <data name="UpdateContactToolAbout" xml:space="preserve">
+    <value>Edita un contacto que ya existe.</value>
+  </data>
+  <data name="DeleteContactTool" xml:space="preserve">
+    <value>Eliminar un contacto</value>
+  </data>
+  <data name="DeleteContactToolAbout" xml:space="preserve">
+    <value>Quita a alguien de tu libreta de direcciones.</value>
+  </data>
 </root>
