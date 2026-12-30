@@ -44,17 +44,13 @@ agents alike. The README's **How it works** has the detail of each feature; this
   chip takes `IEnumerable<IThing>` and uses the first, so a head without one (Linux, mostly) just hides the feature
   (`IsSupported`, the tab's `IsAvailable`, the Settings page's `IsShown`).
 - **Updates** are an `IAppUpdater` per head (Core's `Platform/IAppUpdater.cs`), found and offered by `UpdateService` from
-  the GitHub releases, which offers only a release that carries this head's file (`AssetName`). `MacAppUpdater` swaps in
-  the signed zip's bundle (checked by its signature and team); `WindowsAppUpdater` runs the release's Inno Setup
-  installer for this architecture silently with `/RELAUNCH` (`ReleaseAssets.WindowsInstallerArguments`; Notcho.iss opens
-  Notcho again only with that flag, so a silent deploy still doesn't), then quits; `LinuxAppUpdater` installs the .deb or
-  .rpm, whichever dpkg or rpm says owns `/opt/notcho/Notcho.Linux`, through `pkexec` and the system's package manager
-  (`LinuxPackageInstall`: apt-get or dpkg, dnf, zypper or rpm), then starts the new version as it quits. Neither the
-  installer nor the packages are signed, so both download through `ReleaseDownload`, which refuses a file the release's
-  `SHA256SUMS.txt` doesn't list or that doesn't match. A copy an updater can't update (`CanInstall` false: a build run from
-  its output folder, a Windows copy without the installer's uninstaller beside it, a Linux one no package owns) never
-  checks, and Settings shows no updates. The asset names are `ReleaseAssets`, tested against a real release; the release
-  workflow's names and SHA256SUMS.txt are what installed copies look for, so never rename them.
+  the GitHub releases on the same terms everywhere (releases, and betas too with `UpdatePreviews` on), in the same update
+  window and Settings ▸ General rows; a release is offered only once it carries this head's file (`AssetName`), so one
+  still being built isn't. `MacAppUpdater` installs the signed zip's bundle over itself (checked by its signature and
+  team), automatically too with `UpdateAutomatically`. `WindowsAppUpdater` and `LinuxAppUpdater` say `OpensDownload`: the
+  button is Download in Browser, which opens this architecture's setup.exe (Windows) or the release's page with the .deb
+  and .rpm (Linux), and nothing installs by itself (no automatic switch). The file names are the release workflow's
+  (`UpdateChoiceTests` pins them against a real release): never rename them.
 - **DI** is Shiny's generator: `[Singleton]` classes, registered per project by the generated
   `Add<Chip>ChipServices()`.
 - **Permissions** a chip needs the system to allow (`IChipPermission`, `chip.Permission<T>()`) show under Settings ▸
@@ -206,6 +202,9 @@ here is a gap nobody wrote down: add it.
 - **Clones told from copies in Duplicates, on Windows and Linux**: Reason. Only APFS makes clones and says which they are.
 - **Scan's text on Linux** (`IScreenCapture.ReadsFileText`): Reason. No text recognition comes with the system.
 - **The share sheet on Linux** (`IShareSheet`): Reason. Linux desktops have none.
+- **Installing an update on Windows and Linux** (`IAppUpdater.OpensDownload`): Reason. Their installer and packages aren't
+  signed, and a Linux package needs root and the system's own package manager, so the person installs the download;
+  they're told of it as a Mac is.
 - **Focus on Windows** (`IFocusMode`): Reason. Windows' Do Not Disturb has no setting an app may change.
 - **Game controllers from phones on Windows** (`IVirtualGamepads`): Gap. Taken out with NativeAOT (7.1), as its ViGEmBus
   client couldn't run ahead of time; a source-generated one brings it back.

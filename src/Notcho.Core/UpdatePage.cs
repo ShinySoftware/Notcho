@@ -62,7 +62,10 @@ public sealed class UpdatePage : ContentPage
             {
                 this.download,
                 Button(l.Later, null, Ui.Raised, Ui.Text, this.Close),
-                Button(l.InstallAndRestart, "arrow.down.circle.fill", Ui.Blue, Colors.White, () => _ = this.InstallAsync())
+                // Where the head doesn't install (Windows, Linux), the button is the release's download in the browser.
+                updates.OpensDownload
+                    ? Button(l.DownloadInBrowser, "arrow.down.circle.fill", Ui.Blue, Colors.White, () => _ = this.OpenDownloadAsync())
+                    : Button(l.InstallAndRestart, "arrow.down.circle.fill", Ui.Blue, Colors.White, () => _ = this.InstallAsync())
             }
         };
 
@@ -271,6 +274,26 @@ public sealed class UpdatePage : ContentPage
             // Whatever went wrong here, the release's page has the download to install by hand.
             this.download.IsVisible = true;
             this.SetInstalling(false);
+        }
+    }
+
+    /// <summary>
+    /// Opens the release's download in the browser, for the person to install, and closes the window: there's nothing
+    /// more to wait for here. A failure stays on the page with the release's page to try instead.
+    /// </summary>
+    async Task OpenDownloadAsync()
+    {
+        try
+        {
+            await this.updates.InstallAsync(new Progress<double>(_ => { }));
+            this.Close();
+        }
+        catch (Exception ex)
+        {
+            this.footerRow.Height = new GridLength(InstallingFooterHeight);
+            this.status.TextColor = Ui.Red;
+            this.status.Text = this.l.InstallFailedFormat(ex.Message);
+            this.status.IsVisible = true;
         }
     }
 

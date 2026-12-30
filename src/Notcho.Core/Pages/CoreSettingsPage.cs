@@ -872,9 +872,23 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
             IconSource = Ui.SymbolSource("arrow.down.circle.fill", 16, Ui.Blue),
             IsSelectable = false
         };
-        var install = Button(this.l.InstallAndRestart, () => { });
+        // Where the head doesn't install (Windows, Linux), the button opens the release's download in the browser.
+        var install = Button(updates.OpensDownload ? this.l.DownloadInBrowser : this.l.InstallAndRestart, () => { });
         install.Command = new Command(async () =>
         {
+            if (updates.OpensDownload)
+            {
+                try
+                {
+                    await updates.InstallAsync(new Progress<double>(_ => { }));
+                }
+                catch (Exception ex)
+                {
+                    version.Description = this.l.InstallFailedFormat(ex.Message);
+                }
+                return;
+            }
+
             install.IsEnabled = false;
             version.Description = this.l.Downloading;
             try
@@ -911,7 +925,7 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
             return this.l.Installing;
         if (updates.WaitingOn is { Length: > 0 } reason)
             return this.l.UpdateWaitingFormat(reason);
-        if (updates.WaitingOn != null || (settings.UpdateAutomatically && updates.Available?.Version != settings.SkippedUpdate))
+        if (updates.WaitingOn != null || (!updates.OpensDownload && settings.UpdateAutomatically && updates.Available?.Version != settings.SkippedUpdate))
             return this.l.UpdateInstallsByItself;
         return this.l.YouHaveFormat(updates.CurrentVersion);
     }
@@ -1028,14 +1042,18 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
             previews.Description = this.l.UpdatePreviewsNote;
             section.Cells.Add(previews);
 
-            // Turning it on doesn't install at once: the update waits a minute, then for nothing to be going on.
-            var automatic = Switch(this.l.UpdateAutomatically, "arrow.triangle.2.circlepath", Ui.Green, settings.UpdateAutomatically, on =>
+            // Turning it on doesn't install at once: the update waits a minute, then for nothing to be going on. Not where
+            // a release is downloaded in the browser, which nothing does by itself.
+            if (!updates.OpensDownload)
             {
-                settings.UpdateAutomatically = on;
-                updates.ConsiderAutoInstall();
-            });
-            automatic.Description = this.l.UpdateAutomaticallyNote;
-            section.Cells.Add(automatic);
+                var automatic = Switch(this.l.UpdateAutomatically, "arrow.triangle.2.circlepath", Ui.Green, settings.UpdateAutomatically, on =>
+                {
+                    settings.UpdateAutomatically = on;
+                    updates.ConsiderAutoInstall();
+                });
+                automatic.Description = this.l.UpdateAutomaticallyNote;
+                section.Cells.Add(automatic);
+            }
         }
         // The feedback chip's page, by its id (Core never references a chip), where this build has it.
         if (this.services.GetRequiredService<ChipRegistry>().SettingsPages().Any(p => p.IsShown && p.Id == FeedbackPageId))

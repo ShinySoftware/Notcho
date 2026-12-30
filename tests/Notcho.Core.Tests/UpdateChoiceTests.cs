@@ -17,6 +17,16 @@ public sealed class UpdateChoiceTests
         public Task InstallAsync(AppRelease release, IProgress<double> progress, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
+    /// <summary>The Windows and Linux heads' names (WindowsAppUpdater, LinuxAppUpdater), which open the download instead.</summary>
+    sealed class Download(string pattern) : IAppUpdater
+    {
+        public string AssetName(string version) => String.Format(pattern, version);
+
+        public bool OpensDownload => true;
+
+        public Task InstallAsync(AppRelease release, IProgress<double> progress, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
     static readonly IAppUpdater Updater = new MacZips();
 
     static JsonElement Real()
@@ -146,5 +156,19 @@ public sealed class UpdateChoiceTests
         var shuffled = List(("v1.4.1", false, true), ("v5.1.0", false, true), ("v3.0.0", false, true), ("v1.10.0", false, true));
 
         Assert.Equal("5.1.0", UpdateService.ToOffer(shuffled, Updater, "1.4.0", previews: true)?.Version);
+    }
+
+    [Theory]
+    [InlineData("Notcho-{0}-windows-x64-setup.exe")]
+    [InlineData("Notcho-{0}-windows-arm64-setup.exe")]
+    [InlineData("Notcho-{0}-linux-x64.deb")]
+    [InlineData("Notcho-{0}-linux-arm64.deb")]
+    public void WindowsAndLinuxAreOfferedTheSameRelease(string pattern)
+    {
+        var offered = UpdateService.ToOffer(Real(), new Download(pattern), "1.4.1", previews: true);
+
+        Assert.NotNull(offered);
+        Assert.Equal("5.1.0", offered.Version);
+        Assert.Equal($"https://github.com/ShinySoftware/Notcho/releases/download/v5.1.0/{String.Format(pattern, "5.1.0")}", offered.Download.ToString());
     }
 }

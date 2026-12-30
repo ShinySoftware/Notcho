@@ -247,6 +247,9 @@
   <data name="InstallAndRestart" xml:space="preserve">
     <value>Installer et redémarrer</value>
   </data>
+  <data name="DownloadInBrowser" xml:space="preserve">
+    <value>Télécharger dans le navigateur</value>
+  </data>
   <data name="Downloading" xml:space="preserve">
     <value>Téléchargement…</value>
   </data>
