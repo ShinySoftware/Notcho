@@ -335,7 +335,7 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   `ChipTabIdsTests` fails on a tab without one.
 - **Tabs with parts** (`TabOptions.PartOf`): a tab can be shown as a part of another (Units and Currency of Calculator,
   In use and Ports of Processes, RSS and Social of News, Minutes of Episode, the World clock of Timer, Clean's keyboard
-  and screen of Tidy; pinned in `ChipTabIdsTests`), so the list is shorter without merging chips. A host named for the
+  and screen and the Disk map of Tidy; pinned in `ChipTabIdsTests`), so the list is shorter without merging chips. A host named for the
   whole family says its own segment's name with `PartName` (Tidy is Clean in the list, Disk space on its switch). A part has no row; in the panel its host has a switch
   along the top (`TabFamilyView`, made by `TabFactory.Build`, host first, parts by `GroupOrder`), each segment opening that
   tab. Otherwise a part is a whole tab by its own id: built, rebuilt, refreshed and given its gear as itself, opened by a
@@ -823,6 +823,31 @@ The design, so it isn't redone:
   window of its own; the edges watched with Raw Input beside `GetCursorPos`, so a push against an edge is seen; the
   person's own hands with the hooks taking nothing). Both drive and are driven; Windows' is untried on a PC. Linux has
   neither.
+
+## Disk map (part of Clean)
+
+- Chip `diskmap`, tab `DiskMap` (a part of Tidy's, under the Clean tab's switch between Disk space and Keyboard and screen;
+  never a widget), no Settings page and no settings, usage `diskmap.scan` (timed, with counts and the kind of place only)
+  and `diskmap.trash` (the outcome and file or folder); never a path or a name. Tab names: Disk map, Carte du disque,
+  Mapa del disco.
+- **Only on a press** (Scan, Scan again): the home folder, a disk (`MapPlaces.Disks`, read as the tab opens) or a folder
+  from `IFileDialogs.PickFolderAsync`. The map is `MapNode`s in `DiskMapService`, in memory only, never stored or synced.
+- **Measuring** is `MapScanner` (tested on temporary trees): each file by `FileAllocation.Read` in the SDK (`lstat`'s
+  `st_blocks` × 512 on a Mac and Linux, read at fixed offsets of each system's `struct stat`; `GetCompressedFileSizeW` and
+  `GetFileInformationByHandle` on Windows), its length where that fails; a file with more than one name once, by device and
+  inode or volume and file index; links and reparse points never followed; another device inside never measured. The top
+  two levels of folders go side by side on the thread pool. A folder that can't be opened is `CantRead`, counted in
+  `Unreadable`, never guessed. A folder keeps its `KeptFiles` biggest files, the rest one `IsRest` node. A Mac's startup
+  disk is scanned at `/System/Volumes/Data`, and `MapPlaces.AsShown` gives a path there its firmlinked name for the
+  protected places, the Trash and the file manager.
+- **The view** is rebuilt on `Changed` (a scan starting or ending, the folder shown, the filter, a move); progress is set in
+  place on `Tick`. The rows are a `GrowingList`, at most 120 made per folder. The treemap is `Treemap.Layout` (squarified,
+  tested) drawn by a `GraphicsView` once per folder shown, never animated. Kinds are `MapKinds` by extension, everything in
+  a `.app` an app.
+- **The Trash only** (`MapTrash`): offered only where `IFileActions.CanTrash`, never for the root or a folder's smaller files,
+  after a confirmation naming the row and its size, through `MoveToTrashAsync`; never deleted outright. Every row is asked
+  of `ProtectedPlaces.Why(path, ProtectedUse.Picked)` as it's drawn (a protected one shows a lock and why instead) and
+  again just before it moves. `MapTrash` takes the places and the file actions, so tests give it fakes.
 
 ## Ports (what's listening)
 

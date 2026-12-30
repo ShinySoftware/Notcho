@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DiskMap" xml:space="preserve">
+    <value>Disk map</value>
+    <comment>Tab name: on the Clean tab's switch, beside Disk space</comment>
+  </data>
+  <data name="DiskMapKeywords" xml:space="preserve">
+    <value>disk map, space, storage, what takes up space, big folders, large files, treemap, disk usage, full disk, free space</value>
+    <comment>Search words, comma separated</comment>
+  </data>
+  <data name="DiskMapAbout" xml:space="preserve">
+    <value>See what takes up the space, folder by folder</value>
+  </data>
+</root>

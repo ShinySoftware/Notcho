@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Where" xml:space="preserve">
+    <value>Map what takes up the space in</value>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>Home folder</value>
+  </data>
+  <data name="PickFolder" xml:space="preserve">
+    <value>Folder…</value>
+  </data>
+  <data name="PickTitle" xml:space="preserve">
+    <value>Choose a folder to map</value>
+  </data>
+  <data name="Scan" xml:space="preserve">
+    <value>Scan</value>
+  </data>
+  <data name="ScanAgain" xml:space="preserve">
+    <value>Scan again</value>
+  </data>
+  <data name="Elsewhere" xml:space="preserve">
+    <value>Elsewhere</value>
+  </data>
+  <data name="BackToMap" xml:space="preserve">
+    <value>Back to the map</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Stopping" xml:space="preserve">
+    <value>Stopping…</value>
+  </data>
+  <data name="ScanningFormat" xml:space="preserve">
+    <value>Measuring {0}…</value>
+  </data>
+  <data name="ProgressFormat" xml:space="preserve">
+    <value>{0} files in {1} folders · {2}</value>
+  </data>
+  <data name="NotScanned" xml:space="preserve">
+    <value>Nothing is measured until you press Scan, and the map is kept only until Notcho quits. Each file counts as the space it really takes on the disk, and a file with several names counts once.</value>
+  </data>
+  <data name="ScanStopped" xml:space="preserve">
+    <value>The scan was stopped, so there's no map of it.</value>
+  </data>
+  <data name="ScannedFormat" xml:space="preserve">
+    <value>Scanned {0}</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Videos" xml:space="preserve">
+    <value>Videos</value>
+  </data>
+  <data name="Audio" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="Photos" xml:space="preserve">
+    <value>Photos</value>
+  </data>
+  <data name="Apps" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="Documents" xml:space="preserve">
+    <value>Documents</value>
+  </data>
+  <data name="Archives" xml:space="preserve">
+    <value>Archives</value>
+  </data>
+  <data name="OneFile" xml:space="preserve">
+    <value>1 file</value>
+  </data>
+  <data name="FilesFormat" xml:space="preserve">
+    <value>{0} files</value>
+  </data>
+  <data name="SmallerFilesFormat" xml:space="preserve">
+    <value>{0} smaller files</value>
+  </data>
+  <data name="CantRead" xml:space="preserve">
+    <value>Can't be read</value>
+  </data>
+  <data name="UnreadableFormat" xml:space="preserve">
+    <value>Folders here that can't be read: {0}. They aren't counted.</value>
+  </data>
+  <data name="UnreadableMacFormat" xml:space="preserve">
+    <value>Folders here that can't be read without Full Disk Access (System Settings ▸ Privacy &amp; Security): {0}. They aren't counted.</value>
+  </data>
+  <data name="RevealFormat" xml:space="preserve">
+    <value>Show in {0}</value>
+  </data>
+  <data name="MoveToTrash" xml:space="preserve">
+    <value>Move to Trash</value>
+  </data>
+  <data name="MoveToRecycleBin" xml:space="preserve">
+    <value>Move to Recycle Bin</value>
+  </data>
+  <data name="ConfirmFormat" xml:space="preserve">
+    <value>Move “{0}” to the Trash?</value>
+  </data>
+  <data name="ConfirmBinFormat" xml:space="preserve">
+    <value>Move “{0}” to the Recycle Bin?</value>
+  </data>
+  <data name="ConfirmNote" xml:space="preserve">
+    <value>It can be put back from there until it's emptied. Nothing is deleted.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Trashing" xml:space="preserve">
+    <value>Moving to the Trash…</value>
+  </data>
+  <data name="MovedFormat" xml:space="preserve">
+    <value>“{0}” went to the Trash: {1}.</value>
+  </data>
+  <data name="MovedBinFormat" xml:space="preserve">
+    <value>“{0}” went to the Recycle Bin: {1}.</value>
+  </data>
+  <data name="LeftFormat" xml:space="preserve">
+    <value>“{0}” couldn't be moved: it may be in use, or not yours to move.</value>
+  </data>
+  <data name="RefusedFormat" xml:space="preserve">
+    <value>“{0}” is protected, so it stays where it is.</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Nothing here takes any space.</value>
+  </data>
+  <data name="NothingOfKind" xml:space="preserve">
+    <value>Nothing of this kind here.</value>
+  </data>
+  <data name="MoreFormat" xml:space="preserve">
+    <value>{0} more, {1}</value>
+  </data>
+  <data name="Protected" xml:space="preserve">
+    <value>Protected</value>
+  </data>
+  <data name="ReasonSystem" xml:space="preserve">
+    <value>The system's own</value>
+  </data>
+  <data name="ReasonSecret" xml:space="preserve">
+    <value>Keys and passwords</value>
+  </data>
+  <data name="ReasonStore" xml:space="preserve">
+    <value>An app's whole store</value>
+  </data>
+  <data name="ReasonSystemCache" xml:space="preserve">
+    <value>A cache the system needs</value>
+  </data>
+  <data name="ReasonProjectState" xml:space="preserve">
+    <value>A project's history</value>
+  </data>
+  <data name="ReasonUserFolder" xml:space="preserve">
+    <value>One of your own folders</value>
+  </data>
+  <data name="ReasonHome" xml:space="preserve">
+    <value>Holds your home folder</value>
+  </data>
+  <data name="ReasonNotcho" xml:space="preserve">
+    <value>Notcho's own</value>
+  </data>
+  <data name="TreemapDescriptionFormat" xml:space="preserve">
+    <value>A map of {0}, each block its share of the space</value>
+  </data>
+</root>

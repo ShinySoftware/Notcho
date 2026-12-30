@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Where" xml:space="preserve">
+    <value>Voir ce qui prend de la place dans</value>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>Dossier personnel</value>
+  </data>
+  <data name="PickFolder" xml:space="preserve">
+    <value>Dossier…</value>
+  </data>
+  <data name="PickTitle" xml:space="preserve">
+    <value>Choisissez un dossier à cartographier</value>
+  </data>
+  <data name="Scan" xml:space="preserve">
+    <value>Analyser</value>
+  </data>
+  <data name="ScanAgain" xml:space="preserve">
+    <value>Analyser à nouveau</value>
+  </data>
+  <data name="Elsewhere" xml:space="preserve">
+    <value>Ailleurs</value>
+  </data>
+  <data name="BackToMap" xml:space="preserve">
+    <value>Retour à la carte</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Arrêter</value>
+  </data>
+  <data name="Stopping" xml:space="preserve">
+    <value>Arrêt…</value>
+  </data>
+  <data name="ScanningFormat" xml:space="preserve">
+    <value>Mesure de {0}…</value>
+  </data>
+  <data name="ProgressFormat" xml:space="preserve">
+    <value>{0} fichiers dans {1} dossiers · {2}</value>
+  </data>
+  <data name="NotScanned" xml:space="preserve">
+    <value>Rien n'est mesuré avant que vous appuyiez sur Analyser, et la carte n'est gardée que jusqu'à ce que Notcho quitte. Chaque fichier compte pour la place qu'il prend vraiment sur le disque, et un fichier qui a plusieurs noms ne compte qu'une fois.</value>
+  </data>
+  <data name="ScanStopped" xml:space="preserve">
+    <value>L'analyse a été arrêtée : il n'y en a pas de carte.</value>
+  </data>
+  <data name="ScannedFormat" xml:space="preserve">
+    <value>Analysé {0}</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>Tout</value>
+  </data>
+  <data name="Videos" xml:space="preserve">
+    <value>Vidéos</value>
+  </data>
+  <data name="Audio" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="Photos" xml:space="preserve">
+    <value>Photos</value>
+  </data>
+  <data name="Apps" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="Documents" xml:space="preserve">
+    <value>Documents</value>
+  </data>
+  <data name="Archives" xml:space="preserve">
+    <value>Archives</value>
+  </data>
+  <data name="OneFile" xml:space="preserve">
+    <value>1 fichier</value>
+  </data>
+  <data name="FilesFormat" xml:space="preserve">
+    <value>{0} fichiers</value>
+  </data>
+  <data name="SmallerFilesFormat" xml:space="preserve">
+    <value>{0} fichiers plus petits</value>
+  </data>
+  <data name="CantRead" xml:space="preserve">
+    <value>Illisible</value>
+  </data>
+  <data name="UnreadableFormat" xml:space="preserve">
+    <value>Dossiers ici qui ne peuvent pas être lus : {0}. Ils ne sont pas comptés.</value>
+  </data>
+  <data name="UnreadableMacFormat" xml:space="preserve">
+    <value>Dossiers ici qui ne peuvent pas être lus sans l'accès complet au disque (Réglages Système ▸ Confidentialité et sécurité) : {0}. Ils ne sont pas comptés.</value>
+  </data>
+  <data name="RevealFormat" xml:space="preserve">
+    <value>Afficher dans le {0}</value>
+  </data>
+  <data name="MoveToTrash" xml:space="preserve">
+    <value>Placer dans la corbeille</value>
+  </data>
+  <data name="MoveToRecycleBin" xml:space="preserve">
+    <value>Placer dans la Corbeille</value>
+  </data>
+  <data name="ConfirmFormat" xml:space="preserve">
+    <value>Placer « {0} » dans la corbeille ?</value>
+  </data>
+  <data name="ConfirmBinFormat" xml:space="preserve">
+    <value>Placer « {0} » dans la Corbeille ?</value>
+  </data>
+  <data name="ConfirmNote" xml:space="preserve">
+    <value>Il peut en être remis à sa place jusqu'à ce qu'elle soit vidée. Rien n'est supprimé.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Trashing" xml:space="preserve">
+    <value>Placement dans la corbeille…</value>
+  </data>
+  <data name="MovedFormat" xml:space="preserve">
+    <value>« {0} » est dans la corbeille : {1}.</value>
+  </data>
+  <data name="MovedBinFormat" xml:space="preserve">
+    <value>« {0} » est dans la Corbeille : {1}.</value>
+  </data>
+  <data name="LeftFormat" xml:space="preserve">
+    <value>« {0} » n'a pas pu être déplacé : il est peut-être utilisé, ou ne vous appartient pas.</value>
+  </data>
+  <data name="RefusedFormat" xml:space="preserve">
+    <value>« {0} » est protégé : il reste où il est.</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Rien ici ne prend de place.</value>
+  </data>
+  <data name="NothingOfKind" xml:space="preserve">
+    <value>Rien de ce genre ici.</value>
+  </data>
+  <data name="MoreFormat" xml:space="preserve">
+    <value>{0} de plus, {1}</value>
+  </data>
+  <data name="Protected" xml:space="preserve">
+    <value>Protégé</value>
+  </data>
+  <data name="ReasonSystem" xml:space="preserve">
+    <value>Appartient au système</value>
+  </data>
+  <data name="ReasonSecret" xml:space="preserve">
+    <value>Clés et mots de passe</value>
+  </data>
+  <data name="ReasonStore" xml:space="preserve">
+    <value>Toutes les données d'une app</value>
+  </data>
+  <data name="ReasonSystemCache" xml:space="preserve">
+    <value>Un cache dont le système a besoin</value>
+  </data>
+  <data name="ReasonProjectState" xml:space="preserve">
+    <value>L'historique d'un projet</value>
+  </data>
+  <data name="ReasonUserFolder" xml:space="preserve">
+    <value>Un de vos propres dossiers</value>
+  </data>
+  <data name="ReasonHome" xml:space="preserve">
+    <value>Contient votre dossier personnel</value>
+  </data>
+  <data name="ReasonNotcho" xml:space="preserve">
+    <value>Appartient à Notcho</value>
+  </data>
+  <data name="TreemapDescriptionFormat" xml:space="preserve">
+    <value>Une carte de {0}, chaque bloc sa part de l'espace</value>
+  </data>
+</root>

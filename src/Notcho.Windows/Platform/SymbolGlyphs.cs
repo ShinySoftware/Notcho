@@ -171,6 +171,8 @@ static class SymbolGlyphs
         ["person.3.fill"] = "\uE716",
         ["questionmark.bubble"] = "\uE8BD",
         ["chart.bar.fill"] = "\uE9D2",
+        // The disk map's tab (PieSingle).
+        ["chart.pie.fill"] = "\uEB05",
         // The deck's settings.
         ["photo"] = "\uEB9F",
         // Share's Photos source and its permission: the same picture as the deck's photo.

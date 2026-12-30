@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Where" xml:space="preserve">
+    <value>Ver qué ocupa el espacio en</value>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>Carpeta personal</value>
+  </data>
+  <data name="PickFolder" xml:space="preserve">
+    <value>Carpeta…</value>
+  </data>
+  <data name="PickTitle" xml:space="preserve">
+    <value>Elige una carpeta para el mapa</value>
+  </data>
+  <data name="Scan" xml:space="preserve">
+    <value>Analizar</value>
+  </data>
+  <data name="ScanAgain" xml:space="preserve">
+    <value>Volver a analizar</value>
+  </data>
+  <data name="Elsewhere" xml:space="preserve">
+    <value>En otro lugar</value>
+  </data>
+  <data name="BackToMap" xml:space="preserve">
+    <value>Volver al mapa</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Detener</value>
+  </data>
+  <data name="Stopping" xml:space="preserve">
+    <value>Deteniendo…</value>
+  </data>
+  <data name="ScanningFormat" xml:space="preserve">
+    <value>Midiendo {0}…</value>
+  </data>
+  <data name="ProgressFormat" xml:space="preserve">
+    <value>{0} archivos en {1} carpetas · {2}</value>
+  </data>
+  <data name="NotScanned" xml:space="preserve">
+    <value>No se mide nada hasta que pulses Analizar, y el mapa solo se guarda hasta que Notcho se cierre. Cada archivo cuenta por el espacio que ocupa de verdad en el disco, y un archivo con varios nombres cuenta una sola vez.</value>
+  </data>
+  <data name="ScanStopped" xml:space="preserve">
+    <value>Se detuvo el análisis, así que no hay mapa.</value>
+  </data>
+  <data name="ScannedFormat" xml:space="preserve">
+    <value>Analizado {0}</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>Todo</value>
+  </data>
+  <data name="Videos" xml:space="preserve">
+    <value>Vídeos</value>
+  </data>
+  <data name="Audio" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="Photos" xml:space="preserve">
+    <value>Fotos</value>
+  </data>
+  <data name="Apps" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="Documents" xml:space="preserve">
+    <value>Documentos</value>
+  </data>
+  <data name="Archives" xml:space="preserve">
+    <value>Archivos comprimidos</value>
+  </data>
+  <data name="OneFile" xml:space="preserve">
+    <value>1 archivo</value>
+  </data>
+  <data name="FilesFormat" xml:space="preserve">
+    <value>{0} archivos</value>
+  </data>
+  <data name="SmallerFilesFormat" xml:space="preserve">
+    <value>{0} archivos más pequeños</value>
+  </data>
+  <data name="CantRead" xml:space="preserve">
+    <value>No se puede leer</value>
+  </data>
+  <data name="UnreadableFormat" xml:space="preserve">
+    <value>Carpetas aquí que no se pueden leer: {0}. No se cuentan.</value>
+  </data>
+  <data name="UnreadableMacFormat" xml:space="preserve">
+    <value>Carpetas aquí que no se pueden leer sin acceso total al disco (Ajustes del Sistema ▸ Privacidad y seguridad): {0}. No se cuentan.</value>
+  </data>
+  <data name="RevealFormat" xml:space="preserve">
+    <value>Mostrar en {0}</value>
+  </data>
+  <data name="MoveToTrash" xml:space="preserve">
+    <value>Trasladar a la papelera</value>
+  </data>
+  <data name="MoveToRecycleBin" xml:space="preserve">
+    <value>Trasladar a la Papelera de reciclaje</value>
+  </data>
+  <data name="ConfirmFormat" xml:space="preserve">
+    <value>¿Trasladar «{0}» a la papelera?</value>
+  </data>
+  <data name="ConfirmBinFormat" xml:space="preserve">
+    <value>¿Trasladar «{0}» a la Papelera de reciclaje?</value>
+  </data>
+  <data name="ConfirmNote" xml:space="preserve">
+    <value>Se puede recuperar de ahí hasta que se vacíe. No se elimina nada.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Trashing" xml:space="preserve">
+    <value>Trasladando a la papelera…</value>
+  </data>
+  <data name="MovedFormat" xml:space="preserve">
+    <value>«{0}» está en la papelera: {1}.</value>
+  </data>
+  <data name="MovedBinFormat" xml:space="preserve">
+    <value>«{0}» está en la Papelera de reciclaje: {1}.</value>
+  </data>
+  <data name="LeftFormat" xml:space="preserve">
+    <value>No se pudo trasladar «{0}»: puede que esté en uso o que no sea tuyo.</value>
+  </data>
+  <data name="RefusedFormat" xml:space="preserve">
+    <value>«{0}» está protegido, así que se queda donde está.</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Aquí nada ocupa espacio.</value>
+  </data>
+  <data name="NothingOfKind" xml:space="preserve">
+    <value>Nada de este tipo aquí.</value>
+  </data>
+  <data name="MoreFormat" xml:space="preserve">
+    <value>{0} más, {1}</value>
+  </data>
+  <data name="Protected" xml:space="preserve">
+    <value>Protegido</value>
+  </data>
+  <data name="ReasonSystem" xml:space="preserve">
+    <value>Es del sistema</value>
+  </data>
+  <data name="ReasonSecret" xml:space="preserve">
+    <value>Claves y contraseñas</value>
+  </data>
+  <data name="ReasonStore" xml:space="preserve">
+    <value>Todos los datos de una app</value>
+  </data>
+  <data name="ReasonSystemCache" xml:space="preserve">
+    <value>Una caché que el sistema necesita</value>
+  </data>
+  <data name="ReasonProjectState" xml:space="preserve">
+    <value>El historial de un proyecto</value>
+  </data>
+  <data name="ReasonUserFolder" xml:space="preserve">
+    <value>Una de tus carpetas</value>
+  </data>
+  <data name="ReasonHome" xml:space="preserve">
+    <value>Contiene tu carpeta personal</value>
+  </data>
+  <data name="ReasonNotcho" xml:space="preserve">
+    <value>Es de Notcho</value>
+  </data>
+  <data name="TreemapDescriptionFormat" xml:space="preserve">
+    <value>Un mapa de {0}, cada bloque su parte del espacio</value>
+  </data>
+</root>
