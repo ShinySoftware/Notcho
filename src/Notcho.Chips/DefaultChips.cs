@@ -65,6 +65,7 @@ public static class DefaultChips
         builder.AddNotchoChip<TidyChip>();
         builder.AddNotchoChip<DiskMapChip>();
         builder.AddNotchoChip<DuplicatesChip>();
+        builder.AddNotchoChip<UninstallChip>();
         builder.AddNotchoChip<InUseChip>();
         builder.AddNotchoChip<HostsChip>();
         builder.AddNotchoChip<PortsChip>();

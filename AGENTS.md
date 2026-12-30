@@ -335,7 +335,7 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   `ChipTabIdsTests` fails on a tab without one.
 - **Tabs with parts** (`TabOptions.PartOf`): a tab can be shown as a part of another (Units and Currency of Calculator,
   In use and Ports of Processes, RSS and Social of News, Minutes of Episode, the World clock of Timer, Clean's keyboard
-  and screen and the Disk map and Duplicates of Tidy; pinned in `ChipTabIdsTests`), so the list is shorter without merging chips. A host named for the
+  and screen and the Disk map, Duplicates and Apps of Tidy; pinned in `ChipTabIdsTests`), so the list is shorter without merging chips. A host named for the
   whole family says its own segment's name with `PartName` (Tidy is Clean in the list, Disk space on its switch). A part has no row; in the panel its host has a switch
   along the top (`TabFamilyView`, made by `TabFactory.Build`, host first, parts by `GroupOrder`), each segment opening that
   tab. Otherwise a part is a whole tab by its own id: built, rebuilt, refreshed and given its gear as itself, opened by a
@@ -874,6 +874,31 @@ The design, so it isn't redone:
   confirmation listing what goes and what stays. `DuplicateTrash.Plan` checks every file again just before: protected
   places refused, and a file goes only with the size and time it had when hashed, and only while one of its group's kept
   copies is still there as it was. Anything else stays, and the tab says how many.
+
+## Apps (the uninstaller)
+
+- Chip `uninstall`, tab `Uninstall` (a part of Tidy's, under its switch; Apps, Applications, Aplicaciones; never a widget), no
+  Settings page, usage actions `uninstall.<what>` (never an app's name or a path). The head's `IInstalledApps` (SDK) lists
+  what's installed: `MacInstalledApps` (the Applications folders, Info.plists, one `mdls` for last opened and size, the
+  Mach-O header read by `MachOHeader`), `WindowsInstalledApps` (the Uninstall keys, read by `WindowsUninstallKeys`); none
+  on Linux. The system's own (`IsSystem`: SIP's `restricted` flag, Apple's apps without an App Store receipt, a Windows
+  component) are never offered but always count as installed. Notcho itself is never offered.
+- **The rules are `LeftoverRules`** (the chip's, tested against a pretend library in a temporary folder), fed the folders
+  of `LeftoverPlaces` per system: **Guaranteed** is the bundle id exactly where the system names things by it (and on
+  Windows, the publisher's folder then the program's name); **Very likely** is the app's name in Application Support or
+  Caches, or its id with more after it; **Possible** (a loose name, a helper of the same vendor) is never ticked to start
+  with. Nothing another installed app also matches (the system's apps and a second copy included) is ever offered.
+  Leftovers of apps already gone (Mac only) are Guaranteed-shaped names only, untouched for a month, whose id nothing
+  installed or known to Spotlight is or holds; with Spotlight off or missing an installed app, none at all.
+- **Trash only.** Everything goes through `IFileActions.MoveToTrashAsync`, and nothing is offered where `CanTrash` is false;
+  what only an administrator may move is `mv`'d into `~/.Trash` by `TrashAsAdministratorAsync` (`do shell script … with
+  administrator privileges`, as the Hosts chip does), asked once per run. Never a delete.
+- **Protected places**: every path is checked with `ProtectedPlaces.Why(path, ProtectedUse.Found)` before it's offered and
+  again just before it goes (`UninstallRun.MayGo`, with `HoldsProtected` for a folder); `ProtectedPlaces` is injectable
+  for tests.
+- **Never force-quit.** The app is asked to quit as its own Quit does (`QuitAsync`); one still running stops the run before
+  anything is touched. The bundle goes first; if it can't, nothing else goes. On Windows the program's own
+  `UninstallString` runs (never the quiet one), and its leftovers are offered only once it's gone from the registry.
 
 ## Ports (what's listening)
 

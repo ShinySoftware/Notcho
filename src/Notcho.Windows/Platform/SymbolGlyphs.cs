@@ -143,6 +143,11 @@ static class SymbolGlyphs
         ["trash"] = "\uE74D",
         ["tray.and.arrow.down"] = "\uE896",
 
+        // Apps (the uninstaller): the tab, an app without an icon of its own, and the sort.
+        ["xmark.app"] = "\uE74D",
+        ["app"] = "\uE71D",
+        ["arrow.up.arrow.down"] = "\uE8CB",
+
         // Tasks
         ["checklist"] = "\uE9D5",
         ["circle"] = "\uEA3A",

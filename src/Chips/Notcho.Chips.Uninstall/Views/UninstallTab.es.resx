@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Listing" xml:space="preserve">
+    <value>Leyendo las aplicaciones…</value>
+  </data>
+  <data name="AppsCount" xml:space="preserve">
+    <value>{0} aplicaciones</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Buscar</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Borrar la búsqueda</value>
+  </data>
+  <data name="Leftovers" xml:space="preserve">
+    <value>Restos</value>
+  </data>
+  <data name="NoneMatch" xml:space="preserve">
+    <value>Ninguna aplicación coincide.</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>Todas</value>
+  </data>
+  <data name="NotOpenedIn" xml:space="preserve">
+    <value>Sin abrir en</value>
+  </data>
+  <data name="ThreeMonths" xml:space="preserve">
+    <value>3 meses</value>
+  </data>
+  <data name="SixMonths" xml:space="preserve">
+    <value>6 meses</value>
+  </data>
+  <data name="AYear" xml:space="preserve">
+    <value>un año</value>
+  </data>
+  <data name="IntelOnly" xml:space="preserve">
+    <value>Solo Intel</value>
+  </data>
+  <data name="SortBy" xml:space="preserve">
+    <value>Ordenar por</value>
+  </data>
+  <data name="ByName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="BySize" xml:space="preserve">
+    <value>Tamaño</value>
+  </data>
+  <data name="ByOpened" xml:space="preserve">
+    <value>Última apertura</value>
+  </data>
+  <data name="Opened" xml:space="preserve">
+    <value>abierta {0}</value>
+  </data>
+  <data name="Installed" xml:space="preserve">
+    <value>instalada el {0}</value>
+  </data>
+  <data name="Intel" xml:space="preserve">
+    <value>Intel</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Atrás</value>
+  </data>
+  <data name="NoTrash" xml:space="preserve">
+    <value>Sus restos aún no se pueden mover a la papelera en este equipo.</value>
+  </data>
+  <data name="UninstallerDone" xml:space="preserve">
+    <value>Su desinstalador ha terminado. Esto es lo que dejó:</value>
+  </data>
+  <data name="Finding" xml:space="preserve">
+    <value>Buscando lo que guarda en otros lugares…</value>
+  </data>
+  <data name="NoLeftovers" xml:space="preserve">
+    <value>No se encontró nada más.</value>
+  </data>
+  <data name="UninstallerNotStarted" xml:space="preserve">
+    <value>Su desinstalador no se inició, o fue rechazado.</value>
+  </data>
+  <data name="StillInstalled" xml:space="preserve">
+    <value>Sigue instalada: puede que su desinstalador se cancelara o siga trabajando. Vuelve a ejecutarlo cuando termine.</value>
+  </data>
+  <data name="UninstallerHint" xml:space="preserve">
+    <value>Se abre su propio desinstalador, para que veas lo que hace. Cuando ya no esté, aquí se muestra lo que dejó en tus datos de aplicaciones.</value>
+  </data>
+  <data name="RunUninstaller" xml:space="preserve">
+    <value>Ejecutar su desinstalador</value>
+  </data>
+  <data name="MoveToTrash" xml:space="preserve">
+    <value>Mover a la papelera ({0})</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Restablecer sus datos</value>
+  </data>
+  <data name="Uninstall" xml:space="preserve">
+    <value>Desinstalar</value>
+  </data>
+  <data name="NeedsAdmin" xml:space="preserve">
+    <value>necesita un administrador</value>
+  </data>
+  <data name="Ticked" xml:space="preserve">
+    <value>marcada</value>
+  </data>
+  <data name="NotTicked" xml:space="preserve">
+    <value>sin marcar</value>
+  </data>
+  <data name="TierGuaranteed" xml:space="preserve">
+    <value>CON SU IDENTIFICADOR</value>
+  </data>
+  <data name="TierVeryLikely" xml:space="preserve">
+    <value>CON SU NOMBRE</value>
+  </data>
+  <data name="TierPossible" xml:space="preserve">
+    <value>QUIZÁ SUYOS: COMPRUEBA ANTES DE MARCAR</value>
+  </data>
+  <data name="OrphansTitle" xml:space="preserve">
+    <value>Dejados por aplicaciones que ya no están</value>
+  </data>
+  <data name="OrphansFinding" xml:space="preserve">
+    <value>Buscando en la Biblioteca…</value>
+  </data>
+  <data name="OrphansNoIndex" xml:space="preserve">
+    <value>Spotlight está desactivado, así que Notcho no puede saber qué aplicaciones ya no están: no se ofrece nada.</value>
+  </data>
+  <data name="OrphansIncomplete" xml:space="preserve">
+    <value>Spotlight aún no conoce todas las aplicaciones de aquí, así que no se puede confiar en él para saber cuáles ya no están: no se ofrece nada.</value>
+  </data>
+  <data name="OrphansNone" xml:space="preserve">
+    <value>No se encontró nada: todo lo que lleva el nombre de una aplicación pertenece a una que está aquí.</value>
+  </data>
+  <data name="OrphansHint" xml:space="preserve">
+    <value>Solo lo que lleva el identificador de una aplicación, sin cambios desde hace un mes, cuya aplicación no está en ningún lugar de este equipo.</value>
+  </data>
+  <data name="ConfirmReset" xml:space="preserve">
+    <value>¿Mover los datos de {0} a la papelera?</value>
+  </data>
+  <data name="ConfirmOrphans" xml:space="preserve">
+    <value>¿Mover esto a la papelera?</value>
+  </data>
+  <data name="ConfirmUninstall" xml:space="preserve">
+    <value>¿Mover {0} y esto a la papelera?</value>
+  </data>
+  <data name="ConfirmNote" xml:space="preserve">
+    <value>Todo va a la papelera, desde donde se puede recuperar. Primero se pide a {0} que salga; si no lo hace, no se toca nada.</value>
+  </data>
+  <data name="TrashNote" xml:space="preserve">
+    <value>Todo va a la papelera, desde donde se puede recuperar.</value>
+  </data>
+  <data name="AdminNote" xml:space="preserve">
+    <value>Parte de esto pertenece al administrador del sistema: se te pedirá la contraseña una vez.</value>
+  </data>
+  <data name="RestartNote" xml:space="preserve">
+    <value>Puede que haga falta reiniciar para detener lo que ejecuta en segundo plano.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="StepStarting" xml:space="preserve">
+    <value>Empezando…</value>
+  </data>
+  <data name="StepQuitting" xml:space="preserve">
+    <value>Pidiendo a {0} que salga…</value>
+  </data>
+  <data name="StepUninstaller" xml:space="preserve">
+    <value>Esperando a que se cierre su desinstalador…</value>
+  </data>
+  <data name="StepApp" xml:space="preserve">
+    <value>Moviendo la aplicación a la papelera…</value>
+  </data>
+  <data name="StepLeftovers" xml:space="preserve">
+    <value>Moviendo el resto a la papelera…</value>
+  </data>
+  <data name="StepAdmin" xml:space="preserve">
+    <value>Esperando la contraseña del administrador…</value>
+  </data>
+  <data name="ResultWontQuit" xml:space="preserve">
+    <value>{0} no salió, así que no se tocó nada. Ciérrala tú y vuelve a intentarlo.</value>
+  </data>
+  <data name="ResultAdminDeclined" xml:space="preserve">
+    <value>No se dio la contraseña del administrador, así que lo que la necesitaba se quedó donde estaba.</value>
+  </data>
+  <data name="ResultAppLeft" xml:space="preserve">
+    <value>{0} no se pudo mover a la papelera, así que no se tocó nada más. Puede que macOS necesite que permitas Notcho en Gestión de apps, en Privacidad y seguridad.</value>
+  </data>
+  <data name="ResultAppRefused" xml:space="preserve">
+    <value>{0} está en un lugar del que Notcho nunca quita nada: no se tocó nada.</value>
+  </data>
+  <data name="ResultMoved" xml:space="preserve">
+    <value>{0} movido(s) a la papelera ({1}).</value>
+  </data>
+  <data name="ResultLeft" xml:space="preserve">
+    <value>{0} no se pudieron mover y se quedaron donde estaban.</value>
+  </data>
+  <data name="ResultRefused" xml:space="preserve">
+    <value>{0} se quedaron, porque están en un lugar del que Notcho nunca quita nada.</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Listo</value>
+  </data>
+  <data name="OneItem" xml:space="preserve">
+    <value>1 elemento</value>
+  </data>
+  <data name="Items" xml:space="preserve">
+    <value>{0} elementos</value>
+  </data>
+</root>

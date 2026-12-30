@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Listing" xml:space="preserve">
+    <value>Reading the apps…</value>
+  </data>
+  <data name="AppsCount" xml:space="preserve">
+    <value>{0} apps</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Clear the search</value>
+  </data>
+  <data name="Leftovers" xml:space="preserve">
+    <value>Leftovers</value>
+    <comment>Opens what apps no longer here left behind</comment>
+  </data>
+  <data name="NoneMatch" xml:space="preserve">
+    <value>No apps match.</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="NotOpenedIn" xml:space="preserve">
+    <value>Not opened in</value>
+  </data>
+  <data name="ThreeMonths" xml:space="preserve">
+    <value>3 months</value>
+  </data>
+  <data name="SixMonths" xml:space="preserve">
+    <value>6 months</value>
+  </data>
+  <data name="AYear" xml:space="preserve">
+    <value>a year</value>
+  </data>
+  <data name="IntelOnly" xml:space="preserve">
+    <value>Intel only</value>
+  </data>
+  <data name="SortBy" xml:space="preserve">
+    <value>Sort by</value>
+  </data>
+  <data name="ByName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="BySize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="ByOpened" xml:space="preserve">
+    <value>Last opened</value>
+  </data>
+  <data name="Opened" xml:space="preserve">
+    <value>opened {0}</value>
+    <comment>{0} is how long ago, as 3 days ago</comment>
+  </data>
+  <data name="Installed" xml:space="preserve">
+    <value>installed {0}</value>
+    <comment>{0} is a date</comment>
+  </data>
+  <data name="Intel" xml:space="preserve">
+    <value>Intel</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="NoTrash" xml:space="preserve">
+    <value>Its leftovers can't be moved to the Trash on this computer yet.</value>
+  </data>
+  <data name="UninstallerDone" xml:space="preserve">
+    <value>Its uninstaller has finished. This is what it left behind:</value>
+  </data>
+  <data name="Finding" xml:space="preserve">
+    <value>Looking for what it keeps elsewhere…</value>
+  </data>
+  <data name="NoLeftovers" xml:space="preserve">
+    <value>Nothing else of it was found.</value>
+  </data>
+  <data name="UninstallerNotStarted" xml:space="preserve">
+    <value>Its uninstaller didn't start, or was refused.</value>
+  </data>
+  <data name="StillInstalled" xml:space="preserve">
+    <value>It's still installed: its uninstaller may have been cancelled, or still be at work. Run it again once it's done.</value>
+  </data>
+  <data name="UninstallerHint" xml:space="preserve">
+    <value>Its own uninstaller opens, so you see what it does. Once it's gone, what it left in your app data is shown here.</value>
+  </data>
+  <data name="RunUninstaller" xml:space="preserve">
+    <value>Run its uninstaller</value>
+  </data>
+  <data name="MoveToTrash" xml:space="preserve">
+    <value>Move to Trash ({0})</value>
+    <comment>{0} is a size</comment>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Reset its data</value>
+  </data>
+  <data name="Uninstall" xml:space="preserve">
+    <value>Uninstall</value>
+  </data>
+  <data name="NeedsAdmin" xml:space="preserve">
+    <value>needs an administrator</value>
+  </data>
+  <data name="Ticked" xml:space="preserve">
+    <value>ticked</value>
+  </data>
+  <data name="NotTicked" xml:space="preserve">
+    <value>not ticked</value>
+  </data>
+  <data name="TierGuaranteed" xml:space="preserve">
+    <value>NAMED BY ITS ID</value>
+    <comment>Leftovers named by the app's bundle id exactly</comment>
+  </data>
+  <data name="TierVeryLikely" xml:space="preserve">
+    <value>NAMED FOR IT</value>
+    <comment>Leftovers named for the app</comment>
+  </data>
+  <data name="TierPossible" xml:space="preserve">
+    <value>MAYBE ITS: CHECK BEFORE TICKING</value>
+    <comment>Loose matches, never ticked to start with</comment>
+  </data>
+  <data name="OrphansTitle" xml:space="preserve">
+    <value>Left by apps no longer here</value>
+  </data>
+  <data name="OrphansFinding" xml:space="preserve">
+    <value>Looking through the Library…</value>
+  </data>
+  <data name="OrphansNoIndex" xml:space="preserve">
+    <value>Spotlight is off, so Notcho can't tell which apps are gone: nothing is offered.</value>
+  </data>
+  <data name="OrphansIncomplete" xml:space="preserve">
+    <value>Spotlight doesn't know every app here yet, so it can't be trusted to say which are gone: nothing is offered.</value>
+  </data>
+  <data name="OrphansNone" xml:space="preserve">
+    <value>Nothing found: everything named for an app belongs to one that's here.</value>
+  </data>
+  <data name="OrphansHint" xml:space="preserve">
+    <value>Only what's named by an app's id, untouched for a month, whose app isn't anywhere on this computer.</value>
+  </data>
+  <data name="ConfirmReset" xml:space="preserve">
+    <value>Move {0}'s data to the Trash?</value>
+  </data>
+  <data name="ConfirmOrphans" xml:space="preserve">
+    <value>Move these to the Trash?</value>
+  </data>
+  <data name="ConfirmUninstall" xml:space="preserve">
+    <value>Move {0} and these to the Trash?</value>
+  </data>
+  <data name="ConfirmNote" xml:space="preserve">
+    <value>Everything goes to the Trash, so it can be put back. {0} is asked to quit first; if it won't, nothing is touched.</value>
+  </data>
+  <data name="TrashNote" xml:space="preserve">
+    <value>Everything goes to the Trash, so it can be put back.</value>
+  </data>
+  <data name="AdminNote" xml:space="preserve">
+    <value>Some of this belongs to the system's administrator: you'll be asked for the password once.</value>
+  </data>
+  <data name="RestartNote" xml:space="preserve">
+    <value>A restart may be needed to stop what it runs in the background.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="StepStarting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="StepQuitting" xml:space="preserve">
+    <value>Asking {0} to quit…</value>
+  </data>
+  <data name="StepUninstaller" xml:space="preserve">
+    <value>Waiting for its uninstaller to close…</value>
+  </data>
+  <data name="StepApp" xml:space="preserve">
+    <value>Moving the app to the Trash…</value>
+  </data>
+  <data name="StepLeftovers" xml:space="preserve">
+    <value>Moving the rest to the Trash…</value>
+  </data>
+  <data name="StepAdmin" xml:space="preserve">
+    <value>Waiting for the administrator's password…</value>
+  </data>
+  <data name="ResultWontQuit" xml:space="preserve">
+    <value>{0} didn't quit, so nothing was touched. Quit it yourself, then try again.</value>
+  </data>
+  <data name="ResultAdminDeclined" xml:space="preserve">
+    <value>The administrator's password wasn't given, so what needed it was left where it was.</value>
+  </data>
+  <data name="ResultAppLeft" xml:space="preserve">
+    <value>{0} couldn't be moved to the Trash, so nothing else was touched. macOS may need Notcho allowed under App Management in Privacy &amp; Security.</value>
+  </data>
+  <data name="ResultAppRefused" xml:space="preserve">
+    <value>{0} is somewhere Notcho never removes anything from: nothing was touched.</value>
+  </data>
+  <data name="ResultMoved" xml:space="preserve">
+    <value>Moved {0} to the Trash ({1}).</value>
+  </data>
+  <data name="ResultLeft" xml:space="preserve">
+    <value>{0} couldn't be moved and stayed where they were.</value>
+  </data>
+  <data name="ResultRefused" xml:space="preserve">
+    <value>{0} were left, as they're somewhere Notcho never removes anything from.</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="OneItem" xml:space="preserve">
+    <value>1 item</value>
+  </data>
+  <data name="Items" xml:space="preserve">
+    <value>{0} items</value>
+  </data>
+</root>

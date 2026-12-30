@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Listing" xml:space="preserve">
+    <value>Lecture des applications…</value>
+  </data>
+  <data name="AppsCount" xml:space="preserve">
+    <value>{0} applications</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Rechercher</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Effacer la recherche</value>
+  </data>
+  <data name="Leftovers" xml:space="preserve">
+    <value>Restes</value>
+  </data>
+  <data name="NoneMatch" xml:space="preserve">
+    <value>Aucune application ne correspond.</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>Toutes</value>
+  </data>
+  <data name="NotOpenedIn" xml:space="preserve">
+    <value>Pas ouvertes depuis</value>
+  </data>
+  <data name="ThreeMonths" xml:space="preserve">
+    <value>3 mois</value>
+  </data>
+  <data name="SixMonths" xml:space="preserve">
+    <value>6 mois</value>
+  </data>
+  <data name="AYear" xml:space="preserve">
+    <value>un an</value>
+  </data>
+  <data name="IntelOnly" xml:space="preserve">
+    <value>Intel seulement</value>
+  </data>
+  <data name="SortBy" xml:space="preserve">
+    <value>Trier par</value>
+  </data>
+  <data name="ByName" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="BySize" xml:space="preserve">
+    <value>Taille</value>
+  </data>
+  <data name="ByOpened" xml:space="preserve">
+    <value>Dernière ouverture</value>
+  </data>
+  <data name="Opened" xml:space="preserve">
+    <value>ouverte {0}</value>
+  </data>
+  <data name="Installed" xml:space="preserve">
+    <value>installée le {0}</value>
+  </data>
+  <data name="Intel" xml:space="preserve">
+    <value>Intel</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="NoTrash" xml:space="preserve">
+    <value>Ses restes ne peuvent pas encore être placés dans la corbeille sur cet ordinateur.</value>
+  </data>
+  <data name="UninstallerDone" xml:space="preserve">
+    <value>Son programme de désinstallation a terminé. Voici ce qu'il a laissé :</value>
+  </data>
+  <data name="Finding" xml:space="preserve">
+    <value>Recherche de ce qu'elle garde ailleurs…</value>
+  </data>
+  <data name="NoLeftovers" xml:space="preserve">
+    <value>Rien d'autre n'a été trouvé.</value>
+  </data>
+  <data name="UninstallerNotStarted" xml:space="preserve">
+    <value>Son programme de désinstallation n'a pas démarré, ou a été refusé.</value>
+  </data>
+  <data name="StillInstalled" xml:space="preserve">
+    <value>Elle est toujours installée : son programme de désinstallation a peut-être été annulé, ou travaille encore. Relancez-le une fois qu'il a fini.</value>
+  </data>
+  <data name="UninstallerHint" xml:space="preserve">
+    <value>Son propre programme de désinstallation s'ouvre, pour que vous voyiez ce qu'il fait. Une fois qu'elle est partie, ce qu'elle a laissé dans vos données d'application s'affiche ici.</value>
+  </data>
+  <data name="RunUninstaller" xml:space="preserve">
+    <value>Lancer sa désinstallation</value>
+  </data>
+  <data name="MoveToTrash" xml:space="preserve">
+    <value>Placer dans la corbeille ({0})</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Réinitialiser ses données</value>
+  </data>
+  <data name="Uninstall" xml:space="preserve">
+    <value>Désinstaller</value>
+  </data>
+  <data name="NeedsAdmin" xml:space="preserve">
+    <value>demande un administrateur</value>
+  </data>
+  <data name="Ticked" xml:space="preserve">
+    <value>cochée</value>
+  </data>
+  <data name="NotTicked" xml:space="preserve">
+    <value>non cochée</value>
+  </data>
+  <data name="TierGuaranteed" xml:space="preserve">
+    <value>NOMMÉS PAR SON IDENTIFIANT</value>
+  </data>
+  <data name="TierVeryLikely" xml:space="preserve">
+    <value>À SON NOM</value>
+  </data>
+  <data name="TierPossible" xml:space="preserve">
+    <value>PEUT-ÊTRE LES SIENS : VÉRIFIEZ AVANT DE COCHER</value>
+  </data>
+  <data name="OrphansTitle" xml:space="preserve">
+    <value>Laissés par des applications disparues</value>
+  </data>
+  <data name="OrphansFinding" xml:space="preserve">
+    <value>Recherche dans la Bibliothèque…</value>
+  </data>
+  <data name="OrphansNoIndex" xml:space="preserve">
+    <value>Spotlight est désactivé, donc Notcho ne peut pas savoir quelles applications sont parties : rien n'est proposé.</value>
+  </data>
+  <data name="OrphansIncomplete" xml:space="preserve">
+    <value>Spotlight ne connaît pas encore toutes les applications d'ici, donc on ne peut pas s'y fier pour dire lesquelles sont parties : rien n'est proposé.</value>
+  </data>
+  <data name="OrphansNone" xml:space="preserve">
+    <value>Rien trouvé : tout ce qui porte le nom d'une application appartient à une application présente.</value>
+  </data>
+  <data name="OrphansHint" xml:space="preserve">
+    <value>Seulement ce qui est nommé par l'identifiant d'une application, inchangé depuis un mois, dont l'application n'est nulle part sur cet ordinateur.</value>
+  </data>
+  <data name="ConfirmReset" xml:space="preserve">
+    <value>Placer les données de {0} dans la corbeille ?</value>
+  </data>
+  <data name="ConfirmOrphans" xml:space="preserve">
+    <value>Placer ces éléments dans la corbeille ?</value>
+  </data>
+  <data name="ConfirmUninstall" xml:space="preserve">
+    <value>Placer {0} et ces éléments dans la corbeille ?</value>
+  </data>
+  <data name="ConfirmNote" xml:space="preserve">
+    <value>Tout va dans la corbeille, d'où on peut le remettre. On demande d'abord à {0} de quitter ; si elle refuse, rien n'est touché.</value>
+  </data>
+  <data name="TrashNote" xml:space="preserve">
+    <value>Tout va dans la corbeille, d'où on peut le remettre.</value>
+  </data>
+  <data name="AdminNote" xml:space="preserve">
+    <value>Une partie appartient à l'administrateur du système : le mot de passe vous sera demandé une fois.</value>
+  </data>
+  <data name="RestartNote" xml:space="preserve">
+    <value>Un redémarrage peut être nécessaire pour arrêter ce qu'elle fait tourner en arrière-plan.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="StepStarting" xml:space="preserve">
+    <value>Démarrage…</value>
+  </data>
+  <data name="StepQuitting" xml:space="preserve">
+    <value>Demande à {0} de quitter…</value>
+  </data>
+  <data name="StepUninstaller" xml:space="preserve">
+    <value>En attente de la fermeture de son programme de désinstallation…</value>
+  </data>
+  <data name="StepApp" xml:space="preserve">
+    <value>Placement de l'application dans la corbeille…</value>
+  </data>
+  <data name="StepLeftovers" xml:space="preserve">
+    <value>Placement du reste dans la corbeille…</value>
+  </data>
+  <data name="StepAdmin" xml:space="preserve">
+    <value>En attente du mot de passe de l'administrateur…</value>
+  </data>
+  <data name="ResultWontQuit" xml:space="preserve">
+    <value>{0} n'a pas quitté, donc rien n'a été touché. Quittez-la vous-même, puis réessayez.</value>
+  </data>
+  <data name="ResultAdminDeclined" xml:space="preserve">
+    <value>Le mot de passe de l'administrateur n'a pas été donné, donc ce qui en avait besoin est resté en place.</value>
+  </data>
+  <data name="ResultAppLeft" xml:space="preserve">
+    <value>{0} n'a pas pu être placée dans la corbeille, donc rien d'autre n'a été touché. macOS demande peut-être d'autoriser Notcho dans Gestion des apps, sous Confidentialité et sécurité.</value>
+  </data>
+  <data name="ResultAppRefused" xml:space="preserve">
+    <value>{0} est à un endroit d'où Notcho ne retire jamais rien : rien n'a été touché.</value>
+  </data>
+  <data name="ResultMoved" xml:space="preserve">
+    <value>{0} placé(s) dans la corbeille ({1}).</value>
+  </data>
+  <data name="ResultLeft" xml:space="preserve">
+    <value>{0} n'ont pas pu être déplacés et sont restés en place.</value>
+  </data>
+  <data name="ResultRefused" xml:space="preserve">
+    <value>{0} sont restés, car ils sont à un endroit d'où Notcho ne retire jamais rien.</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
+  <data name="OneItem" xml:space="preserve">
+    <value>1 élément</value>
+  </data>
+  <data name="Items" xml:space="preserve">
+    <value>{0} éléments</value>
+  </data>
+</root>

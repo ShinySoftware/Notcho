@@ -64,6 +64,7 @@
         <ProjectReference Include="../Chips/Notcho.Chips.Presentation/Notcho.Chips.Presentation.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Draw/Notcho.Chips.Draw.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Clean/Notcho.Chips.Clean.csproj" />
+        <ProjectReference Include="../Chips/Notcho.Chips.Uninstall/Notcho.Chips.Uninstall.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Tidy/Notcho.Chips.Tidy.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.DiskMap/Notcho.Chips.DiskMap.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Duplicates/Notcho.Chips.Duplicates.csproj" />

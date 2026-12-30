@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Apps" xml:space="preserve">
+    <value>Applications</value>
+  </data>
+  <data name="AppsKeywords" xml:space="preserve">
+    <value>désinstaller, désinstallation, supprimer une application, applications, apps, programmes, restes, données d'application, réinitialiser une application, applications inutilisées, applications Intel, Bibliothèque, préférences</value>
+  </data>
+  <data name="AppsAbout" xml:space="preserve">
+    <value>Désinstaller des applications et ce qu'elles laissent, vers la corbeille</value>
+  </data>
+</root>

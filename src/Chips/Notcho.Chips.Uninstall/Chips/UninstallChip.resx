@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Apps" xml:space="preserve">
+    <value>Apps</value>
+    <comment>The Clean tab's switch: this part, which uninstalls apps and what they leave behind</comment>
+  </data>
+  <data name="AppsKeywords" xml:space="preserve">
+    <value>uninstall, uninstaller, remove app, delete app, apps, applications, programs, leftovers, app data, reset app, unused apps, Intel apps, Library, preferences</value>
+    <comment>Search words, comma separated</comment>
+  </data>
+  <data name="AppsAbout" xml:space="preserve">
+    <value>Uninstall apps and what they leave behind, to the Trash</value>
+  </data>
+</root>
