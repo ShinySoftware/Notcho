@@ -82,7 +82,8 @@ sealed partial class WindowsVirtualDisplays : IVirtualDisplays
     /// </summary>
     public async Task InstallAsync()
     {
-        await WindowsVirtualDisplayDriver.InstallAsync(code => this.l.SetupFailedFormat(code));
+        await WindowsVirtualDisplayDriver.InstallAsync(code => this.l.SetupFailedFormat(code),
+            RuntimeInformation.OSArchitecture == Architecture.Arm64 ? this.l.UntrustedOnArm : this.l.Untrusted);
         var deadline = DateTime.UtcNow + DriverStart;
         while (Outputs().Count < WindowsVirtualDisplayDriver.Outputs && DateTime.UtcNow < deadline)
             await Task.Delay(500);

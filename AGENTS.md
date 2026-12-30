@@ -172,6 +172,9 @@ here is a gap nobody wrote down: add it.
   window over the others, place its own windows or move another's.
 - **Draw, live captions and the Assistant's highlight on Linux under X11** (`IScreenDrawing`, `ICaptionOverlay`,
   `IAgentHighlight`): Gap. X11 allows them, as the edge light shows.
+- **Virtual displays on Windows on ARM** (`IVirtualDisplays`): Reason, for now. Windows on ARM installs only drivers
+  Microsoft has signed, and the Virtual Display Driver is signed through SignPath (its makers' open issue #465); the
+  install's refusal (CERT_E_UNTRUSTEDROOT) is said as such. Gone once they ship a Microsoft-signed ARM64 package.
 - **Notcho Plate on Linux** (`IPlateWindows`): Gap on X11, Reason under Wayland.
 - **Snap on Linux** (`IWindowSnapper`): Gap on X11, Reason under Wayland.
 - **Decorations falling and celebrations on Linux** (`CanFall`, `CanCelebrate`): Reason. Without a compositor every piece

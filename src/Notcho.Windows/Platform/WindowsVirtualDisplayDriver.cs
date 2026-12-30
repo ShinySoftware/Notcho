@@ -102,7 +102,9 @@ static class WindowsVirtualDisplayDriver
     /// Installs and sets up the driver in an elevated copy of Notcho. Cancelled when the person turns down the UAC
     /// prompt; throws with the reason when the install fails.
     /// </summary>
-    public static async Task InstallAsync(Func<int, string> failed)
+    /// <param name="failed">What to say for a failure with no reason of its own, by its exit code.</param>
+    /// <param name="untrusted">What to say when Windows wouldn't trust the driver's signature (<see cref="UntrustedSignature"/>).</param>
+    public static async Task InstallAsync(Func<int, string> failed, string untrusted)
     {
         var result = Path.Combine(Path.GetTempPath(), $"notcho-vdd-{Guid.NewGuid():N}.txt");
         var info = new ProcessStartInfo(Environment.ProcessPath ?? throw new InvalidOperationException("Notcho's exe wasn't found."))
@@ -131,6 +133,11 @@ static class WindowsVirtualDisplayDriver
             await process.WaitForExitAsync();
             if (process.ExitCode == 0)
                 return;
+            if (process.ExitCode == UntrustedSignature)
+            {
+                File.Delete(result);
+                throw new InvalidOperationException(untrusted);
+            }
             var reason = File.Exists(result) ? await File.ReadAllTextAsync(result) : null;
             File.Delete(result);
             throw new InvalidOperationException(String.IsNullOrWhiteSpace(reason)
@@ -161,11 +168,14 @@ static class WindowsVirtualDisplayDriver
             var made = MakeDeviceIfMissing(inf);
             if (!UpdateDriverForPlugAndPlayDevices(IntPtr.Zero, HardwareId, inf, InstallFlagForce, out _))
             {
-                var error = new Win32Exception(Marshal.GetLastWin32Error());
+                var code = Marshal.GetLastWin32Error();
                 // A device node with no driver would be a broken device in Device Manager.
                 if (made)
                     RemoveDevices();
-                throw error;
+                // The driver store turned the package down for its signature: said as such by the app, in its words.
+                if (code == UntrustedSignature || code == UntrustedSignatureShort)
+                    return UntrustedSignature;
+                throw new Win32Exception(code);
             }
             return 0;
         }
@@ -280,6 +290,16 @@ static class WindowsVirtualDisplayDriver
     }
 
     const int ErrorCancelled = 1223;
+
+    /// <summary>
+    /// CERT_E_UNTRUSTEDROOT, the elevated copy's exit code when Windows wouldn't trust the driver's signature: Windows on
+    /// ARM takes only drivers Microsoft has signed (the driver's makers sign it through SignPath), and a Windows with its
+    /// code integrity policy may refuse it too.
+    /// </summary>
+    public const int UntrustedSignature = unchecked((int)0x800B0109);
+
+    /// <summary>The same, as <c>UpdateDriverForPlugAndPlayDevices</c> leaves it in the last error: only its low bits.</summary>
+    const int UntrustedSignatureShort = 0x109;
     const int MaxClassName = 32;
     const uint GenerateId = 0x1;
     const uint AllClasses = 0x4;

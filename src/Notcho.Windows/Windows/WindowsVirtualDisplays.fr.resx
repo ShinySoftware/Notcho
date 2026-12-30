@@ -40,4 +40,10 @@
   <data name="NotOnDesktop" xml:space="preserve">
     <value>L'écran n'est pas encore sur le bureau.</value>
   </data>
+  <data name="UntrustedOnArm" xml:space="preserve">
+    <value>Windows sur ARM n'installe pas le pilote Virtual Display Driver : il n'accepte que les pilotes signés par Microsoft, et celui-ci est signé par le projet open source qui le fait. Les écrans virtuels fonctionneront ici une fois le pilote signé par Microsoft.</value>
+  </data>
+  <data name="Untrusted" xml:space="preserve">
+    <value>Windows n'a pas fait confiance à la signature du pilote Virtual Display Driver, qui n'a donc pas été installé. Une règle de cet ordinateur n'autorise peut-être que les pilotes signés par Microsoft.</value>
+  </data>
 </root>

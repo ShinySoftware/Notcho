@@ -44,4 +44,10 @@
   <data name="NotOnDesktop" xml:space="preserve">
     <value>The display isn't on the desktop yet.</value>
   </data>
+  <data name="UntrustedOnArm" xml:space="preserve">
+    <value>Windows on ARM won't install the Virtual Display Driver: it takes only drivers Microsoft has signed, and this one is signed by the open-source project that makes it. Virtual displays will work here once the driver is signed by Microsoft.</value>
+  </data>
+  <data name="Untrusted" xml:space="preserve">
+    <value>Windows wouldn't trust the Virtual Display Driver's signature, so it didn't install. A policy on this computer may allow only drivers Microsoft has signed.</value>
+  </data>
 </root>

@@ -40,4 +40,10 @@
   <data name="NotOnDesktop" xml:space="preserve">
     <value>La pantalla aún no está en el escritorio.</value>
   </data>
+  <data name="UntrustedOnArm" xml:space="preserve">
+    <value>Windows en ARM no instala el controlador Virtual Display Driver: solo acepta controladores firmados por Microsoft, y este lo firma el proyecto de código abierto que lo hace. Las pantallas virtuales funcionarán aquí cuando Microsoft firme el controlador.</value>
+  </data>
+  <data name="Untrusted" xml:space="preserve">
+    <value>Windows no confió en la firma del controlador Virtual Display Driver, así que no se instaló. Puede que una directiva de esta computadora solo permita controladores firmados por Microsoft.</value>
+  </data>
 </root>
