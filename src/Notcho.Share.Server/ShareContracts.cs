@@ -6,11 +6,18 @@ namespace Notcho.Share.Server;
 
 /// <summary>A file or folder in a listing.</summary>
 /// <param name="Id">In a set of files, what the page asks for it by (<see cref="ShareFileSet"/>); null in a folder.</param>
+/// <param name="Size">A file's size in bytes, or -1 where it isn't known without reading it (a photo in the library).</param>
 /// <param name="Kind">
 /// What the viewer shows it as (<see cref="ShareMedia.Image"/>, <see cref="ShareMedia.Video"/> or
 /// <see cref="ShareMedia.Audio"/>), or null for a file that only downloads, and for every folder.
 /// </param>
-public sealed record ShareEntry(string Name, bool IsFolder, long Size, DateTimeOffset Modified, string? Id = null, string? Kind = null);
+/// <param name="Count">How many items an album of the photo library holds; null for every other folder, and for files.</param>
+/// <param name="Thumbnail">A small picture of it is at <c>/_/thumb</c> (a photo or a video of the library).</param>
+/// <param name="Original">
+/// The original's name, where the file is sent as something else unless the original is asked for (a HEIC photo sent as
+/// a JPEG); null otherwise.
+/// </param>
+public sealed record ShareEntry(string Name, bool IsFolder, long Size, DateTimeOffset Modified, string? Id = null, string? Kind = null, int? Count = null, bool Thumbnail = false, string? Original = null);
 
 /// <summary>A folder's listing, with what the page may do there.</summary>
 /// <param name="Path">The folder, relative to the shared one ("" for the top).</param>
@@ -19,7 +26,11 @@ public sealed record ShareEntry(string Name, bool IsFolder, long Size, DateTimeO
 /// <param name="HasCode">An access code is on, so the page offers to sign out.</param>
 /// <param name="IsSet">A set of files rather than a folder: no folders to go into, each downloaded by its id, and all of them as one zip.</param>
 /// <param name="CanView">The media viewer is in this build, so the page opens pictures, videos and sound in it.</param>
-public sealed record ShareListing(string Path, string Share, bool CanWrite, bool HasCode, IReadOnlyList<ShareEntry> Entries, bool IsSet = false, bool CanView = false);
+/// <param name="IsPhotos">
+/// The photo library rather than a folder: its albums are the folders and their photos and videos the files, always
+/// read only, each with a thumbnail.
+/// </param>
+public sealed record ShareListing(string Path, string Share, bool CanWrite, bool HasCode, IReadOnlyList<ShareEntry> Entries, bool IsSet = false, bool CanView = false, bool IsPhotos = false);
 
 /// <summary>
 /// Which files open in the share's viewer, by extension: only what every current browser shows on its own, so a

@@ -28,4 +28,10 @@
   <data name="ShareAbout" xml:space="preserve">
     <value>Envía archivos con un enlace o un código QR</value>
   </data>
+  <data name="PhotosPermission" xml:space="preserve">
+    <value>Fotos</value>
+  </data>
+  <data name="AllowPhotos" xml:space="preserve">
+    <value>Permitir acceso a las fotos</value>
+  </data>
 </root>

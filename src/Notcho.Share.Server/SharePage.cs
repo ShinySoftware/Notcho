@@ -23,9 +23,19 @@ sealed partial class SharePage
         ["OpenFolder"] = "OpenFiles"
     };
 
-    /// <param name="isSet">A set of files is shared rather than a folder: the page's words say so.</param>
-    public static byte[] Render(ShareAsset template, bool isSet = false)
+    /// <summary>The page's words that say "folder", and what they say instead while the photo library is shared.</summary>
+    static readonly Dictionary<string, string> ForPhotos = new(StringComparer.Ordinal)
     {
+        ["SharedFolder"] = "SharedPhotos",
+        ["SharedWithCode"] = "SharedPhotosWithCode",
+        ["OpenFolder"] = "OpenFiles"
+    };
+
+    /// <param name="isSet">A set of files is shared rather than a folder: the page's words say so.</param>
+    /// <param name="isPhotos">The photo library is shared rather than a folder: the page's words say so.</param>
+    public static byte[] Render(ShareAsset template, bool isSet = false, bool isPhotos = false)
+    {
+        var instead = isPhotos ? ForPhotos : isSet ? ForASet : null;
         var strings = L.Localizer.GetAllStrings(includeParentCultures: true)
             .GroupBy(s => s.Name, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First().Value, StringComparer.Ordinal);
@@ -35,7 +45,7 @@ sealed partial class SharePage
             "Lang" => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
             // Data, not script: the policy's script-src 'self' doesn't apply, and the writer escapes < and >.
             "Strings" => $"<script type=\"application/json\" id=\"strings\">{Json(strings)}</script>",
-            var key => strings.TryGetValue(isSet && ForASet.TryGetValue(key, out var instead) ? instead : key, out var value) ? WebUtility.HtmlEncode(value) : m.Value
+            var key => strings.TryGetValue(instead != null && instead.TryGetValue(key, out var other) ? other : key, out var value) ? WebUtility.HtmlEncode(value) : m.Value
         });
         return Encoding.UTF8.GetBytes(html);
     }

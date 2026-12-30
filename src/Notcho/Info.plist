@@ -29,6 +29,8 @@
     <string>Notcho shows your upcoming events in the notch.</string>
     <key>NSContactsUsageDescription</key>
     <string>Notcho lets you look up your contacts in the notch and call, message or email them.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Notcho shares your photos and videos with phones and computers you choose, when you pick Photos on the Share tab.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Notcho uses your local network so iPhones, iPads and Macs can mirror their screen to it, phones can reach the Deck, files can be sent to and from other Notchos nearby, and your paired computers can share a clipboard and settings.</string>
     <key>NSBonjourServices</key>

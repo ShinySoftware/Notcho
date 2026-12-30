@@ -6,8 +6,8 @@ using Notcho.Share.Server;
 namespace Notcho.Chips;
 
 /// <summary>
-/// Share: a folder, or a set of files (the tray's, dropped on the notch, or picked), shared over the network (and a
-/// tunnel); who's on it on the closed notch and the plate. Other chips share files through it as <see cref="IFileShare"/>.
+/// Share: a folder, a set of files (the tray's, dropped on the notch, or picked), or the photo library where the head has
+/// one, shared over the network (and a tunnel); who's on it on the closed notch and the plate. Other chips share files through it as <see cref="IFileShare"/>.
 /// </summary>
 public sealed class ShareChip : NotchoChip
 {
@@ -36,7 +36,27 @@ public sealed class ShareChip : NotchoChip
         chip.Item<ShareItem>();
         // Told when a backup is restored, so a running share follows the restored options.
         chip.Lifecycle<ShareService>();
+        // Reading the photo library, for sharing Photos: only where the head has one.
+        chip.Permission<SharePhotosPermission>();
     }
+}
+
+/// <summary>
+/// Reading the photo library, for sharing Photos. On Settings ▸ General's Permissions, not a page of Share's own: Share
+/// has no Settings page, everything it has is on its tab, which asks for it as Photos is picked. Asked for only then, or
+/// from this row: never at start.
+/// </summary>
+sealed class SharePhotosPermission(ShareService share, ShareChipLocalized l) : IChipPermission
+{
+    public int Order => 40;
+    public string Name => l.PhotosPermission;
+    public string Symbol => "photo.on.rectangle";
+    public Color Tint => Ui.Yellow;
+    public bool IsSupported => share.CanSharePhotos;
+    public bool IsAuthorized => share.HasPhotoAccess;
+    public bool IsDenied => share.PhotoAccess is PhotoAccess.Denied or PhotoAccess.Restricted;
+    public string AskTitle => l.AllowPhotos;
+    public Task RequestAsync() => share.RequestPhotoAccessAsync();
 }
 
 /// <summary>Sharing the files dropped on it, in place of what was shared, and the Share tab opened on their link and QR code.</summary>

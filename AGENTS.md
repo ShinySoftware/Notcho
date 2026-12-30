@@ -470,6 +470,30 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
 - Every view of the time writes it with `PollClock.Format` ("0:45"); a view that shows it ticking uses `PollCountdown`,
   which ticks itself, so nothing is built again every second.
 
+## Share's photo library
+
+- **A third source** beside the folder and the set (`ShareServerOptions.Photos`, a `SharePhotos`), decided once per
+  request, the library first: not one abstraction the routes go through, as the three differ in what the routes do. It
+  takes the folder's shape for the page: albums are folders and their items files in `/_/api/list` (`IsPhotos`, each
+  entry's `Kind`, `Count`, `Thumbnail`, `Original`), downloaded by path through `/_/dl`, so the page, the viewer and its
+  `#/f/` addresses need nothing of their own. It adds `/_/thumb` (not in the activity: a page of thumbnails would bury
+  it). Always read only (`CanWrite`), whatever `ShareAllowWrite` says, which the tab says rather than offers; no zip.
+- **Names, never ids**: a browser names an album and a photo by the names the listing gave out (`SharePhotos.NameFiles`:
+  safe, a HEIC as `.jpg`, a clash told apart by a tag hashed from the item's id), looked up among the picked albums'
+  items, never turned into a library identifier. An album is read once (its newest `MaxListed`) and kept a short while.
+- **The server knows no platform**: it reads an `ISharePhotoSource`; the chip hands it the head's `IPhotoLibrary` (SDK)
+  through `PhotoLibrarySource`, and the tests a fake. Only the Mac has one (`MacPhotoLibrary`, PhotoKit): Windows has no
+  public photo library and Linux none, so `ShareService.CanSharePhotos` is false there and Photos isn't offered.
+- **A photo as browsers show it** is the current version as PhotoKit hands its data over (JPEG, PNG, GIF as they are,
+  anything else written again as a JPEG with its metadata), `original=1` the photo's own resource; a video its own
+  movie file (the edited one when edited), exported only when the library keeps no rendered file. Everything sent is
+  written to a copy in the user's temporary folder first (named by a hash, deleted after six hours unused), so ranges
+  and iCloud fetches happen once.
+- **Access** is `SharePhotosPermission` on Settings ▸ General's Permissions (Share has no Settings page), asked for only
+  when Photos is picked or sharing starts with it picked, never at launch. `SharePhotosOn` and `SharePhotoAlbums` (the
+  library's ids, empty for every album) are `LocalKeys`. Never an album's or a photo's name in `Usage` or breadcrumbs
+  (an album's row is `Named("share.album")`).
+
 ## Share's media viewer
 
 - **Where**: `src/Notcho.Share.Viewer`, a Blazor WebAssembly app (Shiny's `ShinyImage` with `ImageViewer` for full screen,
@@ -477,9 +501,10 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   as the Deck's phone app is) and serves it under `/_/view/` (`ShareViewer`); its page is the server's `Web/view.html`,
   rendered with `SharePage`'s strings in the visitor's language, so the viewer has no string table of its own. The
   file list stays plain script: only opening a picture, a video or a sound loads WebAssembly.
-- **Reads only through the page's routes**: `/_/api/list`, `/_/dl` (a folder's file) and `/_/get` (a set's, by id), so
-  the access code, read only, a set's ids and the activity record apply as they do to the list. Never a route of its
-  own to a file. Its files are behind the same sign-in, and it has its own policy (`wasm-unsafe-eval`, inline styles).
+- **Reads only through the page's routes**: `/_/api/list`, `/_/dl` (a folder's file, or a photo of the library) and
+  `/_/get` (a set's, by id), so the access code, read only, a set's ids and the activity record apply as they do to the
+  list; a video of the library's poster is `/_/thumb`, the list's own thumbnails (`ShareViewerRoute.ThumbnailUrl`).
+  Never a route of its own to a file. Its files are behind the same sign-in, and it has its own policy (`wasm-unsafe-eval`, inline styles).
 - **One rule for what's media**: `ShareMedia.KindOf` (by extension, only what browsers show), carried in each listing
   entry's `Kind`. `ShareContracts.cs` and `ShareViewerRoute.cs` (the `#/f/<path>` and `#/s/<id>` addresses, previous and
   next) are compiled into both the server and the viewer, and tested in `ShareViewerTests`. Every file keeps its

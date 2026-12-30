@@ -319,4 +319,46 @@
   <data name="AllLanguagesHint" xml:space="preserve">
     <value>Copy and send the invitation in every language Notcho speaks, one after another</value>
   </data>
+  <data name="Photos" xml:space="preserve">
+    <value>Photos</value>
+    <comment>The choice that shares the photo library, beside Folder and Files.</comment>
+  </data>
+  <data name="PhotosHint" xml:space="preserve">
+    <value>Share your photo library instead: every album, or the ones picked here</value>
+  </data>
+  <data name="PhotosReadOnly" xml:space="preserve">
+    <value>Always read only: each photo and video</value>
+  </data>
+  <data name="AllAlbums" xml:space="preserve">
+    <value>All albums</value>
+  </data>
+  <data name="AlbumsCount" xml:space="preserve">
+    <value>{0} albums</value>
+  </data>
+  <data name="Albums" xml:space="preserve">
+    <value>Albums</value>
+    <comment>The heading over the albums to pick from.</comment>
+  </data>
+  <data name="AllowPhotos" xml:space="preserve">
+    <value>Allow access</value>
+    <comment>Asks the system for access to the photo library.</comment>
+  </data>
+  <data name="PhotosAskHint" xml:space="preserve">
+    <value>Notcho needs your permission to read your photos before it can share them.</value>
+  </data>
+  <data name="PhotosDeniedHint" xml:space="preserve">
+    <value>Notcho isn't allowed to read your photos. Allow it in System Settings, Privacy &amp; Security, Photos.</value>
+  </data>
+  <data name="ReadingAlbums" xml:space="preserve">
+    <value>Reading your albums…</value>
+  </data>
+  <data name="NoAlbums" xml:space="preserve">
+    <value>Your photo library has no albums to share.</value>
+  </data>
+  <data name="AlbumPickHint" xml:space="preserve">
+    <value>Share this album (with any others ticked)</value>
+  </data>
+  <data name="AlbumUnpickHint" xml:space="preserve">
+    <value>Stop sharing this album</value>
+  </data>
 </root>

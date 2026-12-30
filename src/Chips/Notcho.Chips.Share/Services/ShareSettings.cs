@@ -7,7 +7,7 @@ namespace Notcho.Services;
 public sealed class ShareSettings : ChipSettings
 {
     /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(ShareFolder), nameof(ShareCode), nameof(ShareFiles), nameof(ShareFilesOn)];
+    static readonly HashSet<string> NotBackedUp = [nameof(ShareFolder), nameof(ShareCode), nameof(ShareFiles), nameof(ShareFilesOn), nameof(SharePhotosOn), nameof(SharePhotoAlbums)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
@@ -34,6 +34,26 @@ public sealed class ShareSettings : ChipSettings
     {
         get => this.Bool(nameof(this.ShareFilesOn), false);
         set => this.Set(nameof(this.ShareFilesOn), value, notify: false);
+    }
+
+    /// <summary>
+    /// The photo library is what's shared, rather than the folder or the set of files. Only where the computer has a photo
+    /// library Notcho can read (a Mac); kept on this computer alone, as the albums it names are its own.
+    /// </summary>
+    public bool SharePhotosOn
+    {
+        get => this.Bool(nameof(this.SharePhotosOn), false);
+        set => this.Set(nameof(this.SharePhotosOn), value, notify: false);
+    }
+
+    /// <summary>
+    /// The albums shared from the photo library, by the library's own ids; empty for every album. The ids mean nothing on
+    /// another computer, so they're never synced or backed up.
+    /// </summary>
+    public IReadOnlyList<string> SharePhotoAlbums
+    {
+        get => this.List(nameof(this.SharePhotoAlbums)) ?? [];
+        set => this.Set(nameof(this.SharePhotoAlbums), value.ToArray(), notify: false);
     }
 
     /// <summary>People the folder is shared with can upload, make folders and delete, not only download.</summary>

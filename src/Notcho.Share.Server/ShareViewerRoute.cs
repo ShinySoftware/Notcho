@@ -52,6 +52,14 @@ public sealed record ShareViewerRoute(bool IsSet, string Folder, string Key)
         ? "/_/get?id=" + Uri.EscapeDataString(entry.Id ?? "")
         : "/_/dl?path=" + Uri.EscapeDataString(Join(this.Folder, entry.Name));
 
+    /// <summary>
+    /// A small picture of <paramref name="entry"/> fitting <paramref name="size"/> pixels, for a video's poster: only
+    /// where the listing says there's one (the photo library's), else null.
+    /// </summary>
+    public string? ThumbnailUrl(ShareEntry entry, int size) => entry.Thumbnail && !this.IsSet
+        ? "/_/thumb?path=" + Uri.EscapeDataString(Join(this.Folder, entry.Name)) + "&size=" + size.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        : null;
+
     /// <summary>What the viewer pages through: the listing's media files, in its order. Folders and other files aren't.</summary>
     public static IReadOnlyList<ShareEntry> Media(ShareListing listing)
         => listing.Entries.Where(e => !e.IsFolder && e.Kind is ShareMedia.Image or ShareMedia.Video or ShareMedia.Audio).ToList();

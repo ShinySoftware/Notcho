@@ -13,7 +13,8 @@ namespace Notcho.Services;
 /// The Share tab: a folder on this computer shared over the local network (HTTPS, with the same certificate
 /// as the deck's Remote) and, on request, through a public link. Read only, or read and write; with an access
 /// code typed into the share's own page, or open to anyone with the address. Or, in place of the folder, a set of
-/// files (the tray's, or picked on the tab), read only, each served from where it is.
+/// files (the tray's, or picked on the tab), read only, each served from where it is; or, where the head has one
+/// (<see cref="IPhotoLibrary"/>), the photo library, all of it or the albums picked, always read only.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -22,7 +23,9 @@ namespace Notcho.Services;
 /// signs out everyone who entered the old one.
 /// </para>
 /// <para>
-/// One thing is shared at a time, the folder or the set, and moving between them is a tap that applies at once. Not
+/// One thing is shared at a time, the folder, the set or the photo library, and moving between them is a tap that
+/// applies at once. Photos access is asked for only when the person picks Photos (or starts sharing with it picked),
+/// never at launch. Not
 /// both together: the folder may be open to writing while a set never is, the page and the invitation name one thing,
 /// and handing out a few files shouldn't also hand out whatever folder was shared last week.
 /// </para>
@@ -48,10 +51,20 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
     readonly ShareServer server;
     /// <summary>The set of files, kept whether or not it's what's shared, so going back to it is one tap.</summary>
     readonly ShareFileSet files;
+    /// <summary>The head's photo library, where it has one Notcho can read; null elsewhere, and Photos isn't offered.</summary>
+    readonly IPhotoLibrary? library;
+    /// <summary>The library as the server shares it, kept whether or not it's what's shared, as the set is.</summary>
+    readonly SharePhotos? photos;
+    /// <summary>The library's albums, read once access is given and Photos is picked, for the tab to pick from.</summary>
+    IReadOnlyList<PhotoAlbum> albums = [];
+    bool albumsRead;
+    bool readingAlbums;
+    /// <summary>Why Photos can't be shared: access not given. Shown where the server's own trouble would be.</summary>
+    string? photosProblem;
     CancellationTokenSource? tunnelCancel;
     bool busy;
 
-    public ShareService(ShareSettings settings, IFileDialogs dialogs, IClipboardWatcher clipboard, IDispatcher dispatcher, IEnumerable<IComputerCertificate> certificates, ILoggerFactory loggers, TimeProvider time, Notcho.Services.ShareServiceLocalized l)
+    public ShareService(ShareSettings settings, IFileDialogs dialogs, IClipboardWatcher clipboard, IDispatcher dispatcher, IEnumerable<IComputerCertificate> certificates, ILoggerFactory loggers, TimeProvider time, Notcho.Services.ShareServiceLocalized l, IEnumerable<IPhotoLibrary> libraries)
     {
         this.settings = settings;
         this.l = l;
@@ -66,12 +79,16 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
         // Files moved or deleted since are left out.
         this.files = new ShareFileSet(settings.ShareFiles);
         this.files.Changed += (_, _) => settings.ShareFiles = this.files.Paths;
+        this.library = libraries.FirstOrDefault(library => library.IsSupported);
+        this.photos = this.library == null ? null : new SharePhotos(new PhotoLibrarySource(this.library), time) { Name = l.Photos };
+        this.ApplyAlbums();
 
         this.options = new ShareServerOptions
         {
             Folder = settings.ShareFolder,
             AllowWrite = settings.ShareAllowWrite,
-            Files = settings.ShareFilesOn ? this.files : null,
+            Files = this.SharesFiles ? this.files : null,
+            Photos = this.SharesPhotos ? this.photos : null,
             // Unfinished uploads wait here, out of the shared folder, until they're whole.
             UploadsDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Notcho", "Share Uploads"),
             Logger = this.logger,
@@ -107,7 +124,7 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
     /// <summary>Starting or stopping, or choosing a folder: the button waits.</summary>
     public bool IsBusy => this.busy || this.server.Status == ShareServerStatus.Starting;
 
-    public string? Error => this.server.Error;
+    public string? Error => this.server.Error ?? this.photosProblem;
 
     public string Folder => this.settings.ShareFolder;
 
@@ -115,8 +132,35 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
 
     public bool AllowWrite => this.settings.ShareAllowWrite;
 
+    /// <summary>Visitors may upload, make folders and delete: only in a folder shared read and write.</summary>
+    public bool CanWrite => this.AllowWrite && !this.SharesFiles && !this.SharesPhotos;
+
     /// <summary>The set of files is what's shared (or would be, once sharing starts), rather than the folder.</summary>
-    public bool SharesFiles => this.settings.ShareFilesOn;
+    public bool SharesFiles => this.settings.ShareFilesOn && !this.SharesPhotos;
+
+    /// <summary>The head has a photo library Notcho can read, so Photos is offered.</summary>
+    public bool CanSharePhotos => this.photos != null;
+
+    /// <summary>The photo library is what's shared (or would be, once sharing starts), rather than the folder or the set.</summary>
+    public bool SharesPhotos => this.photos != null && this.settings.SharePhotosOn;
+
+    /// <summary>What the system says about reading the photo library now; denied where there's none.</summary>
+    public PhotoAccess PhotoAccess => this.library?.Access ?? PhotoAccess.Denied;
+
+    /// <summary>Notcho may read the photo library: all of it, or the part the person allowed.</summary>
+    public bool HasPhotoAccess => this.PhotoAccess is PhotoAccess.Authorized or PhotoAccess.Limited;
+
+    /// <summary>The library's albums, once they've been read: All Photos, Favorites, the person's own, then the system's.</summary>
+    public IReadOnlyList<PhotoAlbum> Albums => this.albums;
+
+    /// <summary>The albums are being read: the tab says so rather than that there are none.</summary>
+    public bool ReadingAlbums => this.readingAlbums;
+
+    /// <summary>The albums picked, by id; empty for every album.</summary>
+    public IReadOnlyList<string> PickedAlbums => this.settings.SharePhotoAlbums;
+
+    /// <summary>Every album is shared, rather than a chosen few.</summary>
+    public bool AllAlbums => this.PickedAlbums.Count == 0;
 
     /// <summary>The set of files, in the order added, leaving out any that have been moved or deleted.</summary>
     public IReadOnlyList<ShareSetItem> Files => this.files.Items.Where(i => i.Exists).ToList();
@@ -127,10 +171,23 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
     /// </summary>
     public bool ShowingCode { get; private set; }
 
-    /// <summary>What's shared, in a few words: the folder's name, or "3 files".</summary>
-    public string SharedName => this.SharesFiles
+    /// <summary>What's shared, in a few words: the folder's name, "3 files", "Photos", or the one album's name.</summary>
+    public string SharedName => this.SharesPhotos
+        ? this.PhotosName
+        : this.SharesFiles
         ? (this.Files.Count == 1 ? this.Files[0].Name : this.l.FilesCountFormat(this.Files.Count))
         : this.FolderName;
+
+    /// <summary>The photo library's name on the page and in the invitation: the album's, when only one is picked, else "Photos".</summary>
+    string PhotosName
+    {
+        get
+        {
+            var picked = this.PickedAlbums;
+            var one = picked.Count == 1 ? this.albums.FirstOrDefault(a => a.Id == picked[0]) : null;
+            return one?.Name ?? this.l.Photos;
+        }
+    }
 
     public bool UseCode => this.settings.ShareUseCode;
 
@@ -170,9 +227,13 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
         try
         {
             this.files.Prune();
+            // Photos picked without access yet: asked for now, and nothing starts without it.
+            if (this.SharesPhotos && !await this.EnsurePhotoAccessAsync())
+                return;
+            this.photos?.Refresh();
             if (this.SharesFiles && this.files.Count == 0 && !await this.PickFilesAsync())
                 return;
-            if (!this.SharesFiles && !Directory.Exists(this.Folder) && !await this.PickFolderAsync())
+            if (!this.SharesFiles && !this.SharesPhotos && !Directory.Exists(this.Folder) && !await this.PickFolderAsync())
                 return;
             this.options.Folder = this.Folder;
             this.options.AllowWrite = this.AllowWrite;
@@ -253,7 +314,7 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
             return;
         this.files.Replace(wanted);
         this.ShowingCode = true;
-        this.UseFiles(true);
+        this.Use(ShareSource.Files);
         if (!this.IsRunning)
             await this.StartAsync();
     }
@@ -268,7 +329,7 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
         try
         {
             if (await this.PickFilesAsync())
-                this.UseFiles(true);
+                this.Use(ShareSource.Files);
         }
         finally
         {
@@ -298,7 +359,7 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
         if (this.files.Count == 0)
             await this.AddFilesAsync();
         else
-            this.UseFiles(true);
+            this.Use(ShareSource.Files);
     }
 
     /// <summary>Shares the folder rather than the set of files; with no folder chosen yet, asks for one first.</summary>
@@ -306,15 +367,143 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
     {
         if (!Directory.Exists(this.Folder) && !await this.ChooseFolderAsync())
             return;
-        this.UseFiles(false);
+        this.Use(ShareSource.Folder);
     }
 
-    /// <summary>The set or the folder, at once: the next request sees the other.</summary>
-    void UseFiles(bool on)
+    /// <summary>What's shared: one of the three at a time.</summary>
+    enum ShareSource
     {
-        this.settings.ShareFilesOn = on;
-        this.options.Files = on ? this.files : null;
+        Folder,
+        Files,
+        Photos
+    }
+
+    /// <summary>The folder, the set or the photo library, at once: the next request sees it.</summary>
+    void Use(ShareSource source)
+    {
+        this.settings.ShareFilesOn = source == ShareSource.Files;
+        this.settings.SharePhotosOn = source == ShareSource.Photos && this.photos != null;
+        this.options.Files = this.SharesFiles ? this.files : null;
+        this.options.Photos = this.SharesPhotos ? this.photos : null;
+        if (!this.SharesPhotos)
+            this.photosProblem = null;
         this.RaiseChanged();
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The photo library
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Shares the photo library rather than the folder or the set. Picking it is when access is asked for, the first time;
+    /// turned down, Photos stays picked and says why, so the person can allow it in System Settings and come back.
+    /// </summary>
+    public async Task SharePhotosAsync()
+    {
+        if (this.photos == null || this.busy)
+            return;
+        this.Use(ShareSource.Photos);
+        if (await this.EnsurePhotoAccessAsync())
+            await this.ReadAlbumsAsync();
+    }
+
+    /// <summary>Asks for access (the system's prompt, the first time) from the permission's row or the tab's button.</summary>
+    public async Task RequestPhotoAccessAsync()
+    {
+        if (this.library == null)
+            return;
+        await this.library.RequestAccessAsync();
+        this.photosProblem = this.HasPhotoAccess ? null : this.photosProblem;
+        if (this.HasPhotoAccess && this.SharesPhotos)
+            await this.ReadAlbumsAsync();
+        this.dispatcher.Dispatch(this.RaiseChanged);
+    }
+
+    /// <summary>
+    /// Whether the library may be read, asking first when it's never been asked; false with <see cref="Error"/> saying so
+    /// when it may not.
+    /// </summary>
+    async Task<bool> EnsurePhotoAccessAsync()
+    {
+        if (this.library == null)
+            return false;
+        if (this.PhotoAccess == PhotoAccess.NotDetermined)
+            await this.library.RequestAccessAsync();
+        this.photosProblem = this.HasPhotoAccess ? null : this.l.PhotosNotAllowed;
+        this.dispatcher.Dispatch(this.RaiseChanged);
+        return this.HasPhotoAccess;
+    }
+
+    /// <summary>
+    /// Reads the albums for the tab, once, while Photos is picked and may be read. The tab asks as it's built, so they're
+    /// there whenever it shows Photos, and never read while it doesn't.
+    /// </summary>
+    public void EnsureAlbums()
+    {
+        if (this.albumsRead || this.readingAlbums || !this.SharesPhotos || !this.HasPhotoAccess)
+            return;
+        _ = this.ReadAlbumsAsync();
+    }
+
+    async Task ReadAlbumsAsync()
+    {
+        if (this.library == null || this.readingAlbums)
+            return;
+        this.readingAlbums = true;
+        try
+        {
+            this.albums = await Task.Run(() => this.library.GetAlbumsAsync());
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogWarning(ex, "The photo library's albums couldn't be read");
+        }
+        finally
+        {
+            // Read, or tried: the tab built again for it doesn't ask again, which a library that won't answer would
+            // turn into a loop. Picking Photos again reads them again.
+            this.albumsRead = true;
+            this.readingAlbums = false;
+            this.dispatcher.Dispatch(() =>
+            {
+                this.ApplyAlbums();
+                this.RaiseChanged();
+            });
+        }
+    }
+
+    /// <summary>
+    /// Shares every album, the way it starts. Applies at once while sharing: the next listing has them all.
+    /// </summary>
+    public void PickAllAlbums()
+    {
+        this.settings.SharePhotoAlbums = [];
+        this.ApplyAlbums();
+        this.RaiseChanged();
+    }
+
+    /// <summary>
+    /// Adds an album to the few shared, or takes it off; from every album, picking one shares only it, and taking the
+    /// last one off shares every album again.
+    /// </summary>
+    public void ToggleAlbum(string id)
+    {
+        var picked = this.PickedAlbums.ToList();
+        if (!picked.Remove(id))
+            picked.Add(id);
+        this.settings.SharePhotoAlbums = picked;
+        this.ApplyAlbums();
+        this.RaiseChanged();
+    }
+
+    /// <summary>Hands the albums picked, and the name they go by, to the server.</summary>
+    void ApplyAlbums()
+    {
+        if (this.photos == null)
+            return;
+        var picked = this.PickedAlbums;
+        this.photos.Albums = picked.Count == 0 ? null : picked.ToHashSet(StringComparer.Ordinal);
+        this.photos.Name = this.PhotosName;
     }
 
     /// <summary>The address as a QR code on the tab, or the activity again.</summary>
@@ -525,11 +714,12 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
         };
         lines.Add(this.UseCode ? this.l.InviteCodeFormat(this.Code) : this.l.InviteNoCode);
         lines.Add("");
-        lines.Add(this.SharesFiles ? this.l.InviteDownloadFiles
-            : this.AllowWrite ? this.l.InviteUpload
+        lines.Add(this.SharesPhotos ? this.l.InviteDownloadPhotos
+            : this.SharesFiles ? this.l.InviteDownloadFiles
+            : this.CanWrite ? this.l.InviteUpload
             : this.l.InviteDownload);
         if (isPublic)
-            lines.Add(this.SharesFiles ? this.l.InvitePublicFiles : this.l.InvitePublic);
+            lines.Add(this.SharesPhotos ? this.l.InvitePublicPhotos : this.SharesFiles ? this.l.InvitePublicFiles : this.l.InvitePublic);
         else
         {
             lines.Add(this.l.InviteLocal);
@@ -551,6 +741,8 @@ public sealed class ShareService : IChipLifecycle, IFileShare, IDisposable
     /// <summary>The invitation's first line: the folder, or the files by name (the first few, and how many more).</summary>
     string InviteWhat()
     {
+        if (this.SharesPhotos)
+            return this.l.InviteSharingPhotosFormat(this.PhotosName);
         if (!this.SharesFiles)
             return this.l.InviteSharingFormat(this.FolderName);
         var shared = this.Files;

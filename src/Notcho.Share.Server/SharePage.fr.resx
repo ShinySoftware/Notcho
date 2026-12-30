@@ -274,4 +274,28 @@
   <data name="ViewerImageFailed" xml:space="preserve">
     <value>L'image ne s'est pas chargée</value>
   </data>
+  <data name="SharedPhotos" xml:space="preserve">
+    <value>Photos partagées</value>
+  </data>
+  <data name="SharedPhotosWithCode" xml:space="preserve">
+    <value>Ces photos sont partagées avec un code. Demandez-le à la personne qui les a partagées.</value>
+  </data>
+  <data name="ItemCount" xml:space="preserve">
+    <value>{0} éléments</value>
+  </data>
+  <data name="OneItem" xml:space="preserve">
+    <value>1 élément</value>
+  </data>
+  <data name="EmptyAlbum" xml:space="preserve">
+    <value>Cet album est vide.</value>
+  </data>
+  <data name="NoAlbums" xml:space="preserve">
+    <value>Aucun album n'est partagé.</value>
+  </data>
+  <data name="DownloadOriginal" xml:space="preserve">
+    <value>Télécharger l'original</value>
+  </data>
+  <data name="Taken" xml:space="preserve">
+    <value>Prise le</value>
+  </data>
 </root>

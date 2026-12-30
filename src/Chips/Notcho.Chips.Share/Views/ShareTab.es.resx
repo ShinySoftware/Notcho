@@ -295,4 +295,43 @@
   <data name="AllLanguagesHint" xml:space="preserve">
     <value>Copiar y enviar la invitación en todos los idiomas de Notcho, uno tras otro</value>
   </data>
+  <data name="Photos" xml:space="preserve">
+    <value>Fotos</value>
+  </data>
+  <data name="PhotosHint" xml:space="preserve">
+    <value>Compartir tu fototeca: todos los álbumes, o los que elijas aquí</value>
+  </data>
+  <data name="PhotosReadOnly" xml:space="preserve">
+    <value>Siempre de solo lectura: cada foto y vídeo</value>
+  </data>
+  <data name="AllAlbums" xml:space="preserve">
+    <value>Todos los álbumes</value>
+  </data>
+  <data name="AlbumsCount" xml:space="preserve">
+    <value>{0} álbumes</value>
+  </data>
+  <data name="Albums" xml:space="preserve">
+    <value>Álbumes</value>
+  </data>
+  <data name="AllowPhotos" xml:space="preserve">
+    <value>Permitir acceso</value>
+  </data>
+  <data name="PhotosAskHint" xml:space="preserve">
+    <value>Notcho necesita tu permiso para leer tus fotos antes de poder compartirlas.</value>
+  </data>
+  <data name="PhotosDeniedHint" xml:space="preserve">
+    <value>Notcho no tiene permiso para leer tus fotos. Permítelo en Ajustes del Sistema, Privacidad y seguridad, Fotos.</value>
+  </data>
+  <data name="ReadingAlbums" xml:space="preserve">
+    <value>Leyendo tus álbumes…</value>
+  </data>
+  <data name="NoAlbums" xml:space="preserve">
+    <value>Tu fototeca no tiene álbumes para compartir.</value>
+  </data>
+  <data name="AlbumPickHint" xml:space="preserve">
+    <value>Compartir este álbum (con los demás marcados)</value>
+  </data>
+  <data name="AlbumUnpickHint" xml:space="preserve">
+    <value>Dejar de compartir este álbum</value>
+  </data>
 </root>

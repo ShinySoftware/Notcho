@@ -167,6 +167,21 @@ public sealed class ShareViewerTests : IAsyncDisposable
         Assert.Equal("/_/get?id=Ab-c_9", route.FileUrl(entry));
     }
 
+    [Fact]
+    public void APhotoOfTheLibraryIsNamedByItsPathAndHasAThumbnail()
+    {
+        // The photo library's albums are folders and its photos files: the same #/f/ address and the same download route.
+        var route = ShareViewerRoute.Parse("#/f/Holiday/IMG_0002.jpg")!;
+        var photo = new ShareEntry("IMG_0002.jpg", false, -1, DateTimeOffset.UnixEpoch, Kind: ShareMedia.Image, Thumbnail: true, Original: "IMG_0002.HEIC");
+
+        Assert.Equal("/_/dl?path=Holiday%2FIMG_0002.jpg", route.FileUrl(photo));
+        Assert.Equal("/_/thumb?path=Holiday%2FIMG_0002.jpg&size=1024", route.ThumbnailUrl(photo, 1024));
+        // A folder's file has no thumbnail to ask for, nor a set's.
+        var file = new ShareEntry("beach.jpg", false, 1, DateTimeOffset.UnixEpoch, Kind: ShareMedia.Image);
+        Assert.Null(route.ThumbnailUrl(file, 1024));
+        Assert.Null(ShareViewerRoute.Parse("#/s/abc")!.ThumbnailUrl(photo with { Id = "abc" }, 1024));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

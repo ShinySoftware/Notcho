@@ -33,4 +33,11 @@
   <data name="ShareAbout" xml:space="preserve">
     <value>Send files with a link or a QR code</value>
   </data>
+  <data name="PhotosPermission" xml:space="preserve">
+    <value>Photos</value>
+    <comment>The permission's name in Settings: reading the photo library, for sharing it.</comment>
+  </data>
+  <data name="AllowPhotos" xml:space="preserve">
+    <value>Allow photos access</value>
+  </data>
 </root>

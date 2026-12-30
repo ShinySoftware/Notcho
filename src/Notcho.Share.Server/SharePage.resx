@@ -292,4 +292,32 @@
   <data name="ViewerImageFailed" xml:space="preserve">
     <value>The picture didn't load</value>
   </data>
+  <data name="SharedPhotos" xml:space="preserve">
+    <value>Shared photos</value>
+    <comment>The page's title while the photo library is shared rather than a folder.</comment>
+  </data>
+  <data name="SharedPhotosWithCode" xml:space="preserve">
+    <value>These photos are shared with a code. Ask whoever shared them.</value>
+  </data>
+  <data name="ItemCount" xml:space="preserve">
+    <value>{0} items</value>
+    <comment>How many photos and videos are in an album, beside it in the list.</comment>
+  </data>
+  <data name="OneItem" xml:space="preserve">
+    <value>1 item</value>
+  </data>
+  <data name="EmptyAlbum" xml:space="preserve">
+    <value>This album is empty.</value>
+  </data>
+  <data name="NoAlbums" xml:space="preserve">
+    <value>No albums are shared.</value>
+  </data>
+  <data name="DownloadOriginal" xml:space="preserve">
+    <value>Download the original</value>
+    <comment>On a photo sent as a JPEG: downloads the file as it was taken (a HEIC, say).</comment>
+  </data>
+  <data name="Taken" xml:space="preserve">
+    <value>Taken</value>
+    <comment>The date column's heading while photos are listed.</comment>
+  </data>
 </root>

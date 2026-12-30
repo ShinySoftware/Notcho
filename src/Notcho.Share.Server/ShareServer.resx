@@ -59,4 +59,8 @@
     <value>Shared files</value>
     <comment>The share's name while a set of files is shared, and the name of the zip of them all.</comment>
   </data>
+  <data name="PhotosUnreadable" xml:space="preserve">
+    <value>The photo library couldn't be read on the computer sharing it.</value>
+    <comment>Told to a visitor when the shared photo library couldn't be read.</comment>
+  </data>
 </root>

@@ -55,4 +55,7 @@
   <data name="SharedFiles" xml:space="preserve">
     <value>Fichiers partagés</value>
   </data>
+  <data name="PhotosUnreadable" xml:space="preserve">
+    <value>La photothèque n'a pas pu être lue sur l'ordinateur qui la partage.</value>
+  </data>
 </root>

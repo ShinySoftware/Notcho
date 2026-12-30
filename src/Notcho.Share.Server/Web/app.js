@@ -1,7 +1,8 @@
 "use strict";
 
 // The shared folder's page, or the shared files' when a set of files is shared instead (each downloaded by the id
-// the listing gives it, folders and "Download all" as zips). Browsing and downloading are plain requests (downloads
+// the listing gives it, folders and "Download all" as zips), or the photo library's (its albums as folders, each
+// photo and video with its thumbnail, always read only). Browsing and downloading are plain requests (downloads
 // are ranged, so the browser's own download manager can resume them). Uploads go over tus in chunks, so a dropped connection,
 // a pause or even a reload carries on from the last byte the computer kept: pick the same file again and
 // it picks up where it left off.
@@ -83,6 +84,8 @@
 
     function when(iso) {
         const date = new Date(iso);
+        // No date at all (an album, a photo the library has none for) shows none, rather than the year 1.
+        if (!Number.isFinite(date.getTime()) || date.getFullYear() < 1971) return "";
         const sameYear = date.getFullYear() === new Date().getFullYear();
         return date.toLocaleString(undefined, { month: "short", day: "numeric", year: sameYear ? undefined : "numeric", hour: "numeric", minute: "2-digit" });
     }
@@ -178,7 +181,7 @@
     }
 
     function render() {
-        const { share, path, canWrite, hasCode, entries, isSet } = listing;
+        const { share, path, canWrite, hasCode, entries, isSet, isPhotos } = listing;
         document.title = path ? `${path.split("/").pop()} - ${share}` : share;
         els.share.textContent = share;
         els.upload.classList.toggle("hidden", !canWrite);
@@ -191,6 +194,9 @@
             return;
         }
         els.mode.textContent = canWrite ? t("CanWrite") : t("CanRead");
+        if (isPhotos && path) {
+            els.mode.textContent += ` · ${entries.length === 1 ? t("OneItem") : t("ItemCount", entries.length)}`;
+        }
 
         // Breadcrumbs: the share, then each folder down to this one.
         const crumbs = [];
@@ -211,12 +217,13 @@
         els.crumbs.replaceChildren(...crumbs);
 
         if (entries.length === 0) {
-            els.list.replaceChildren(empty(t("NothingYet"), canWrite ? t("DropOrUpload") : t("EmptyFolder")));
+            const detail = isPhotos ? (path ? t("EmptyAlbum") : t("NoAlbums")) : canWrite ? t("DropOrUpload") : t("EmptyFolder");
+            els.list.replaceChildren(empty(t("NothingYet"), detail));
             return;
         }
 
         const head = el("div", "row head");
-        head.append(el("span"), text("span", "", t("Name")), text("span", "size", t("Size")), text("span", "date", t("Modified")), el("span"));
+        head.append(el("span"), text("span", "", t("Name")), text("span", "size", t("Size")), text("span", "date", isPhotos ? t("Taken") : t("Modified")), el("span"));
         const rows = entries.map((entry) => row(entry, path, canWrite));
         els.list.replaceChildren(head, ...rows);
     }
@@ -264,7 +271,7 @@
     function row(entry, path, canWrite) {
         const full = join(path, entry.name);
         const node = el("div", "row item");
-        node.append(el("span", `icon ${entry.isFolder ? "folder" : "file"}`, entry.isFolder ? icons.folder : iconFor(entry.name, entry.kind)));
+        node.append(entry.thumbnail ? thumbnail(full) : el("span", `icon ${entry.isFolder ? "folder" : "file"}`, entry.isFolder ? icons.folder : iconFor(entry.name, entry.kind)));
 
         const name = el("span", "name");
         const link = text("a", "", entry.name);
@@ -279,7 +286,7 @@
         }
         name.append(link);
         node.append(name);
-        node.append(text("span", "size", entry.isFolder ? "" : bytes(entry.size)));
+        node.append(text("span", "size", entry.isFolder ? count(entry.count) : bytes(entry.size)));
         node.append(text("span", "date", when(entry.modified)));
 
         const tools = el("span", "tools");
@@ -290,6 +297,14 @@
             download.title = t("Download");
             tools.append(download);
         }
+        // A photo sent as a JPEG can be had as it was taken, too.
+        if (entry.original) {
+            const original = el("a", "tool", icons.file);
+            original.href = `${href}&original=1`;
+            original.setAttribute("download", entry.original);
+            original.title = t("DownloadOriginal");
+            tools.append(original);
+        }
         if (canWrite) {
             const remove = el("button", "tool danger", icons.trash);
             remove.type = "button";
@@ -298,6 +313,24 @@
             tools.append(remove);
         }
         node.append(tools);
+        return node;
+    }
+
+    // An album's count of photos and videos, where a folder's size would be; nothing for any other folder.
+    function count(n) {
+        if (typeof n !== "number") return "";
+        return n === 1 ? t("OneItem") : t("ItemCount", n.toLocaleString(document.documentElement.lang));
+    }
+
+    // A photo's or a video's own picture, fetched only as its row scrolls into view.
+    function thumbnail(full) {
+        const node = el("span", "icon thumb");
+        const image = document.createElement("img");
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.alt = "";
+        image.src = `/_/thumb?path=${encodeURIComponent(full)}&size=96`;
+        node.append(image);
         return node;
     }
 

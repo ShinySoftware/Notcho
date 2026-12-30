@@ -58,4 +58,19 @@
   <data name="InvitePublicFiles" xml:space="preserve">
     <value>El enlace funciona desde cualquier lugar durante 60 minutos, mientras yo esté compartiendo. Tu navegador mostrará primero una página de aviso del servicio de túnel: elige continuar para llegar a los archivos.</value>
   </data>
+  <data name="Photos" xml:space="preserve">
+    <value>Fotos</value>
+  </data>
+  <data name="PhotosNotAllowed" xml:space="preserve">
+    <value>Notcho no tiene permiso para leer tus fotos. Permítelo en Ajustes del Sistema, Privacidad y seguridad, Fotos.</value>
+  </data>
+  <data name="InviteSharingPhotos" xml:space="preserve">
+    <value>Estoy compartiendo fotos contigo: "{0}".</value>
+  </data>
+  <data name="InviteDownloadPhotos" xml:space="preserve">
+    <value>Puedes ver los álbumes en tu navegador y descargar cualquier foto o vídeo, en JPEG o en original.</value>
+  </data>
+  <data name="InvitePublicPhotos" xml:space="preserve">
+    <value>El enlace funciona desde cualquier lugar durante 60 minutos, mientras yo esté compartiendo. Tu navegador mostrará primero una página de aviso del servicio de túnel: elige continuar para llegar a las fotos.</value>
+  </data>
 </root>

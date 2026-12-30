@@ -65,4 +65,21 @@
   <data name="InvitePublicFiles" xml:space="preserve">
     <value>The link works from anywhere for 60 minutes, while I'm sharing. Your browser first shows a warning page from the tunnel service: choose to continue to reach the files.</value>
   </data>
+  <data name="Photos" xml:space="preserve">
+    <value>Photos</value>
+    <comment>What's shared, when it's the photo library (every album, or several).</comment>
+  </data>
+  <data name="PhotosNotAllowed" xml:space="preserve">
+    <value>Notcho isn't allowed to read your photos. Allow it in System Settings, Privacy &amp; Security, Photos.</value>
+  </data>
+  <data name="InviteSharingPhotos" xml:space="preserve">
+    <value>I'm sharing photos with you: "{0}".</value>
+    <comment>{0} is the album's name, or Photos.</comment>
+  </data>
+  <data name="InviteDownloadPhotos" xml:space="preserve">
+    <value>You can look through the albums in your browser and download any photo or video, as a JPEG or as the original.</value>
+  </data>
+  <data name="InvitePublicPhotos" xml:space="preserve">
+    <value>The link works from anywhere for 60 minutes, while I'm sharing. Your browser first shows a warning page from the tunnel service: choose to continue to reach the photos.</value>
+  </data>
 </root>

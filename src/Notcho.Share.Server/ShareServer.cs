@@ -32,7 +32,7 @@ public sealed class ShareServerOptions
     /// <summary>The folder shared. Read on every request, so it can change while the share is up.</summary>
     public string Folder { get; set; } = "";
 
-    /// <summary>Uploading, making folders and deleting are allowed. Read on every request. Never while a set of files is shared.</summary>
+    /// <summary>Uploading, making folders and deleting are allowed. Read on every request. Never while a set of files or the photo library is shared.</summary>
     public bool AllowWrite { get; set; }
 
     /// <summary>
@@ -41,6 +41,12 @@ public sealed class ShareServerOptions
     /// written: the page lists the set, downloads each file by its id, and all of them as one zip.
     /// </summary>
     public ShareFileSet? Files { get; set; }
+
+    /// <summary>
+    /// The photo library shared in place of the folder and the set, or null. Read on every request; while it's set it's
+    /// all that can be reached, and nothing can be written, whatever <see cref="AllowWrite"/> says.
+    /// </summary>
+    public SharePhotos? Photos { get; set; }
 
     /// <summary>Where unfinished uploads are kept until they're whole and moved into the folder. Not inside it.</summary>
     public string UploadsDirectory { get; set; } = Path.Combine(Path.GetTempPath(), "Notcho Share Uploads");
@@ -68,7 +74,8 @@ public enum ShareServerStatus
 /// asks for the access code when one is set, then the folder: browse, download (ranged, so a browser
 /// resumes a dropped download) and, when writing is allowed, upload over tus (so the page resumes a dropped
 /// upload), make folders and delete. A tunnel gives it a public HTTPS address. What happens is kept in
-/// <see cref="Activity"/> for the notch.
+/// <see cref="Activity"/> for the notch. In place of the folder it can share a set of files
+/// (<see cref="ShareServerOptions.Files"/>) or the photo library (<see cref="ShareServerOptions.Photos"/>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -81,6 +88,14 @@ public enum ShareServerStatus
 /// Anything that changes the folder needs the <c>X-Notcho-Share</c> header as well as the cookie: a page on
 /// another site can make a browser send the cookie, but can't add a header without asking first (CORS),
 /// and this server never says yes.
+/// </para>
+/// <para>
+/// The photo library is a third case beside the folder and the set, rather than one source the routes all go through:
+/// the three differ in what the routes do (a folder is written to, a set is reached by ids and zipped, the library by
+/// names it gave out and read through thumbnails), so an abstraction over them would be as wide as the routes themselves.
+/// The library takes the folder's shape for the page (albums as folders, photos as files, <c>/_/api/list</c> and
+/// <c>/_/dl</c> by path), so the page, the viewer and its <c>#/f/</c> addresses need nothing of their own for it; it adds
+/// only <c>/_/thumb</c>. Each case is decided once per request: the library first, then the set, then the folder.
 /// </para>
 /// </remarks>
 public sealed class ShareServer : IAsyncDisposable
@@ -459,7 +474,7 @@ public sealed class ShareServer : IAsyncDisposable
             case "/":
             case "/index.html":
                 this.Activity.Log(client, ShareRequestKind.Opened, "", 200);
-                await ctx.Response.WriteBytesAsync(SharePage.Render(ShareWeb.Page, this.options.Files != null), ShareWeb.Page.ContentType, ctx.RequestAborted);
+                await ctx.Response.WriteBytesAsync(SharePage.Render(ShareWeb.Page, this.Set != null, this.options.Photos != null), ShareWeb.Page.ContentType, ctx.RequestAborted);
                 return;
 
             case "/_/leave" when HttpMethods.IsPost(method):
@@ -468,14 +483,23 @@ public sealed class ShareServer : IAsyncDisposable
                 return;
 
             case "/_/api/list" when HttpMethods.IsGet(method):
-                if (this.options.Files is { } listed)
+                if (this.options.Photos is { } library)
+                    await this.ListPhotosAsync(ctx, client, library);
+                else if (this.Set is { } listed)
                     await this.ListSetAsync(ctx, client, listed);
                 else
                     await this.ListAsync(ctx, client);
                 return;
 
             case "/_/dl" when HttpMethods.IsGet(method) || HttpMethods.IsHead(method):
-                await this.DownloadAsync(ctx, client);
+                if (this.options.Photos is { } photos)
+                    await this.DownloadPhotoAsync(ctx, client, photos);
+                else
+                    await this.DownloadAsync(ctx, client);
+                return;
+
+            case "/_/thumb" when HttpMethods.IsGet(method) || HttpMethods.IsHead(method):
+                await this.ThumbnailAsync(ctx);
                 return;
 
             case "/_/get" when HttpMethods.IsGet(method) || HttpMethods.IsHead(method):
@@ -553,7 +577,7 @@ public sealed class ShareServer : IAsyncDisposable
         if (navigation)
         {
             ctx.Response.Headers.Set("Cache-Control", "no-store");
-            await ctx.Response.WriteBytesAsync(SharePage.Render(ShareWeb.Entry, this.options.Files != null), ShareWeb.Entry.ContentType, ctx.RequestAborted);
+            await ctx.Response.WriteBytesAsync(SharePage.Render(ShareWeb.Entry, this.Set != null, this.options.Photos != null), ShareWeb.Entry.ContentType, ctx.RequestAborted);
             return;
         }
         if (!HttpMethods.IsOptions(ctx.Request.Method))
@@ -655,8 +679,11 @@ public sealed class ShareServer : IAsyncDisposable
 
     string Root => this.options.Folder;
 
-    /// <summary>Uploading, making folders and deleting: only in a folder shared read and write, never in a set of files.</summary>
-    bool CanWrite => this.options.AllowWrite && this.options.Files == null;
+    /// <summary>Uploading, making folders and deleting: only in a folder shared read and write, never in a set of files or the photo library.</summary>
+    bool CanWrite => this.options.AllowWrite && this.options.Files == null && this.options.Photos == null;
+
+    /// <summary>The set of files, while it's what's shared: never while the photo library is.</summary>
+    ShareFileSet? Set => this.options.Photos == null ? this.options.Files : null;
 
     async Task ListAsync(HttpContext ctx, string client)
     {
@@ -696,7 +723,7 @@ public sealed class ShareServer : IAsyncDisposable
     {
         var relative = ctx.Request.Query["path"].ToString();
         // While a set of files is shared, nothing in the folder can be reached.
-        var full = this.options.Files == null ? SharePaths.Resolve(this.Root, relative) : null;
+        var full = this.Set == null ? SharePaths.Resolve(this.Root, relative) : null;
         var file = full == null ? null : new FileInfo(full);
         if (file == null || !file.Exists || SharePaths.IsHidden(file))
         {
@@ -712,9 +739,27 @@ public sealed class ShareServer : IAsyncDisposable
     /// One file, ranged so a browser can resume it, with its progress on the notch when it's big. <paramref name="shown"/>
     /// is how the activity names it.
     /// </summary>
-    async Task SendFileAsync(HttpContext ctx, string client, FileInfo file, string shown)
+    Task SendFileAsync(HttpContext ctx, string client, FileInfo file, string shown)
     {
-        var length = file.Length;
+        var path = file.FullName;
+        return this.SendAsync(
+            ctx,
+            client,
+            () => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan),
+            file.Length,
+            ContentTypes.For(file.Name),
+            file.Name,
+            $"\"{file.Length:x}-{file.LastWriteTimeUtc.Ticks:x}\"",
+            file.LastWriteTimeUtc,
+            shown);
+    }
+
+    /// <summary>
+    /// What <paramref name="open"/> opens, sent as <paramref name="name"/>: ranged, so a browser can resume it, with its
+    /// progress on the notch when it's big. <paramref name="shown"/> is how the activity names it.
+    /// </summary>
+    async Task SendAsync(HttpContext ctx, string client, Func<Stream> open, long length, string contentType, string name, string etag, DateTimeOffset modified, string shown)
+    {
         var start = RangeStart(ctx.Request.Headers.GetFirst("Range"), length);
         var head = HttpMethods.IsHead(ctx.Request.Method);
         if (!head)
@@ -724,19 +769,17 @@ public sealed class ShareServer : IAsyncDisposable
         var transfer = !head && length >= LargeDownload
             ? this.Activity.Begin(Guid.NewGuid().ToString("N"), ShareTransferDirection.Download, shown, client, length, start)
             : null;
-        var etag = $"\"{length:x}-{file.LastWriteTimeUtc.Ticks:x}\"";
-        var path = file.FullName;
         var result = FileDownloadResult.FromOpener(
             _ =>
             {
-                Stream opened = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                var opened = open();
                 return ValueTask.FromResult(transfer == null ? opened : new CountingStream(opened, bytes => transfer.Add(bytes, this.Activity.Now)));
             },
             length,
-            ContentTypes.For(file.Name),
-            file.Name,
+            contentType,
+            name,
             etag,
-            file.LastWriteTimeUtc);
+            modified);
 
         try
         {
@@ -785,7 +828,7 @@ public sealed class ShareServer : IAsyncDisposable
             if (HttpMethods.IsGet(ctx.Request.Method))
                 this.Activity.Log(client, ShareRequestKind.Opened, ShareViewer.Prefix + "/", 200);
             ctx.Response.Headers.Set("Cache-Control", "no-cache");
-            await ctx.Response.WriteBytesAsync(SharePage.Render(ShareViewer.Page, this.options.Files != null), ShareViewer.Page.ContentType, ctx.RequestAborted);
+            await ctx.Response.WriteBytesAsync(SharePage.Render(ShareViewer.Page, this.Set != null, this.options.Photos != null), ShareViewer.Page.ContentType, ctx.RequestAborted);
             return;
         }
         await ShareViewer.ServeFileAsync(ctx, notFound => WriteErrorAsync(notFound, 404, L.NotFound));
@@ -811,7 +854,7 @@ public sealed class ShareServer : IAsyncDisposable
     async Task GetFromSetAsync(HttpContext ctx, string client)
     {
         var id = ctx.Request.Query["id"].ToString();
-        var item = this.options.Files?.Find(id);
+        var item = this.Set?.Find(id);
         if (item == null)
         {
             this.Activity.Log(client, ShareRequestKind.Refused, "Not in the shared files", 404);
@@ -827,7 +870,7 @@ public sealed class ShareServer : IAsyncDisposable
     /// <summary>Every file in the set as one zip, streamed as it's written.</summary>
     async Task ZipSetAsync(HttpContext ctx, string client)
     {
-        var present = this.options.Files?.Present() ?? [];
+        var present = this.Set?.Present() ?? [];
         if (present.Count == 0)
         {
             this.Activity.Log(client, ShareRequestKind.Refused, "No shared files to zip", 404);
@@ -883,6 +926,143 @@ public sealed class ShareServer : IAsyncDisposable
     {
         var plain = new string(name.Select(c => c is < ' ' or > '~' or '"' or '\\' ? '_' : c).ToArray());
         return $"attachment; filename=\"{plain}\"; filename*=UTF-8''{Uri.EscapeDataString(name)}";
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // The photo library
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>The smallest and largest thumbnail asked for, in pixels a side, and the size when none is asked for.</summary>
+    const int ThumbnailMin = 32;
+    const int ThumbnailMax = 1024;
+    const int ThumbnailDefault = 160;
+
+    /// <summary>
+    /// The library's albums at the top (each a folder, with how many it holds), or an album's photos and videos (each a
+    /// file with its kind, so the viewer opens it, and a thumbnail). Never deeper: an album has no folders in it.
+    /// </summary>
+    async Task ListPhotosAsync(HttpContext ctx, string client, SharePhotos photos)
+    {
+        var relative = ctx.Request.Query["path"].ToString().Trim('/');
+        List<ShareEntry>? entries;
+        try
+        {
+            if (relative.Length == 0)
+            {
+                var folders = await photos.FoldersAsync(ctx.RequestAborted);
+                entries = folders.Select(f => new ShareEntry(f.Name, true, 0, default, Count: f.Album.Count)).ToList();
+            }
+            else
+            {
+                var folder = await photos.FolderAsync(relative, ctx.RequestAborted);
+                entries = folder == null ? null : (await photos.FilesAsync(folder, ctx.RequestAborted)).Select(Entry).ToList();
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            this.logger.LogWarning(ex, "The photo library couldn't be listed");
+            await WriteErrorAsync(ctx, 503, L.PhotosUnreadable);
+            return;
+        }
+
+        if (entries == null)
+        {
+            this.Activity.Log(client, ShareRequestKind.Refused, relative, 404);
+            await WriteErrorAsync(ctx, 404, L.NoFolder);
+            return;
+        }
+        this.Activity.Log(client, ShareRequestKind.Browsed, "/" + relative, 200);
+        var listing = new ShareListing(relative, photos.Name, false, this.HasCode, entries, CanView: ShareViewer.IsAvailable, IsPhotos: true);
+        ctx.Response.Headers.Set("Cache-Control", "no-store");
+        await WriteJsonAsync(ctx, 200, listing, ShareJson.Default.ShareListing);
+
+        static ShareEntry Entry(SharePhotoFile file) => new(
+            file.Name,
+            false,
+            file.Item.Size ?? -1,
+            file.Item.Taken ?? default,
+            Kind: ShareMedia.KindOf(file.Name),
+            Thumbnail: true,
+            Original: file.Original);
+    }
+
+    /// <summary>
+    /// A photo or a video by the path the listing gave it: a photo as browsers show it (a JPEG, for a HEIC), or with
+    /// <c>original=1</c> the file as it was taken. Read out of the library (from iCloud, when it's only there) before
+    /// anything is sent, then ranged as a file is.
+    /// </summary>
+    async Task DownloadPhotoAsync(HttpContext ctx, string client, SharePhotos photos)
+    {
+        var relative = ctx.Request.Query["path"].ToString();
+        SharePhotoFile? file;
+        SharePhotoContent? content = null;
+        try
+        {
+            file = await photos.FindAsync(relative, ctx.RequestAborted);
+            var original = file?.Original != null && ctx.Request.Query["original"].ToString() == "1";
+            if (file != null)
+                content = await photos.Source.OpenAsync(file.Item.Id, original, ctx.RequestAborted);
+            if (file != null && content != null)
+            {
+                var name = original ? file.Original! : file.Name;
+                var shown = original ? $"{relative} ({file.Original})" : relative;
+                var stream = content.Content;
+                var etag = $"\"{stream.Length:x}-{content.Modified.UtcTicks:x}-{(original ? "o" : "s")}\"";
+                await this.SendAsync(ctx, client, () => stream, stream.Length, content.ContentType, name, etag, content.Modified, shown);
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not IOException)
+        {
+            this.logger.LogWarning(ex, "A photo couldn't be read from the library");
+            await WriteErrorAsync(ctx, 503, L.PhotosUnreadable);
+            return;
+        }
+        finally
+        {
+            // A HEAD, or a browser's copy still good, sends nothing: the item read is let go of all the same.
+            if (content != null)
+                await content.Content.DisposeAsync();
+        }
+
+        this.Activity.Log(client, ShareRequestKind.Refused, relative, 404);
+        await WriteErrorAsync(ctx, 404, L.NoFile);
+    }
+
+    /// <summary>
+    /// A photo's or a video's thumbnail, by the path the listing gave it, while the library is shared. Not in the
+    /// activity: a page of thumbnails would bury everything else, and the listing that named them is there.
+    /// </summary>
+    async Task ThumbnailAsync(HttpContext ctx)
+    {
+        if (this.options.Photos is not { } photos)
+        {
+            await WriteErrorAsync(ctx, 404, L.NotFound);
+            return;
+        }
+        var relative = ctx.Request.Query["path"].ToString();
+        var size = Int32.TryParse(ctx.Request.Query["size"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var asked)
+            ? Math.Clamp(asked, ThumbnailMin, ThumbnailMax)
+            : ThumbnailDefault;
+        byte[]? jpeg = null;
+        try
+        {
+            var file = await photos.FindAsync(relative, ctx.RequestAborted);
+            if (file != null)
+                jpeg = await photos.Source.ThumbnailAsync(file.Item.Id, size, ctx.RequestAborted);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            this.logger.LogDebug(ex, "A thumbnail couldn't be made");
+        }
+        if (jpeg == null)
+        {
+            await WriteErrorAsync(ctx, 404, L.NoFile);
+            return;
+        }
+        // Kept by this browser alone for a while: a thumbnail doesn't change, and the list asks for many.
+        ctx.Response.Headers.Set("Cache-Control", "private, max-age=3600");
+        await ctx.Response.WriteBytesAsync(jpeg, "image/jpeg", ctx.RequestAborted);
     }
 
     // ---------------------------------------------------------------------------------------------

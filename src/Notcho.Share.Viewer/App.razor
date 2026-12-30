@@ -56,7 +56,8 @@
                     break;
 
                 case ShareMedia.Video:
-                    <MediaElement @key="url" Source="@url" AutoPlay="autoPlay" PlayText="@T["ViewerPlay"]" PauseText="@T["ViewerPause"]" MuteText="@T["ViewerMute"]" UnmuteText="@T["ViewerUnmute"]" FullScreenText="@T["ViewerPlayerFullScreen"]" ExitFullScreenText="@T["ViewerPlayerExitFullScreen"]" SeekText="@T["ViewerSeek"]" VolumeText="@T["ViewerVolume"]" PictureInPictureText="@T["ViewerPictureInPicture"]" CastText="@T["ViewerCast"]" PlayingElsewhereText="@T["ViewerPlayingElsewhere"]" CssClass="viewer-video" OnMediaFailed="OnMediaFailed" />
+                    @* A video of the photo library has its thumbnail to show until it plays. *@
+                    <MediaElement @key="url" Source="@url" Poster="@here.ThumbnailUrl(shown, 1024)" AutoPlay="autoPlay" PlayText="@T["ViewerPlay"]" PauseText="@T["ViewerPause"]" MuteText="@T["ViewerMute"]" UnmuteText="@T["ViewerUnmute"]" FullScreenText="@T["ViewerPlayerFullScreen"]" ExitFullScreenText="@T["ViewerPlayerExitFullScreen"]" SeekText="@T["ViewerSeek"]" VolumeText="@T["ViewerVolume"]" PictureInPictureText="@T["ViewerPictureInPicture"]" CastText="@T["ViewerCast"]" PlayingElsewhereText="@T["ViewerPlayingElsewhere"]" CssClass="viewer-video" OnMediaFailed="OnMediaFailed" />
                     break;
 
                 default:

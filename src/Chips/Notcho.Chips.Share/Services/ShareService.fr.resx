@@ -58,4 +58,19 @@
   <data name="InvitePublicFiles" xml:space="preserve">
     <value>Le lien fonctionne de partout pendant 60 minutes, tant que je partage. Votre navigateur affiche d'abord une page d'avertissement du service de tunnel : choisissez de continuer pour accéder aux fichiers.</value>
   </data>
+  <data name="Photos" xml:space="preserve">
+    <value>Photos</value>
+  </data>
+  <data name="PhotosNotAllowed" xml:space="preserve">
+    <value>Notcho n'a pas le droit de lire vos photos. Autorisez-le dans Réglages Système, Confidentialité et sécurité, Photos.</value>
+  </data>
+  <data name="InviteSharingPhotos" xml:space="preserve">
+    <value>Je partage des photos avec vous : « {0} ».</value>
+  </data>
+  <data name="InviteDownloadPhotos" xml:space="preserve">
+    <value>Vous pouvez parcourir les albums dans votre navigateur et télécharger n'importe quelle photo ou vidéo, en JPEG ou en original.</value>
+  </data>
+  <data name="InvitePublicPhotos" xml:space="preserve">
+    <value>Le lien fonctionne de partout pendant 60 minutes, tant que je partage. Votre navigateur affiche d'abord une page d'avertissement du service de tunnel : choisissez de continuer pour accéder aux photos.</value>
+  </data>
 </root>

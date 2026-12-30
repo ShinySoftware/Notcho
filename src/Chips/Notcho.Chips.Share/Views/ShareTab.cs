@@ -8,13 +8,14 @@ using Notcho.Share.Server;
 namespace Notcho.Views;
 
 /// <summary>
-/// Sharing a folder, or a set of files, in two bands: the controls along the top, and what's happening across the whole
-/// width under them, taking the rest of the panel's height. Before sharing, the controls are a small form (the folder or
-/// the files, read only or read and write (a set is always read only), the access code, then one button to start),
-/// beside what sharing does or the files picked. While sharing, what to give someone: what's shared and how, with Stop;
-/// the address card (this network's or the public link, picked as a choice, in a field with its copy button); the
-/// invitation card (the code, the language and the whole message to send); and beside them the address as a QR code, for
-/// a phone to scan. Under them, the files shared (each with a button to take it off the share), then the activity: files
+/// Sharing a folder, a set of files or the photo library, in two bands: the controls along the top, and what's happening
+/// across the whole width under them, taking the rest of the panel's height. Before sharing, the controls are a small
+/// form (the folder, the files or the photos, read only or read and write (a set and the photos are always read only),
+/// the access code, then one button to start), beside what sharing does, the files picked or the albums to pick from.
+/// While sharing, what to give someone: what's shared and how, with Stop; the address card (this network's or the public
+/// link, picked as a choice, in a field with its copy button); the invitation card (the code, the language and the whole
+/// message to send); and beside them the address as a QR code, for a phone to scan. Under them, the files shared (each
+/// with a button to take it off the share) or the albums, then the activity: files
 /// going either way with their progress, speed and time left, then every request since sharing started, with who made it
 /// (their address; through the public link, the address the tunnel saw). The log can run to thousands, so it only draws
 /// the rows in view, and can be cleared. The activity redraws in place each tick; the controls are built again when
@@ -95,9 +96,12 @@ sealed class ShareTab : Grid, ILiveView
             RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star)],
             Children = { heading.At(row: 0), this.transfers.At(row: 1), this.log.View.At(row: 2) }
         };
-        // While a set is shared, its files sit over the activity; before, they're beside the form.
+        // While a set is shared, its files sit over the activity; before, they're beside the form. The albums the same.
+        share.EnsureAlbums();
         if (share.IsRunning && share.SharesFiles)
             this.Children.Add(this.FilesCard().At(row: 1));
+        else if (share.IsRunning && share.SharesPhotos)
+            this.Children.Add(this.AlbumsCard().At(row: 1));
         this.Children.Add(Ui.Card(activity, new Thickness(10, 8)).At(row: 2));
 
         // The tab fills the panel's height: the controls keep their size, and the log takes the rest, so the panel is never
@@ -131,7 +135,8 @@ sealed class ShareTab : Grid, ILiveView
         else
         {
             top.Children.Add(this.Setup().At(column: 0));
-            top.Children.Add((this.share.SharesFiles ? this.FilesCard() : this.IntroCard()).At(column: 1));
+            var beside = this.share.SharesPhotos ? this.AlbumsCard() : this.share.SharesFiles ? this.FilesCard() : this.IntroCard();
+            top.Children.Add(beside.At(column: 1));
         }
         return top;
     }
@@ -164,15 +169,39 @@ sealed class ShareTab : Grid, ILiveView
             RowDefinitions = [new RowDefinition(RowHeight), new RowDefinition(RowHeight), new RowDefinition(RowHeight), new RowDefinition(RowHeight)]
         };
 
-        // The folder, or a set of files: one at a time, and a tap moves between them at once.
+        // The folder, a set of files, or the photo library where there's one: one at a time, and a tap moves between them
+        // at once.
         var files = this.share.SharesFiles;
-        var what = Segmented(
-            new Segment(this.l.Folder, "folder.fill", !files, Ui.Blue, () => _ = this.share.ShareFolderAsync(), this.l.FolderHint, "ShareFolder"),
-            new Segment(this.l.Files, "doc.on.doc.fill", files, Ui.Blue, () => _ = this.share.ShareFilesAsync(), this.l.FilesHint, "ShareFiles"));
+        var photos = this.share.SharesPhotos;
+        var choices = new List<Segment>
+        {
+            new(this.l.Folder, "folder.fill", !files && !photos, Ui.Blue, () => _ = this.share.ShareFolderAsync(), this.l.FolderHint, "ShareFolder"),
+            new(this.l.Files, "doc.on.doc.fill", files, Ui.Blue, () => _ = this.share.ShareFilesAsync(), this.l.FilesHint, "ShareFiles")
+        };
+        if (this.share.CanSharePhotos)
+            choices.Add(new(this.l.Photos, "photo.on.rectangle", photos, Ui.Blue, () => _ = this.share.SharePhotosAsync(), this.l.PhotosHint, "SharePhotos"));
+        var what = Segmented([.. choices]);
         form.Children.Add(FormLabel(this.l.ShareLabel).At(row: 0));
         form.Children.Add(what.At(row: 0, column: 1));
 
-        if (files)
+        if (photos)
+        {
+            // Which albums, picked beside; and access, asked for here while it never has been.
+            var name = Ui.Label(this.AlbumsSummary(), 12, bold: true, color: this.share.HasPhotoAccess ? Ui.Text : Ui.Tertiary);
+            name.LineBreakMode = LineBreakMode.TailTruncation;
+            View? allow = this.share.PhotoAccess == PhotoAccess.NotDetermined
+                ? Ui.Chip(this.l.AllowPhotos, () => _ = this.share.RequestPhotoAccessAsync(), id: "ShareAllowPhotos")
+                : null;
+            form.Children.Add(Row(Ui.Symbol("photo.on.rectangle", 13, Ui.Blue), name, allow).At(row: 1, column: 1));
+
+            // Always read only: said, rather than offered.
+            var note = Ui.Label(this.l.PhotosReadOnly, 11, color: Ui.Secondary);
+            note.LineBreakMode = LineBreakMode.TailTruncation;
+            note.VerticalOptions = LayoutOptions.Center;
+            ToolTipProperties.SetText(note, this.l.PhotosReadOnly);
+            form.Children.Add(note.At(row: 2, column: 1));
+        }
+        else if (files)
         {
             // How many files, and more to add; each is listed beside, where it can be taken off.
             var count = this.share.Files.Count;
@@ -237,7 +266,7 @@ sealed class ShareTab : Grid, ILiveView
         var dot = new Ellipse { Fill = this.share.Error != null ? Ui.Orange : Ui.Green, WidthRequest = 8, HeightRequest = 8, VerticalOptions = LayoutOptions.Center };
         var name = Ui.Label(this.share.SharedName, 13, bold: true);
         name.LineBreakMode = LineBreakMode.MiddleTruncation;
-        ToolTipProperties.SetText(name, this.share.SharesFiles ? String.Join(Environment.NewLine, this.share.Files.Select(f => f.Path)) : this.share.Folder);
+        ToolTipProperties.SetText(name, this.share.SharesPhotos ? this.AlbumsSummary() : this.share.SharesFiles ? String.Join(Environment.NewLine, this.share.Files.Select(f => f.Path)) : this.share.Folder);
         var how = Ui.Label(this.SharingText(), 10, color: this.share.Error != null || this.share.TunnelState == QuickTunnelState.Failed ? Ui.Orange : Ui.Secondary);
         how.LineBreakMode = LineBreakMode.TailTruncation;
         ToolTipProperties.SetText(how, how.Text);
@@ -537,6 +566,80 @@ sealed class ShareTab : Grid, ILiveView
         return Ui.Card(new VerticalStackLayout { Spacing = 4, Children = { heading, body } }, new Thickness(10, 8));
     }
 
+    /// <summary>"All albums", the one album's name, or how many are picked.</summary>
+    string AlbumsSummary()
+    {
+        if (this.share.AllAlbums)
+            return this.l.AllAlbums;
+        var picked = this.share.PickedAlbums;
+        var one = picked.Count == 1 ? this.share.Albums.FirstOrDefault(a => a.Id == picked[0]) : null;
+        return one?.Name ?? this.l.AlbumsCountFormat(picked.Count);
+    }
+
+    /// <summary>
+    /// The albums to share: every one (the way it starts), or the few ticked here, each with how many photos and videos
+    /// it holds; a tap applies at once, while sharing too. Without access, what to do about it instead. A few show, and
+    /// the rest scroll, as the files do.
+    /// </summary>
+    View AlbumsCard()
+    {
+        var title = Ui.Label(this.l.Albums, 12, bold: true);
+        title.VerticalOptions = LayoutOptions.Center;
+        var heading = new Grid
+        {
+            ColumnSpacing = 6,
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+            Children = { title.At(column: 0) }
+        };
+
+        View body;
+        if (!this.share.HasPhotoAccess)
+        {
+            var note = WrappedNote(this.share.PhotoAccess == PhotoAccess.NotDetermined ? this.l.PhotosAskHint : this.l.PhotosDeniedHint);
+            body = this.share.PhotoAccess == PhotoAccess.NotDetermined
+                ? new VerticalStackLayout { Spacing = 6, Children = { note, Ui.Chip(this.l.AllowPhotos, () => _ = this.share.RequestPhotoAccessAsync(), id: "ShareAllowPhotosCard") } }
+                : note;
+        }
+        else if (this.share.Albums.Count == 0)
+            body = WrappedNote(this.share.ReadingAlbums ? this.l.ReadingAlbums : this.l.NoAlbums);
+        else
+        {
+            heading.Children.Add(Ui.Chip(this.l.AllAlbums, this.share.PickAllAlbums, selected: this.share.AllAlbums, symbol: "photo.on.rectangle", id: "ShareAllAlbums").At(column: 1));
+            var picked = this.share.PickedAlbums.ToHashSet(StringComparer.Ordinal);
+            var list = new VerticalStackLayout { Spacing = 0 };
+            foreach (var album in this.share.Albums)
+                list.Children.Add(this.AlbumRow(album, picked.Contains(album.Id)));
+            body = new ScrollView { Content = list, HeightRequest = Math.Min(this.share.Albums.Count, FilesShown) * FileRowHeight };
+        }
+        return Ui.Card(new VerticalStackLayout { Spacing = 4, Children = { heading, body } }, new Thickness(10, 8));
+    }
+
+    /// <summary>
+    /// An album: ticked when it's one of the few picked, its name, and how many it holds. Named for breadcrumbs by what it
+    /// is, never by the album.
+    /// </summary>
+    View AlbumRow(PhotoAlbum album, bool picked)
+    {
+        var tick = Ui.Symbol(picked ? "checkmark.circle.fill" : "circle", 11, picked ? Ui.Blue : Ui.Tertiary);
+        var name = Ui.Label(album.Name, 11);
+        name.LineBreakMode = LineBreakMode.TailTruncation;
+        var count = Ui.Label(album.Count.ToString("N0", System.Globalization.CultureInfo.CurrentCulture), 10, color: Ui.Tertiary);
+        var row = new Border
+        {
+            StrokeThickness = 0,
+            BackgroundColor = Colors.Transparent,
+            HeightRequest = FileRowHeight,
+            Content = new Grid
+            {
+                ColumnSpacing = 6,
+                ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+                Children = { tick.CenteredVertically().At(column: 0), name.CenteredVertically().At(column: 1), count.CenteredVertically().At(column: 2) }
+            }
+        }.Pressable(() => this.share.ToggleAlbum(album.Id)).Named("share.album");
+        ToolTipProperties.SetText(row, picked ? this.l.AlbumUnpickHint : this.l.AlbumPickHint);
+        return row;
+    }
+
     /// <summary>The address as a QR code for a phone's camera, beside the controls while sharing, with which address it is under it.</summary>
     View CodeCard(string url, bool isPublic)
     {
@@ -645,7 +748,7 @@ sealed class ShareTab : Grid, ILiveView
         if (!this.share.IsRunning)
             return this.l.NotSharing;
         var https = this.share.IsHttps ? "HTTPS" : "HTTP";
-        return this.share.AllowWrite ? this.l.SharingReadWriteFormat(https) : this.l.SharingReadOnlyFormat(https);
+        return this.share.CanWrite ? this.l.SharingReadWriteFormat(https) : this.l.SharingReadOnlyFormat(https);
     }
 
     string TunnelText(string? url) => this.share.TunnelState switch

@@ -173,6 +173,8 @@ static class SymbolGlyphs
         ["chart.bar.fill"] = "\uE9D2",
         // The deck's settings.
         ["photo"] = "\uEB9F",
+        // Share's Photos source and its permission: the same picture as the deck's photo.
+        ["photo.on.rectangle"] = "\uEB9F",
         // The Units and Converter tabs.
         ["ruler"] = "\uED5E",
         ["scope"] = "\uE81D",
