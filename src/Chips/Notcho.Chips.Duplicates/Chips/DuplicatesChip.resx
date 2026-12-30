@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Duplicates" xml:space="preserve">
+    <value>Duplicates</value>
+    <comment>The tab's name, and its segment under the Clean tab's switch</comment>
+  </data>
+  <data name="DuplicatesKeywords" xml:space="preserve">
+    <value>duplicates, duplicate files, copies, same file, identical, disk space, free space, clean, photos, downloads, trash</value>
+    <comment>Search words, comma separated</comment>
+  </data>
+  <data name="DuplicatesAbout" xml:space="preserve">
+    <value>Find files you have more than once</value>
+  </data>
+  <data name="GuideScan" xml:space="preserve">
+    <value>Find your duplicate files</value>
+  </data>
+  <data name="GuideScanDetail" xml:space="preserve">
+    <value>Scan looks for the same file in more than one place in the folders you pick. Nothing goes until you choose, confirm, and then only to the Trash.</value>
+  </data>
+  <data name="GuideOpen" xml:space="preserve">
+    <value>Open Duplicates</value>
+  </data>
+</root>

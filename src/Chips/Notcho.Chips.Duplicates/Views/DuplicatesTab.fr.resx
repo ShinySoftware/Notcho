@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Scan" xml:space="preserve">
+    <value>Analyser</value>
+  </data>
+  <data name="ScanAgain" xml:space="preserve">
+    <value>Analyser à nouveau</value>
+  </data>
+  <data name="ScannedFormat" xml:space="preserve">
+    <value>Analysé {0}</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Arrêter</value>
+  </data>
+  <data name="Stopping" xml:space="preserve">
+    <value>Arrêt en cours…</value>
+  </data>
+  <data name="LookingFormat" xml:space="preserve">
+    <value>Recherche : {0} fichiers</value>
+  </data>
+  <data name="ComparingFormat" xml:space="preserve">
+    <value>Comparaison de {0} sur {1}</value>
+  </data>
+  <data name="ReadingFormat" xml:space="preserve">
+    <value>Lecture de {0} sur {1}</value>
+  </data>
+  <data name="Trashing" xml:space="preserve">
+    <value>Mise à la corbeille…</value>
+  </data>
+  <data name="InFormat" xml:space="preserve">
+    <value>Dans {0}</value>
+  </data>
+  <data name="NoFolders" xml:space="preserve">
+    <value>Aucun dossier où chercher : ajoutez-en un dans Réglages.</value>
+  </data>
+  <data name="NotScanned" xml:space="preserve">
+    <value>Pas encore cherché : cliquez sur Analyser pour trouver le même fichier à plusieurs endroits. Rien n'est retiré avant que vous choisissiez et confirmiez.</value>
+  </data>
+  <data name="NoneFormat" xml:space="preserve">
+    <value>Aucun doublon de {0} ou plus dans {1} fichiers.</value>
+  </data>
+  <data name="ScanStopped" xml:space="preserve">
+    <value>L'analyse a été arrêtée : ce qui est affiché vient de la précédente.</value>
+  </data>
+  <data name="CopiesFormat" xml:space="preserve">
+    <value>{0} copies · {1} chacune</value>
+  </data>
+  <data name="FreesFormat" xml:space="preserve">
+    <value>libère {0}</value>
+  </data>
+  <data name="AlreadyShared" xml:space="preserve">
+    <value>déjà une seule copie sur le disque</value>
+  </data>
+  <data name="SharesSpace" xml:space="preserve">
+    <value>partage son espace</value>
+  </data>
+  <data name="MoreFormat" xml:space="preserve">
+    <value>Et {0} groupes plus petits : Tout sélectionner les prend aussi.</value>
+  </data>
+  <data name="SelectAll" xml:space="preserve">
+    <value>Sélectionner tous les doublons</value>
+  </data>
+  <data name="DeselectAll" xml:space="preserve">
+    <value>Tout désélectionner</value>
+  </data>
+  <data name="MoveToTrash" xml:space="preserve">
+    <value>Mettre à la corbeille…</value>
+  </data>
+  <data name="SelectedFormat" xml:space="preserve">
+    <value>{0} sélectionnés, libérant {1}</value>
+  </data>
+  <data name="CouldFreeFormat" xml:space="preserve">
+    <value>{0} groupes pourraient libérer {1}. Touchez une copie pour la sélectionner ; une de chaque groupe reste toujours.</value>
+  </data>
+  <data name="NoTrash" xml:space="preserve">
+    <value>Retirer n'est pas proposé ici : Notcho ne peut pas encore mettre de fichiers à la corbeille de cet ordinateur.</value>
+  </data>
+  <data name="ClonesNote" xml:space="preserve">
+    <value>Les clones ne peuvent pas être distingués des copies sur cet ordinateur : ils sont comptés comme doublons et peuvent libérer moins.</value>
+  </data>
+  <data name="ConfirmTitle" xml:space="preserve">
+    <value>Mettre ceux-ci à la corbeille ?</value>
+  </data>
+  <data name="Goes" xml:space="preserve">
+    <value>Part</value>
+  </data>
+  <data name="Stays" xml:space="preserve">
+    <value>Reste</value>
+  </data>
+  <data name="ConfirmNote" xml:space="preserve">
+    <value>Chaque fichier est revérifié d'abord : un fichier modifié depuis l'analyse reste où il est. Au moins une copie de chaque groupe reste toujours, et tout peut être remis depuis la corbeille.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="ConfirmFormat" xml:space="preserve">
+    <value>Mettre {0} à la corbeille</value>
+  </data>
+  <data name="MovedFormat" xml:space="preserve">
+    <value>{0} mis à la corbeille, {1} libérés.</value>
+  </data>
+  <data name="ChangedFormat" xml:space="preserve">
+    <value>{0} avaient changé depuis l'analyse et sont restés.</value>
+  </data>
+  <data name="LeftFormat" xml:space="preserve">
+    <value>{0} n'ont pas pu être déplacés.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Réglages</value>
+  </data>
+  <data name="ToGo" xml:space="preserve">
+    <value>à retirer</value>
+  </data>
+  <data name="Kept" xml:space="preserve">
+    <value>gardé</value>
+  </data>
+</root>

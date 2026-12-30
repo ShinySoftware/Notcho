@@ -58,6 +58,7 @@
     <Project Path="src/Chips/Notcho.Chips.Clean/Notcho.Chips.Clean.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Tidy/Notcho.Chips.Tidy.csproj" />
     <Project Path="src/Chips/Notcho.Chips.DiskMap/Notcho.Chips.DiskMap.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Duplicates/Notcho.Chips.Duplicates.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Kvm/Notcho.Chips.Kvm.csproj" />
     <Project Path="src/Chips/Notcho.Chips.InUse/Notcho.Chips.InUse.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Hosts/Notcho.Chips.Hosts.csproj" />

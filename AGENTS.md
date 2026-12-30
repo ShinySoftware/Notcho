@@ -335,7 +335,7 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
   `ChipTabIdsTests` fails on a tab without one.
 - **Tabs with parts** (`TabOptions.PartOf`): a tab can be shown as a part of another (Units and Currency of Calculator,
   In use and Ports of Processes, RSS and Social of News, Minutes of Episode, the World clock of Timer, Clean's keyboard
-  and screen and the Disk map of Tidy; pinned in `ChipTabIdsTests`), so the list is shorter without merging chips. A host named for the
+  and screen and the Disk map and Duplicates of Tidy; pinned in `ChipTabIdsTests`), so the list is shorter without merging chips. A host named for the
   whole family says its own segment's name with `PartName` (Tidy is Clean in the list, Disk space on its switch). A part has no row; in the panel its host has a switch
   along the top (`TabFamilyView`, made by `TabFactory.Build`, host first, parts by `GroupOrder`), each segment opening that
   tab. Otherwise a part is a whole tab by its own id: built, rebuilt, refreshed and given its gear as itself, opened by a
@@ -848,6 +848,32 @@ The design, so it isn't redone:
   after a confirmation naming the row and its size, through `MoveToTrashAsync`; never deleted outright. Every row is asked
   of `ProtectedPlaces.Why(path, ProtectedUse.Picked)` as it's drawn (a protected one shows a lock and why instead) and
   again just before it moves. `MapTrash` takes the places and the file actions, so tests give it fakes.
+
+## Duplicates (part of Clean)
+
+- Chip `duplicates`, tab and Settings page `Duplicates` (a part of Tidy's, under the Clean tab's switch after Disk space;
+  group Tools, `ShowsInPanel`; never a widget), Get started step `duplicates.scanned` (goal tidy), `Usage`
+  `duplicates.scan` (timed, with counts) and `duplicates.trash` (counts); never a path or a name. Tab names: Duplicates,
+  Doublons, Duplicados. `DuplicatesFolders` is a `MachineKey` (Downloads, Documents, Desktop and Pictures while unset).
+- **Only on a press**, in memory only. `DuplicateFinder` (tested against temp folders) walks without following a link
+  (`AttributesToSkip` takes reparse points, hidden and system items), never into a package (`DuplicateFinder.IsPackage`:
+  known extensions, or an extension and its own `Contents/Info.plist`), `node_modules`, or anywhere `ProtectedPlaces`
+  refuses for `Picked` but the person's own folders and home; then three stages, each only on what the last left: the
+  same size, the SHA-256 of the first 4 KB, the SHA-256 of the whole file. Several files are read at once, it stops on its
+  token, and the tab's `Tick` shows how far it's got without building it again.
+- **Copies that share their space** are told apart by the head's `IFileIdentities` (SDK; `MacFileIdentities`, one
+  `getattrlist` for the device, inode, link count, APFS clone id and clone count; `WindowsFileIdentities`, the volume
+  serial and file id from the handle; `LinuxFileIdentities`, `statx`). A file's `Space` is its clone id, else its inode,
+  else its path; names of one space are hashed once, and a space also held by a name the scan didn't see (`Elsewhere`)
+  frees nothing. Only the Mac tells clones from copies; elsewhere the tab says they're counted as duplicates.
+- **The rules are `DuplicateRules`** (tested): the copy kept (oldest, or shortest path), what Select all takes (never a
+  copy sharing the kept one's space), what a selection frees, and **a group is never emptied**: `Toggle` refuses the last
+  unselected file, and `Enforce` takes the kept copy back out of any group wholly selected. A tap restyles the row in
+  place; the tab is built again only as a scan or move starts or ends.
+- **Removing** is only ever to the Trash (`IFileActions.MoveToTrashAsync`, offered only where `CanTrash`), after a
+  confirmation listing what goes and what stays. `DuplicateTrash.Plan` checks every file again just before: protected
+  places refused, and a file goes only with the size and time it had when hashed, and only while one of its group's kept
+  copies is still there as it was. Anything else stays, and the tab says how many.
 
 ## Ports (what's listening)
 

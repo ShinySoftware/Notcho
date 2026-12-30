@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Duplicates" xml:space="preserve">
+    <value>Duplicados</value>
+  </data>
+  <data name="DuplicatesKeywords" xml:space="preserve">
+    <value>duplicados, archivos duplicados, copias, mismo archivo, idénticos, espacio en disco, liberar espacio, limpiar, fotos, descargas, papelera</value>
+  </data>
+  <data name="DuplicatesAbout" xml:space="preserve">
+    <value>Encontrar los archivos que tienes repetidos</value>
+  </data>
+  <data name="GuideScan" xml:space="preserve">
+    <value>Encuentra tus archivos duplicados</value>
+  </data>
+  <data name="GuideScanDetail" xml:space="preserve">
+    <value>Analizar busca el mismo archivo en más de un lugar en las carpetas que elijas. Nada se va hasta que eliges y confirmas, y solo a la papelera.</value>
+  </data>
+  <data name="GuideOpen" xml:space="preserve">
+    <value>Abrir Duplicados</value>
+  </data>
+</root>

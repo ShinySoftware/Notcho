@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Doublons</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>doublons, fichiers en double, copies, dossiers, taille minimale, garder, plus ancien, corbeille</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Où Doublons cherche le même fichier à plusieurs endroits, et quelle copie il garde.</value>
+  </data>
+  <data name="Folders" xml:space="preserve">
+    <value>Dossiers où chercher</value>
+  </data>
+  <data name="FoldersFooter" xml:space="preserve">
+    <value>Tout ce qu'ils contiennent est comparé, mais jamais à travers un lien, ni dans les dossiers cachés, les apps et autres paquets (une photothèque, un projet), node_modules ou les dossiers du système. Les changements apparaissent à la prochaine analyse.</value>
+  </data>
+  <data name="NoFolders" xml:space="preserve">
+    <value>Aucun dossier : ajoutez-en un où chercher.</value>
+  </data>
+  <data name="AddFolder" xml:space="preserve">
+    <value>Ajouter un dossier…</value>
+  </data>
+  <data name="UsualFolders" xml:space="preserve">
+    <value>Utiliser les dossiers habituels</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="Compare" xml:space="preserve">
+    <value>Comparaison</value>
+  </data>
+  <data name="CompareFooter" xml:space="preserve">
+    <value>Les fichiers plus petits sont laissés de côté : ils sont nombreux et libèrent peu.</value>
+  </data>
+  <data name="Smallest" xml:space="preserve">
+    <value>Plus petit fichier</value>
+  </data>
+  <data name="KeepTitle" xml:space="preserve">
+    <value>Copie à garder</value>
+  </data>
+  <data name="KeepFooter" xml:space="preserve">
+    <value>Tout sélectionner garde cette copie de chaque groupe et sélectionne les autres. Vous pouvez changer chacune sur l'onglet.</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Garder</value>
+  </data>
+  <data name="KeepOldest" xml:space="preserve">
+    <value>La plus ancienne</value>
+  </data>
+  <data name="KeepShortest" xml:space="preserve">
+    <value>Le chemin le plus court</value>
+  </data>
+</root>

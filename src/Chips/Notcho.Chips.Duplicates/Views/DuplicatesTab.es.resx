@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Scan" xml:space="preserve">
+    <value>Analizar</value>
+  </data>
+  <data name="ScanAgain" xml:space="preserve">
+    <value>Volver a analizar</value>
+  </data>
+  <data name="ScannedFormat" xml:space="preserve">
+    <value>Analizado {0}</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Detener</value>
+  </data>
+  <data name="Stopping" xml:space="preserve">
+    <value>Deteniendo…</value>
+  </data>
+  <data name="LookingFormat" xml:space="preserve">
+    <value>Buscando: {0} archivos</value>
+  </data>
+  <data name="ComparingFormat" xml:space="preserve">
+    <value>Comparando {0} de {1}</value>
+  </data>
+  <data name="ReadingFormat" xml:space="preserve">
+    <value>Leyendo {0} de {1}</value>
+  </data>
+  <data name="Trashing" xml:space="preserve">
+    <value>Moviendo a la papelera…</value>
+  </data>
+  <data name="InFormat" xml:space="preserve">
+    <value>En {0}</value>
+  </data>
+  <data name="NoFolders" xml:space="preserve">
+    <value>Ninguna carpeta donde buscar: añade una en Ajustes.</value>
+  </data>
+  <data name="NotScanned" xml:space="preserve">
+    <value>Aún no se ha buscado: haz clic en Analizar para encontrar el mismo archivo en más de un lugar. Nada se quita hasta que eliges y confirmas.</value>
+  </data>
+  <data name="NoneFormat" xml:space="preserve">
+    <value>Ningún duplicado de {0} o más en {1} archivos.</value>
+  </data>
+  <data name="ScanStopped" xml:space="preserve">
+    <value>El análisis se detuvo: lo que se ve es del anterior.</value>
+  </data>
+  <data name="CopiesFormat" xml:space="preserve">
+    <value>{0} copias · {1} cada una</value>
+  </data>
+  <data name="FreesFormat" xml:space="preserve">
+    <value>libera {0}</value>
+  </data>
+  <data name="AlreadyShared" xml:space="preserve">
+    <value>ya es una sola copia en el disco</value>
+  </data>
+  <data name="SharesSpace" xml:space="preserve">
+    <value>comparte su espacio</value>
+  </data>
+  <data name="MoreFormat" xml:space="preserve">
+    <value>Y {0} grupos más pequeños: Seleccionar todos los incluye también.</value>
+  </data>
+  <data name="SelectAll" xml:space="preserve">
+    <value>Seleccionar todos los duplicados</value>
+  </data>
+  <data name="DeselectAll" xml:space="preserve">
+    <value>Deseleccionar todo</value>
+  </data>
+  <data name="MoveToTrash" xml:space="preserve">
+    <value>Mover a la papelera…</value>
+  </data>
+  <data name="SelectedFormat" xml:space="preserve">
+    <value>{0} seleccionados, liberan {1}</value>
+  </data>
+  <data name="CouldFreeFormat" xml:space="preserve">
+    <value>{0} grupos podrían liberar {1}. Toca una copia para seleccionarla; una de cada grupo siempre se queda.</value>
+  </data>
+  <data name="NoTrash" xml:space="preserve">
+    <value>Quitar no se ofrece aquí: Notcho aún no puede poner archivos en la papelera de este ordenador.</value>
+  </data>
+  <data name="ClonesNote" xml:space="preserve">
+    <value>Los clones no se distinguen de las copias en este ordenador: se cuentan como duplicados y pueden liberar menos.</value>
+  </data>
+  <data name="ConfirmTitle" xml:space="preserve">
+    <value>¿Mover estos a la papelera?</value>
+  </data>
+  <data name="Goes" xml:space="preserve">
+    <value>Se va</value>
+  </data>
+  <data name="Stays" xml:space="preserve">
+    <value>Se queda</value>
+  </data>
+  <data name="ConfirmNote" xml:space="preserve">
+    <value>Cada archivo se vuelve a comprobar antes: uno que haya cambiado desde el análisis se queda donde está. Al menos una copia de cada grupo siempre se queda, y todo se puede recuperar de la papelera.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="ConfirmFormat" xml:space="preserve">
+    <value>Mover {0} a la papelera</value>
+  </data>
+  <data name="MovedFormat" xml:space="preserve">
+    <value>{0} movidos a la papelera, {1} liberados.</value>
+  </data>
+  <data name="ChangedFormat" xml:space="preserve">
+    <value>{0} habían cambiado desde el análisis y se quedaron.</value>
+  </data>
+  <data name="LeftFormat" xml:space="preserve">
+    <value>{0} no se pudieron mover.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Ajustes</value>
+  </data>
+  <data name="ToGo" xml:space="preserve">
+    <value>para quitar</value>
+  </data>
+  <data name="Kept" xml:space="preserve">
+    <value>se conserva</value>
+  </data>
+</root>

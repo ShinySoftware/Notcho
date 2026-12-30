@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Duplicates</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>duplicates, duplicate files, copies, folders, minimum size, keep, oldest, trash</value>
+    <comment>Search words, comma separated</comment>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Where Duplicates looks for the same file in more than one place, and which copy it keeps.</value>
+  </data>
+  <data name="Folders" xml:space="preserve">
+    <value>Folders to look in</value>
+  </data>
+  <data name="FoldersFooter" xml:space="preserve">
+    <value>Everything in them is compared, but never through a link, and never in hidden folders, apps and other packages (a photo library, a project), node_modules or the system's folders. Changes show at the next Scan.</value>
+  </data>
+  <data name="NoFolders" xml:space="preserve">
+    <value>No folders: add one to look in.</value>
+  </data>
+  <data name="AddFolder" xml:space="preserve">
+    <value>Add a folder…</value>
+  </data>
+  <data name="UsualFolders" xml:space="preserve">
+    <value>Use the usual folders</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Compare" xml:space="preserve">
+    <value>Comparing</value>
+  </data>
+  <data name="CompareFooter" xml:space="preserve">
+    <value>Smaller files are left out: there are many, and they free little.</value>
+  </data>
+  <data name="Smallest" xml:space="preserve">
+    <value>Smallest file</value>
+  </data>
+  <data name="KeepTitle" xml:space="preserve">
+    <value>Copy to keep</value>
+  </data>
+  <data name="KeepFooter" xml:space="preserve">
+    <value>Select all duplicates keeps this copy of each group and selects the rest. You can change any of them on the tab.</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
+  <data name="KeepOldest" xml:space="preserve">
+    <value>The oldest</value>
+  </data>
+  <data name="KeepShortest" xml:space="preserve">
+    <value>The shortest path</value>
+  </data>
+</root>
