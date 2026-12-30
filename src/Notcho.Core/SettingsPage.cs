@@ -20,9 +20,10 @@ using TableView = Shiny.Maui.Controls.TableView;
 namespace Notcho;
 
 /// <summary>
-/// The Settings window, on a head whose notch can't take the keyboard (Windows, Linux), where a page with a text box can't
-/// be in its panel. On a Mac every page shows in the panel instead (<see cref="Views.PanelSettings"/>), and this is made
-/// only if there's no notch to show one in.
+/// The Settings window, kept only for a head whose notch can't take the keyboard (Linux on Wayland itself, which gives an
+/// app no way to hand the keyboard back), where a page with a text box can't be in its panel. On a Mac, on Windows and on
+/// Linux under X11 every page shows in the panel instead (<see cref="Views.PanelSettings"/>), and this is made only if
+/// there's no notch to show one in.
 /// </summary>
 /// <remarks>
 /// The page showing is a <see cref="ChipSettingsPage"/>, a feature's or Notcho's own (<see cref="CoreSettingsPage"/>), in a

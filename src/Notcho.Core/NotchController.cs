@@ -826,7 +826,7 @@ public sealed class NotchController : INotch, IDisposable
 
     /// <summary>
     /// A page of Settings by its id: over the tab whose gear opens it, else among Notcho's own; in the Settings window only
-    /// where the panel can't show it (a page typed in, on Windows and Linux). In the panel it's pinned open, so the pointer
+    /// where the panel can't show it (a page typed in, on Linux on Wayland itself). In the panel it's pinned open, so the pointer
     /// leaving doesn't take away what's being set; the pin can be taken off.
     /// </summary>
     internal void OpenSettingsPage(string page)

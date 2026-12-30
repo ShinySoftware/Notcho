@@ -172,7 +172,7 @@ public sealed class App : Application
     public void ShowPlateSettings() => ((Chips.INotches)this.notch).OpenSettings(CorePages.Plate);
 
     /// <summary>
-    /// The Settings window, for a page the notch's panel can't show: one typed in, on Windows and Linux. A window already
+    /// The Settings window, for a page the notch's panel can't show: one typed in, on Linux on Wayland itself. A window already
     /// open on another page shows this one instead.
     /// </summary>
     /// <param name="page">The page's id, or null for the one it was last on.</param>

@@ -5,7 +5,7 @@ using Notcho.Views;
 namespace Notcho.Services;
 
 /// <summary>
-/// The search over the Assistant's conversations where the panel can't be typed in (Windows, Linux): typed into the shared
+/// The search over the Assistant's conversations where the panel can't be typed in (Linux on Wayland itself): typed into the shared
 /// quick entry popup (see <see cref="EntryWindow"/>), starting from the search already there; Return searches and closes it.
 /// </summary>
 [Singleton]

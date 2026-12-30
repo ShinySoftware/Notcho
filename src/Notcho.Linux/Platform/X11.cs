@@ -107,7 +107,7 @@ static class X11
     }
 
     /// <summary>The X display and window behind a GTK window, or null off X11 or before it's realized.</summary>
-    static (IntPtr Display, ulong Window, int Scale)? Handles(Gtk.Window native)
+    internal static (IntPtr Display, ulong Window, int Scale)? Handles(Gtk.Window native)
     {
         if (native.GetSurface() is not { } surface || Gdk.Display.GetDefault() is not { } display)
             return null;

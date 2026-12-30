@@ -28,6 +28,14 @@ sealed class WindowsPlatformUi : IPlatformUi
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern bool SetWindowDisplayAffinity(IntPtr window, uint affinity);
 
+    /// <summary>The notch's window takes the keyboard while a box in it may be typed in, and gives it back after: see <see cref="PanelKeyboard"/>.</summary>
+    public bool CanTypeInPanel => true;
+
+    public void AllowTyping(View view, bool allow, Action? lost = null) => PanelKeyboard.Allow(view, allow, lost);
+
+    /// <summary>Focus alone only picks the box within its window: the window is brought forward too, where Windows allows it.</summary>
+    public void TakeKeyboard(View textBox) => PanelKeyboard.Take(textBox);
+
     public bool CanHideFromCapture => true;
 
     /// <summary>

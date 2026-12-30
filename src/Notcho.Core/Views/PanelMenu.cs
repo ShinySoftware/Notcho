@@ -125,7 +125,7 @@ sealed class PanelMenu
         public MenuResult? Shows { get; set; }
     }
 
-    /// <param name="quickEntry">The entry popup, for the search where the panel can't take the keyboard (Windows, Linux).</param>
+    /// <param name="quickEntry">The entry popup, for the search where the panel can't take the keyboard (Linux on Wayland itself).</param>
     public PanelMenu(MenuContent content, MenuActions actions, IQuickEntryService? quickEntry, PanelMenuLocalized l)
     {
         this.l = l;

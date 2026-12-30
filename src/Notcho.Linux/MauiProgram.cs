@@ -30,6 +30,8 @@ public static class MauiProgram
         // Gradient backgrounds and the neck's curves for the notch's surfaces, and round corners while it opens.
         NotchSurfaceHandler.Register(builder);
         NotchWindowCorners.Register(builder);
+        // On X11 the notch never takes the keyboard but while its panel is typed in, and gives it back after.
+        PanelKeyboard.Register(builder);
         // Hidden scroll bars that still scroll (Settings' sidebar, the tabs' lists).
         ScrollBars.Register(builder);
 

@@ -11,7 +11,7 @@ namespace Notcho.Views;
 /// a line under its text says what else it has. A click on it opens it in full: its name to change, its steps, its note,
 /// My Day, when it's due, a reminder, a repeat, its list and deleting. My Day suggests what's due or left from before;
 /// what's checked off folds away under Completed. Text is typed in boxes on the tab (<see cref="TaskBox"/>); where the
-/// panel can't take the keyboard (Windows, Linux) an Add button and the chips open the quick entry popup instead.
+/// panel can't take the keyboard (Linux on Wayland itself) an Add button and the chips open the quick entry popup instead.
 /// </summary>
 sealed class TasksTab : VerticalStackLayout
 {
@@ -31,7 +31,7 @@ sealed class TasksTab : VerticalStackLayout
     const string NewListKey = "list.new";
     const string RenameListKey = "list.rename";
 
-    /// <summary>Text is typed on the tab (a Mac); elsewhere the panel can't take the keyboard, and the popup asks.</summary>
+    /// <summary>Text is typed on the tab where the panel can be; elsewhere the panel can't take the keyboard, and the popup asks.</summary>
     static bool Inline => Ui.Platform.CanTypeInPanel;
 
     readonly TasksService tasks;

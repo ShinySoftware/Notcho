@@ -59,8 +59,9 @@ public abstract class ChipSettingsPage
 
     /// <summary>
     /// The gear in the open notch shows the page there, in its tab's place, rather than opening Settings on it. Where the
-    /// panel can't take the keyboard (Windows, Linux) that's only a page that says true, having no text boxes; the others
-    /// open the Settings window. On a Mac there's no window: every page shows in the panel.
+    /// panel can't take the keyboard (Linux on Wayland itself, which gives an app no way to hand the keyboard back) that's
+    /// only a page that says true, having no text boxes; the others open the Settings window. On a Mac, on Windows and on
+    /// Linux under X11 there's no window: every page shows in the panel.
     /// </summary>
     public virtual bool ShowsInPanel => Ui.Platform.CanTypeInPanel;
 

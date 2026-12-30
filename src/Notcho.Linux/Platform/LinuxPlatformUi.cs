@@ -14,6 +14,18 @@ sealed class LinuxPlatformUi : IPlatformUi
 
     Gtk.Label? measurer;
 
+    /// <summary>
+    /// On X11 (XWayland included) the notch's window takes the keyboard while a box in it may be typed in, and gives it
+    /// back after: see <see cref="PanelKeyboard"/>. Not on Wayland itself, where an app can't give the keyboard back, so
+    /// text is typed in the quick entry popup and Settings with boxes in their window.
+    /// </summary>
+    public bool CanTypeInPanel => WindowBackend.IsX11;
+
+    public void AllowTyping(View view, bool allow, Action? lost = null) => PanelKeyboard.Allow(view, allow, lost);
+
+    /// <summary>Focus alone only picks the box within its window: the window asks for the keyboard too, where the window manager grants it.</summary>
+    public void TakeKeyboard(View textBox) => PanelKeyboard.Take(textBox);
+
     static Gtk.IconTheme? Theme => Gdk.Display.GetDefault() is { } display ? Gtk.IconTheme.GetForDisplay(display) : null;
 
     /// <summary>
@@ -62,7 +74,7 @@ sealed class LinuxPlatformUi : IPlatformUi
 
     /// <summary>
     /// A motion controller of our own on the native widget. GTK reports enter and leave whatever window
-    /// has focus, which the notch never does.
+    /// has focus, which the notch has only while its panel is typed in.
     /// </summary>
     public void TrackHover(View view, Action<bool> changed)
     {

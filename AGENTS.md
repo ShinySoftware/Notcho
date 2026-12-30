@@ -211,6 +211,9 @@ here is a gap nobody wrote down: add it.
 - **The menu bar's hidden items and its look** (`IMenuBarExtras`, `IMenuBarLook`), **the Mac's own Edge Light**
   (`ISystemEdgeLight`) and **App Nap** (`IBusyWork`): Reason. They're the Mac's: Windows and Linux have no menu bar of
   icons to hide, no system edge light, and nothing that slows an app in the background.
+- **Typing in the panel under Wayland** (`CanTypeInPanel`): Reason. Wayland gives an app no way to hand the keyboard back
+  to the one it took it from, so there Settings' pages with boxes open in the Settings window (`SettingsPage`) and the
+  panel's search, Tasks, the poll editor and the rest ask in the quick entry popup. X11 (XWayland, the default) has it.
 - **The pointer leaving the notch** (`IPointerPresence`, Linux only): Reason. Only XWayland loses the news; the other
   heads always hear it.
 
@@ -422,7 +425,14 @@ here is a gap nobody wrote down: add it.
   panel with the search ready to type, and fold it away again (`NotchController.OpenMenu`).
 - **The keyboard**: the search is there on every tab, so the panel's window may take the keyboard only while the pointer is
   on it or it's being typed in (`PanelMenu.LetType`), or any click in the panel would take it from the app in front, which
-  Snap and pasted snippets act on. Typing holds the panel open.
+  Snap and pasted snippets act on. Typing holds the panel open. Each head lets the window take it only while allowed
+  (`IPlatformUi.AllowTyping`) and gives it back to the app that had it when typing ends: the Mac's `canBecomeKeyWindow`
+  answered yes for that window, Windows' `WS_EX_NOACTIVATE` taken off (`PanelKeyboard`, the foreground handed back to the
+  window `WM_ACTIVATE` named), and on Linux under X11 the notch kept ICCCM's "no input" kind otherwise (`PanelKeyboard`:
+  the input hint off and no `WM_TAKE_FOCUS`, set again on every map) and `_NET_ACTIVE_WINDOW` asked for the one before.
+  `TakeKeyboard` brings the window forward only as the system allows (Windows' foreground lock, the window manager's focus
+  stealing rules): after a click on the notch, yes; after a shortcut it may be refused, and a click in the box brings it.
+  Never round those rules.
 - **The panel is one size**, whatever's open, so nothing moves from under the pointer: `Ui.PanelWidth` beside the list, and
   the height its bottom edge was dragged to on that display (`AppSettings.PanelHeight`, 620 to start with, 320 to 760, within the
   display). Never size it to a tab. `PanelView.FitBody` fits the tab to it: its `GrowingList` grows into the room or, a
@@ -469,14 +479,15 @@ here is a gap nobody wrote down: add it.
   has it folded.
 - **The gear turns the panel over** to the open tab's Settings page (`PanelSettings`, a `ChipSettingsPage`). Opening
   settings pins the panel, and leaving them puts the pin back. While they show the tab's changes don't build it again.
-- **Settings are all in the panel; on a Mac there's no Settings window.** What isn't the open tab's is **Notcho settings**
+- **Settings are all in the panel; there's no Settings window but on Linux under Wayland itself.** What isn't the open tab's is **Notcho settings**
   (the list's last row, lit while it shows): General, Notch, Tabs and Plate (`CoreSettingsPage`, one class over
   `CorePages`), and More, a row for each feature's page that no tab's gear opens (Computers, Keyboard and Mouse, Lights,
   Paired Devices, Feedback). So a new page needs nothing done to be reached. `NotchController.OpenSettingsPage` decides
   where a page goes, and everything that opens one gets there (the gear, the search, a tab's links, a widget, a tour,
   `INotches.OpenSettings`).
-- **The window** (`SettingsPage`) is for Windows and Linux, whose panel can't be typed in: a page with text boxes opens
-  there, one without says `ShowsInPanel` true and shows in the panel. It shows the same pages, Notcho's own included.
+- **The window** (`SettingsPage`) is only for Linux on Wayland itself (`NOTCHO_WAYLAND=1`), whose panel can't be typed in
+  (`CanTypeInPanel` false; see **Where a head goes without**): a page with text boxes opens there, one without says
+  `ShowsInPanel` true and shows in the panel. It shows the same pages, Notcho's own included.
 - **A page lays out for the panel's width**, never the window's (`SettingsKit.CellContentWidth`), and one page is one
   feature's: a part of it that's opened from elsewhere is a section with `SettingsPageHost.StartAt` set to it (the polls in
   Presentation's), never a page of its own.
@@ -533,7 +544,7 @@ here is a gap nobody wrote down: add it.
 
 - Part of Presentation. Written in the **poll editor**, which takes the Presentation tab's place in the panel while it's
   open (`PollEditor` keeps what it has open, `PollsScreen` draws it; a window with the same screen where the panel can't
-  be typed in), opened from the Polls card, and from the presenter window and Settings ▸ Presentation (one button there,
+  be typed in, Linux on Wayland itself), opened from the Polls card, and from the presenter window and Settings ▸ Presentation (one button there,
   never the polls themselves), which open the panel on it. Its boxes (`PollBox`) take the keyboard as the Tasks tab's do,
   and typing holds the panel open. What's typed is kept by Save or Return, as in Settings; the chips and switches act at
   once. While it's open, votes don't build the tab again (`PollEditor` passes the audience's changes on only when closed).
