@@ -130,7 +130,7 @@ sealed class AssistantPage : ChipSettingsPage
         this.prompts.Build(sections, page);
         if (this.voice.IsSupported)
             sections.Add(this.VoiceSection());
-        sections.Add(this.ToolsSection());
+        this.AddTools(sections);
         if (this.screen is { } screen)
             this.AddScreen(sections, screen);
         sections.Add(this.MemorySection());
@@ -430,18 +430,20 @@ sealed class AssistantPage : ChipSettingsPage
     // ── tools ───────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Each chip's tools: on or off, why they can't be used here, and whether the ones that change things may; then, folded
-    /// away to start with, each tool's own choice (Allowed, Ask first, Never), the ones that read apart from the ones that
-    /// change things, and for the Deck's every action one by one.
+    /// Each chip's tools, on or off, why they can't be used here, and whether the ones that change things may; then a
+    /// section for each source that's on, listing its tools (see <see cref="AddSourceTools"/>), and the Deck's actions in a
+    /// section of their own.
     /// </summary>
-    TableSection ToolsSection()
+    void AddTools(IList<TableSection> sections)
     {
         var section = Section(this.l.Tools, this.l.ToolsFooter);
+        sections.Add(section);
         var write = this.settings.AssistantToolsWrite.ToHashSet();
         // The screen's are in a section of their own, with what they need allowed.
         var all = this.sources.Where(s => s is not ScreenTools).OrderBy(s => s.Name, StringComparer.CurrentCulture).ToList();
         if (all.Count == 0)
             section.Cells.Add(new LabelCell { Title = this.l.NoTools, IsSelectable = false, TitleColor = Ui.Secondary });
+        var notes = new Dictionary<string, Action<bool>>(StringComparer.Ordinal);
         foreach (var source in all)
         {
             var on = this.settings.ToolsOn(source);
@@ -450,59 +452,69 @@ sealed class AssistantPage : ChipSettingsPage
             section.Cells.Add(row);
             if (on && source.HasWriteTools)
             {
-                var changes = Switch(this.l.AllowChanges, "pencil", Ui.Orange, write.Contains(source.Id), value => this.SetWrite(source.Id, value));
+                var changes = Switch(this.l.AllowChanges, "pencil", Ui.Orange, write.Contains(source.Id), value =>
+                {
+                    this.SetWrite(source.Id, value);
+                    if (notes.TryGetValue(source.Id, out var note))
+                        note(value);
+                });
                 changes.Description = this.l.AllowChangesNoteFormat(source.Name);
                 section.Cells.Add(changes);
             }
-            if (on)
-                this.AddEachTool(section, source, write.Contains(source.Id));
         }
-        return section;
+
+        // What a tick and Ask first mean is said once, under the first source's tools.
+        var first = true;
+        foreach (var source in all.Where(this.settings.ToolsOn))
+        {
+            var tools = this.ToolsSection(source, source.Name, write.Contains(source.Id), notes, footer: first);
+            if (tools != null)
+            {
+                sections.Add(tools);
+                first = false;
+            }
+        }
+        foreach (var source in all.Where(this.settings.ToolsOn))
+            this.AddPartsSections(sections, source);
     }
 
-    // Kept across rebuilds: which sources have their tools unfolded (none to start with), and what's typed in the search
-    // over the Deck's actions (a filter, never a setting, so it filters as it's typed).
-    static readonly HashSet<string> unfolded = new(StringComparer.Ordinal);
-    static string actionSearch = "";
-
-    /// <summary>
-    /// A source's tools, each with its choice, under a row that folds them away: the ones that only read, then the ones that
-    /// change things (given only with Allow changes on, which the person is told while it's off).
-    /// </summary>
-    void AddEachTool(TableSection section, IAiToolSource source, bool writing)
+    /// <summary>A source's tools in a section named for it, or null when it describes none.</summary>
+    TableSection? ToolsSection(IAiToolSource source, string title, bool writing, Dictionary<string, Action<bool>>? notes, bool footer = true)
     {
         var infos = AssistantToolRules.Infos(source);
         if (infos.Count == 0)
-            return;
-        var open = unfolded.Contains(source.Id);
-        var fold = new CustomCell
-        {
-            Title = this.l.EachToolFormat(infos.Count),
-            Description = this.l.EachToolNote,
-            IconSource = Ui.SymbolSource(open ? "chevron.down" : "chevron.right", 14, Ui.Secondary),
-            IsSelectable = false,
-            CustomContent = SmallButton(open ? this.l.Hide : this.l.Show, () => this.Change(() =>
-            {
-                if (!unfolded.Remove(source.Id))
-                    unfolded.Add(source.Id);
-            }))
-        };
-        fold.Named("assistant.tools.fold");
-        section.Cells.Add(fold);
-        if (!open)
-            return;
+            return null;
+        var section = Section(title, footer ? this.l.SourceToolsFooter : null);
+        this.AddSourceTools(section, source, infos, writing, notes);
+        return section;
+    }
 
+    // Kept across rebuilds: whether the Deck's actions are shown (folded away to start with) and what's typed in their
+    // search (a filter, never a setting, so it filters as it's typed).
+    static bool actionsOpen;
+    static string actionSearch = "";
+
+    /// <summary>
+    /// A source's tools as a list to tick: the ones that only read, then the ones that change things (given only with
+    /// Allow changes on, which their heading says, in place, while it's off). Every tap changes its own row in place,
+    /// never the page.
+    /// </summary>
+    void AddSourceTools(TableSection section, IAiToolSource source, IReadOnlyList<AiToolInfo> infos, bool writing, Dictionary<string, Action<bool>>? notes)
+    {
         var reads = infos.Where(i => !i.Writes).ToList();
         var writes = infos.Where(i => i.Writes).ToList();
         if (reads.Count > 0 && writes.Count > 0)
             section.Cells.Add(Heading(this.l.ToolsRead, null));
         foreach (var info in reads)
-            this.AddTool(section, source, info);
+            section.Cells.Add(this.ToolRow(info.Title, info.Description, info.Name, null, info.Default));
         if (writes.Count == 0)
             return;
-        section.Cells.Add(Heading(this.l.ToolsWrite, writing ? null : this.l.ToolsWriteOff));
+        var heading = Heading(this.l.ToolsWrite, writing ? null : this.l.ToolsWriteOff);
+        if (notes != null)
+            notes[source.Id] = on => heading.Description = on ? null : this.l.ToolsWriteOff;
+        section.Cells.Add(heading);
         foreach (var info in writes)
-            this.AddTool(section, source, info);
+            section.Cells.Add(this.ToolRow(info.Title, info.Description, info.Name, null, info.Default));
     }
 
     /// <summary>A heading over a group of tools or actions, with a note under it when there's something to say.</summary>
@@ -514,44 +526,107 @@ sealed class AssistantPage : ChipSettingsPage
         return heading;
     }
 
-    /// <summary>The three choices, in the person's words, as a choice row offers them.</summary>
-    IReadOnlyList<(AiToolChoice Value, string Text)> Choices() =>
-    [
-        (AiToolChoice.Allowed, this.l.ChoiceAllowed),
-        (AiToolChoice.AskFirst, this.l.ChoiceAskFirst),
-        (AiToolChoice.Never, this.l.ChoiceNever)
-    ];
-
-    /// <summary>One tool's choice, picked in place (the pills restyle themselves); then, for one with parts, each part's.</summary>
-    void AddTool(TableSection section, IAiToolSource source, AiToolInfo info)
+    /// <summary>
+    /// One tool's or action's row: its tick (may be used, or never) and, while ticked, Ask first beside it. Both restyle
+    /// themselves in place. Ticked again, it asks first if it did before it was unticked, or if that's its default.
+    /// </summary>
+    CustomCell ToolRow(string title, string? description, string tool, string? part, AiToolChoice @default)
     {
-        var row = ChoiceCell(info.Title, info.Writes ? "pencil" : "magnifyingglass", info.Writes ? Ui.Orange : Ui.Blue, this.Choices(),
-            this.settings.ToolChoice(info.Name, null, info.Default),
-            choice => this.settings.SetToolChoice(info.Name, null, choice, info.Default));
-        row.Description = info.Description;
-        section.Cells.Add(row);
-        if (info.Parts != null)
-            this.AddParts(section, source, info);
+        var cell = new CustomCell
+        {
+            Title = title,
+            IsSelectable = false,
+            CustomContent = this.ToolChoiceView(tool, part, @default)
+        };
+        if (!String.IsNullOrEmpty(description))
+            cell.Description = description;
+        cell.Named("assistant.tool");
+        // As for switches (see NewSwitchCell): the row's own tap recognizer would take the tick's and the chip's clicks.
+        cell.GestureRecognizers.Clear();
+        return cell;
+    }
+
+    /// <summary>A tool's or an action's Ask first and tick, side by side, saving and restyling themselves in place.</summary>
+    HorizontalStackLayout ToolChoiceView(string tool, string? part, AiToolChoice @default)
+    {
+        var choice = this.settings.ToolChoice(tool, part, @default);
+        var asks = choice == AiToolChoice.AskFirst || (choice == AiToolChoice.Never && @default == AiToolChoice.AskFirst);
+        var used = choice != AiToolChoice.Never;
+
+        var askText = new Label { Text = this.l.ChoiceAskFirst, FontSize = 12, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.NoWrap };
+        var ask = new Border
+        {
+            Padding = new Thickness(10, 4),
+            StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+            VerticalOptions = LayoutOptions.Center,
+            Content = askText,
+            AutomationId = "AssistantToolAsk"
+        };
+        ToolTipProperties.SetText(ask, this.l.AskFirstHint);
+        var tick = new Image { WidthRequest = 22, HeightRequest = 22, VerticalOptions = LayoutOptions.Center };
+        var tickBox = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, Padding = new Thickness(4), Content = tick, AutomationId = "AssistantToolTick", VerticalOptions = LayoutOptions.Center };
+
+        void Show()
+        {
+            tick.Source = Ui.SymbolSource(used ? "checkmark.circle.fill" : "circle", 20, used ? Ui.Blue : Ui.Tertiary);
+            ask.IsVisible = used;
+            ask.BackgroundColor = asks ? Ui.Orange : Ui.Separator;
+            askText.TextColor = asks ? Ui.Text : Ui.Secondary;
+        }
+        void Save() => this.settings.SetToolChoice(tool, part, !used ? AiToolChoice.Never : asks ? AiToolChoice.AskFirst : AiToolChoice.Allowed, @default);
+
+        tickBox.GestureRecognizers.Add(new TapGestureRecognizer
+        {
+            Command = new Command(() =>
+            {
+                used = !used;
+                Breadcrumbs.Toggled(tickBox, used);
+                Save();
+                Show();
+            })
+        });
+        ask.GestureRecognizers.Add(new TapGestureRecognizer
+        {
+            Command = new Command(() =>
+            {
+                asks = !asks;
+                Breadcrumbs.Toggled(ask, asks);
+                Save();
+                Show();
+            })
+        });
+        Show();
+        return new HorizontalStackLayout { Spacing = 8, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center, Children = { ask, tickBox } };
     }
 
     /// <summary>
-    /// Every part of a tool (each Deck action under <c>run_action</c>) under its group, with a search over them: each row
-    /// made once and shown or hidden in place as the search is typed, so the box keeps the keyboard. What the person can't
-    /// choose for says why: only they do it, it's another tool's, or it needs a Deck key's editor.
+    /// Every part of a source's tools (each Deck action under <c>run_action</c>) in a section of its own: a search, a row
+    /// that shows or hides them all, then each under its group. Every row is made once and shown or hidden in place, as
+    /// the search is typed or the row pressed, so the page never moves and the box keeps the keyboard. What the person
+    /// can't choose for says why: only they do it, it's another tool's, or it needs a Deck key's editor.
     /// </summary>
-    void AddParts(TableSection section, IAiToolSource source, AiToolInfo info)
+    void AddPartsSections(IList<TableSection> sections, IAiToolSource source)
     {
-        IReadOnlyList<AiToolPart> parts;
-        try
+        foreach (var info in AssistantToolRules.Infos(source).Where(i => i.Parts != null))
         {
-            parts = info.Parts!();
+            IReadOnlyList<AiToolPart> parts;
+            try
+            {
+                parts = info.Parts!();
+            }
+            catch (Exception)
+            {
+                parts = [];
+            }
+            if (parts.Count > 0)
+                sections.Add(this.PartsSection(source, info, parts));
         }
-        catch (Exception)
-        {
-            parts = [];
-        }
-        if (parts.Count == 0)
-            return;
+    }
+
+    TableSection PartsSection(IAiToolSource source, AiToolInfo info, IReadOnlyList<AiToolPart> parts)
+    {
+        var section = Section(this.l.PartsTitleFormat(info.Title), this.l.PartsFooter);
 
         var box = new Entry
         {
@@ -581,53 +656,94 @@ sealed class AssistantPage : ChipSettingsPage
             }
         });
 
-        var rows = new List<(AiToolPart Part, Action<bool> Show)>();
-        var headings = new List<(string Group, Action<bool> Show)>();
+        var choosable = parts.Count(p => !p.IsLocked);
+        var fold = new CustomCell
+        {
+            IsSelectable = true,
+            ShowArrow = false
+        };
+        fold.Named("assistant.actions.fold");
+
+        // The actions are one cell holding a list of its own, not a row each: the table puts a line under every row it
+        // draws and keeps it when the row is hidden, so 60 hidden actions left a band of lines; hidden in a plain stack,
+        // a row takes its room with it.
+        var list = new VerticalStackLayout { Spacing = 0 };
+        var rows = new List<(AiToolPart Part, View Row)>();
+        var headings = new List<(string Group, View Heading)>();
         foreach (var group in parts.GroupBy(p => p.Group))
         {
-            var heading = Heading(group.Key, null);
-            headings.Add((group.Key, Optional(heading, true)));
-            section.Cells.Add(heading);
+            var heading = Ui.Label(group.Key.ToUpperInvariant(), 11, bold: true, color: Ui.Secondary);
+            heading.Margin = new Thickness(16, 12, 16, 4);
+            headings.Add((group.Key, heading));
+            list.Children.Add(heading);
             foreach (var part in group)
             {
-                var row = this.PartRow(source, info, part);
-                rows.Add((part, Optional(row, true)));
-                section.Cells.Add(row);
+                var row = this.PartView(info, part);
+                rows.Add((part, row));
+                list.Children.Add(row);
             }
         }
-        var none = new LabelCell { Title = this.l.ActionsNoneFound, TitleColor = Ui.Secondary, IsSelectable = false };
-        var showNone = Optional(none, false);
-        section.Cells.Add(none);
+        var none = Ui.Label(this.l.ActionsNoneFound, 13, color: Ui.Secondary);
+        none.Margin = new Thickness(16, 10);
+        list.Children.Add(none);
+        var listCell = new CustomCell { UseFullSize = true, IsSelectable = false, CustomContent = list };
+        // Its cell goes too while nothing in it shows, or it kept a row's height.
+        var showList = Optional(listCell, true);
+        section.Cells.Add(listCell);
 
-        void Filter(string text)
+        // Typed words find actions whether or not they're shown; with nothing typed, all of them while they're open.
+        void Filter()
         {
-            var query = text.Trim();
+            var query = actionSearch.Trim();
             var found = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var (part, show) in rows)
+            foreach (var (part, row) in rows)
             {
-                var matches = query.Length == 0 || Matches(part.Title, query) || Matches(part.Group, query) || Matches(part.Id, query);
-                show(matches);
+                var matches = query.Length == 0
+                    ? actionsOpen
+                    : Matches(part.Title, query) || Matches(part.Group, query) || Matches(part.Id, query);
+                row.IsVisible = matches;
                 if (matches)
                     found.Add(part.Group);
             }
-            foreach (var (group, show) in headings)
-                show(found.Contains(group));
-            showNone(found.Count == 0);
+            foreach (var (group, heading) in headings)
+                heading.IsVisible = found.Contains(group);
+            none.IsVisible = query.Length > 0 && found.Count == 0;
+            showList(found.Count > 0 || none.IsVisible);
+            Relayout(list);
+            fold.Title = actionsOpen ? this.l.HideActions : this.l.ShowActionsFormat(choosable);
+            fold.IconSource = Ui.SymbolSource(actionsOpen ? "chevron.down" : "chevron.right", 14, Ui.Secondary);
         }
-        Filter(actionSearch);
+        fold.Command = new Command(() =>
+        {
+            actionsOpen = !actionsOpen;
+            Breadcrumbs.Toggled(fold, actionsOpen);
+            Filter();
+        });
+        section.Cells.Insert(1, fold);
+        fold.Title = actionsOpen ? this.l.HideActions : this.l.ShowActionsFormat(choosable);
+        fold.IconSource = Ui.SymbolSource(actionsOpen ? "chevron.down" : "chevron.right", 14, Ui.Secondary);
+        // Filtered once it's drawn: AppKit never realises a view that was hidden before it first showed.
+        var drawn = false;
+        list.HandlerChanged += (_, _) =>
+        {
+            if (drawn || list.Handler == null)
+                return;
+            drawn = true;
+            list.Dispatcher.Dispatch(Filter);
+        };
 
         var edits = 0;
         box.TextChanged += (_, e) =>
         {
             var edit = ++edits;
-            var text = e.NewTextValue ?? "";
-            actionSearch = text;
+            actionSearch = e.NewTextValue ?? "";
             this.page.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), () =>
             {
                 if (edit == edits)
-                    Filter(text);
+                    Filter();
             });
         };
+        return section;
     }
 
     /// <summary>Whether some text has the words typed, ignoring case and accents.</summary>
@@ -635,30 +751,42 @@ sealed class AssistantPage : ChipSettingsPage
         => System.Globalization.CultureInfo.CurrentCulture.CompareInfo.IndexOf(text, query,
             System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) >= 0;
 
-    /// <summary>A part's row: its choice, or, where it has none, why (only the person, another tool's choice, a key's editor).</summary>
-    Shiny.Maui.Controls.Cells.CellBase PartRow(IAiToolSource source, AiToolInfo info, AiToolPart part)
+    /// <summary>
+    /// A part's row in the list: its name, a line when there's something to say, and its tick and Ask first; or, where it
+    /// has no choice, why (only the person, another tool's, a key's editor) by a lock.
+    /// </summary>
+    View PartView(AiToolInfo info, AiToolPart part)
     {
-        if (part.IsLocked)
+        string? note = part.Rule switch
         {
-            var why = part.Rule switch
-            {
-                AiToolPartRule.PersonOnly => this.l.OnlyYou,
-                AiToolPartRule.OwnTool => this.l.UsesToolFormat(this.TitleOf(part.OwnTool) ?? part.OwnTool ?? ""),
-                _ => this.l.OnAKey
-            };
-            return new LabelCell
-            {
-                Title = part.Title,
-                Description = why,
-                IconSource = Ui.SymbolSource(part.Rule == AiToolPartRule.PersonOnly ? "hand.raised.fill" : "lock.fill", 14, Ui.Secondary),
-                IsSelectable = false
-            };
+            AiToolPartRule.PersonOnly => this.l.OnlyYou,
+            AiToolPartRule.OwnTool => this.l.UsesToolFormat(this.TitleOf(part.OwnTool) ?? part.OwnTool ?? ""),
+            AiToolPartRule.OnlyToStop => this.l.OnlyToStop,
+            _ when part.IsLocked => this.l.OnAKey,
+            _ => null
+        };
+        var words = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
+        var title = Ui.Label(part.Title, 14, color: part.IsLocked ? Ui.Secondary : Ui.Text);
+        title.LineBreakMode = LineBreakMode.TailTruncation;
+        words.Children.Add(title);
+        if (note != null)
+        {
+            var line = Ui.Label(note, 11, color: Ui.Secondary);
+            line.LineBreakMode = LineBreakMode.WordWrap;
+            words.Children.Add(line);
         }
-        var row = ChoiceCell(part.Title, source.Symbol, source.Tint, this.Choices(),
-            this.settings.ToolChoice(info.Name, part.Id, part.Default),
-            choice => this.settings.SetToolChoice(info.Name, part.Id, choice, part.Default));
-        if (part.Rule == AiToolPartRule.OnlyToStop)
-            row.Description = this.l.OnlyToStop;
+        View end = part.IsLocked
+            ? new Image { Source = Ui.SymbolSource(part.Rule == AiToolPartRule.PersonOnly ? "hand.raised.fill" : "lock.fill", 14, Ui.Secondary), WidthRequest = 16, HeightRequest = 16, Margin = new Thickness(0, 0, 8, 0), VerticalOptions = LayoutOptions.Center }
+            : this.ToolChoiceView(info.Name, part.Id, part.Default);
+        var row = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 10,
+            Padding = new Thickness(16, 7, 10, 7),
+            MinimumHeightRequest = 40,
+            Children = { words, end.At(column: 1) }
+        };
+        row.Named("assistant.action");
         return row;
     }
 
@@ -700,9 +828,9 @@ sealed class AssistantPage : ChipSettingsPage
         var row = Switch(this.l.ScreenOn, screen.Symbol, screen.Tint, on, value => this.SetTools(screen, value));
         row.Description = on && !screen.IsAvailable && screen.Unavailable is { } why ? why : this.l.ScreenOnNote;
         section.Cells.Add(row);
-        if (on)
-            this.AddEachTool(section, screen, writing: false);
         sections.Add(section);
+        if (on && this.ToolsSection(screen, this.l.ScreenToolsTitle, writing: false, notes: null) is { } tools)
+            sections.Add(tools);
         if (on && this.screenPermissions.Any(p => p.IsSupported))
             sections.Add(PermissionsSection(this.screenPermissions, this.l.ScreenPermissionsFooter, () => this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(2), this.page.RebuildPage)));
     }

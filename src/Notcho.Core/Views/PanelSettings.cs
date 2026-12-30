@@ -116,11 +116,7 @@ sealed class PanelSettings : Grid, IDisposable
                     inside.InvalidateMeasure();
                 if (first && (scrolled > 0 || host.StartAt != null))
                 {
-                    this.Dispatcher.Dispatch(() =>
-                    {
-                        var to = host.StartAt is { } start ? SettingsLook.TopOf(this.table, start) : scrolled;
-                        _ = rows.ScrollToAsync(0, Math.Min(to, Math.Max(0, this.FullHeight() - rows.Height)), false);
-                    });
+                    this.Dispatcher.Dispatch(() => this.ScrollBack(rows, host.StartAt is { } start ? SettingsLook.TopOf(this.table, start) : scrolled));
                 }
             }
             first = false;
@@ -135,6 +131,25 @@ sealed class PanelSettings : Grid, IDisposable
         page.Appearing(host);
         // One raised as the page before this was being replaced: what's left of it.
         this.toast.Draw(fadeIn: false);
+    }
+
+    /// <summary>
+    /// Scrolls the rows of a page built again back to where the last one was. The rows come in over a few layouts, and a
+    /// scroll asked for while they were still short was held to their height then, which put a page built again for a
+    /// change near its end back at its top; so while they're too short for it, it's asked again as they grow, for a second
+    /// at most, then left wherever it got to.
+    /// </summary>
+    void ScrollBack(ScrollView rows, double to)
+    {
+        var until = DateTime.UtcNow.AddSeconds(1);
+        void Try()
+        {
+            var most = Math.Max(0, this.FullHeight() - rows.Height);
+            _ = rows.ScrollToAsync(0, Math.Min(to, most), false);
+            if (most < to && DateTime.UtcNow < until && !this.disposed)
+                this.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(50), Try);
+        }
+        Try();
     }
 
     /// <summary>Keeps the rows clear of a scroll bar that's always shown when they scroll.</summary>

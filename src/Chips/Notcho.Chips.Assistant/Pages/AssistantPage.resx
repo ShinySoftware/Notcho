@@ -116,7 +116,7 @@
     <value>Tools</value>
   </data>
   <data name="ToolsFooter" xml:space="preserve">
-    <value>What the Assistant may use while it answers. Changes apply from the next message. With changes allowed, it’s asked to confirm before deleting or changing anything. Each tool has its own choice too: Allowed, Ask first (you allow each use on a card in the conversation) or Never.</value>
+    <value>What the Assistant may use while it answers. Changes apply from the next message. With changes allowed, it’s asked to confirm before deleting or changing anything. Each source’s tools are listed under it.</value>
   </data>
   <data name="NoTools" xml:space="preserve">
     <value>No chip offers tools here.</value>
@@ -212,18 +212,6 @@
   <data name="ScreenPermissionsFooter" xml:space="preserve">
     <value>Screen Recording lets the Assistant see the screen. Accessibility lets it read an app's buttons and fields, so it points at the right one.</value>
   </data>
-  <data name="EachToolFormat" xml:space="preserve">
-    <value>Each tool ({0})</value>
-  </data>
-  <data name="EachToolNote" xml:space="preserve">
-    <value>Allowed, Ask first or Never, tool by tool.</value>
-  </data>
-  <data name="Show" xml:space="preserve">
-    <value>Show</value>
-  </data>
-  <data name="Hide" xml:space="preserve">
-    <value>Hide</value>
-  </data>
   <data name="ToolsRead" xml:space="preserve">
     <value>Reads</value>
   </data>
@@ -233,14 +221,8 @@
   <data name="ToolsWriteOff" xml:space="preserve">
     <value>Given only with Allow changes on.</value>
   </data>
-  <data name="ChoiceAllowed" xml:space="preserve">
-    <value>Allowed</value>
-  </data>
   <data name="ChoiceAskFirst" xml:space="preserve">
     <value>Ask first</value>
-  </data>
-  <data name="ChoiceNever" xml:space="preserve">
-    <value>Never</value>
   </data>
   <data name="ActionsSearch" xml:space="preserve">
     <value>Search the actions</value>
@@ -259,5 +241,26 @@
   </data>
   <data name="UsesToolFormat" xml:space="preserve">
     <value>Done with “{0}”, which has its own choice.</value>
+  </data>
+  <data name="SourceToolsFooter" xml:space="preserve">
+    <value>Ticked tools may be used; one unticked is never given to the Assistant. Ask first shows a card in the conversation, and the tool runs only once you allow it.</value>
+  </data>
+  <data name="AskFirstHint" xml:space="preserve">
+    <value>You allow each use on a card in the conversation.</value>
+  </data>
+  <data name="PartsTitleFormat" xml:space="preserve">
+    <value>{0}: each one</value>
+  </data>
+  <data name="PartsFooter" xml:space="preserve">
+    <value>Search for an action, or show them all. Ticked actions may be run; Ask first shows a card before each run.</value>
+  </data>
+  <data name="ShowActionsFormat" xml:space="preserve">
+    <value>Show all {0}</value>
+  </data>
+  <data name="HideActions" xml:space="preserve">
+    <value>Hide them</value>
+  </data>
+  <data name="ScreenToolsTitle" xml:space="preserve">
+    <value>Screen tools</value>
   </data>
 </root>

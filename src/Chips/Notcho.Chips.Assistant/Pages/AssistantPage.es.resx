@@ -116,7 +116,7 @@
     <value>Herramientas</value>
   </data>
   <data name="ToolsFooter" xml:space="preserve">
-    <value>Lo que el Asistente puede usar al responder. Los cambios se aplican desde el siguiente mensaje. Con los cambios permitidos, se le pide confirmar antes de eliminar o cambiar algo. Cada herramienta tiene además su propia opción: Permitido, Preguntar antes (permites cada uso en una tarjeta de la conversación) o Nunca.</value>
+    <value>Lo que el Asistente puede usar al responder. Los cambios se aplican desde el siguiente mensaje. Con los cambios permitidos, se le pide confirmar antes de eliminar o cambiar algo. Las herramientas de cada fuente aparecen debajo.</value>
   </data>
   <data name="NoTools" xml:space="preserve">
     <value>Ningún chip ofrece herramientas aquí.</value>
@@ -211,18 +211,6 @@
   <data name="ScreenPermissionsFooter" xml:space="preserve">
     <value>La grabación de pantalla permite que el Asistente vea la pantalla. La accesibilidad le permite leer los botones y campos de una app, para señalar el correcto.</value>
   </data>
-  <data name="EachToolFormat" xml:space="preserve">
-    <value>Cada herramienta ({0})</value>
-  </data>
-  <data name="EachToolNote" xml:space="preserve">
-    <value>Permitido, Preguntar antes o Nunca, herramienta por herramienta.</value>
-  </data>
-  <data name="Show" xml:space="preserve">
-    <value>Mostrar</value>
-  </data>
-  <data name="Hide" xml:space="preserve">
-    <value>Ocultar</value>
-  </data>
   <data name="ToolsRead" xml:space="preserve">
     <value>Lectura</value>
   </data>
@@ -232,14 +220,8 @@
   <data name="ToolsWriteOff" xml:space="preserve">
     <value>Solo se dan con Permitir cambios activado.</value>
   </data>
-  <data name="ChoiceAllowed" xml:space="preserve">
-    <value>Permitido</value>
-  </data>
   <data name="ChoiceAskFirst" xml:space="preserve">
     <value>Preguntar antes</value>
-  </data>
-  <data name="ChoiceNever" xml:space="preserve">
-    <value>Nunca</value>
   </data>
   <data name="ActionsSearch" xml:space="preserve">
     <value>Buscar acciones</value>
@@ -258,5 +240,26 @@
   </data>
   <data name="UsesToolFormat" xml:space="preserve">
     <value>Se hace con «{0}», que tiene su propia opción.</value>
+  </data>
+  <data name="SourceToolsFooter" xml:space="preserve">
+    <value>Las herramientas marcadas se pueden usar; una sin marcar nunca se le da al Asistente. Preguntar antes muestra una tarjeta en la conversación, y la herramienta solo se ejecuta cuando la permites.</value>
+  </data>
+  <data name="AskFirstHint" xml:space="preserve">
+    <value>Permites cada uso en una tarjeta de la conversación.</value>
+  </data>
+  <data name="PartsTitleFormat" xml:space="preserve">
+    <value>{0}: una por una</value>
+  </data>
+  <data name="PartsFooter" xml:space="preserve">
+    <value>Busca una acción o muéstralas todas. Las acciones marcadas se pueden ejecutar; Preguntar antes muestra una tarjeta antes de cada ejecución.</value>
+  </data>
+  <data name="ShowActionsFormat" xml:space="preserve">
+    <value>Mostrar las {0}</value>
+  </data>
+  <data name="HideActions" xml:space="preserve">
+    <value>Ocultarlas</value>
+  </data>
+  <data name="ScreenToolsTitle" xml:space="preserve">
+    <value>Herramientas de pantalla</value>
   </data>
 </root>

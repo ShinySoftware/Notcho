@@ -237,14 +237,51 @@ public static class SettingsKit
             if (drawn || cell.Handler == null)
                 return;
             drawn = true;
-            cell.Dispatcher.Dispatch(() => cell.IsVisible = wanted);
+            cell.Dispatcher.Dispatch(() =>
+            {
+                cell.IsVisible = wanted;
+                if (!wanted)
+                    Relayout(cell);
+            });
         };
         return show =>
         {
             wanted = show;
-            if (drawn)
+            if (drawn && cell.IsVisible != show)
+            {
                 cell.IsVisible = show;
+                Relayout(cell);
+            }
         };
+    }
+
+    // The scrollers waiting to be measured again, so a hundred rows changing at once measure once.
+    static readonly HashSet<ScrollView> relayouts = [];
+
+    /// <summary>
+    /// Has everything round a row (or a view inside one) that came or went measured again, up to the page's scroller: AppKit kept the rows'
+    /// height as it was, so rows hidden left their room behind them, inside their card and as empty page at the end.
+    /// </summary>
+    static IEnumerable<Element> Ancestors(Element cell)
+    {
+        for (var parent = cell.Parent; parent != null; parent = parent.Parent)
+            yield return parent;
+    }
+
+    public static void Relayout(Element cell)
+    {
+        var scroller = Ancestors(cell).OfType<ScrollView>().FirstOrDefault();
+        if (scroller == null || !relayouts.Add(scroller))
+            return;
+        scroller.Dispatcher.Dispatch(() =>
+        {
+            relayouts.Remove(scroller);
+            foreach (var view in Ancestors(cell).TakeWhile(e => e != scroller).OfType<IView>())
+                view.InvalidateMeasure();
+            if (scroller.Content is IView content)
+                content.InvalidateMeasure();
+            ((IView)scroller).InvalidateMeasure();
+        });
     }
 
     public static ButtonCell Button(string title, Action tapped)

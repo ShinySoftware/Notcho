@@ -116,7 +116,7 @@
     <value>Outils</value>
   </data>
   <data name="ToolsFooter" xml:space="preserve">
-    <value>Ce que l’Assistant peut utiliser pour répondre. Les changements s’appliquent dès le message suivant. Avec les modifications autorisées, il lui est demandé de confirmer avant de supprimer ou de modifier quoi que ce soit. Chaque outil a aussi son propre choix : Autorisé, Demander d’abord (vous autorisez chaque utilisation sur une carte dans la conversation) ou Jamais.</value>
+    <value>Ce que l’Assistant peut utiliser pour répondre. Les changements s’appliquent dès le message suivant. Avec les modifications autorisées, il lui est demandé de confirmer avant de supprimer ou de modifier quoi que ce soit. Les outils de chaque source sont listés en dessous.</value>
   </data>
   <data name="NoTools" xml:space="preserve">
     <value>Aucune puce ne propose d’outils ici.</value>
@@ -211,18 +211,6 @@
   <data name="ScreenPermissionsFooter" xml:space="preserve">
     <value>L'enregistrement de l'écran permet à l'Assistant de voir l'écran. L'accessibilité lui permet de lire les boutons et les champs d'une app, pour montrer le bon.</value>
   </data>
-  <data name="EachToolFormat" xml:space="preserve">
-    <value>Chaque outil ({0})</value>
-  </data>
-  <data name="EachToolNote" xml:space="preserve">
-    <value>Autorisé, Demander d’abord ou Jamais, outil par outil.</value>
-  </data>
-  <data name="Show" xml:space="preserve">
-    <value>Afficher</value>
-  </data>
-  <data name="Hide" xml:space="preserve">
-    <value>Masquer</value>
-  </data>
   <data name="ToolsRead" xml:space="preserve">
     <value>Lecture</value>
   </data>
@@ -232,14 +220,8 @@
   <data name="ToolsWriteOff" xml:space="preserve">
     <value>Donnés seulement avec les modifications autorisées.</value>
   </data>
-  <data name="ChoiceAllowed" xml:space="preserve">
-    <value>Autorisé</value>
-  </data>
   <data name="ChoiceAskFirst" xml:space="preserve">
     <value>Demander d’abord</value>
-  </data>
-  <data name="ChoiceNever" xml:space="preserve">
-    <value>Jamais</value>
   </data>
   <data name="ActionsSearch" xml:space="preserve">
     <value>Chercher dans les actions</value>
@@ -258,5 +240,26 @@
   </data>
   <data name="UsesToolFormat" xml:space="preserve">
     <value>Fait avec « {0} », qui a son propre choix.</value>
+  </data>
+  <data name="SourceToolsFooter" xml:space="preserve">
+    <value>Les outils cochés peuvent être utilisés ; un outil décoché n’est jamais donné à l’Assistant. Demander d’abord affiche une carte dans la conversation, et l’outil ne s’exécute qu’une fois que vous l’autorisez.</value>
+  </data>
+  <data name="AskFirstHint" xml:space="preserve">
+    <value>Vous autorisez chaque utilisation sur une carte dans la conversation.</value>
+  </data>
+  <data name="PartsTitleFormat" xml:space="preserve">
+    <value>{0} : une par une</value>
+  </data>
+  <data name="PartsFooter" xml:space="preserve">
+    <value>Cherchez une action, ou affichez-les toutes. Les actions cochées peuvent être lancées ; Demander d’abord affiche une carte avant chaque lancement.</value>
+  </data>
+  <data name="ShowActionsFormat" xml:space="preserve">
+    <value>Afficher les {0}</value>
+  </data>
+  <data name="HideActions" xml:space="preserve">
+    <value>Les masquer</value>
+  </data>
+  <data name="ScreenToolsTitle" xml:space="preserve">
+    <value>Outils de l’écran</value>
   </data>
 </root>

@@ -240,16 +240,18 @@ Full-screen windows over every display (the edge light, capture, Draw) follow on
     `PersonOnly` (`minutes.record`) and runs `StartsOnlyByPerson` (the camera bubble, On air's cards, the lights'
     music) only to stop them. An action AGENTS.md says only a person's press starts goes in one of those two lists as
     it's added.
-- **Each tool's choice** (Settings ▸ Assistant ▸ Tools, under each source, folded away to start with: its read tools
-  apart from those that change things) is **Allowed**, **Ask first** or **Never**, kept in `AssistantToolChoices`
+- **Each tool's choice** (Settings ▸ Assistant: a section per source that's on, after the Tools section's switches, its
+  read tools apart from those that change things, each a row with a tick and, while ticked, an Ask first chip; never a
+  fold that builds the page again) is **Allowed**, **Ask first** or **Never** (unticked), kept in `AssistantToolChoices`
   (`name|choice` lines, a part as `tool/part|choice`, only what differs from its default; synced, never in `Usage`). The
   source switch and Allow changes stay the masters: a choice counts only while its tool is given. The rules are
   `AssistantToolRules` and `AssistantInterceptor.Chosen` (tested): Never isn't given and the model is told nothing of it;
   Ask first is wrapped (`AskFirstFunction`), its description saying the person is asked. Everything is Allowed to start
   with but `ports_stop` (`Default`) and what runs scripts or Shortcuts (`DeckAiRules.DefaultChoice`), which ask first. A
   tool with parts gives them as `AiToolInfo.Parts`, and `PartOf` names the part a call is for: every Deck action under
-  `run_action`, grouped as the catalogue groups them, with a search that filters the rows in place; the Deck reads the
-  choices through the SDK's `IAiToolChoices` (the Assistant's), so `DeckAiRules` leaves a Never action out of
+  `run_action`, in a section of its own: a search and Show all over one cell holding the actions' list, grouped as the
+  catalogue groups them, shown and hidden in place (a table row hidden keeps its line, so many rows that come and go are
+  one cell's list instead); the Deck reads the choices through the SDK's `IAiToolChoices` (the Assistant's), so `DeckAiRules` leaves a Never action out of
   `list_actions`, refuses it by name (`DeckAiRefusal.Never`) and marks one that asks first `asks_first`. `PersonOnly` is
   "Only you", `OwnTools` points at its tool and one that `NeedsPicking` is only on a key, all without a choice;
   `StartsOnlyByPerson` has one, for stopping it.
