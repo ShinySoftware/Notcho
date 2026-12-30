@@ -1041,6 +1041,28 @@ The design, so it isn't redone:
 - Edges sit on the desktop behind windows unless `DecorOverWindows` (Always on top, off to start with) is on.
 - Edges, displays, always on top, size and still on battery are `MachineKeys`; the rest syncs.
 
+## Disk space (Tidy) and anything that cleans
+
+- Chip `tidy`, tab and Settings page `Tidy` (Disk space, a part of Clean). Rows are `TidyItem`s in `DevSpace.Items` (ids stored
+  in ticks, automatic cleans and the history: never renamed), measured only on Scan, cleaned only after the confirmation
+  (or by an automatic clean the person set up), one row at a time by `TidyCleaner`.
+- **`ProtectedPlaces` (SDK) has the last word** for everything Notcho cleans, on top of a feature's own rules: every target a
+  scan offers and every path a clean is about to delete is asked (`TidyGuard`: `ProtectedUse.Found` with the project folders
+  as `chosen` for what a rule found, `ProtectedUse.Picked` for what the person picked), and a folder going whole is
+  `HoldsProtected` just before. Refused at clean time, it's left and counted (`Freed.Protected`), and the tab says how
+  many. The service takes it as an optional `ProtectedPlaces` (tests give a fake system). A new cleaning feature asks the
+  same way, never a list of its own.
+- **What can't be made again only ever goes to the Trash** (`IFileActions.CanTrash` / `MoveToTrashAsync`): Disk space's
+  Your files (`TidyHow.Trash`: large files, installers, phones' backups and software updates), and anything new of the kind
+  (duplicates, apps, the disk map). Shown only where `CanTrash`, listed item by item, never ticked to start with, picks kept
+  in memory only (paths never in settings, which sync, nor in `Usage`), never taken by an automatic clean (`AllRowIds` and
+  `CleanByItselfAsync` leave them out), and the confirmation lists each with its size and says it goes to the Trash. A
+  head's Trash never falls back to deleting: what it won't take is listed in `TrashResult.Left` and stays.
+- Rows a tool cleans (`TidyHow.Tool`: simulators, Docker's build cache, Time Machine's snapshots) are asked of the tool with a
+  time limit; a size the tool won't give is `Blocked` and shows as —. Paths with `*` (browser profiles, JetBrains'
+  versions) are `DevSpace.Expand`ed as they're measured. A new cache inside the system's caches folder is added before
+  `app-caches`, which then leaves it to its row.
+
 ## Working rules
 
 - Commit on the current branch; don't create branches unless asked. Never push, open a pull request, or comment
