@@ -13,7 +13,14 @@ public enum ProtectedUse
     /// Picked by the person, item by item (a large file, an installer, a duplicate, a folder on the map): may be in their own
     /// folders, as they chose it, but never in the system's places or among their secrets.
     /// </summary>
-    Picked
+    Picked,
+
+    /// <summary>
+    /// A file the system makes again by itself wherever it's wanted, found by its name (Finder's <c>.DS_Store</c>): it may
+    /// go from the person's own folders as a picked file may, as nothing of theirs is in it, but never from the system's
+    /// places or among their secrets.
+    /// </summary>
+    Remade
 }
 
 /// <summary>Why a place may not be deleted. <see cref="None"/> is the only answer that lets it go.</summary>
@@ -86,6 +93,12 @@ public sealed class ProtectedPlaces
     ];
 
     /// <summary>Name beginnings that are never deleted: the fonts' and icons' caches.</summary>
+    /// <summary>
+    /// Editors' folders for a project. Inside something a tool makes again (build output, a package cache) they're the
+    /// tool's copy, shipped in a package, not the person's settings, so they don't keep it from going.
+    /// </summary>
+    static readonly string[] EditorFolders = [".idea", ".vscode", ".vs", ".fleet"];
+
     static readonly (string Prefix, ProtectedReason Reason)[] Prefixes =
     [
         ("com.apple.iconservices", ProtectedReason.SystemCache),
@@ -161,7 +174,11 @@ public sealed class ProtectedPlaces
     /// somehow holds a <c>.git</c>, a cache that holds a key. Walks the folder without following links, so call it on what's
     /// about to go, not on everything a scan sees.
     /// </summary>
-    public bool HoldsProtected(string folder)
+    /// <param name="remade">
+    /// The folder is something its tool makes again (a project's build output, a cache): an editor's folder inside it is
+    /// a package's own copy and doesn't count. A <c>.git</c> and secrets always do.
+    /// </param>
+    public bool HoldsProtected(string folder, bool remade = false)
     {
         var options = new EnumerationOptions
         {
@@ -173,7 +190,9 @@ public sealed class ProtectedPlaces
         try
         {
             return Directory.Exists(folder)
-                && Directory.EnumerateFileSystemEntries(folder, "*", options).Any(e => this.NameReason(Path.GetFileName(e)) != ProtectedReason.None);
+                && Directory.EnumerateFileSystemEntries(folder, "*", options).Select(Path.GetFileName)
+                    .Where(n => !(remade && EditorFolders.Any(f => String.Equals(f, n, this.comparison))))
+                    .Any(n => this.NameReason(n!) != ProtectedReason.None);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

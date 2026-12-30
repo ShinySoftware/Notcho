@@ -329,19 +329,45 @@ public sealed class TidyYourFilesTests : IDisposable
     }
 
     [Fact]
-    public void ViewSettingsFilesAreTakenOnlyWhereARuleMay()
+    public void ViewSettingsFilesAreTakenFromThePersonsOwnFoldersButNeverAProtectedPlace()
     {
         var inDev = this.File(10, "dev", "app", ".DS_Store");
         var thumbs = this.File(10, "dev", "Thumbs.db");
         var inDocuments = this.File(10, "Documents", "Taxes", ".DS_Store");
         this.File(10, "dev", "app", ".git", ".DS_Store");
 
-        var alone = this.Walk().Litter.Select(f => f.Path).Order().ToList();
-        var chosen = this.Walk(100, null, this.Under("Documents")).Litter.Select(f => f.Path).Order().ToList();
+        var found = this.Walk().Litter.Select(f => f.Path).Order().ToList();
 
-        // In the person's own Documents only once it's a project folder; never inside a protected place.
-        Assert.Equal(new[] { inDev, thumbs }.Order(), alone);
-        Assert.Equal(new[] { inDev, thumbs, inDocuments }.Order(), chosen);
+        // Finder makes them again by itself, so Documents needn't be a project folder; inside a .git they stay.
+        Assert.Equal(new[] { inDev, thumbs, inDocuments }.Order(), found);
+    }
+
+    [Fact]
+    public void ViewSettingsFilesInThePersonsOwnFoldersGoAtCleanTime()
+    {
+        var file = this.File(10, "Documents", "Taxes", ".DS_Store");
+        var item = new TidyItem(DevSpace.DsStoreId, TidyGroup.System, []);
+        var row = new TidyRow(DevSpace.DsStoreId, TidyGroup.System, [file], 10);
+
+        var freed = this.Cleaner().CleanAsync(row, ScanOf(item), CancellationToken.None).Result;
+
+        Assert.Equal(0, freed.Protected);
+        Assert.False(System.IO.File.Exists(file));
+    }
+
+    [Fact]
+    public void AnEditorsFolderAPackageShippedDoesntKeepItsCache()
+    {
+        var cache = this.Dir("cache");
+        this.File(10, "cache", "some-package", ".vscode", "settings.json");
+        this.File(10, "cache", "other-package", ".idea", "misc.xml");
+        var item = new TidyItem("npm", TidyGroup.Caches, [cache]);
+        var row = new TidyRow("npm", TidyGroup.Caches, [cache], 20);
+
+        var freed = this.Cleaner().CleanAsync(row, ScanOf(item), CancellationToken.None).Result;
+
+        Assert.Equal(0, freed.Protected);
+        Assert.False(Directory.Exists(cache));
     }
 
     // Phones' backups.

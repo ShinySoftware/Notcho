@@ -1124,8 +1124,10 @@ The design, so it isn't redone:
   (or by an automatic clean the person set up), one row at a time by `TidyCleaner`.
 - **`ProtectedPlaces` (SDK) has the last word** for everything Notcho cleans, on top of a feature's own rules: every target a
   scan offers and every path a clean is about to delete is asked (`TidyGuard`: `ProtectedUse.Found` with the project folders
-  as `chosen` for what a rule found, `ProtectedUse.Picked` for what the person picked), and a folder going whole is
-  `HoldsProtected` just before. Refused at clean time, it's left and counted (`Freed.Protected`), and the tab says how
+  as `chosen` for what a rule found, `ProtectedUse.Picked` for what the person picked, `ProtectedUse.Remade` for what the system makes again by its name
+  wherever it is, the `.DS_Store` row's), and a folder going whole is `HoldsProtected` just before, with `remade: true`
+  for what a tool makes again (build output, caches: an editor's folder a package shipped inside doesn't count, a `.git`
+  or a secret does; the uninstaller's leftovers aren't remade). Refused at clean time, it's left and counted (`Freed.Protected`), and the tab says how
   many. The service takes it as an optional `ProtectedPlaces` (tests give a fake system). A new cleaning feature asks the
   same way, never a list of its own.
 - **What can't be made again only ever goes to the Trash** (`IFileActions.CanTrash` / `MoveToTrashAsync`): Disk space's

@@ -125,8 +125,8 @@ public static class YourFiles
     /// Walks the home folder once (and the project folders outside it), for what <see cref="DevSpace.LargeFilesId"/> and
     /// <see cref="DevSpace.DsStoreId"/> offer: files under the home folder of at least <paramref name="minBytes"/> not used since
     /// <paramref name="unusedSince"/>, which may be in the person's own folders as they're picked; and the view settings
-    /// files, which a rule finds and so only where <see cref="ProtectedUse.Found"/> allows (inside a project folder, or
-    /// outside the person's own folders). Hidden folders, bundles, the system's app data folder (<paramref name="appData"/>:
+    /// files, which Finder makes again by itself and so may go from the person's own folders too
+    /// (<see cref="ProtectedUse.Remade"/>), never from a protected place. Hidden folders, bundles, the system's app data folder (<paramref name="appData"/>:
     /// <c>~/Library</c>, <c>AppData</c>) and protected places are never walked.
     /// </summary>
     /// <param name="chosen">The project folders, where what a rule finds may go even inside the person's own folders.</param>
@@ -155,7 +155,7 @@ public static class YourFiles
                 {
                     if (large && file.Length >= minBytes && DevSpace.Holds(home, file.FullName) && LastUsed(file) < unusedSince && places.Allows(file.FullName, ProtectedUse.Picked))
                         bigs.Add(new FoundFile(file.FullName, file.Name, file.Length, LastUsed(file)));
-                    else if (litter && IsLitter(file.Name) && places.Allows(file.FullName, ProtectedUse.Found, chosen))
+                    else if (litter && IsLitter(file.Name) && places.Allows(file.FullName, ProtectedUse.Remade))
                         views.Add(new FoundFile(file.FullName, file.Name, file.Length, file.LastWriteTimeUtc));
                 }
                 if (depth < MaxDepth)

@@ -30,7 +30,9 @@ public sealed class TidyGuard(ProtectedPlaces places, IReadOnlyList<string> chos
         if (!this.Offers(path, use))
             return false;
         var dir = new DirectoryInfo(path);
-        return !(dir.Exists && DevSpace.IsReal(dir) && places.HoldsProtected(path));
+        // Everything Disk space deletes for good is made again by its tool, so an editor's folder a package shipped in it
+        // doesn't keep it; a .git or a secret does.
+        return !(dir.Exists && DevSpace.IsReal(dir) && places.HoldsProtected(path, remade: true));
     }
 }
 
@@ -93,13 +95,14 @@ public sealed class TidyCleaner(
         var targets = item.How == TidyHow.Contents
             ? this.MeasureAgain(item, ct)
             : row.Targets.Where(p => !DevSpace.Touches(p, spare)).ToList();
-        return this.DeleteAll(targets, keepEmpty: item.OlderThan > TimeSpan.Zero, ct);
+        var use = row.Id == DevSpace.DsStoreId ? ProtectedUse.Remade : ProtectedUse.Found;
+        return this.DeleteAll(targets, keepEmpty: item.OlderThan > TimeSpan.Zero, ct, use);
     }
 
     /// <summary>Deletes each target in turn, for good, until stopped; one the protected places refuse now is left and counted.</summary>
-    Freed DeleteAll(IEnumerable<string> targets, bool keepEmpty, CancellationToken ct) => targets
+    Freed DeleteAll(IEnumerable<string> targets, bool keepEmpty, CancellationToken ct, ProtectedUse use = ProtectedUse.Found) => targets
         .TakeWhile(_ => !ct.IsCancellationRequested)
-        .Aggregate(default(Freed), (sum, path) => sum + (guard.MayGo(path, ProtectedUse.Found)
+        .Aggregate(default(Freed), (sum, path) => sum + (guard.MayGo(path, use)
             ? DevSpace.Delete(path, ct, keepEmpty)
             : new Freed(0, 0, 0, 1)));
 

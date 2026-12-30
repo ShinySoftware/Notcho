@@ -118,6 +118,34 @@ public sealed class ProtectedPlacesTests
     }
 
     [Fact]
+    public void WhatTheSystemMakesAgainMayGoFromThePersonsOwnFoldersButNotItsPlaces()
+    {
+        Assert.True(Mac.Allows("/Users/sam/Documents/Taxes/.DS_Store", ProtectedUse.Remade));
+        Assert.Equal(ProtectedReason.ProjectState, Mac.Why("/Users/sam/dev/app/.git/.DS_Store", ProtectedUse.Remade));
+        Assert.Equal(ProtectedReason.System, Mac.Why("/System/Library/.DS_Store", ProtectedUse.Remade));
+        Assert.Equal(ProtectedReason.UserFolder, Mac.Why("/Users/sam/Documents", ProtectedUse.Remade));
+    }
+
+    [Fact]
+    public void InsideWhatAToolMakesAgainOnlyAGitOrASecretCounts()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "notcho-remade-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(folder, "pkg", ".vscode"));
+            File.WriteAllText(Path.Combine(folder, "pkg", ".vscode", "settings.json"), "{}");
+            Assert.True(ProtectedPlaces.Here.HoldsProtected(folder));
+            Assert.False(ProtectedPlaces.Here.HoldsProtected(folder, remade: true));
+            Directory.CreateDirectory(Path.Combine(folder, "pkg", ".git"));
+            Assert.True(ProtectedPlaces.Here.HoldsProtected(folder, remade: true));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void AFolderAboutToGoThatHoldsASecretIsSeen()
     {
         var folder = Path.Combine(Path.GetTempPath(), "notcho-protected-" + Guid.NewGuid().ToString("N"));
