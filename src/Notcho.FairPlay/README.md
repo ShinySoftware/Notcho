@@ -14,9 +14,12 @@ This program is **GPL-3.0-or-later**, because it is built from playfair:
 - `main.c` is new, and GPL-3.0-or-later like the rest.
 
 It is a separate executable so that Notcho itself isn't a derivative of playfair: the two are only ever
-run side by side and exchange a few hundred bytes per connection. That arrangement still needs a lawyer's
-look before release (see docs/plans/airplay-receiver.md, How FairPlay ships). The source of this program is
-published with every release that includes it.
+run side by side and exchange a few hundred bytes per connection. playfair is the only code that unwraps
+AirPlay's stream key (its lookup tables *are* the algorithm, so a clean-room rewrite isn't realistic), and
+porting it into Notcho would make Notcho a GPL derivative, at odds with its MIT licence; running UxPlay as the
+whole receiver instead would take away Notcho's own decoding, recording and window. Separate programs bundled
+together don't usually inherit each other's licence, but that arrangement still wants a lawyer's look. The
+source of this program is published with every release that includes it.
 
 ## Building
 

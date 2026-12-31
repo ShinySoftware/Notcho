@@ -911,8 +911,7 @@ The design, so it isn't redone:
 ## Keyboard and Mouse (the KVM)
 
 - Chip `kvm`, no tab; Settings page `Kvm` (group Computers), feature, stream and channel all `kvm`, deck keys
-  `kvm.home`, `kvm.next`, `kvm.lock`, `IGlobalKey` owners `Kvm.Next` and `Kvm.Lock`, Get started goal `computers`. The plan
-  is `docs/plans/virtual-kvm.md`.
+  `kvm.home`, `kvm.next`, `kvm.lock`, `IGlobalKey` owners `Kvm.Next` and `Kvm.Lock`, Get started goal `computers`.
 - **Home** (the computer with the hands on it) watches its pointer (`IInputCapture.WatchPointer`) only while a computer
   is placed, online and on; a push over an outer edge (`KvmLayout.PushedEdge`, never a corner, `KvmPush` for how hard)
   where one is placed (`KvmLayout.Cross`) starts a capture (`IInputCapture.Start`) and sends frames (`KvmWire`, binary)
