@@ -1,0 +1,148 @@
+# Plan: side notches
+
+A notch on the left and right edges of the screen as well as the top: a slim lip that swells as the pointer reaches the
+edge and slides a panel out beside it, holding what's wanted beside the work rather than over it. Screenshots and
+recordings land there, files wait there, the menu bar's hidden items drip out of it, and any tab can live there. With it
+come new looks for everything Notcho draws, and motion that pours and drips rather than fades, so the sides feel as
+made as the top.
+
+Much of what goes in a side is built already (the File Tray, Capture, the menu bar's hidden items, the closed notch's
+readings, Snap, the plate's revealed edge); the work is the edge itself, its looks and its motion, and the few new
+things below.
+
+## What we have to build on
+
+- **The plate on a side** (`IPlateWindows`, Settings ▸ Plate ▸ Edge): already docks to the left or right, revealed when the
+  pointer rests on its edge with show and hide delays, kept clear of the Dock and the taskbar, per display. Its reveal is
+  the starting point for the side's trigger, on a Mac and Windows.
+- **The panel** (`PanelView`, `PanelArea`): one size, a tab's view fitted to it (`FitBody`), the list folded away. A side
+  is a second home for a tab's view at a narrower width, never a second kind of tab.
+- **Looks** (`NotchFill`: black, one colour, a gradient, frosted glass, Liquid Glass on macOS 26): one set for the notch
+  and the panel. The menu bar's look already has Clear and Paper presets.
+- **What lands**: Capture's shelf (`CaptureShelf`), the File Tray (`FileTrayService`), the clipboard's history, voice
+  notes, a phone's scans.
+- **The menu bar's hidden items** (`IMenuBarExtras`, the Menu Bar tab): listed, opened one click away; the Mac's only.
+- **Desktop widget windows** (`IDesktopWidgetWindows`): floated over apps on a Mac and Windows; the side's panel is one of
+  these per display, as Pixel Pals' panel is.
+
+## 1. The edge
+
+- **Where**: the left, the right, or both (`SideNotchEdges`, a `MachineKey`), on the displays picked as the top notch's are
+  (`SideNotchDisplays`), never on the edge the Dock or the taskbar is on (that edge isn't offered, and a Dock moved there
+  moves the side away and says so). Where two displays meet, only an outer edge has one, as Keyboard and Mouse pushes
+  only outer edges (`KvmLayout.PushedEdge`'s rules, shared).
+- **The lip**: a pill a few points wide, half the display's height at most, centred unless dragged along the edge
+  (`SideNotchPlace`, per display), in the side's look. Hidden (`SideNotchLip` off) the edge still works. It swells toward
+  the pointer as it nears, the swelling worked out by distance alone (`SideEdge.Swell`, tested), so nothing animates while
+  the pointer is elsewhere.
+- **Opening**: a rest at the edge for a moment, half a second or a second (`SideNotchRest`); a shortcut (`IGlobalKey` owner
+  `SideNotch.Left`, `SideNotch.Right`, none to start with); a tap of a key at the edge (the same tap rules as Draw's tools
+  that play once: down and up with nothing between); a file dragged to the edge, which opens it at once for a drop; a
+  Deck key (`notch.side-left`, `notch.side-right`). Never by pushing against the edge alone with the mouse button held
+  (that's a window being dragged to Snap's half).
+- **Closing**: once the pointer has left and nothing holds it, as the top panel does (`HoldsOpen`, typing, its pin); Esc;
+  the shortcut again.
+- **Over or beside**: it slides out over the apps, never pushing them (a Mac can't reserve space, and moving every window
+  each time would be worse). Full-screen apps and presentation mode have no side, as they have no plate.
+- **Two at once**: an edge can hold two shelves, the top half and the bottom half, each opened by resting on its half of
+  the lip.
+- **The rules are `SideEdge`** (Sdk, tested, no views): which edges a display offers, where the lip sits, the halves, when
+  a rest counts, the swelling.
+
+## 2. What goes in a side
+
+A side holds one shelf, or two (above); each is picked in Settings ▸ Sides from what the chips offer through a new SDK
+`ISideShelf` (`chip.SideShelf<T>()`, an id, a name, a symbol, a view made for a width and a height), so Core knows no
+chip. To start:
+
+- **Landed** (Capture's chip): every screenshot and recording, grouped by day, with Kept at the top. Dragged out into any
+  app, opened, copied, kept, moved to the Trash; arrow keys to move, Space to Quick Look (a Mac), Return to open, ⌘C, ⌘⌫,
+  ⇧-click and ⌘-click to pick several, and typing finds by name and by the words in the picture (`RecogniseFileTextAsync`,
+  where `ReadsFileText`). **Peek when something lands**: a small picture at the lip as a shot arrives, gone after a few
+  seconds. On a Mac, **Skip the system's thumbnail**: Capture's own shots land at once already; for ⇧⌘3 and ⇧⌘4 the
+  screenshot folder is watched, and the floating thumbnail can be turned off from here (`defaults` for
+  `com.apple.screencapture show-thumbnail`, asked first). **Move to the Trash after** never, 7, 30 or 90 days, never what's
+  kept. Downloads arriving (a Mac's AirDrop lands in Downloads) can be brought in too, off to start with.
+- **The File Tray** (the tray chip): the tray as a shelf, so it's beside the work; a drop on the lip shelves files.
+- **The menu bar's hidden items** (the Menu Bar chip, a Mac's): the items hidden behind the arrow, dripping down the side,
+  each opening its menu, with a few readings above them (below).
+- **Readings**: what's playing with its buttons, the battery with its time left, the sound's output and AirPods' levels, the
+  Wi-Fi network, the clock with the next meeting and a second time zone: each the closed notch's own `NotchItem`s, drawn
+  taller, so nothing new is read.
+- **Any tab**: a tab chosen by the person, drawn at the side's width, as it is on its desktop widget (`ChipTabHost`), with
+  its everyday settings (`TabSettings`). Tasks, the clipboard, Now Playing and the calendar suit a side.
+- **Window sets** (Snap's chip, see 4): saved sets of windows, a row at the top of whichever shelf is first.
+
+## 3. Looks and motion, for everything Notcho draws
+
+One list of looks for the top notch, the open panel, the sides, the plate and the desktop widgets (`NotchFill`, kinds added
+and never renamed), each picked per surface with a preview that follows it:
+
+- **Liquid Glass** (macOS 26): as now.
+- **Clear**: almost no tint, the most seen through it, with the text given a shadow so it reads over anything (a Mac).
+- **Frosted**: today's frosted glass, calm over any wallpaper (a Mac).
+- **Smoke**: glass tinted dark: Liquid Glass with a dark tint on macOS 26, frosted glass with one before it.
+- **Paper**: cream cards and a serif for the titles, light by day and a warm dark at night; every head.
+- **Solid**: black, one colour or a gradient, as now; the clearest to read; every head.
+
+Windows can't blur what's behind a window and Linux can't either (both already say so for frosted glass), so there Clear
+and Frosted aren't offered and Smoke is a dark solid; Windows 11's own Mica and Acrylic, which blur only the desktop
+behind the app's own window, are looked at in Phase 0 as a stand-in.
+
+**Motion**: the side pours out of its lip (its height grows from the lip's out, then its width), and a shelf's rows drip
+in one after another; folding away pours back in. All of it is one function of time (`SideMotion.At(t)`, Sdk, tested), run
+for the open and the fold only and never in between, so nothing costs anything while a side is still. The top panel takes
+the same motion for its open and fold, picked in Settings ▸ Notch (`NotchMotion`: pour, slide, none), none while the system
+asks for reduced motion.
+
+## 4. More, beyond the edges
+
+Each is its own piece, after the sides, and any can be left out:
+
+- **Drop into any folder**: dragging a file, a rest over a folder in the Finder or Explorer opens its folders at the pointer,
+  typing finds one at any depth, a new folder can be made mid-drag, and where that kind of file went last is offered first.
+  A Mac (`IFileDrag` and the Finder's window under the pointer through Accessibility) and Windows (Explorer through UI
+  Automation); Linux has no file manager that says what's under the pointer (a Reason).
+- **Quick edits on a file**: a tap of a key with a file picked in the Finder or Explorer offers what can be done to it in
+  place, always into a new file beside it: a picture cropped, converted, its background taken out, faces blurred, its text
+  copied, several made into a collage; a video trimmed, joined, sped up, made a GIF, made smaller, its sound taken off; a PDF
+  signed, combined, pages picked, made smaller, given a password, its text copied. Most of it is already Notcho's
+  (the Converter, Capture's GIF maker, Scan's text, Shiny.DocumentConvert): this is a way to them.
+- **Readings over the menu bar's own icons** (a Mac): resting on the battery, the sound, the clock, the Wi-Fi or what's
+  playing shows a line about it, as the side's readings do.
+- **A Dock app's windows** (a Mac): resting on its Dock icon shows every window it has, the minimised ones too, typing
+  narrows them, a click brings one forward; dragging a file onto the icon and resting pours its windows out as places to
+  drop it. Windows' taskbar does this itself (a Reason there); Linux's docks are the desktop's own.
+- **Joined windows** (Snap): one window dragged onto another and let go joins them, moving and resizing together, in
+  columns, a grid, a main window with a stack, or a bento of sizes; minimising one minimises the set, and it comes back
+  joined. A set is saved by name and opened again from the side, the menu, a Deck key or the Assistant, its apps opened if
+  they've quit, at their places and sizes. A Mac and Windows, as Snap is; Linux under Wayland can't move another app's
+  windows (a Reason, as Snap's).
+
+## Where each head goes without
+
+- **Sides under Wayland**: Reason, with the other overlays: Wayland lets no app keep a window at an edge over the others.
+- **Sides on Linux under X11**: Gap, with the plate's.
+- **Clear and Frosted on Windows and Linux**: Reason, as frosted glass is today.
+- **The menu bar's items in a side, readings over the menu bar's icons, and a Dock app's windows on Windows and Linux**:
+  Reason. They're the Mac's menu bar and Dock.
+
+## Phases
+
+0. **Find out** on a Mac (macOS 14, 15, 26, 27) and Windows 11: a window at the edge that takes the pointer without taking
+   the keyboard; how near the edge a rest is heard beside the Dock's own reveal, Stage Manager's strip and Windows'
+   Snap; whether Windows 11's Mica or Acrylic is worth offering for a side; how a dragged file is seen reaching the edge
+   on each.
+1. **The edge and one shelf**: `SideEdge`, the lip, opening and closing, the Landed shelf, on a Mac and Windows, with
+   Settings ▸ Sides and its Get started step.
+2. **The other shelves**: the File Tray, the menu bar's items, the readings, any tab, two shelves to an edge.
+3. **Looks and motion**: the new looks for every surface, `SideMotion`, the top panel's motion.
+4. **Beyond the edges**: joined windows and saved sets first (they put window sets in the side), then drop into any
+   folder, quick edits, the menu bar's readings and the Dock's windows, each its own piece.
+5. **Linux under X11**, with the plate.
+
+## Open questions
+
+- Whether the side replaces the plate on a side edge or sits beside it: one edge can't hold both well.
+- How the side and Keyboard and Mouse share an edge with another computer beyond it: likely the side gives the edge up.
+- Whether the Landed shelf takes over Capture's tab's recent shots, so there's one place for them.
