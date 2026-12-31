@@ -72,9 +72,15 @@ sealed class LinuxTextInserter : ITextInserter
 
     public void Copy(string text) => this.clipboard.SetText(text);
 
-    /// <summary>Typed key by key; false when it couldn't be (X11: a character on no key of the layout), and it's pasted instead.</summary>
+    /// <summary>Typed key by key; false when it couldn't be (a character on no key of the layout), and it's pasted instead.</summary>
     async Task<bool> TypeAsync(string text)
     {
+        // The desktop types only what's on a key of the layout, and drops the rest without saying so: pasted instead.
+        if (this.portal != null && X11Typing.OnLayout(text) == false)
+        {
+            this.logger.LogInformation("Dictation pasted rather than typed: a character isn't on any key of this layout");
+            return false;
+        }
         if (this.portal != null)
             return await this.portal.TypeAsync(text).ConfigureAwait(true);
         var typed = await Task.Run(() => X11Typing.Type(text)).ConfigureAwait(true);

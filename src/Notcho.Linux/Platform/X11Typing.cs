@@ -49,6 +49,22 @@ static class X11Typing
         return true;
     });
 
+    /// <summary>
+    /// Whether every character of the text is on a key of the keyboard's layout, read from the X server (XWayland's keymap
+    /// is the desktop's), so the desktop portal, which types only what's on a key, can be asked to; null without a display
+    /// to ask.
+    /// </summary>
+    public static bool? OnLayout(string text)
+    {
+        var answer = (bool?)null;
+        With(display =>
+        {
+            answer = LinuxKeys.TextKeysyms(text).All(keysym => Find(display, keysym) != null);
+            return true;
+        });
+        return answer;
+    }
+
     /// <summary>The key that types a keysym, and whether Shift is held for it; null when no key does without more.</summary>
     static (byte Code, bool Shifted)? Find(IntPtr display, uint keysym)
     {

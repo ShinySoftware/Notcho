@@ -423,6 +423,33 @@ public static class DevFlowActions
         return await DictationState();
     }
 
+    [DevFlowAction("dictation-on", Description = "Turns Dictation on or off as Settings ▸ Dictation's switch does, and says how it stands after a moment")]
+    public static async Task<string> DictationOn(bool on = true)
+    {
+        await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.DictationSettings>().VoiceTypingOn = on);
+        await Task.Delay(1500);
+        return await DictationState();
+    }
+
+    [DevFlowAction("dictation-key", Description = "Sets Dictation's key by its name (a key held on its own, or a shortcut such as Control+Option+D), as Settings ▸ Dictation's list does")]
+    public static async Task<string> DictationKey(string key)
+    {
+        await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.DictationSettings>().VoiceTypingKey = key);
+        await Task.Delay(1500);
+        return await DictationState();
+    }
+
+    [DevFlowAction("dictation-insert", Description = "Puts text where the cursor is in the app in front, as Dictation does when it's done (Paste or Type)")]
+    public static async Task<string> DictationInsert(string text, string method = "Paste")
+    {
+        var inserter = Services.GetServices<Platform.ITextInserter>().FirstOrDefault();
+        if (inserter == null)
+            return "no text inserter on this head";
+        var how = Enum.Parse<Platform.InsertMethod>(method, true);
+        var result = await inserter.InsertAsync(text, how, restoreClipboard: true);
+        return $"trusted {inserter.IsTrusted} | {result}";
+    }
+
     [DevFlowAction("dictation-overlay", Description = "Shows Dictation's overlay as it looks in a mode (Listening, Working, Done, Problem) with some words, without the microphone; Hide takes it away")]
     public static Task<string> DictationOverlay(string mode = "Listening", string text = "This is what you said, written out as you say it")
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
