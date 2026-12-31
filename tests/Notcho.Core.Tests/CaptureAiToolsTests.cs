@@ -380,7 +380,7 @@ public sealed class CaptureAiToolsTests : IDisposable
     {
         public CapturePermission Permission { get; set; } = CapturePermission.Granted;
         public Task<bool> RequestPermissionAsync() => Task.FromResult(true);
-        public Task<ScreenFrame> LookAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ScreenFrame> LookAsync(IReadOnlyCollection<string> hiddenApps, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     sealed class NoChats : IChatClientProvider

@@ -31,10 +31,13 @@ sealed class MacAgentHighlight : IAgentHighlight
     PillPanel? pill;
     NSTextField? caption;
     NSButton? stop;
+    NSButton? go;
 
     public event EventHandler? StopPressed;
 
-    public void Show(HighlightTarget target, HighlightState state, Color colour, string caption, string stop) => OnMain(() =>
+    public event EventHandler? GoPressed;
+
+    public void Show(HighlightTarget target, HighlightState state, Color colour, string caption, string stop, string? go = null) => OnMain(() =>
     {
         var screens = NSScreen.Screens;
         if (screens.Length == 0)
@@ -52,6 +55,8 @@ sealed class MacAgentHighlight : IAgentHighlight
         this.pill ??= this.MakePill();
         this.caption!.StringValue = caption;
         this.stop!.Title = stop;
+        this.go!.Title = go ?? "";
+        this.go.Hidden = go == null;
         this.PlacePill(target, primaryHeight);
         this.pill.OrderFrontRegardless();
     });
@@ -99,11 +104,13 @@ sealed class MacAgentHighlight : IAgentHighlight
     /// <summary>The pill at the top middle of the target, inside it (under the menu bar for a whole display).</summary>
     void PlacePill(HighlightTarget target, nfloat primaryHeight)
     {
-        if (this.pill is not { } pill || this.caption is not { } caption || this.stop is not { } stop)
+        if (this.pill is not { } pill || this.caption is not { } caption || this.stop is not { } stop || this.go is not { } go)
             return;
         caption.SizeToFit();
         stop.SizeToFit();
-        var width = 14 + caption.Frame.Width + 10 + stop.Frame.Width + 6;
+        go.SizeToFit();
+        var goWidth = go.Hidden ? 0 : go.Frame.Width + 4;
+        var width = 14 + caption.Frame.Width + 10 + stop.Frame.Width + goWidth + 6;
         var frame = target.Frame;
         var top = primaryHeight - frame.Y;
         if (!target.IsWindow)
@@ -117,6 +124,7 @@ sealed class MacAgentHighlight : IAgentHighlight
         pill.SetFrame(new CGRect(x, y, width, PillHeight), true);
         caption.Frame = new CGRect(14, (PillHeight - caption.Frame.Height) / 2, caption.Frame.Width, caption.Frame.Height);
         stop.Frame = new CGRect(14 + caption.Frame.Width + 10, (PillHeight - stop.Frame.Height) / 2, stop.Frame.Width, stop.Frame.Height);
+        go.Frame = new CGRect(stop.Frame.Right + 4, (PillHeight - go.Frame.Height) / 2, go.Frame.Width, go.Frame.Height);
     }
 
     static NSWindow MakeBorder(out CAShapeLayer line)
@@ -163,8 +171,14 @@ sealed class MacAgentHighlight : IAgentHighlight
         this.stop = new NSButton(new CGRect(0, 0, 60, 22)) { BezelStyle = NSBezelStyle.Rounded, ControlSize = NSControlSize.Small, Title = "" };
         this.stop.Font = NSFont.SystemFontOfSize(11, NSFontWeight.Medium)!;
         this.stop.Activated += (_, _) => this.StopPressed?.Invoke(this, EventArgs.Empty);
+        // The confirmation's Now: the default button's look, so it reads as going ahead.
+        this.go = new NSButton(new CGRect(0, 0, 60, 22)) { BezelStyle = NSBezelStyle.Rounded, ControlSize = NSControlSize.Small, Title = "", KeyEquivalent = "", Hidden = true };
+        this.go.Font = NSFont.SystemFontOfSize(11, NSFontWeight.Semibold)!;
+        this.go.BezelColor = NSColor.SystemOrange;
+        this.go.Activated += (_, _) => this.GoPressed?.Invoke(this, EventArgs.Empty);
         content.AddSubview(this.caption);
         content.AddSubview(this.stop);
+        content.AddSubview(this.go);
         panel.ContentView = content;
         return panel;
     }

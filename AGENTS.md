@@ -203,11 +203,14 @@ here is a gap nobody wrote down: add it.
   pointer is pushed against a barrier.
 - **The window in front for Capture's and the Assistant's screenshots on Windows and Linux** (`FrontWindowAsync`): Gap on
   Windows (the foreground window's bounds through DWM), Reason under Wayland, which never says which window is in front.
-- **The window in front and the controls for the Assistant's Screen on Linux** (`ScreenFrame.Window`, `IScreenElements`):
-  Reason under Wayland, which never says which window is in front, and where AT-SPI gives each control's place in its
-  window only, never on the screen; Gap on X11 (`_NET_ACTIVE_WINDOW`, and AT-SPI's screen places). The look itself is
-  `LinuxScreenFeed` (the portal's Screenshot of the main display, which can't leave Notcho's windows out), and pointing
-  and marking go with Draw on Linux (`IScreenDrawing`, above).
+- **Where the Assistant's Screen controls are, on Linux under Wayland** (`ScreenElement.Frame`, `ScreenFrame.Window`):
+  Reason. AT-SPI gives each control's place in its window only, and Wayland never says where a window is, so the
+  controls (`LinuxScreenElements`, read and used through AT-SPI, the window in front being the one it marks active) are
+  listed and used by id, never pointed at. Under X11 AT-SPI's screen places are used. The look is `LinuxScreenFeed` (the
+  portal's Screenshot of the main display), which can't leave Notcho's windows or the hidden apps out (Reason under
+  Wayland, Gap on X11); pointing and marking go with Draw on Linux (`IScreenDrawing`, above).
+- **A control's menu through the Assistant's Screen on Windows** (`ScreenActionKind.ShowMenu`): Reason. UI Automation has
+  no pattern that opens a context menu; only a right click or the menu key do, which the Screen never uses.
 - **Dictation's overlay on Linux** (`IDictationOverlay`): Gap on X11, Reason under Wayland (with the other overlays).
 - **Text expansion on Linux** (`ITypingWatcher`): Gap on X11 (XInput2 hears keys), Reason under Wayland, which gives no
   app another's keys.
@@ -347,19 +350,44 @@ here is a gap nobody wrote down: add it.
   `AssistantApprovals.Wait` (two minutes), the turn stopping, or no conversation on screen (a spoken turn) is a no, and
   the call's result tells the model why. `Usage` `assistant.tool.asked` and `assistant.tool.declined`, with the source's
   id only, never the arguments.
-- **Screen** (`Screen/`, tool source `screen`, the plan `docs/plans/assistant-screen.md`) is the one source off until
-  switched on (`IAiToolSource.OnByDefault` false, `AssistantToolsOn`), Guide only so far: `screen_look`, `screen_point`,
-  `screen_mark`, never a click or a key. A look is the head's `IScreenFeed` (a still of the display with the window in
-  front, Notcho's windows left out, at most `ScreenMap.LongSide`, JPEG) and `IScreenElements` (the window's controls, a
-  secure field by its role alone: Accessibility on a Mac, UI Automation on Windows, `WindowsScreenElements`, one cached
-  request through the interfaces' tables of methods); places are the picture's pixels, turned into the desktop's points only by
-  `ScreenMap` (tested), and drawn through `IScreenDrawing` (`ScreenMarks`). `ScreenTask` keeps one turn's look, the
-  head's `IAgentHighlight` (border and pill with Stop, never in a capture) and the marks, ended by
-  `AssistantInterceptor.OnAfterTurn` through `ITurnAiToolSource`. A picture of the screen is never stored: in a tool's
-  result the library keeps a line for it, `NewestScreenOnly` sends only the newest, and a service without images in tool
-  results (`SupportsImagesInToolResults`, only Claude's) is sent it as a `DontStore` follow-up (`ScreenFrames.FollowUp`,
-  hidden when read back). Not given while `IPresentationMode.IsOn`, which also stops a look under way. `Usage` names are
-  `assistant.screen.look`, `.point`, `.mark`, `.stop`: never an app, a label or anything on screen.
+- **Screen** (`Screen/`, tool source `screen`) is the one source off until switched on (`IAiToolSource.OnByDefault`
+  false, `AssistantToolsOn`). Reading: `screen_look`, `screen_point`, `screen_mark`. With Allow changes on for it:
+  `screen_act` (a batch of steps, one a line, on the latest look's controls by id: press, focus, type, pick, scroll,
+  show, increase, decrease, menu, wait; `ScreenSteps`, tested) and `screen_open` (an app by name, an address or a file,
+  the head's `IAppLauncher`). **It never uses the mouse or the keyboard**: every step is the control's own
+  accessibility action (`IScreenElements.Act`: AX actions and attributes on a Mac, UI Automation's patterns on Windows,
+  AT-SPI's Action, EditableText, Value, Selection and Component on Linux), the pointer never moves, no key is posted, and
+  `ScreenSteps` refuses a click at a place, a key or a drag. Never add a mouse or keyboard path to it. A password field is
+  never typed into. A look is the head's `IScreenFeed` (a still of the display with the window in front, Notcho's windows
+  and the apps in `AssistantScreenHiddenApps` left out, at most `ScreenMap.LongSide`, JPEG) and `IScreenElements` (the
+  window's controls, a secure field by its role alone; the last read's elements held until the next, so a step names
+  one by id); places are the picture's pixels, turned into the desktop's points only by `ScreenMap` (tested), and drawn
+  through `IScreenDrawing` (`ScreenMarks`). A control without a place (Linux under Wayland) is listed and used by id,
+  never pointed at.
+  - **What waits for the person** is `ScreenRisk` (tested, English, French and Spanish, whole words): pressing or
+    picking what sends, deletes, buys, pays, installs or signs out; typing into a recipient's field or typing an address;
+    any change in a terminal or the system's settings. Steps that only move (focus, scroll, show, menu, wait) never wait.
+    The pill counts down (`AssistantScreenConfirmSeconds`, 3 to start with, 0 for until pressed) in amber with Cancel and
+    Now (`IAgentHighlight.Show`'s `go`, `GoPressed`); Cancel stops that step and the rest, not the turn. Without a
+    highlight it asks through `AssistantApprovals`, and with nobody to ask it's a no.
+  - **Stopping**: the pill's Stop, Esc twice within a second while it acts (`ScreenTask` watches every key through
+    `IGlobalKey.WatchAll`, owner `Assistant.Screen`, only while acting), the deck key `assistant.stop`
+    (`ScreenDeckActions`, lit while it's working) and presentation mode starting. The person using the keyboard or the
+    mouse (a key typed, or `IIdleTime` since the step began) pauses it before the next step, the pill grey.
+  - **Settings ▸ Assistant ▸ Screen**: the colour (`AssistantScreenColour`, `ScreenColours`), the countdown, Dry run
+    (`AssistantScreenDryRun`: shows each step on the screen and does none), a checker (`AssistantScreenChecker`, a
+    service asked yes or no after a batch, within 8 s, so a look without a picture is enough when it says yes:
+    `ScreenChecker`, never the on-device model) and the apps kept from it (`AssistantScreenHiddenApps`, by name: left
+    out of the picture where the head can, their controls never read, never opened). Dry run and hidden apps are
+    `MachineKeys`. Get started steps `assistant.screen`, `assistant.screen-guide`, `assistant.screen-act`.
+  - `ScreenTask` keeps one turn's look, the head's `IAgentHighlight` (border and pill, never in a capture) and the
+    marks, ended by `AssistantInterceptor.OnAfterTurn` through `ITurnAiToolSource`. A picture of the screen is never
+    stored: in a tool's result the library keeps a line for it, `NewestScreenOnly` sends only the newest, and a service
+    without images in tool results (`SupportsImagesInToolResults`, only Claude's) is sent it as a `DontStore` follow-up
+    (`ScreenFrames.FollowUp`, hidden when read back). Not given while `IPresentationMode.IsOn`, which also stops it.
+    `Usage` names are `assistant.screen.look`, `.point`, `.mark`, `.act` (steps, kinds, dry run, outcome), `.open` (its
+    kind), `.gate`, `.check`, `.stop` (with `from`): never an app, a label, a step's text or anything on screen. What's
+    left of the plan (instant phrases, realtime services, an MCP server) is `docs/plans/assistant-screen.md`.
 - **A source the model isn't given still tells it how to get it** (`AssistantInterceptor.Hints`, tested): switched off,
   its `IAiToolSource.WhenOff` (Screen's: switch on Let the Assistant see the screen in Settings ▸ Assistant ▸ Screen, and
   allow Screen Recording where it isn't yet, in the person's language), so "what am I looking at?" gets how rather than

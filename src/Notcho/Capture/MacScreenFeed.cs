@@ -32,12 +32,12 @@ sealed class MacScreenFeed(IEnumerable<IScreenCapture> captures) : IScreenFeed
 
     public Task<bool> RequestPermissionAsync() => this.capture?.RequestPermissionAsync() ?? Task.FromResult(false);
 
-    public async Task<ScreenFrame> LookAsync(CancellationToken cancellationToken)
+    public async Task<ScreenFrame> LookAsync(IReadOnlyCollection<string> hiddenApps, CancellationToken cancellationToken)
     {
         var (displays, pointer) = OnMain(Displays);
         if (displays.Count == 0)
             throw new InvalidOperationException("There's no display to look at.");
-        var window = FrontWindow();
+        var window = FrontWindow(hiddenApps);
         var display = (window != null ? ScreenMap.DisplayOf(displays, window.Frame) : null) ?? displays[0];
         var size = ScreenMap.PictureSize(display);
 
@@ -45,7 +45,10 @@ sealed class MacScreenFeed(IEnumerable<IScreenCapture> captures) : IScreenFeed
         cancellationToken.ThrowIfCancellationRequested();
         var shown = content.Displays.FirstOrDefault(d => d.DisplayId.ToString() == display.Id) ?? content.Displays.FirstOrDefault()
             ?? throw new InvalidOperationException("There's no display to look at.");
-        var mine = content.Applications.Where(a => a.ProcessId == Environment.ProcessId).ToArray();
+        // Notcho's own windows, and those of the apps the person keeps from the Assistant.
+        var mine = content.Applications
+            .Where(a => a.ProcessId == Environment.ProcessId || hiddenApps.Contains(a.ApplicationName ?? "", StringComparer.OrdinalIgnoreCase))
+            .ToArray();
         using var filter = new SCContentFilter(shown, mine, [], SCContentFilterOption.Exclude);
         using var config = new SCStreamConfiguration
         {
@@ -114,7 +117,7 @@ sealed class MacScreenFeed(IEnumerable<IScreenCapture> captures) : IScreenFeed
     /// The front-most ordinary window of another app (the window server lists them front to back), with its frame from the
     /// primary display's top-left; null when there's none.
     /// </summary>
-    static ScreenWindow? FrontWindow()
+    static ScreenWindow? FrontWindow(IReadOnlyCollection<string> hiddenApps)
     {
         var handle = CGWindowListCopyWindowInfo(OnScreenOnly | ExcludeDesktopElements, 0);
         if (handle == IntPtr.Zero)
@@ -129,6 +132,7 @@ sealed class MacScreenFeed(IEnumerable<IScreenCapture> captures) : IScreenFeed
             .Select(Read)
             .OfType<(ScreenWindow Window, int Layer, double Alpha)>()
             .Where(w => w.Window.ProcessId != me && w.Layer == 0 && w.Alpha > 0 && w.Window.Frame.Width >= 24 && w.Window.Frame.Height >= 24)
+            .Where(w => !hiddenApps.Contains(w.Window.App, StringComparer.OrdinalIgnoreCase))
             .Select(w => w.Window)
             .FirstOrDefault();
     }

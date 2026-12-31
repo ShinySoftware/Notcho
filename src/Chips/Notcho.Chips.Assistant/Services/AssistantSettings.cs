@@ -7,8 +7,11 @@ namespace Notcho.Services;
 /// </summary>
 public sealed class AssistantSettings : ChipSettings
 {
-    /// <summary>Backed up but never synced: the conversation this computer has open.</summary>
-    static readonly HashSet<string> NotSynced = [nameof(AssistantOpenSession)];
+    /// <summary>
+    /// Backed up but never synced: the conversation this computer has open, and the screen's dry run and the apps kept
+    /// from it, which are this computer's (its apps' names are its own system's).
+    /// </summary>
+    static readonly HashSet<string> NotSynced = [nameof(AssistantOpenSession), nameof(AssistantScreenDryRun), nameof(AssistantScreenHiddenApps)];
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;
 
@@ -125,6 +128,52 @@ public sealed class AssistantSettings : ChipSettings
     {
         get => NullIfEmpty(this.Text(nameof(this.AssistantOpenSession)) ?? "");
         set => this.Set(nameof(this.AssistantOpenSession), value ?? "", notify: false);
+    }
+
+    /// <summary>
+    /// How many seconds the screen's pill counts down before a step that sends, deletes, pays or changes the system is
+    /// taken (Cancel stops it, Now takes it at once); 0 waits for Now. From 0 to <see cref="Screen.ScreenGate.LongestCountdown"/>.
+    /// </summary>
+    public double AssistantScreenConfirmSeconds
+    {
+        get => Math.Clamp(this.Double(nameof(this.AssistantScreenConfirmSeconds), Screen.ScreenGate.DefaultCountdown), 0, Screen.ScreenGate.LongestCountdown);
+        set => this.Set(nameof(this.AssistantScreenConfirmSeconds), Math.Clamp(value, 0, Screen.ScreenGate.LongestCountdown));
+    }
+
+    /// <summary>
+    /// The screen's steps are shown where they'd act and nothing is done: for trying a request out. This computer's only.
+    /// </summary>
+    public bool AssistantScreenDryRun
+    {
+        get => this.Bool(nameof(this.AssistantScreenDryRun), false);
+        set => this.Set(nameof(this.AssistantScreenDryRun), value);
+    }
+
+    /// <summary>
+    /// Apps the Assistant never sees or uses, by the name the system shows them with: their windows are left out of its
+    /// pictures of the screen and their controls never read. This computer's only.
+    /// </summary>
+    public IReadOnlyList<string> AssistantScreenHiddenApps
+    {
+        get => this.List(nameof(this.AssistantScreenHiddenApps)) ?? [];
+        set => this.Set(nameof(this.AssistantScreenHiddenApps), value.Select(a => a.Trim()).Where(a => a.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+    }
+
+    /// <summary>
+    /// The service (by its id among <see cref="AssistantProviders"/>) that checks each batch of screen steps did what was
+    /// meant, a quicker one than the service answering; empty for none, when the answering service looks again itself.
+    /// </summary>
+    public string AssistantScreenChecker
+    {
+        get => this.Text(nameof(this.AssistantScreenChecker)) ?? "";
+        set => this.Set(nameof(this.AssistantScreenChecker), value);
+    }
+
+    /// <summary>The highlight's colour, as one of <see cref="Screen.ScreenColours.All"/>' names; empty for the Assistant's purple.</summary>
+    public string AssistantScreenColour
+    {
+        get => this.Text(nameof(this.AssistantScreenColour)) ?? "";
+        set => this.Set(nameof(this.AssistantScreenColour), value);
     }
 
     /// <summary>

@@ -48,6 +48,32 @@ public sealed class AssistantChip : NotchoChip
         chip.AiTools<ScreenTools>();
         chip.Services.AddSingleton<ScreenSeePermission>();
         chip.Services.AddSingleton<ScreenControlsPermission>();
+        chip.Services.AddSingleton<ScreenChecker>();
+        chip.DeckActions<ScreenDeckActions>();
+        chip.GuideStep(AssistantGuide.Screen, GuideGoals.Assistant, s => s
+            .New("8.3")
+            .Setup()
+            .Order(4)
+            .Title<AssistantChipLocalized>(l => l.GuideScreen)
+            .Detail<AssistantChipLocalized>(l => l.GuideScreenDetail)
+            .AvailableWhen(sp => sp.GetServices<IAiToolSource>().OfType<ScreenTools>().Any(t => t.IsSupported))
+            .DoneWhen(sp => sp.GetRequiredService<AssistantSettings>().ToolsOn(sp.GetServices<IAiToolSource>().OfType<ScreenTools>().First()) &&
+                sp.GetServices<IAiToolSource>().OfType<ScreenTools>().First().IsAvailable)
+            .DoItSettings<AssistantChipLocalized>(l => l.GuideSetUpScreen, TabId));
+        chip.GuideStep(AssistantGuide.ScreenGuided, GuideGoals.Assistant, s => s
+            .New("8.3")
+            .Order(5)
+            .Title<AssistantChipLocalized>(l => l.GuideScreenGuide)
+            .Detail<AssistantChipLocalized>(l => l.GuideScreenGuideDetail)
+            .AvailableWhen(sp => sp.GetServices<IAiToolSource>().OfType<ScreenTools>().Any(t => t.IsSupported))
+            .DoItOpens<AssistantChipLocalized>(l => l.GuideOpenAssistant, TabId));
+        chip.GuideStep(AssistantGuide.ScreenActed, GuideGoals.Assistant, s => s
+            .New("8.3")
+            .Order(6)
+            .Title<AssistantChipLocalized>(l => l.GuideScreenAct)
+            .Detail<AssistantChipLocalized>(l => l.GuideScreenActDetail)
+            .AvailableWhen(sp => sp.GetServices<IAiToolSource>().OfType<ScreenTools>().Any(t => t.IsSupported && t.HasWriteTools))
+            .DoItOpens<AssistantChipLocalized>(l => l.GuideOpenAssistant, TabId));
         chip.GuideStep(AssistantGuide.Service, GuideGoals.Assistant, s => s
             .New("7.0")
             .Setup()

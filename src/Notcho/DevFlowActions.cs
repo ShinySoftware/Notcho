@@ -655,15 +655,38 @@ public static class DevFlowActions
         var feed = Services.GetServices<Notcho.Platform.IScreenFeed>().FirstOrDefault();
         if (feed == null)
             return "no screen feed on this head";
-        var frame = await feed.LookAsync(CancellationToken.None);
+        var frame = await feed.LookAsync([], CancellationToken.None);
         await File.WriteAllBytesAsync(path, frame.Jpeg);
         var window = frame.Window is { } w ? $"{w.App} ({w.ProcessId}) '{w.Title}' {w.Frame}" : "no window";
         var reader = Services.GetServices<Notcho.Platform.IScreenElements>().FirstOrDefault();
-        var controls = frame.Window != null && reader != null
-            ? await Task.Run(() => reader.Read(frame.Window.ProcessId, 40))
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var front = frame.Window is { } shown ? (shown.App, shown.ProcessId) : reader == null ? null : await Task.Run(reader.FrontApp);
+        var controls = front != null && reader != null
+            ? await Task.Run(() => reader.Read(front.Value.ProcessId, 60))
             : [];
-        return $"{frame.Width}x{frame.Height} of {frame.Display.Id} {frame.Display.Frame} at {frame.Display.Scale} | {window} | pointer {frame.Pointer} | "
-            + String.Join(" | ", controls.Select(c => $"{c.Id} {c.Role} '{c.Label}' {c.Frame}"));
+        return $"{frame.Width}x{frame.Height} of {frame.Display.Id} {frame.Display.Frame} at {frame.Display.Scale} | {window} | front {front} | controls in {clock.ElapsedMilliseconds} ms | pointer {frame.Pointer} | "
+            + String.Join(" | ", controls.Select(c => $"{c.Id} {c.Role} '{c.Label}' = '{c.Value}' {c.Frame}{(c.Enabled ? "" : " (off)")}"));
+    }
+
+    [DevFlowAction("assistant-screen-act", Description = "Acts on the controls the last assistant-screen-look read, as screen_act's steps do but without the gate or the model: one step a line (press e4, type e2 \"hi\", pick e5 \"Large\", scroll down 2, increase e9). Uses apps' controls through Accessibility only, never the mouse or the keyboard")]
+    public static async Task<string> AssistantScreenAct([Description("The steps, one a line")] string steps)
+    {
+        var reader = Services.GetServices<Notcho.Platform.IScreenElements>().FirstOrDefault();
+        if (reader is not { CanAct: true })
+            return "this head can't act";
+        var (parsed, problem) = Notcho.Screen.ScreenSteps.Parse(steps.Split('\n'));
+        if (problem != null)
+            return problem;
+        var said = new List<string>();
+        foreach (var step in parsed)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            if (step.Action is { } action)
+                said.Add($"{step.Line}: {await Task.Run(() => reader.Act(step.Element, action)) ?? "done"} ({clock.ElapsedMilliseconds} ms)");
+            else
+                await Task.Delay(step.Wait);
+        }
+        return String.Join(" | ", said);
     }
 
     [DevFlowAction("lights-samples", Description = "Adds made-up lights in three rooms (with a scene each) to the Lights chip for this session, never saved, to see the phone's Lights page and the light keys without real lights; returns the lights and their states")]

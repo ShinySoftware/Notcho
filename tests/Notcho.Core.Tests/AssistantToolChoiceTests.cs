@@ -578,7 +578,7 @@ public sealed class AssistantToolChoiceTests
         return (IAiToolSource)constructor.Invoke(arguments);
     }
 
-    static object? Argument(Type type, IServiceProvider provider)
+    static object? Argument(Type type, IServiceProvider provider, int depth = 0)
     {
         if (type == typeof(IServiceProvider))
             return provider;
@@ -596,9 +596,28 @@ public sealed class AssistantToolChoiceTests
         }
         catch (Exception)
         {
+            // What this bare container can't make (it needs the app's settings host), made from its constructor with
+            // what can be had, so a source that keeps state of its own (the screen's task) still lists its tools.
+            return depth < 2 && type is { IsClass: true, IsAbstract: false } && type.Namespace?.StartsWith("Notcho", StringComparison.Ordinal) == true
+                ? Build(type, provider, depth + 1)
+                : null;
+        }
+    }
+
+    static object? Build(Type type, IServiceProvider provider, int depth)
+    {
+        try
+        {
+            var constructor = type.GetConstructors().OrderByDescending(c => c.GetParameters().Length).FirstOrDefault();
+            return constructor?.Invoke(constructor.GetParameters().Select(p => Argument(p.ParameterType, provider, depth) ?? TimeIfAsked(p.ParameterType)).ToArray());
+        }
+        catch (Exception)
+        {
             return null;
         }
     }
+
+    static object? TimeIfAsked(Type type) => type == typeof(TimeProvider) ? TimeProvider.System : null;
 
     /// <summary>A store that does nothing, for making tools that are only listed, never called.</summary>
     public class Nothing<T> : System.Reflection.DispatchProxy where T : class

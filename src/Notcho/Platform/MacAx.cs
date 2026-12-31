@@ -45,6 +45,15 @@ static class MacAx
     internal static extern int AXUIElementPerformAction(IntPtr element, IntPtr action);
 
     [DllImport(ApplicationServicesLib)]
+    internal static extern int AXUIElementSetAttributeValue(IntPtr element, IntPtr attribute, IntPtr value);
+
+    [DllImport(ApplicationServicesLib)]
+    internal static extern int AXUIElementIsAttributeSettable(IntPtr element, IntPtr attribute, [MarshalAs(UnmanagedType.I1)] out bool settable);
+
+    [DllImport(CoreFoundationLib)]
+    internal static extern IntPtr CFRetain(IntPtr value);
+
+    [DllImport(ApplicationServicesLib)]
     [return: MarshalAs(UnmanagedType.I1)]
     internal static extern bool AXValueGetValue(IntPtr value, int type, IntPtr result);
 

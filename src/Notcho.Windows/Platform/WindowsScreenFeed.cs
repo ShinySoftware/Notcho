@@ -28,9 +28,10 @@ sealed unsafe partial class WindowsScreenFeed : IScreenFeed
 
     public Task<bool> RequestPermissionAsync() => Task.FromResult(true);
 
-    public Task<ScreenFrame> LookAsync(CancellationToken cancellationToken) => Task.Run(() => Look(cancellationToken), cancellationToken);
+    public Task<ScreenFrame> LookAsync(IReadOnlyCollection<string> hiddenApps, CancellationToken cancellationToken)
+        => Task.Run(() => Look(hiddenApps, cancellationToken), cancellationToken);
 
-    static ScreenFrame Look(CancellationToken cancellationToken)
+    static ScreenFrame Look(IReadOnlyCollection<string> hiddenApps, CancellationToken cancellationToken)
     {
         var previous = SetThreadDpiAwarenessContext(PerMonitorAwareV2);
         try
@@ -39,7 +40,7 @@ sealed unsafe partial class WindowsScreenFeed : IScreenFeed
             if (monitors.Count == 0)
                 throw new InvalidOperationException("There's no display to look at.");
             var displays = monitors.Select(m => m.Display).ToList();
-            var window = FrontWindow(monitors);
+            var window = FrontWindow(monitors, hiddenApps);
             var display = (window != null ? ScreenMap.DisplayOf(displays, window.Frame) : null) ?? monitors.First(m => m.Primary).Display;
             var monitor = monitors.First(m => m.Display == display);
             var size = ScreenMap.PictureSize(display);
@@ -48,9 +49,12 @@ sealed unsafe partial class WindowsScreenFeed : IScreenFeed
             byte[] jpeg;
             using (var hidden = new WindowsScreenCapture.HiddenFromCapture())
             using (var whole = ScreenBitmap(monitor.Bounds))
-            using (var small = whole.Resize(new SKImageInfo(size.Width, size.Height, SKColorType.Bgra8888, SKAlphaType.Opaque), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear)))
-            using (var data = (small ?? whole).Encode(SKEncodedImageFormat.Jpeg, Quality))
+            {
+                Blank(whole, monitor.Bounds, hiddenApps);
+                using var small = whole.Resize(new SKImageInfo(size.Width, size.Height, SKColorType.Bgra8888, SKAlphaType.Opaque), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+                using var data = (small ?? whole).Encode(SKEncodedImageFormat.Jpeg, Quality);
                 jpeg = data.ToArray();
+            }
             return new ScreenFrame(jpeg, size.Width, size.Height, display, window, Pointer(monitors));
         }
         finally
@@ -122,14 +126,14 @@ sealed unsafe partial class WindowsScreenFeed : IScreenFeed
     /// The window the person is working in: the foreground window when it's another app's ordinary window, else the first
     /// such window down the z-order (Notcho's panel may be in front while they type to the Assistant); null when there's none.
     /// </summary>
-    static ScreenWindow? FrontWindow(List<Monitor> monitors)
+    static ScreenWindow? FrontWindow(List<Monitor> monitors, IReadOnlyCollection<string> hiddenApps)
     {
         var foreground = GetForegroundWindow();
-        var window = IsOrdinary(foreground) ? foreground : IntPtr.Zero;
+        var window = IsOrdinary(foreground) && !IsHidden(foreground, hiddenApps) ? foreground : IntPtr.Zero;
         var next = GetTopWindow(IntPtr.Zero);
         while (window == IntPtr.Zero && next != IntPtr.Zero)
         {
-            if (IsOrdinary(next))
+            if (IsOrdinary(next) && !IsHidden(next, hiddenApps))
                 window = next;
             next = GetWindow(next, NextWindow);
         }
@@ -145,6 +149,38 @@ sealed unsafe partial class WindowsScreenFeed : IScreenFeed
     }
 
     /// <summary>Another app's window that a person works in: shown, not minimised, not cloaked, not a tool window, and of some size.</summary>
+    /// <summary>Whether a window is one of an app the person keeps from the Assistant, by the app's name.</summary>
+    static bool IsHidden(IntPtr window, IReadOnlyCollection<string> hiddenApps)
+    {
+        if (hiddenApps.Count == 0)
+            return false;
+        GetWindowThreadProcessId(window, out var process);
+        return hiddenApps.Contains(AppName((int)process), StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The picture with every window of the apps kept from the Assistant painted over, where they are on this monitor,
+    /// covered parts too (more hidden rather than less).
+    /// </summary>
+    static void Blank(SKBitmap picture, Rect monitor, IReadOnlyCollection<string> hiddenApps)
+    {
+        if (hiddenApps.Count == 0)
+            return;
+        using var canvas = new SKCanvas(picture);
+        using var paint = new SKPaint { Color = new SKColor(40, 40, 44) };
+        var next = GetTopWindow(IntPtr.Zero);
+        while (next != IntPtr.Zero)
+        {
+            if (IsOrdinary(next) && IsHidden(next, hiddenApps))
+            {
+                GetWindowRect(next, out var rect);
+                canvas.DrawRect(new SKRect(rect.Left - monitor.Left, rect.Top - monitor.Top, rect.Right - monitor.Left, rect.Bottom - monitor.Top), paint);
+            }
+            next = GetWindow(next, NextWindow);
+        }
+        canvas.Flush();
+    }
+
     internal static bool IsOrdinary(IntPtr window)
     {
         if (window == IntPtr.Zero || !IsWindowVisible(window) || IsIconic(window))

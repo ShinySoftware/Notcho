@@ -7,9 +7,11 @@ namespace Notcho.Screen;
 
 /// <summary>
 /// One turn's work on the screen: the last look (its picture's place on the desktop and the controls it listed, which
-/// <c>screen_point</c> and <c>screen_mark</c> go by), the highlight round what it's looking at from the first look until
-/// the turn ends, and the marks it drew. Kept here, not by a tab or a view, so a rebuild never loses it; Stop on the
-/// highlight's pill interrupts the turn. One turn at a time: a look from another turn takes it over.
+/// <c>screen_point</c>, <c>screen_mark</c> and <c>screen_act</c> go by), the highlight round what it's looking at or
+/// working in from the first look until the turn ends, and the marks it drew. Kept here, not by a tab or a view, so a
+/// rebuild never loses it. Stop on the highlight's pill, or Esc pressed twice while it acts, interrupts the turn; the
+/// person using the keyboard or mouse while it acts holds it (<see cref="PersonBusy"/>); a step <see cref="ScreenRisk"/>
+/// holds back waits for them (<see cref="ConfirmAsync"/>). One turn at a time: a look from another turn takes it over.
 /// </summary>
 /// <remarks>Registered by the chip as itself (Shiny's generator would register it as <see cref="IDisposable"/>).</remarks>
 sealed class ScreenTask : IDisposable
@@ -23,14 +25,25 @@ sealed class ScreenTask : IDisposable
     /// </summary>
     public static readonly TimeSpan MarksLinger = TimeSpan.FromSeconds(10);
 
-    /// <summary>The colour the highlight and the marks are drawn in: the Assistant's own.</summary>
-    public static readonly Color Colour = Ui.Purple;
+    /// <summary>The owner Esc is watched for while the Assistant acts (<see cref="IGlobalKey.WatchAll"/>).</summary>
+    public const string KeyOwner = "Assistant.Screen";
+
+    /// <summary>Esc pressed twice within this stops what the Assistant is doing on the screen.</summary>
+    public static readonly TimeSpan EscTwice = TimeSpan.FromSeconds(1);
 
     readonly IAgentHighlight? highlight;
     readonly IScreenDrawing? drawing;
+    readonly IGlobalKey? keys;
+    readonly IIdleTime? idle;
+    readonly AssistantSettings? settings;
+    readonly AssistantApprovals? approvals;
     readonly TimeProvider time;
     readonly ScreenToolsLocalized l;
     readonly Lock gate = new();
+    int acting;
+    DateTimeOffset lastEsc = DateTimeOffset.MinValue;
+    DateTimeOffset typed = DateTimeOffset.MinValue;
+    TaskCompletionSource<bool>? confirming;
     IAiSession? session;
     string? turnId;
     HighlightTarget? target;
@@ -38,15 +51,41 @@ sealed class ScreenTask : IDisposable
     ITimer? unpoint;
     ITimer? unmark;
 
-    public ScreenTask(IEnumerable<IAgentHighlight> highlights, IEnumerable<IScreenDrawing> drawings, TimeProvider time, ScreenToolsLocalized l)
+    public ScreenTask(
+        IEnumerable<IAgentHighlight> highlights,
+        IEnumerable<IScreenDrawing> drawings,
+        TimeProvider time,
+        ScreenToolsLocalized l,
+        IEnumerable<IGlobalKey>? keys = null,
+        IEnumerable<IIdleTime>? idle = null,
+        AssistantSettings? settings = null,
+        AssistantApprovals? approvals = null)
     {
         this.highlight = highlights.FirstOrDefault();
         this.drawing = drawings.FirstOrDefault();
+        this.keys = keys?.FirstOrDefault();
+        this.idle = idle?.FirstOrDefault();
+        this.settings = settings;
+        this.approvals = approvals;
         this.time = time;
         this.l = l;
         if (this.highlight != null)
+        {
             this.highlight.StopPressed += this.OnStopPressed;
+            this.highlight.GoPressed += this.OnGoPressed;
+        }
+        if (this.keys != null)
+            this.keys.Typed += this.OnTyped;
     }
+
+    /// <summary>The clock the steps wait on.</summary>
+    public TimeProvider Time => this.time;
+
+    /// <summary>The colour the highlight and the marks are drawn in: the one picked in Settings, the Assistant's purple to start with.</summary>
+    public Color Colour => ScreenColours.Of(this.settings?.AssistantScreenColour);
+
+    /// <summary>The session of the turn working on the screen, for asking in its conversation where there's no pill.</summary>
+    public string? SessionId => this.session?.SessionId;
 
     /// <summary>The last look of this turn; null before the first, and once the turn's done.</summary>
     public ScreenFrame? Frame { get; private set; }
@@ -74,7 +113,107 @@ sealed class ScreenTask : IDisposable
                 ? new HighlightTarget(window.Frame, IsWindow: true)
                 : new HighlightTarget(frame.Display.Frame, IsWindow: false);
         }
-        this.Show(frame.Window is { } app ? this.l.LookingAtFormat(app.App) : this.l.LookingAtScreen);
+        this.Show(frame.Window is { } app ? this.l.LookingAtFormat(app.App) : this.l.LookingAtScreen, this.acting > 0 ? HighlightState.Acting : HighlightState.Looking);
+        this.WorkingChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    // ── acting ──────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// A batch of steps starts: Esc is watched for (pressed twice, it stops everything) and so is the person's own
+    /// typing, until the returned scope is disposed.
+    /// </summary>
+    public IDisposable StartActing()
+    {
+        if (Interlocked.Increment(ref this.acting) == 1)
+            this.keys?.WatchAll(KeyOwner);
+        return new ActingScope(this);
+    }
+
+    sealed class ActingScope(ScreenTask task) : IDisposable
+    {
+        int disposed;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref this.disposed, 1) == 0 && Interlocked.Decrement(ref task.acting) == 0)
+                task.keys?.StopAll(KeyOwner);
+        }
+    }
+
+    /// <summary>The pill says what's being done now, in the acting state's full glow.</summary>
+    public void Acting(string caption) => this.Show(caption, HighlightState.Acting);
+
+    /// <summary>The pill says the Assistant has stopped for the person, in grey.</summary>
+    public void Paused() => this.Show(this.l.Paused, HighlightState.Paused);
+
+    /// <summary>
+    /// Whether the person has used the keyboard or the mouse since <paramref name="since"/>: then the Assistant stops
+    /// before its next step rather than act under their hands. The system's idle time where the head has it, and any key
+    /// typed while it acts.
+    /// </summary>
+    public bool PersonBusy(DateTimeOffset since)
+    {
+        var now = this.time.GetUtcNow();
+        if (this.typed > since)
+            return true;
+        return this.idle?.SinceInput() is { } quiet && now - quiet >= since;
+    }
+
+    /// <summary>
+    /// Waits for the person to let a step go ahead: on the pill, which counts down <paramref name="seconds"/> (0 waits for
+    /// Now, up to <see cref="ScreenGate.LongestWait"/>) with Cancel and Now; where there's no highlight, in the
+    /// conversation's approval card. True to go ahead; false for Cancel, Stop, no answer, or nobody to ask.
+    /// </summary>
+    public async Task<bool> ConfirmAsync(string question, string detail, int seconds, CancellationToken cancellationToken)
+    {
+        if (this.highlight == null || this.target == null)
+        {
+            if (this.approvals == null)
+                return false;
+            var answer = await this.approvals.AskAsync(this.SessionId, new AssistantAsk(ScreenTools.SourceId, ScreenTools.ActTool, question, detail), cancellationToken).ConfigureAwait(false);
+            return answer == AssistantApproval.Allowed;
+        }
+
+        var waiting = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (this.gate)
+            this.confirming = waiting;
+        Usage.Action("assistant.screen.gate", ("seconds", seconds.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        try
+        {
+            using var stopped = cancellationToken.Register(() => waiting.TrySetResult(false));
+            if (seconds <= 0)
+            {
+                this.Ask(ScreenGate.Caption(question, 0));
+                return await waiting.Task.WaitAsync(ScreenGate.LongestWait, this.time, CancellationToken.None).ConfigureAwait(false);
+            }
+            for (var left = seconds; left > 0 && !waiting.Task.IsCompleted; left--)
+            {
+                this.Ask(ScreenGate.Caption(question, left));
+                await Task.WhenAny(waiting.Task, Task.Delay(TimeSpan.FromSeconds(1), this.time, CancellationToken.None)).ConfigureAwait(false);
+            }
+            // The countdown ran out with nobody saying no: it goes ahead.
+            waiting.TrySetResult(true);
+            return await waiting.Task.ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
+        finally
+        {
+            lock (this.gate)
+                this.confirming = null;
+        }
+    }
+
+    void Ask(string caption)
+    {
+        HighlightTarget? target;
+        lock (this.gate)
+            target = this.target;
+        if (target != null)
+            this.highlight?.Show(target, HighlightState.Waiting, ScreenColours.Waiting, caption, this.l.Cancel, this.l.Now);
     }
 
     /// <summary>The control a look listed by that id; null when the last look had none of it.</summary>
@@ -86,10 +225,10 @@ sealed class ScreenTask : IDisposable
     {
         if (this.drawing is not { } drawing)
             return;
-        this.Show(this.l.Pointing);
-        var laser = new DrawStyle(Colour, PointerTools.Size(DrawTool.Laser).Default);
+        this.Show(this.l.Pointing, this.acting > 0 ? HighlightState.Acting : HighlightState.Looking);
+        var laser = new DrawStyle(this.Colour, PointerTools.Size(DrawTool.Laser).Default);
         drawing.PointAt(DrawTool.Laser, laser, at);
-        drawing.Locate(new DrawStyle(Colour, 120));
+        drawing.Locate(new DrawStyle(this.Colour, 120));
         lock (this.gate)
         {
             this.unpoint?.Dispose();
@@ -102,7 +241,7 @@ sealed class ScreenTask : IDisposable
     {
         if (this.drawing is not { } drawing)
             return;
-        this.Show(this.l.Marking);
+        this.Show(this.l.Marking, HighlightState.Looking);
         lock (this.gate)
         {
             this.unmark?.Dispose();
@@ -135,11 +274,22 @@ sealed class ScreenTask : IDisposable
             }
         }
         this.highlight?.Hide();
+        this.WorkingChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>It's looking or working on the screen now: from a turn's first look until it ends.</summary>
+    public bool IsWorking => this.target != null;
+
+    /// <summary><see cref="IsWorking"/> changed (any thread).</summary>
+    public event EventHandler? WorkingChanged;
+
+    /// <summary>The person stopped it (Stop, Esc twice, the deck key) or presentation mode did: a batch under way stops.</summary>
+    public event EventHandler? Stopped;
 
     /// <summary>Everything put away at once: presentation mode starting, or the Screen tools switched off.</summary>
     public void Stop()
     {
+        this.Stopped?.Invoke(this, EventArgs.Empty);
         var turn = this.turnId;
         this.session?.ActiveTurn?.Interrupt();
         if (turn != null)
@@ -147,19 +297,55 @@ sealed class ScreenTask : IDisposable
         this.LetGoMarks();
     }
 
-    void Show(string caption)
+    void Show(string caption, HighlightState state)
     {
         HighlightTarget? target;
         lock (this.gate)
             target = this.target;
         if (target != null)
-            this.highlight?.Show(target, HighlightState.Looking, Colour, caption, this.l.Stop);
+            this.highlight?.Show(target, state, state == HighlightState.Paused ? ScreenColours.Paused : this.Colour, caption, this.l.Stop);
     }
 
     void OnStopPressed(object? sender, EventArgs e)
     {
-        Usage.Action("assistant.screen.stop");
+        // While a step waits, the button is Cancel: that step doesn't happen, and the model hears so.
+        TaskCompletionSource<bool>? waiting;
+        lock (this.gate)
+            waiting = this.confirming;
+        if (waiting != null)
+        {
+            waiting.TrySetResult(false);
+            return;
+        }
+        Usage.Action("assistant.screen.stop", ("from", "pill"));
         this.Stop();
+    }
+
+    void OnGoPressed(object? sender, EventArgs e)
+    {
+        TaskCompletionSource<bool>? waiting;
+        lock (this.gate)
+            waiting = this.confirming;
+        waiting?.TrySetResult(true);
+    }
+
+    /// <summary>A key typed anywhere while the Assistant acts: Esc twice stops it; anything else is the person, who comes first.</summary>
+    void OnTyped(object? sender, KeyStroke stroke)
+    {
+        if (this.acting == 0)
+            return;
+        var now = this.time.GetUtcNow();
+        this.typed = now;
+        if (stroke.Key != "Escape")
+            return;
+        if (now - this.lastEsc <= EscTwice)
+        {
+            this.lastEsc = DateTimeOffset.MinValue;
+            Usage.Action("assistant.screen.stop", ("from", "esc"));
+            this.Stop();
+            return;
+        }
+        this.lastEsc = now;
     }
 
     void Unpoint() => this.drawing?.PointAt(null, DrawStyle.Default, default);
@@ -184,7 +370,12 @@ sealed class ScreenTask : IDisposable
     public void Dispose()
     {
         if (this.highlight != null)
+        {
             this.highlight.StopPressed -= this.OnStopPressed;
+            this.highlight.GoPressed -= this.OnGoPressed;
+        }
+        if (this.keys != null)
+            this.keys.Typed -= this.OnTyped;
         this.unpoint?.Dispose();
         this.unmark?.Dispose();
     }

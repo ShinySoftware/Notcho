@@ -33,11 +33,18 @@ public interface IAgentHighlight
     /// they're up. <paramref name="caption"/> is what it's doing in a few words; <paramref name="stop"/> the button's word,
     /// in Notcho's language. Any thread.
     /// </summary>
-    void Show(HighlightTarget target, HighlightState state, Color colour, string caption, string stop);
+    /// <remarks>
+    /// With <paramref name="go"/>, the pill has a second button after Stop, which raises <see cref="GoPressed"/>: the
+    /// confirmation's Now, while Stop reads Cancel.
+    /// </remarks>
+    void Show(HighlightTarget target, HighlightState state, Color colour, string caption, string stop, string? go = null);
 
     /// <summary>Takes the border and the pill away. Any thread.</summary>
     void Hide();
 
     /// <summary>Stop on the pill was pressed: the person wants the Assistant to stop. On any thread.</summary>
     event EventHandler? StopPressed;
+
+    /// <summary>The pill's second button (<c>go</c> in <see cref="Show"/>) was pressed. On any thread.</summary>
+    event EventHandler? GoPressed;
 }

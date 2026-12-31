@@ -52,4 +52,25 @@
   <data name="AssistantAbout" xml:space="preserve">
     <value>Chatea con una IA, escribiendo o hablando</value>
   </data>
+  <data name="GuideScreen" xml:space="preserve">
+    <value>Dejar que el Asistente vea la pantalla</value>
+  </data>
+  <data name="GuideScreenDetail" xml:space="preserve">
+    <value>Activa Pantalla en Ajustes ▸ Asistente y permite lo que pide, para preguntarle por lo que estás viendo.</value>
+  </data>
+  <data name="GuideSetUpScreen" xml:space="preserve">
+    <value>Configurar Pantalla</value>
+  </data>
+  <data name="GuideScreenGuide" xml:space="preserve">
+    <value>Preguntar dónde está algo</value>
+  </data>
+  <data name="GuideScreenGuideDetail" xml:space="preserve">
+    <value>Pregunta «¿dónde está el botón Exportar?» en cualquier app: el Asistente mira y lo marca en la pantalla.</value>
+  </data>
+  <data name="GuideScreenAct" xml:space="preserve">
+    <value>Pedir al Asistente que haga algo en una app</value>
+  </data>
+  <data name="GuideScreenActDetail" xml:space="preserve">
+    <value>Con Permitir cambios activado para Pantalla, pídele que rellene un formulario o active un ajuste: usa los controles de la propia app, nunca tu ratón ni tu teclado, y pregunta en la pantalla antes de enviar o eliminar.</value>
+  </data>
 </root>

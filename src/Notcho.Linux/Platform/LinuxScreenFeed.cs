@@ -26,7 +26,11 @@ sealed class LinuxScreenFeed(IDisplayLayout layout) : IScreenFeed
 
     public Task<bool> RequestPermissionAsync() => Task.FromResult(true);
 
-    public async Task<ScreenFrame> LookAsync(CancellationToken cancellationToken)
+    /// <remarks>
+    /// The apps kept from the Assistant can't be left out of the picture: the portal's screenshot is the whole desktop, and
+    /// Wayland says where no window is. Their controls are never read (the screen tools see to that).
+    /// </remarks>
+    public async Task<ScreenFrame> LookAsync(IReadOnlyCollection<string> hiddenApps, CancellationToken cancellationToken)
     {
         var displays = await MainThread.InvokeOnMainThreadAsync(layout.Displays);
         if (displays.Count == 0)

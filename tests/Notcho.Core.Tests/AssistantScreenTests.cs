@@ -20,19 +20,19 @@ namespace Notcho.Core.Tests;
 public sealed class AssistantScreenTests
 {
     /// <summary>A Retina laptop's display (1512 × 982 points, 2 pixels a point) with a 1920 × 1080 monitor at 1 to its left.</summary>
-    static readonly ScreenDisplay Laptop = new("1", new CaptureRect(0, 0, 1512, 982), 2);
+    internal static readonly ScreenDisplay Laptop = new("1", new CaptureRect(0, 0, 1512, 982), 2);
     static readonly ScreenDisplay Monitor = new("2", new CaptureRect(-1920, -98, 1920, 1080), 1);
 
     static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4];
 
-    static ScreenFrame Frame(ScreenDisplay? display = null, ScreenWindow? window = null, DrawPoint? pointer = null)
+    internal static ScreenFrame Frame(ScreenDisplay? display = null, ScreenWindow? window = null, DrawPoint? pointer = null)
     {
         var on = display ?? Laptop;
         var (width, height) = ScreenMap.PictureSize(on);
         return new ScreenFrame(Jpeg, width, height, on, window, pointer);
     }
 
-    static readonly ScreenWindow Pages = new("Pages", 4242, new CaptureRect(100, 50, 1000, 700), "Report");
+    internal static readonly ScreenWindow Pages = new("Pages", 4242, new CaptureRect(100, 50, 1000, 700), "Report");
 
     // ---- ScreenMap ----
 
@@ -224,24 +224,28 @@ public sealed class AssistantScreenTests
 
     // ---- The tools ----
 
-    sealed class Rig
+    internal sealed class Rig
     {
         public FakeFeed Feed { get; } = new();
         public FakeDrawing Drawing { get; } = new();
         public FakeHighlight Highlight { get; } = new();
         public FakeElements Elements { get; } = new();
         public FakePresentation Presentation { get; } = new();
+        public FakeKeys Keys { get; } = new();
+        public FakeIdle Idle { get; } = new();
+        public FakeLauncher Launcher { get; } = new();
+        public AssistantSettings Settings { get; } = AssistantScreenTests.Settings();
         public ScreenTask Task { get; }
         public ScreenTools Tools { get; }
 
-        public Rig(bool drawing = true, bool imagesInToolResults = true)
+        public Rig(bool drawing = true, bool imagesInToolResults = true, bool highlight = true)
         {
             var l = new ScreenToolsLocalized(Strings.For<ScreenTools>());
-            this.Task = new ScreenTask([this.Highlight], drawing ? [this.Drawing] : [], TimeProvider.System, l);
-            this.Tools = new ScreenTools(this.Task, new Provider(new ScriptedChat(), imagesInToolResults), [this.Feed], [this.Elements], [this.Presentation], l);
+            this.Task = new ScreenTask(highlight ? [this.Highlight] : [], drawing ? [this.Drawing] : [], TimeProvider.System, l, [this.Keys], [this.Idle], this.Settings);
+            this.Tools = new ScreenTools(this.Task, new Provider(new ScriptedChat(), imagesInToolResults), [this.Feed], [this.Elements], [this.Presentation], l, [this.Launcher], this.Settings);
         }
 
-        public AIFunction Tool(string name) => this.Tools.GetTools(write: false).OfType<AIFunction>().Single(t => t.Name == name);
+        public AIFunction Tool(string name) => this.Tools.GetTools(write: true).OfType<AIFunction>().Single(t => t.Name == name);
 
         public async Task<object?> Call(string name, Dictionary<string, object?>? args = null)
             => await this.Tool(name).InvokeAsync(new AIFunctionArguments(args ?? []), TestContext.Current.CancellationToken);
@@ -253,8 +257,7 @@ public sealed class AssistantScreenTests
         var rig = new Rig();
         Assert.Equal("screen", rig.Tools.Id);
         Assert.False(rig.Tools.OnByDefault);
-        Assert.False(rig.Tools.HasWriteTools);
-        Assert.Equal([ScreenTools.LookTool, ScreenTools.PointTool, ScreenTools.MarkTool], rig.Tools.GetTools(write: true).Select(t => t.Name));
+        Assert.Equal([ScreenTools.LookTool, ScreenTools.PointTool, ScreenTools.MarkTool], rig.Tools.GetTools(write: false).Select(t => t.Name));
         // Without an overlay to draw on, there's only looking.
         Assert.Equal([ScreenTools.LookTool], new Rig(drawing: false).Tools.GetTools(write: false).Select(t => t.Name));
     }
@@ -406,7 +409,7 @@ public sealed class AssistantScreenTests
         public IEnumerable<AITool> GetTools(bool write) => [];
     }
 
-    static AssistantSettings Settings()
+    internal static AssistantSettings Settings()
     {
         var settings = new AssistantSettings();
         settings.Bind(new DrawTests.MemorySettings());
@@ -492,26 +495,35 @@ public sealed class AssistantScreenTests
 
     // ---- Fakes ----
 
-    sealed class FakeFeed : IScreenFeed
+    internal sealed class FakeFeed : IScreenFeed
     {
         public CapturePermission Permission { get; set; } = CapturePermission.Granted;
         public ScreenFrame Next { get; set; } = Frame();
         public int Looks { get; private set; }
+        public IReadOnlyCollection<string> Hidden { get; private set; } = [];
 
         public Task<bool> RequestPermissionAsync() => Task.FromResult(this.Permission == CapturePermission.Granted);
 
-        public Task<ScreenFrame> LookAsync(CancellationToken cancellationToken)
+        public Task<ScreenFrame> LookAsync(IReadOnlyCollection<string> hiddenApps, CancellationToken cancellationToken)
         {
             this.Looks++;
+            this.Hidden = hiddenApps;
             return Task.FromResult(this.Next);
         }
     }
 
-    sealed class FakeElements : IScreenElements
+    internal sealed class FakeElements : IScreenElements
     {
         public IReadOnlyList<ScreenElement> Found { get; set; } = [];
         public int? AskedFor { get; private set; }
         public bool IsTrusted => true;
+        public bool CanAct { get; set; } = true;
+        public (string App, int ProcessId)? Front { get; set; }
+        public List<(string? Id, ScreenAction Action)> Acted { get; } = [];
+        /// <summary>What <see cref="Act"/> answers for a control, by its id: a problem; none for done.</summary>
+        public Dictionary<string, string> Fails { get; } = [];
+        /// <summary>Done as a step is acted on: for a test that does something meanwhile.</summary>
+        public Action<string?>? OnAct { get; set; }
         public void RequestTrust() { }
 
         public IReadOnlyList<ScreenElement> Read(int processId, int most)
@@ -519,28 +531,80 @@ public sealed class AssistantScreenTests
             this.AskedFor = processId;
             return this.Found.Take(most).ToList();
         }
+
+        public (string App, int ProcessId)? FrontApp() => this.Front;
+
+        public string? Act(string? id, ScreenAction action)
+        {
+            this.Acted.Add((id, action));
+            this.OnAct?.Invoke(id);
+            return id != null && this.Fails.TryGetValue(id, out var problem) ? problem : null;
+        }
     }
 
-    sealed class FakeHighlight : IAgentHighlight
+    internal sealed class FakeHighlight : IAgentHighlight
     {
         public List<(HighlightTarget Target, HighlightState State, string Caption)> Shown { get; } = [];
+        /// <summary>Every showing, restyles included, with the buttons' words.</summary>
+        public List<(HighlightState State, string Caption, string Stop, string? Go)> All { get; } = [];
         public int Hidden { get; private set; }
+        /// <summary>Done whenever the pill asks (a second button is shown): a test answers there.</summary>
+        public Action<FakeHighlight>? OnAsk { get; set; }
 
-        public void Show(HighlightTarget target, HighlightState state, Color colour, string caption, string stop)
+        public void Show(HighlightTarget target, HighlightState state, Color colour, string caption, string stop, string? go = null)
         {
             // Only a new target is a new showing: restyling the one up counts once.
             if (this.Shown.Count == 0 || this.Shown[^1].Target != target)
                 this.Shown.Add((target, state, caption));
+            this.All.Add((state, caption, stop, go));
+            if (go != null)
+                this.OnAsk?.Invoke(this);
         }
 
         public void Hide() => this.Hidden++;
 
         public event EventHandler? StopPressed;
+        public event EventHandler? GoPressed;
 
         public void Stop() => this.StopPressed?.Invoke(this, EventArgs.Empty);
+        public void Go() => this.GoPressed?.Invoke(this, EventArgs.Empty);
     }
 
-    sealed class FakePresentation : IPresentationMode
+    internal sealed class FakeKeys : IGlobalKey
+    {
+        public IReadOnlyList<string> Bindings => [];
+        public bool IsTrusted => true;
+        public void RequestTrust() { }
+        public bool Watch(string owner, string binding) => true;
+        public void Stop(string owner) { }
+        public IReadOnlyDictionary<string, string> Watched => new Dictionary<string, string>();
+        public HashSet<string> WatchingAll { get; } = [];
+        public event EventHandler<GlobalKeyEventArgs>? Changed { add { } remove { } }
+        public event EventHandler<KeyStroke>? Typed;
+
+        public bool WatchAll(string owner) => this.WatchingAll.Add(owner) || true;
+        public void StopAll(string owner) => this.WatchingAll.Remove(owner);
+        public void Type(string key) => this.Typed?.Invoke(this, new KeyStroke(KeyStrokeModifiers.None, key));
+    }
+
+    internal sealed class FakeIdle : IIdleTime
+    {
+        public TimeSpan? Quiet { get; set; } = TimeSpan.FromMinutes(5);
+        public TimeSpan? SinceInput() => this.Quiet;
+    }
+
+    internal sealed class FakeLauncher : IAppLauncher
+    {
+        public List<string> Opened { get; } = [];
+
+        public Task<string?> OpenAsync(string target, CancellationToken cancellationToken)
+        {
+            this.Opened.Add(target);
+            return Task.FromResult<string?>(null);
+        }
+    }
+
+    internal sealed class FakePresentation : IPresentationMode
     {
         public bool IsOn { get; set; }
         public string Summary => "";
@@ -557,7 +621,7 @@ public sealed class AssistantScreenTests
         }
     }
 
-    sealed class FakeDrawing : IScreenDrawing
+    internal sealed class FakeDrawing : IScreenDrawing
     {
         public List<(DrawTool Tool, DrawPoint At)> Pointed { get; } = [];
         public List<DrawShape> Sketched { get; } = [];
@@ -595,7 +659,7 @@ public sealed class AssistantScreenTests
         public event EventHandler? StopRequested { add { } remove { } }
     }
 
-    sealed class Provider(IChatClient client, bool imagesInToolResults) : IChatClientProvider
+    internal sealed class Provider(IChatClient client, bool imagesInToolResults) : IChatClientProvider
     {
         public Task<IChatClient> GetChatClient(CancellationToken cancelToken = default) => Task.FromResult<IChatClient>(new NewestScreenOnly(client));
         public int? ContextWindow => null;
@@ -626,7 +690,7 @@ public sealed class AssistantScreenTests
     }
 
     /// <summary>A model that answers each request with the next reply given, keeping what it was sent.</summary>
-    sealed class ScriptedChat : IChatClient
+    internal sealed class ScriptedChat : IChatClient
     {
         readonly Queue<AIContent[]> replies = new();
 

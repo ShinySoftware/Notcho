@@ -52,4 +52,25 @@
   <data name="AssistantAbout" xml:space="preserve">
     <value>Discuter avec une IA, au clavier ou à la voix</value>
   </data>
+  <data name="GuideScreen" xml:space="preserve">
+    <value>Laisser l'Assistant voir l'écran</value>
+  </data>
+  <data name="GuideScreenDetail" xml:space="preserve">
+    <value>Activez Écran dans Réglages ▸ Assistant et autorisez ce qu'il demande, pour lui poser des questions sur ce que vous regardez.</value>
+  </data>
+  <data name="GuideSetUpScreen" xml:space="preserve">
+    <value>Configurer Écran</value>
+  </data>
+  <data name="GuideScreenGuide" xml:space="preserve">
+    <value>Demander où se trouve quelque chose</value>
+  </data>
+  <data name="GuideScreenGuideDetail" xml:space="preserve">
+    <value>Demandez « où est le bouton Exporter ? » dans n'importe quelle app : l'Assistant regarde et l'entoure à l'écran.</value>
+  </data>
+  <data name="GuideScreenAct" xml:space="preserve">
+    <value>Faire faire quelque chose à l'Assistant dans une app</value>
+  </data>
+  <data name="GuideScreenActDetail" xml:space="preserve">
+    <value>Avec Autoriser les modifications pour Écran, demandez-lui de remplir un formulaire ou d'activer un réglage : il utilise les commandes de l'app, jamais votre souris ni votre clavier, et demande à l'écran avant d'envoyer ou de supprimer.</value>
+  </data>
 </root>

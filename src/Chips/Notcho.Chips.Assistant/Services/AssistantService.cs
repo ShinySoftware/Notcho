@@ -430,4 +430,13 @@ public static class AssistantGuide
 
     /// <summary>The Assistant heard a spoken question.</summary>
     public const string Talked = "assistant.voice";
+
+    /// <summary>Screen is on, with the screen visible to it and apps' controls readable (checked).</summary>
+    public const string Screen = "assistant.screen";
+
+    /// <summary>The Assistant marked something on the screen.</summary>
+    public const string ScreenGuided = "assistant.screen-guide";
+
+    /// <summary>A batch of steps on the screen finished.</summary>
+    public const string ScreenActed = "assistant.screen-act";
 }

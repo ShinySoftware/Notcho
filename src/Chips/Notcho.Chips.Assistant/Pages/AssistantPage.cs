@@ -828,11 +828,102 @@ sealed class AssistantPage : ChipSettingsPage
         var row = Switch(this.l.ScreenOn, screen.Symbol, screen.Tint, on, value => this.SetTools(screen, value));
         row.Description = on && !screen.IsAvailable && screen.Unavailable is { } why ? why : this.l.ScreenOnNote;
         section.Cells.Add(row);
+        var acting = this.settings.AssistantToolsWrite.Contains(screen.Id);
+        if (on && screen.HasWriteTools)
+        {
+            var changes = Switch(this.l.AllowChanges, "pencil", Ui.Orange, acting, value =>
+            {
+                this.SetWrite(screen.Id, value);
+                this.page.RebuildPage();
+            });
+            changes.Description = this.l.ScreenActNote;
+            section.Cells.Add(changes);
+        }
         sections.Add(section);
-        if (on && this.ToolsSection(screen, this.l.ScreenToolsTitle, writing: false, notes: null) is { } tools)
+        if (on && this.ToolsSection(screen, this.l.ScreenToolsTitle, writing: acting, notes: null) is { } tools)
             sections.Add(tools);
         if (on && this.screenPermissions.Any(p => p.IsSupported))
             sections.Add(PermissionsSection(this.screenPermissions, this.l.ScreenPermissionsFooter, () => this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(2), this.page.RebuildPage)));
+        if (on)
+            sections.Add(this.ScreenWorkSection(screen));
+        if (on)
+            sections.Add(this.ScreenHiddenSection());
+    }
+
+    /// <summary>
+    /// How it works on the screen: the highlight's colour, and with Allow changes, how long the pill waits before a step
+    /// that sends or deletes, a dry run, and the service that checks each batch.
+    /// </summary>
+    TableSection ScreenWorkSection(ScreenTools screen)
+    {
+        var acting = screen.HasWriteTools && this.settings.AssistantToolsWrite.Contains(screen.Id);
+        var section = Section(this.l.ScreenWork, acting ? this.l.ScreenWorkFooter : this.l.ScreenWorkFooterGuide);
+        var colours = ScreenColours.All.Select((c, i) => Chip(this.ColourName(c.Name), () =>
+        {
+            this.settings.AssistantScreenColour = i == 0 ? "" : c.Name;
+            this.page.RebuildPage();
+        }, Same(ScreenColours.Of(this.settings.AssistantScreenColour), c.Colour), c.Colour));
+        section.Cells.Add(Captioned(this.l.ScreenColour, ChipRows(colours)));
+        if (!acting)
+            return section;
+
+        section.Cells.Add(StepperCell(this.l.ScreenCountdown, "timer", Ui.Orange, this.settings.AssistantScreenConfirmSeconds, 0, ScreenGate.LongestCountdown, 1, this.l.ScreenSeconds,
+            value => this.settings.AssistantScreenConfirmSeconds = value));
+        var dry = Switch(this.l.ScreenDryRun, "eye", Ui.Teal, this.settings.AssistantScreenDryRun, value => this.settings.AssistantScreenDryRun = value);
+        dry.Description = this.l.ScreenDryRunNote;
+        section.Cells.Add(dry);
+
+        var services = this.settings.AssistantProviders.Where(p => p.Kind != AiProviderKind.OnDevice).ToList();
+        var checker = this.settings.AssistantScreenChecker;
+        var chips = new List<View> { Chip(this.l.ScreenCheckerNone, () => this.SetChecker(""), !services.Any(p => p.Id == checker)) };
+        chips.AddRange(services.Select(p => Chip(p.Name, () => this.SetChecker(p.Id), p.Id == checker)));
+        section.Cells.Add(Captioned(this.l.ScreenChecker, ChipRows(chips), this.l.ScreenCheckerNote));
+        return section;
+    }
+
+    void SetChecker(string id)
+    {
+        this.settings.AssistantScreenChecker = id;
+        this.page.RebuildPage();
+    }
+
+    string ColourName(string name) => name switch
+    {
+        "blue" => this.l.ColourBlue,
+        "teal" => this.l.ColourTeal,
+        "green" => this.l.ColourGreen,
+        "pink" => this.l.ColourPink,
+        "indigo" => this.l.ColourIndigo,
+        _ => this.l.ColourPurple
+    };
+
+    const string HiddenAppField = "screen.hidden";
+
+    /// <summary>
+    /// The apps kept from it on this computer: each a chip that takes it off the list, and a box to add one by the name
+    /// it's shown with, kept by the form's Save.
+    /// </summary>
+    TableSection ScreenHiddenSection()
+    {
+        var section = Section(this.l.ScreenHidden, this.l.ScreenHiddenFooter);
+        var hidden = this.settings.AssistantScreenHiddenApps;
+        if (hidden.Count > 0)
+        {
+            var chips = hidden.Select(app => Chip(app, () =>
+            {
+                this.settings.AssistantScreenHiddenApps = hidden.Where(a => a != app).ToList();
+                this.page.RebuildPage();
+            }, selected: true, symbol: "xmark"));
+            section.Cells.Add(Captioned(this.l.ScreenHiddenList, ChipRows(chips)));
+        }
+        section.Cells.Add(form.Entry(HiddenAppField, this.l.ScreenHiddenAdd, "", this.l.ScreenHiddenPlaceholder, app =>
+        {
+            if (app.Trim().Length > 0)
+                this.settings.AssistantScreenHiddenApps = [.. this.settings.AssistantScreenHiddenApps, app.Trim()];
+            form.Set(HiddenAppField, "");
+        }));
+        form.AddSaveRow(section, this.page.RebuildPage);
+        return section;
     }
 
     void SetWrite(string id, bool on) => this.settings.AssistantToolsWrite = on

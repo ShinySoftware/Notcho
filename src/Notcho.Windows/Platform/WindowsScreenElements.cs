@@ -6,16 +6,20 @@ namespace Notcho.Windows;
 
 /// <summary>
 /// The controls of the window in front on Windows, read through UI Automation, so the Assistant names what it points at
-/// by what it is. One cross-process request gathers every control the window shows (the control view, nothing
-/// offscreen) with the few properties wanted, cached, so a busy app is asked once rather than once a property; it runs
-/// on a thread of its own in the multithreaded apartment, and an app that doesn't answer within <see cref="Budget"/> gives
-/// none. A password field gives only its role. Windows asks no permission for this.
+/// by what it is, and used through it (<see cref="Act"/>): each control's own patterns (Invoke, Toggle, Value,
+/// SelectionItem, ExpandCollapse, Scroll, ScrollItem, RangeValue, and the legacy default action), never the mouse or
+/// the keyboard. One cross-process request gathers every control the window shows (the control view, nothing offscreen)
+/// with the few properties wanted, cached, so a busy app is asked once rather than once a property; it runs on a thread
+/// of its own in the multithreaded apartment, and an app that doesn't answer within <see cref="Budget"/> gives none. A
+/// password field gives only its role, and is never typed into. Windows asks no permission for this.
 /// </summary>
 /// <remarks>
 /// UI Automation's interfaces are called through their tables of methods with function pointers (the slots are
 /// UIAutomationClient.h's), so NativeAOT needs neither the runtime's COM nor a wrapper for interfaces of fifty methods
 /// of which four are used. Rectangles come in physical pixels, read per-monitor DPI aware, and are turned into the
-/// desktop's points as <see cref="WindowsScreenFeed"/> measures them.
+/// desktop's points as <see cref="WindowsScreenFeed"/> measures them. The last read's elements, its window's element and
+/// the automation object are held (full elements, not only their cache, so their patterns can be asked for) until the next
+/// read, so a step names one by its id; UI Automation's objects are free-threaded, so a step runs on a thread of its own.
 /// </remarks>
 [Singleton]
 sealed unsafe partial class WindowsScreenElements : IScreenElements
@@ -39,7 +43,47 @@ sealed unsafe partial class WindowsScreenElements : IScreenElements
 
     const int CheckBox = 50002;
     const int TreeScopeDescendants = 4;
-    const int ElementModeNone = 0;
+    const int ElementModeFull = 1;
+
+    // Control patterns (UIAutomationClient.h) and their interfaces.
+    const int InvokePattern = 10000;
+    const int ValuePattern = 10002;
+    const int RangeValuePattern = 10003;
+    const int ScrollPattern = 10004;
+    const int ExpandCollapsePattern = 10005;
+    const int SelectionItemPattern = 10010;
+    const int TogglePattern = 10015;
+    const int ScrollItemPattern = 10017;
+    const int LegacyPattern = 10018;
+    static readonly Guid InvokeInterface = new("fb377fbe-8ea6-46d5-9c73-6499642d3059");
+    static readonly Guid ValueInterface = new("a94cd8b1-0844-4cd6-9d2d-640537ab39e9");
+    static readonly Guid RangeValueInterface = new("59213f4f-7346-49e5-b120-80555987a148");
+    static readonly Guid ScrollInterface = new("88f4d42a-e881-459d-a77c-73bbbb7e02dc");
+    static readonly Guid ExpandCollapseInterface = new("619be086-1f4e-4ee4-bafa-210128738730");
+    static readonly Guid SelectionItemInterface = new("a8efa66a-0fda-421a-9194-38021f3578ea");
+    static readonly Guid ToggleInterface = new("94cf8058-9b8d-4ab9-8bfd-4cd0a33c8c70");
+    static readonly Guid ScrollItemInterface = new("b488300f-d015-4f19-9c29-bb595e3645ef");
+    static readonly Guid LegacyInterface = new("828055ad-355b-4435-86d5-3b51c14a9b1b");
+
+    /// <summary>How long a step has: pressing may open a dialog before the app answers.</summary>
+    static readonly TimeSpan ActBudget = TimeSpan.FromSeconds(3);
+
+    readonly Lock gate = new();
+    Held? held;
+
+    /// <summary>A read's objects, held for the steps after it: its elements by id, its window's element and the automation object.</summary>
+    sealed record Held(Dictionary<string, IntPtr> Elements, IntPtr Root, IntPtr Automation)
+    {
+        public void Release()
+        {
+            foreach (var element in this.Elements.Values.Where(e => e != IntPtr.Zero))
+                Marshal.Release(element);
+            if (this.Root != IntPtr.Zero)
+                Marshal.Release(this.Root);
+            if (this.Automation != IntPtr.Zero)
+                Marshal.Release(this.Automation);
+        }
+    }
 
     /// <summary>Controls someone uses, by their control type, in the words the Mac's roles are put in.</summary>
     static readonly Dictionary<int, string> Usable = new()
@@ -71,7 +115,9 @@ sealed unsafe partial class WindowsScreenElements : IScreenElements
         {
             try
             {
-                found = ReadNow(processId, most);
+                var (read, kept) = ReadNow(processId, most);
+                found = read;
+                this.Keep(kept);
             }
             catch (Exception ex)
             {
@@ -88,11 +134,23 @@ sealed unsafe partial class WindowsScreenElements : IScreenElements
         return thread.Join(Budget) ? found : [];
     }
 
-    static IReadOnlyList<ScreenElement> ReadNow(int processId, int most)
+    /// <summary>Holds a read's objects for the steps after it, letting go of the last read's.</summary>
+    void Keep(Held? kept)
+    {
+        Held? old;
+        lock (this.gate)
+        {
+            old = this.held;
+            this.held = kept;
+        }
+        old?.Release();
+    }
+
+    static (IReadOnlyList<ScreenElement> Found, Held? Kept) ReadNow(int processId, int most)
     {
         var window = WindowOf(processId);
         if (window == IntPtr.Zero)
-            return [];
+            return ([], null);
         ComInterop.JoinMultithreadedApartment();
         var previous = WindowsScreenFeed.SetThreadDpiAwarenessContext(WindowsScreenFeed.PerMonitorAwareV2);
         var monitors = WindowsScreenFeed.Monitors();
@@ -110,10 +168,16 @@ sealed unsafe partial class WindowsScreenElements : IScreenElements
             Check(Call<IntPtr>(automation, 20, &request));
             foreach (var property in new[] { BoundingRectangle, ControlType, Name, IsEnabled, HelpText, IsPassword, ValueValue, ToggleState })
                 Check(CallInt(request, 3, property));
-            Check(CallInt(request, 11, ElementModeNone));
+            Check(CallInt(request, 11, ElementModeFull));
             condition = Visible(automation);
             Check(((delegate* unmanaged[Stdcall]<IntPtr, int, IntPtr, IntPtr, IntPtr*, int>)Slot(root, 8))(root, TreeScopeDescendants, condition, request, &array));
-            return Gather(array, most, monitors);
+            var handles = new Dictionary<string, IntPtr>(StringComparer.OrdinalIgnoreCase);
+            var found = Gather(array, most, monitors, handles);
+            var kept = new Held(handles, root, automation);
+            // Held now: not let go of below.
+            root = IntPtr.Zero;
+            automation = IntPtr.Zero;
+            return (found, kept);
         }
         finally
         {
@@ -146,7 +210,7 @@ sealed unsafe partial class WindowsScreenElements : IScreenElements
         }
     }
 
-    static List<ScreenElement> Gather(IntPtr array, int most, List<WindowsScreenFeed.Monitor> monitors)
+    static List<ScreenElement> Gather(IntPtr array, int most, List<WindowsScreenFeed.Monitor> monitors, Dictionary<string, IntPtr> handles)
     {
         var found = new List<ScreenElement>();
         var length = 0;
@@ -158,13 +222,14 @@ sealed unsafe partial class WindowsScreenElements : IScreenElements
             var element = IntPtr.Zero;
             if (((delegate* unmanaged[Stdcall]<IntPtr, int, IntPtr*, int>)Slot(array, 4))(array, index, &element) >= 0 && element != IntPtr.Zero)
             {
-                try
+                var kept = Keep(element, found.Count + 1, monitors);
+                if (kept != null)
                 {
-                    var kept = Keep(element, found.Count + 1, monitors);
-                    if (kept != null)
-                        found.Add(kept);
+                    // Held for the steps after this read.
+                    found.Add(kept);
+                    handles[kept.Id] = element;
                 }
-                finally
+                else
                 {
                     Marshal.Release(element);
                 }
@@ -245,6 +310,289 @@ sealed unsafe partial class WindowsScreenElements : IScreenElements
         2 => "mixed",
         _ => null
     };
+
+    // ---------------------------------------------------------------------------------------------
+    // Acting
+    // ---------------------------------------------------------------------------------------------
+
+    public bool CanAct => true;
+
+    public string? Act(string? id, ScreenAction action)
+    {
+        string? problem = "The app didn't answer in time.";
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                ComInterop.JoinMultithreadedApartment();
+                lock (this.gate)
+                    problem = this.held is { } held ? ActNow(held, id, action) : "Look at the screen first.";
+            }
+            catch (Exception ex)
+            {
+                problem = $"it couldn't be done ({ex.GetType().Name}).";
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "Notcho screen step"
+        };
+        thread.SetApartmentState(ApartmentState.MTA);
+        thread.Start();
+        return thread.Join(ActBudget) ? problem : "The app didn't answer in time.";
+    }
+
+    static string? ActNow(Held held, string? id, ScreenAction action)
+    {
+        if (id == null)
+            return action.Kind == ScreenActionKind.Scroll ? ScrollInside(held, action) : "Name a control by its id.";
+        if (!held.Elements.TryGetValue(id, out var element))
+            return $"there's no {id} in the latest look.";
+        return action.Kind switch
+        {
+            ScreenActionKind.Press => Press(element, id),
+            ScreenActionKind.Focus => Call(element, 3) >= 0 ? null : $"{id} can't take the focus.",
+            ScreenActionKind.SetText => SetText(element, id, action.Text ?? ""),
+            ScreenActionKind.Pick => Pick(held, element, id, action.Text ?? ""),
+            ScreenActionKind.Scroll => ScrollFrom(held, element, action),
+            ScreenActionKind.Reveal => WithPattern(element, ScrollItemPattern, ScrollItemInterface, p => Call(p, 3)) ? null : $"{id} can't be scrolled into view.",
+            ScreenActionKind.Increase => Step(element, id, action.Amount),
+            ScreenActionKind.Decrease => Step(element, id, -action.Amount),
+            ScreenActionKind.ShowMenu => "Windows opens a control's menu only with the mouse or the keyboard, which the Assistant doesn't use.",
+            _ => "That can't be done."
+        };
+    }
+
+    /// <summary>What a click does: invoked, toggled, selected, expanded or collapsed, or its default action, whichever it has.</summary>
+    static string? Press(IntPtr element, string id)
+    {
+        if (WithPattern(element, InvokePattern, InvokeInterface, p => Call(p, 3))
+            || WithPattern(element, TogglePattern, ToggleInterface, p => Call(p, 3))
+            || WithPattern(element, SelectionItemPattern, SelectionItemInterface, p => Call(p, 3))
+            || WithPattern(element, ExpandCollapsePattern, ExpandCollapseInterface, p => Call(p, Expanded(p) ? 4 : 3))
+            || WithPattern(element, LegacyPattern, LegacyInterface, p => Call(p, 4)))
+            return null;
+        return $"{id} can't be pressed.";
+    }
+
+    static string? SetText(IntPtr element, string id, string text)
+    {
+        if (Current(element, IsPassword) is true)
+            return "it's a password field, which the Assistant never types into.";
+        var bstr = Marshal.StringToBSTR(text);
+        try
+        {
+            if (WithPattern(element, ValuePattern, ValueInterface, p => ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int>)Slot(p, 3))(p, bstr)))
+                return null;
+        }
+        finally
+        {
+            Marshal.FreeBSTR(bstr);
+        }
+        var wide = Marshal.StringToHGlobalUni(text);
+        try
+        {
+            return WithPattern(element, LegacyPattern, LegacyInterface, p => ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int>)Slot(p, 5))(p, wide)) ? null : $"{id}'s text can't be set.";
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(wide);
+        }
+    }
+
+    /// <summary>
+    /// An option picked: the control opened where it opens (a combo box), its descendant with that name selected or
+    /// pressed, and closed again; where there's none, closed and its options named.
+    /// </summary>
+    static string? Pick(Held held, IntPtr element, string id, string option)
+    {
+        var opened = WithPattern(element, ExpandCollapsePattern, ExpandCollapseInterface, p => Call(p, 3));
+        if (opened)
+            Thread.Sleep(200);
+        var (match, names) = Find(held, element, option);
+        try
+        {
+            if (match != IntPtr.Zero && (WithPattern(match, SelectionItemPattern, SelectionItemInterface, p => Call(p, 3)) || Press(match, id) == null))
+            {
+                if (opened)
+                    WithPattern(element, ExpandCollapsePattern, ExpandCollapseInterface, p => Expanded(p) ? Call(p, 4) : 0);
+                return null;
+            }
+            if (opened)
+                WithPattern(element, ExpandCollapsePattern, ExpandCollapseInterface, p => Call(p, 4));
+            return names.Count == 0 ? $"{id} has no option \"{option}\"." : $"{id} has no option \"{option}\". Its options: {String.Join(", ", names.Take(30))}.";
+        }
+        finally
+        {
+            if (match != IntPtr.Zero)
+                Marshal.Release(match);
+        }
+    }
+
+    /// <summary>The descendant named as asked (any case, else the first starting with it), held; and every name seen.</summary>
+    static (IntPtr Match, List<string> Names) Find(Held held, IntPtr element, string wanted)
+    {
+        var names = new List<string>();
+        var exact = IntPtr.Zero;
+        var start = IntPtr.Zero;
+        var condition = IntPtr.Zero;
+        var array = IntPtr.Zero;
+        try
+        {
+            Check(Call<IntPtr>(held.Automation, 21, &condition));
+            if (((delegate* unmanaged[Stdcall]<IntPtr, int, IntPtr, IntPtr*, int>)Slot(element, 6))(element, TreeScopeDescendants, condition, &array) < 0 || array == IntPtr.Zero)
+                return (IntPtr.Zero, names);
+            var length = 0;
+            Call<int>(array, 3, &length);
+            foreach (var index in Enumerable.Range(0, Math.Min(length, 500)))
+            {
+                var child = IntPtr.Zero;
+                if (((delegate* unmanaged[Stdcall]<IntPtr, int, IntPtr*, int>)Slot(array, 4))(array, index, &child) >= 0 && child != IntPtr.Zero)
+                {
+                    var name = Text(Current(child, Name));
+                    if (name != null)
+                        names.Add(name);
+                    if (name != null && exact == IntPtr.Zero && String.Equals(name, wanted.Trim(), StringComparison.CurrentCultureIgnoreCase))
+                        exact = child;
+                    else if (name != null && start == IntPtr.Zero && name.StartsWith(wanted.Trim(), StringComparison.CurrentCultureIgnoreCase))
+                        start = child;
+                    else
+                        Marshal.Release(child);
+                }
+            }
+            if (exact != IntPtr.Zero && start != IntPtr.Zero)
+            {
+                Marshal.Release(start);
+                start = IntPtr.Zero;
+            }
+            return (exact != IntPtr.Zero ? exact : start, names.Distinct().ToList());
+        }
+        finally
+        {
+            if (array != IntPtr.Zero)
+                Marshal.Release(array);
+            if (condition != IntPtr.Zero)
+                Marshal.Release(condition);
+        }
+    }
+
+    /// <summary>The scroll area the control is in (it, or the nearest of its parents that scrolls), moved by pages.</summary>
+    static string? ScrollFrom(Held held, IntPtr element, ScreenAction action)
+    {
+        var walker = IntPtr.Zero;
+        Check(Call<IntPtr>(held.Automation, 14, &walker));
+        var current = element;
+        Marshal.AddRef(current);
+        try
+        {
+            for (var depth = 0; depth < 30 && current != IntPtr.Zero; depth++)
+            {
+                if (Scroll(current, action))
+                    return null;
+                var parent = IntPtr.Zero;
+                ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, IntPtr*, int>)Slot(walker, 3))(walker, current, &parent);
+                Marshal.Release(current);
+                current = parent;
+            }
+            return "there's nothing to scroll there.";
+        }
+        finally
+        {
+            if (current != IntPtr.Zero)
+                Marshal.Release(current);
+            Marshal.Release(walker);
+        }
+    }
+
+    /// <summary>The window's own scroll area: the window, or the first of its controls that scrolls.</summary>
+    static string? ScrollInside(Held held, ScreenAction action)
+    {
+        if (Scroll(held.Root, action))
+            return null;
+        return held.Elements.Values.Any(e => Scroll(e, action)) ? null : "there's nothing to scroll in the window.";
+    }
+
+    /// <summary>Scrolls by pages where the element scrolls that way; false where it doesn't.</summary>
+    static bool Scroll(IntPtr element, ScreenAction action)
+    {
+        if (element == IntPtr.Zero)
+            return false;
+        const int largeDecrement = 0;
+        const int noAmount = 2;
+        const int largeIncrement = 3;
+        var amount = action.Direction is ScrollDirection.Down or ScrollDirection.Right ? largeIncrement : largeDecrement;
+        var vertical = action.Direction is ScrollDirection.Up or ScrollDirection.Down;
+        return WithPattern(element, ScrollPattern, ScrollInterface, p =>
+        {
+            var result = 0;
+            foreach (var _ in Enumerable.Range(0, Math.Max(1, action.Amount)))
+                result = ((delegate* unmanaged[Stdcall]<IntPtr, int, int, int>)Slot(p, 3))(p, vertical ? noAmount : amount, vertical ? amount : noAmount);
+            return result;
+        });
+    }
+
+    /// <summary>A slider or a spinner moved by steps of its small change (a tenth of its range where it gives none).</summary>
+    static string? Step(IntPtr element, string id, int steps)
+    {
+        var done = WithPattern(element, RangeValuePattern, RangeValueInterface, p =>
+        {
+            double value = 0, maximum = 0, minimum = 0, small = 0;
+            ((delegate* unmanaged[Stdcall]<IntPtr, double*, int>)Slot(p, 4))(p, &value);
+            ((delegate* unmanaged[Stdcall]<IntPtr, double*, int>)Slot(p, 6))(p, &maximum);
+            ((delegate* unmanaged[Stdcall]<IntPtr, double*, int>)Slot(p, 7))(p, &minimum);
+            ((delegate* unmanaged[Stdcall]<IntPtr, double*, int>)Slot(p, 9))(p, &small);
+            if (small <= 0)
+                small = (maximum - minimum) / 10;
+            var next = Math.Clamp(value + steps * small, minimum, maximum);
+            return ((delegate* unmanaged[Stdcall]<IntPtr, double, int>)Slot(p, 3))(p, next);
+        });
+        return done ? null : steps > 0 ? $"{id} can't be stepped up." : $"{id} can't be stepped down.";
+    }
+
+    /// <summary>Whether an ExpandCollapse pattern says it's open (expanded or partly).</summary>
+    static bool Expanded(IntPtr pattern)
+    {
+        var state = 0;
+        return Call<int>(pattern, 5, &state) >= 0 && state is 1 or 2;
+    }
+
+    /// <summary>
+    /// Runs <paramref name="use"/> on the element's pattern where it has it, letting go of it after; true when it had it and
+    /// the call succeeded.
+    /// </summary>
+    static bool WithPattern(IntPtr element, int pattern, Guid iid, Func<IntPtr, int> use)
+    {
+        var instance = IntPtr.Zero;
+        var interfaceId = iid;
+        if (((delegate* unmanaged[Stdcall]<IntPtr, int, Guid*, IntPtr*, int>)Slot(element, 14))(element, pattern, &interfaceId, &instance) < 0 || instance == IntPtr.Zero)
+            return false;
+        try
+        {
+            return use(instance) >= 0;
+        }
+        finally
+        {
+            Marshal.Release(instance);
+        }
+    }
+
+    /// <summary>A property as it is now (not cached), as .NET sees it; null for anything else.</summary>
+    static object? Current(IntPtr element, int property)
+    {
+        var value = default(ComInterop.Variant);
+        if (((delegate* unmanaged[Stdcall]<IntPtr, int, ComInterop.Variant*, int>)Slot(element, 10))(element, property, &value) < 0)
+            return null;
+        try
+        {
+            return value.Value;
+        }
+        finally
+        {
+            ComInterop.VariantClear(ref value);
+        }
+    }
+
+    static int Call(IntPtr instance, int slot) => ((delegate* unmanaged[Stdcall]<IntPtr, int>)Slot(instance, slot))(instance);
 
     /// <summary>The process's frontmost ordinary window, down the z-order.</summary>
     static IntPtr WindowOf(int processId)

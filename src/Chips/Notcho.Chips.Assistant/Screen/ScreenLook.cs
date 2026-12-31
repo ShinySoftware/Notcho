@@ -18,9 +18,10 @@ static class ScreenLook
 
     /// <summary>
     /// The look's description as JSON. <paramref name="pictureFollows"/> says the picture comes in the next message
-    /// rather than with this result, for a service that can't take one in a tool's result.
+    /// rather than with this result, for a service that can't take one in a tool's result; without
+    /// <paramref name="withPicture"/> there's no picture at all (a check saw it instead), only what it showed.
     /// </summary>
-    public static string Describe(ScreenFrame frame, IReadOnlyList<ScreenElement> elements, bool pictureFollows)
+    public static string Describe(ScreenFrame frame, IReadOnlyList<ScreenElement> elements, bool pictureFollows, bool withPicture = true)
     {
         var look = new JsonObject
         {
@@ -28,9 +29,11 @@ static class ScreenLook
             {
                 ["width"] = frame.Width,
                 ["height"] = frame.Height,
-                ["note"] = pictureFollows
-                    ? "The picture of the screen comes in the next message. Places are its pixels, from its top-left."
-                    : "Places are pixels of the picture, from its top-left."
+                ["note"] = !withPicture
+                    ? "No picture comes with this look. Places are pixels of the screen's picture, from its top-left."
+                    : pictureFollows
+                        ? "The picture of the screen comes in the next message. Places are its pixels, from its top-left."
+                        : "Places are pixels of the picture, from its top-left."
             }
         };
         if (frame.Window is { } window)
@@ -38,7 +41,7 @@ static class ScreenLook
             var app = new JsonObject { ["name"] = window.App };
             if (!String.IsNullOrWhiteSpace(window.Title))
                 app["window_title"] = Cut(window.Title);
-            if (ScreenMap.ToPicture(frame, window.Frame) is { } box)
+            if (window.Frame.Width > 0 && ScreenMap.ToPicture(frame, window.Frame) is { } box)
                 app["window"] = Box(box);
             look["app"] = app;
         }
@@ -49,19 +52,21 @@ static class ScreenLook
                 look["pointer"] = new JsonObject { ["x"] = Math.Round(x), ["y"] = Math.Round(y) };
         }
 
+        // A control the system gives no place for (Linux under Wayland) is still listed, to be used by its id; one with a
+        // place off the picture isn't.
         var controls = new JsonArray();
         foreach (var (element, box) in elements
-            .Select(e => (Element: e, Box: ScreenMap.ToPicture(frame, e.Frame)))
-            .Where(e => e.Box != null)
+            .Select(e => (Element: e, Box: e.Frame.Width > 0 ? ScreenMap.ToPicture(frame, e.Frame) : null))
+            .Where(e => e.Box != null || e.Element.Frame.Width <= 0)
             .Take(MostControls))
-            controls.Add((JsonNode)Control(element, box!.Value));
+            controls.Add((JsonNode)Control(element, box));
         if (controls.Count > 0)
             look["controls"] = controls;
         return look.ToJsonString();
     }
 
     /// <summary>A control: its id, role, label and value (never a secure field's), whether it can be used, and where it is.</summary>
-    static JsonObject Control(ScreenElement element, CaptureRect box)
+    static JsonObject Control(ScreenElement element, CaptureRect? place)
     {
         var control = new JsonObject { ["id"] = element.Id, ["role"] = element.Role };
         if (element.Secure)
@@ -77,6 +82,8 @@ static class ScreenLook
         }
         if (!element.Enabled)
             control["enabled"] = false;
+        if (place is not { } box)
+            return control;
         control["x"] = Math.Round(box.X);
         control["y"] = Math.Round(box.Y);
         control["width"] = Math.Round(box.Width);

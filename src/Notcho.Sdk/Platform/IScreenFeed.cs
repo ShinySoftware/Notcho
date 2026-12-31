@@ -47,26 +47,68 @@ public interface IScreenFeed
     Task<bool> RequestPermissionAsync();
 
     /// <summary>
-    /// A picture of the display with the window in front now, and what it was of. Throws when the screen can't be
-    /// seen (no permission, no display), with a message that can be shown.
+    /// A picture of the display with the window in front now, and what it was of. The windows of the apps named in
+    /// <paramref name="hiddenApps"/> (by the name <see cref="ScreenWindow.App"/> gives, any case) are left out of it where
+    /// the head can (on a Mac and Windows), and one of theirs is never the <see cref="ScreenFrame.Window"/>. Throws when the
+    /// screen can't be seen (no permission, no display), with a message that can be shown.
     /// </summary>
-    Task<ScreenFrame> LookAsync(CancellationToken cancellationToken);
+    Task<ScreenFrame> LookAsync(IReadOnlyCollection<string> hiddenApps, CancellationToken cancellationToken);
 }
+
+/// <summary>What's done to one of an app's controls: always through Accessibility, never with the mouse or the keyboard.</summary>
+public enum ScreenActionKind
+{
+    /// <summary>What a click does: a button pressed, a checkbox ticked, a link followed, a menu item chosen.</summary>
+    Press,
+    /// <summary>The keyboard's focus put on it, as a click on a field would.</summary>
+    Focus,
+    /// <summary>A field's text set to <see cref="ScreenAction.Text"/>, in place of what was there.</summary>
+    SetText,
+    /// <summary>The option called <see cref="ScreenAction.Text"/> picked in a pop-up, a combo box or a list.</summary>
+    Pick,
+    /// <summary>The scroll area it's in (the window's, with no control) moved by <see cref="ScreenAction.Amount"/> pages.</summary>
+    Scroll,
+    /// <summary>It scrolled into view.</summary>
+    Reveal,
+    /// <summary>A slider or a stepper moved up by <see cref="ScreenAction.Amount"/> steps.</summary>
+    Increase,
+    /// <summary>A slider or a stepper moved down by <see cref="ScreenAction.Amount"/> steps.</summary>
+    Decrease,
+    /// <summary>Its menu opened, as a right click would.</summary>
+    ShowMenu
+}
+
+/// <summary>Which way <see cref="ScreenActionKind.Scroll"/> goes.</summary>
+public enum ScrollDirection
+{
+    Up,
+    Down,
+    Left,
+    Right
+}
+
+/// <summary>Something to do to a control (<see cref="IScreenElements.Act"/>).</summary>
+public sealed record ScreenAction(ScreenActionKind Kind, string? Text = null, ScrollDirection Direction = ScrollDirection.Down, int Amount = 1);
 
 /// <summary>One of an app's controls, as Accessibility reports it.</summary>
 /// <param name="Id">Its name for this look only ("e12"): the next look numbers them again.</param>
 /// <param name="Role">What it is, in the system's words without its prefix ("button", "text field", "checkbox").</param>
 /// <param name="Label">What it says or is called; null when it says nothing.</param>
 /// <param name="Value">What's in it (a field's text, a checkbox's state); never a secure field's.</param>
-/// <param name="Frame">Where it is, in the desktop's points as <see cref="ScreenDisplay.Frame"/> is measured.</param>
+/// <param name="Frame">
+/// Where it is, in the desktop's points as <see cref="ScreenDisplay.Frame"/> is measured; empty (no width) where the
+/// system doesn't say where on the screen it is (Linux under Wayland).
+/// </param>
 /// <param name="Secure">A password field: only its role is given, never what's typed in it.</param>
 /// <param name="Enabled">It can be used now.</param>
 public sealed record ScreenElement(string Id, string Role, string? Label, string? Value, CaptureRect Frame, bool Secure, bool Enabled);
 
 /// <summary>
 /// The controls of the window in front, read through Accessibility, so the Assistant can name what it points at by
-/// what it is rather than by where it looks to be. Read only: nothing is pressed or typed through it yet. A head
-/// registers one where it can read them (macOS); elsewhere the screen tools go by the picture alone.
+/// what it is rather than by where it looks to be, and use them where the head can (<see cref="CanAct"/>): pressed,
+/// filled in, picked from, scrolled, always through the app's own Accessibility, so the pointer never moves and no key
+/// is pressed. A head registers one where it can read them (Accessibility on a Mac, UI Automation on Windows, AT-SPI on
+/// Linux); elsewhere the screen tools go by the picture alone.
 /// </summary>
 public interface IScreenElements
 {
@@ -81,4 +123,35 @@ public interface IScreenElements
     /// within a moment (an app that's stuck gives fewer, or none). Empty without <see cref="IsTrusted"/>. Any thread.
     /// </summary>
     IReadOnlyList<ScreenElement> Read(int processId, int most);
+
+    /// <summary>
+    /// The controls of the window that has the keyboard, for a head whose picture of the screen can't say which window is
+    /// in front (Linux under Wayland, where AT-SPI still knows the active window): its app's name and process with them.
+    /// Null where the head can't, or there's none.
+    /// </summary>
+    (string App, int ProcessId)? FrontApp() => null;
+
+    /// <summary>The head can act on the controls it reads (<see cref="Act"/>).</summary>
+    bool CanAct => false;
+
+    /// <summary>
+    /// Does <paramref name="action"/> to one of the controls the last <see cref="Read"/> listed, by its id; with no id,
+    /// to the window the last read was of (only <see cref="ScreenActionKind.Scroll"/>). Null once it's done; otherwise why
+    /// it couldn't be, for the model ("e4 can't be pressed"). Never types into a secure field. Any thread; an app that
+    /// doesn't answer within a moment fails it.
+    /// </summary>
+    string? Act(string? id, ScreenAction action) => "This computer can't use apps' controls.";
+}
+
+/// <summary>
+/// Opens an app by its name, a web address or a file, for the Assistant's <c>screen_open</c>: the system's own way on
+/// each head (<c>open</c> on a Mac, the shell and the Start menu's shortcuts on Windows, desktop entries on Linux).
+/// </summary>
+public interface IAppLauncher
+{
+    /// <summary>
+    /// Opens <paramref name="target"/>: an address (https:, mailto:), an existing file or folder, or else an app by the
+    /// name it's shown with. Null once it's opened; otherwise why not, for the model.
+    /// </summary>
+    Task<string?> OpenAsync(string target, CancellationToken cancellationToken);
 }

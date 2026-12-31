@@ -200,7 +200,7 @@
     <value>Écran</value>
   </data>
   <data name="ScreenFooter" xml:space="preserve">
-    <value>Quand vous lui posez une question sur ce qui est à l'écran (« où est le bouton Exporter ? »), l'Assistant regarde la fenêtre où vous travaillez, puis la montre ou l'entoure. Une bordure de couleur entoure ce qu'il regarde, avec Arrêter, jusqu'à sa réponse. Chaque regard est une image de l'écran envoyée au service d'IA qui répond, et elle n'est jamais gardée. Il ne clique pas et ne tape rien.</value>
+    <value>Quand vous lui posez une question sur quelque chose à l'écran (« où est le bouton Exporter ? »), l'Assistant regarde la fenêtre dans laquelle vous travaillez, puis la montre ou l'entoure. Avec Autoriser les modifications pour Écran, il peut aussi y faire des choses pour vous, avec les boutons, les champs et les menus de l'app : jamais votre souris ni votre clavier. Une bordure colorée entoure ce sur quoi il travaille, avec Arrêter, jusqu'à sa réponse. Chaque regard est une image de l'écran envoyée au service d'IA qui répond, et elle n'est jamais conservée.</value>
   </data>
   <data name="ScreenOn" xml:space="preserve">
     <value>Laisser l'Assistant voir l'écran</value>
@@ -261,5 +261,74 @@
   </data>
   <data name="ScreenToolsTitle" xml:space="preserve">
     <value>Outils de l’écran</value>
+  </data>
+  <data name="ScreenWork" xml:space="preserve">
+    <value>À l'écran</value>
+  </data>
+  <data name="ScreenWorkFooterGuide" xml:space="preserve">
+    <value>La couleur de la bordure autour de ce qu'il regarde, et de ses marques.</value>
+  </data>
+  <data name="ScreenWorkFooter" xml:space="preserve">
+    <value>Avant une étape qui envoie, supprime, paie, installe, partage ou modifie des réglages, la pastille fait un compte à rebours avec Annuler et Maintenant (0 seconde attend Maintenant). Il s'arrête si vous utilisez le clavier ou la souris, et deux appuis sur Échap l'arrêtent. Un essai à blanc montre où chaque étape agirait, sans rien faire.</value>
+  </data>
+  <data name="ScreenColour" xml:space="preserve">
+    <value>Couleur</value>
+  </data>
+  <data name="ScreenCountdown" xml:space="preserve">
+    <value>Attendre avant d'envoyer ou de supprimer</value>
+  </data>
+  <data name="ScreenSeconds" xml:space="preserve">
+    <value>s</value>
+  </data>
+  <data name="ScreenDryRun" xml:space="preserve">
+    <value>Essai à blanc</value>
+  </data>
+  <data name="ScreenDryRunNote" xml:space="preserve">
+    <value>Montrer où il agirait, sans rien faire. Sur cet ordinateur seulement.</value>
+  </data>
+  <data name="ScreenChecker" xml:space="preserve">
+    <value>Vérifier chaque étape avec</value>
+  </data>
+  <data name="ScreenCheckerNone" xml:space="preserve">
+    <value>Le service qui répond</value>
+  </data>
+  <data name="ScreenCheckerNote" xml:space="preserve">
+    <value>Un service plus rapide qui regarde l'écran après chaque série d'étapes et dit si elle a marché, pour ne pas envoyer au service qui répond une image dont il n'a pas besoin.</value>
+  </data>
+  <data name="ColourPurple" xml:space="preserve">
+    <value>Violet</value>
+  </data>
+  <data name="ColourBlue" xml:space="preserve">
+    <value>Bleu</value>
+  </data>
+  <data name="ColourTeal" xml:space="preserve">
+    <value>Turquoise</value>
+  </data>
+  <data name="ColourGreen" xml:space="preserve">
+    <value>Vert</value>
+  </data>
+  <data name="ColourPink" xml:space="preserve">
+    <value>Rose</value>
+  </data>
+  <data name="ColourIndigo" xml:space="preserve">
+    <value>Indigo</value>
+  </data>
+  <data name="ScreenHidden" xml:space="preserve">
+    <value>Cachées à l'Assistant</value>
+  </data>
+  <data name="ScreenHiddenFooter" xml:space="preserve">
+    <value>Les apps qu'il ne voit ni n'utilise jamais, sur cet ordinateur : leurs fenêtres sont retirées de ses images de l'écran, et leurs commandes ne sont jamais lues.</value>
+  </data>
+  <data name="ScreenHiddenList" xml:space="preserve">
+    <value>Cachées (touchez pour la lui montrer de nouveau)</value>
+  </data>
+  <data name="ScreenHiddenAdd" xml:space="preserve">
+    <value>Ajouter une app</value>
+  </data>
+  <data name="ScreenHiddenPlaceholder" xml:space="preserve">
+    <value>Son nom, tel qu'il s'affiche</value>
+  </data>
+  <data name="ScreenActNote" xml:space="preserve">
+    <value>Lui permet d'appuyer sur des boutons, de remplir des champs et de choisir des options dans l'app au premier plan, par l'accessibilité de l'app. Il ne déplace jamais votre souris et n'appuie sur aucune touche, et demande à l'écran avant d'envoyer, de supprimer ou de payer.</value>
   </data>
 </root>

@@ -201,7 +201,7 @@
     <value>Screen</value>
   </data>
   <data name="ScreenFooter" xml:space="preserve">
-    <value>Asked about something on the screen ("where's the export button?"), the Assistant looks at the window you're working in, then points at it or marks it. A coloured border goes round what it's looking at, with Stop, until it's answered. Each look is a picture of the screen sent to the AI service answering, and it's never kept. It doesn't click or type.</value>
+    <value>Asked about something on the screen (“where's the export button?”), the Assistant looks at the window you're working in, then points at it or marks it. With Allow changes on for Screen, it can also do things there for you, using the app's own buttons, fields and menus: never your mouse or keyboard. A coloured border goes round what it's working on, with Stop, until it's answered. Each look is a picture of the screen sent to the AI service answering, and it's never kept.</value>
   </data>
   <data name="ScreenOn" xml:space="preserve">
     <value>Let the Assistant see the screen</value>
@@ -262,5 +262,74 @@
   </data>
   <data name="ScreenToolsTitle" xml:space="preserve">
     <value>Screen tools</value>
+  </data>
+  <data name="ScreenWork" xml:space="preserve">
+    <value>On the screen</value>
+  </data>
+  <data name="ScreenWorkFooterGuide" xml:space="preserve">
+    <value>The colour of the border round what it's looking at, and of its marks.</value>
+  </data>
+  <data name="ScreenWorkFooter" xml:space="preserve">
+    <value>Before a step that sends, deletes, pays, installs, shares or changes settings, the pill counts down with Cancel and Now (0 seconds waits for Now). It stops if you start using the keyboard or mouse, and Esc pressed twice stops it. A dry run shows where each step would act and does nothing.</value>
+  </data>
+  <data name="ScreenColour" xml:space="preserve">
+    <value>Colour</value>
+  </data>
+  <data name="ScreenCountdown" xml:space="preserve">
+    <value>Wait before sending or deleting</value>
+  </data>
+  <data name="ScreenSeconds" xml:space="preserve">
+    <value>s</value>
+  </data>
+  <data name="ScreenDryRun" xml:space="preserve">
+    <value>Dry run</value>
+  </data>
+  <data name="ScreenDryRunNote" xml:space="preserve">
+    <value>Show where it would act, and do nothing. On this computer only.</value>
+  </data>
+  <data name="ScreenChecker" xml:space="preserve">
+    <value>Check each step with</value>
+  </data>
+  <data name="ScreenCheckerNone" xml:space="preserve">
+    <value>The service answering</value>
+  </data>
+  <data name="ScreenCheckerNote" xml:space="preserve">
+    <value>A quicker service that looks at the screen after each batch of steps and says whether it worked, so the one answering isn't sent a picture it doesn't need.</value>
+  </data>
+  <data name="ColourPurple" xml:space="preserve">
+    <value>Purple</value>
+  </data>
+  <data name="ColourBlue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="ColourTeal" xml:space="preserve">
+    <value>Teal</value>
+  </data>
+  <data name="ColourGreen" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="ColourPink" xml:space="preserve">
+    <value>Pink</value>
+  </data>
+  <data name="ColourIndigo" xml:space="preserve">
+    <value>Indigo</value>
+  </data>
+  <data name="ScreenHidden" xml:space="preserve">
+    <value>Kept from the Assistant</value>
+  </data>
+  <data name="ScreenHiddenFooter" xml:space="preserve">
+    <value>Apps it never sees or uses, on this computer: their windows are left out of its pictures of the screen, and their controls never read.</value>
+  </data>
+  <data name="ScreenHiddenList" xml:space="preserve">
+    <value>Kept from it (tap to let it see one again)</value>
+  </data>
+  <data name="ScreenHiddenAdd" xml:space="preserve">
+    <value>Add an app</value>
+  </data>
+  <data name="ScreenHiddenPlaceholder" xml:space="preserve">
+    <value>Its name, as it's shown</value>
+  </data>
+  <data name="ScreenActNote" xml:space="preserve">
+    <value>Lets it press buttons, fill in fields and pick options in the app in front, through the app's own accessibility. It never moves your mouse or presses keys, and asks on the screen before sending, deleting or paying.</value>
   </data>
 </root>

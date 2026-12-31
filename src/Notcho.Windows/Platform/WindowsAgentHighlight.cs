@@ -35,12 +35,15 @@ sealed unsafe partial class WindowsAgentHighlight : IAgentHighlight
     Layer? border;
     Layer? pill;
     SKRect stopButton;
+    SKRect goButton;
     static readonly ConcurrentDictionary<IntPtr, WindowsAgentHighlight> Owners = new();
     static readonly Lazy<IntPtr> ClassName = new(Register);
 
     public event EventHandler? StopPressed;
 
-    public void Show(HighlightTarget target, HighlightState state, Color colour, string caption, string stop) => this.Post(() =>
+    public event EventHandler? GoPressed;
+
+    public void Show(HighlightTarget target, HighlightState state, Color colour, string caption, string stop, string? go = null) => this.Post(() =>
     {
         var monitors = Monitors();
         if (monitors.Count == 0)
@@ -49,7 +52,7 @@ sealed unsafe partial class WindowsAgentHighlight : IAgentHighlight
         var monitor = monitors.FirstOrDefault(m => m.HoldsDesktop(middle)) ?? monitors[0];
         var scale = monitor.Scale;
         this.DrawBorder(target, state, colour, scale);
-        this.DrawPill(target, caption, stop, monitor, scale);
+        this.DrawPill(target, caption, stop, go, monitor, scale);
     });
 
     public void Hide() => this.Post(() =>
@@ -102,15 +105,17 @@ sealed unsafe partial class WindowsAgentHighlight : IAgentHighlight
     }
 
     /// <summary>The pill at the top middle of the target, inside it (under the taskbar's edge for a whole display).</summary>
-    void DrawPill(HighlightTarget target, string caption, string stop, Monitor monitor, double scale)
+    /// <remarks>With <paramref name="go"/>, a second button after Stop, in the confirmation's amber: the countdown's Now.</remarks>
+    void DrawPill(HighlightTarget target, string caption, string stop, string? go, Monitor monitor, double scale)
     {
         var s = (float)scale;
         using var typeface = SKTypeface.FromFamilyName("Segoe UI", SKFontStyleWeight.SemiBold, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright) ?? SKTypeface.Default;
         using var font = new SKFont(typeface, 12 * s) { Edging = SKFontEdging.Antialias, Subpixel = true };
         var captionWidth = font.MeasureText(caption);
         var stopWidth = font.MeasureText(stop) + 20 * s;
+        var goWidth = go == null ? 0 : font.MeasureText(go) + 20 * s;
         var height = (int)Math.Round(PillHeight * s);
-        var width = (int)Math.Ceiling(14 * s + captionWidth + 10 * s + stopWidth + 6 * s);
+        var width = (int)Math.Ceiling(14 * s + captionWidth + 10 * s + stopWidth + (go == null ? 0 : 4 * s + goWidth) + 6 * s);
         var top = target.IsWindow ? target.Frame.Y : Math.Max(target.Frame.Y, monitor.WorkTop);
         var x = (int)Math.Round((target.Frame.X + target.Frame.Width / 2) * scale - width / 2.0);
         var y = (int)Math.Round((top + 8) * scale);
@@ -120,8 +125,11 @@ sealed unsafe partial class WindowsAgentHighlight : IAgentHighlight
             pill = this.pill = this.Open(x, y, width, height, clickThrough: false);
         }
 
-        this.stopButton = new SKRect(width - 6 * s - stopWidth, 4 * s, width - 6 * s, height - 4 * s);
+        this.goButton = go == null ? SKRect.Empty : new SKRect(width - 6 * s - goWidth, 4 * s, width - 6 * s, height - 4 * s);
+        var stopRight = go == null ? width - 6 * s : this.goButton.Left - 4 * s;
+        this.stopButton = new SKRect(stopRight - stopWidth, 4 * s, stopRight, height - 4 * s);
         var button = this.stopButton;
+        var goButton = this.goButton;
         pill.Draw(canvas =>
         {
             using var fill = new SKPaint { IsAntialias = true, Color = new SKColor(26, 26, 31, 240) };
@@ -132,6 +140,12 @@ sealed unsafe partial class WindowsAgentHighlight : IAgentHighlight
             using var key = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, 46) };
             canvas.DrawRoundRect(button, button.Height / 2, button.Height / 2, key);
             canvas.DrawText(stop, button.MidX, baseline, SKTextAlign.Center, font, ink);
+            if (go == null)
+                return;
+            using var amber = new SKPaint { IsAntialias = true, Color = new SKColor(255, 159, 10) };
+            canvas.DrawRoundRect(goButton, goButton.Height / 2, goButton.Height / 2, amber);
+            using var dark = new SKPaint { IsAntialias = true, Color = new SKColor(26, 26, 31) };
+            canvas.DrawText(go, goButton.MidX, baseline, SKTextAlign.Center, font, dark);
         });
     }
 
@@ -207,6 +221,8 @@ sealed unsafe partial class WindowsAgentHighlight : IAgentHighlight
         var y = (short)((lParam.ToInt64() >> 16) & 0xFFFF);
         if (this.stopButton.Contains(x, y))
             this.StopPressed?.Invoke(this, EventArgs.Empty);
+        else if (this.goButton.Contains(x, y))
+            this.GoPressed?.Invoke(this, EventArgs.Empty);
     }
 
     [UnmanagedCallersOnly]

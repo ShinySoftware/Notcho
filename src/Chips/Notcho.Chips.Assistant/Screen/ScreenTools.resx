@@ -8,7 +8,7 @@
     <value>Screen</value>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>Sees the screen when you ask about it, and points at and marks what it's about. Nothing is clicked or typed.</value>
+    <value>Sees the screen when you ask about it, points at and marks what it's about, and with Allow changes uses the app's buttons, fields and menus for you. Never the mouse or the keyboard.</value>
   </data>
   <data name="UnavailablePermission" xml:space="preserve">
     <value>Allow Notcho to see the screen in Settings ▸ Assistant ▸ Screen.</value>
@@ -66,5 +66,77 @@
   </data>
   <data name="ScreenMarkToolAbout" xml:space="preserve">
     <value>Draws a circle, an arrow, a box or a highlight to show you something.</value>
+  </data>
+  <data name="ScreenActTool" xml:space="preserve">
+    <value>Use the app's controls</value>
+  </data>
+  <data name="ScreenActToolAbout" xml:space="preserve">
+    <value>Presses buttons, fills in fields, picks options and scrolls in the window in front, through Accessibility. Asks you on the screen before sending, deleting or paying.</value>
+  </data>
+  <data name="ScreenOpenTool" xml:space="preserve">
+    <value>Open apps and pages</value>
+  </data>
+  <data name="ScreenOpenToolAbout" xml:space="preserve">
+    <value>Opens an app by its name, a web page or a file.</value>
+  </data>
+  <data name="ActPressFormat" xml:space="preserve">
+    <value>Pressing “{0}”</value>
+  </data>
+  <data name="ActFocusFormat" xml:space="preserve">
+    <value>Going to “{0}”</value>
+  </data>
+  <data name="ActTypeFormat" xml:space="preserve">
+    <value>Typing in “{0}”</value>
+  </data>
+  <data name="ActPickFormat" xml:space="preserve">
+    <value>Picking “{0}”</value>
+  </data>
+  <data name="ActScroll" xml:space="preserve">
+    <value>Scrolling</value>
+  </data>
+  <data name="ActShowFormat" xml:space="preserve">
+    <value>Scrolling to “{0}”</value>
+  </data>
+  <data name="ActChangeFormat" xml:space="preserve">
+    <value>Changing “{0}”</value>
+  </data>
+  <data name="ActMenuFormat" xml:space="preserve">
+    <value>Opening the menu of “{0}”</value>
+  </data>
+  <data name="ActWaiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="OpeningFormat" xml:space="preserve">
+    <value>Opening {0}</value>
+  </data>
+  <data name="AskPressFormat" xml:space="preserve">
+    <value>Press “{0}”?</value>
+  </data>
+  <data name="AskTypeFormat" xml:space="preserve">
+    <value>Type in “{0}”?</value>
+  </data>
+  <data name="AskPickFormat" xml:space="preserve">
+    <value>Pick “{0}”?</value>
+  </data>
+  <data name="AskChangeFormat" xml:space="preserve">
+    <value>Change “{0}”?</value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>Paused: you're using the computer</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Now" xml:space="preserve">
+    <value>Now</value>
+  </data>
+  <data name="DeckStop" xml:space="preserve">
+    <value>Stop the Assistant</value>
+  </data>
+  <data name="DeckStopAbout" xml:space="preserve">
+    <value>Stops what the Assistant is doing on the screen</value>
+  </data>
+  <data name="DeckGroup" xml:space="preserve">
+    <value>Assistant</value>
   </data>
 </root>
