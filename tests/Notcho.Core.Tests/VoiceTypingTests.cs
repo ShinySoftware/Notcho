@@ -132,4 +132,32 @@ public class VoiceTypingTests
         var replacement = new VoiceTypingText.Replacement("brb", "be right back");
         Assert.Equal(replacement, VoiceTypingText.ParseReplacements([VoiceTypingText.Format(replacement)]).Single());
     }
+
+    /// <summary>A second of 16 kHz audio: a tone of the given amplitude (0 to 1) for its middle tenth, else the given hiss.</summary>
+    static byte[] Second(double tone, double hiss)
+    {
+        var random = new Random(7);
+        var samples = new short[16000];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            var voiced = i is >= 7200 and < 8800;
+            var value = voiced ? tone * Math.Sin(i * 2 * Math.PI * 220 / 16000) : hiss * (random.NextDouble() * 2 - 1);
+            samples[i] = (short)(value * 32767);
+        }
+        return System.Runtime.InteropServices.MemoryMarshal.AsBytes(samples.AsSpan()).ToArray();
+    }
+
+    [Fact]
+    public void NothingButSilenceOrTheRoomIsNotSent()
+    {
+        Assert.True(VoiceTypingText.IsSilent(new byte[32000]));
+        Assert.True(VoiceTypingText.IsSilent(Second(tone: 0, hiss: 0.002)));
+    }
+
+    [Fact]
+    public void AQuietVoiceIsSent()
+    {
+        // About −36 dBFS for a tenth of a second: a soft voice some way from the microphone.
+        Assert.False(VoiceTypingText.IsSilent(Second(tone: 0.02, hiss: 0.001)));
+    }
 }

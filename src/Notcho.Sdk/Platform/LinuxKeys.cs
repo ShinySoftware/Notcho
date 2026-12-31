@@ -57,9 +57,11 @@ public static class LinuxKeys
 
     /// <summary>
     /// The keys held on their own the portal can be asked for: F13 to F19 only, as a desktop won't bind a modifier on its
-    /// own (right Alt) as a shortcut. The desktop's dialog lets the person pick another key there and then.
+    /// own (right Alt) as a shortcut. The desktop's dialog lets the person pick another key there and then. F14 comes
+    /// first, as the first is what a feature starts with: today's keymaps put XF86Tools on F13's key, which GNOME opens its
+    /// Settings with, and nothing on F19's, while F14 to F18 carry XF86Launch5 to 9, which nothing takes.
     /// </summary>
-    public static readonly IReadOnlyList<string> PortalBindings = [.. Enumerable.Range(13, 7).Select(n => $"F{n}")];
+    public static readonly IReadOnlyList<string> PortalBindings = ["F14", "F15", "F16", "F17", "F18", "F13", "F19"];
 
     /// <summary>
     /// Every key by Notcho's name (<see cref="Services.KeyBinding"/>'s, <see cref="KeyShortcuts.Keys"/> and

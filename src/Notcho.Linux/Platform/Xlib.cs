@@ -71,6 +71,10 @@ static class Xlib
     [DllImport(X11Library)]
     public static extern ulong XkbKeycodeToKeysym(IntPtr display, byte keycode, int group, int level);
 
+    /// <summary>A keysym's name ("XF86Tools"), owned by Xlib: never freed.</summary>
+    [DllImport(X11Library)]
+    public static extern IntPtr XKeysymToString(ulong keysym);
+
     [DllImport(X11Library)]
     public static extern int XFree(IntPtr data);
 

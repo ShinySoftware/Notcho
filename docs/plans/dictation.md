@@ -44,8 +44,15 @@ both X11 and Wayland), but not tried on a Linux machine yet.
   Dictation says so and shows the key the desktop bound. Where neither way is there (wlroots desktops, GNOME before 48,
   X11 without XRecord) nothing is registered and Dictation hides as before. Parakeet's linux-x64 and linux-arm64
   natives come with sherpa-onnx's package and land in the Linux build; the Speech library registers it on every head.
+- **Tried on Linux under Wayland** (GNOME 50 in a VM, Notcho on XWayland): the desktop binds the key once (its dialog,
+  then kept), holding it listens and letting go transcribes and pastes or types through the RemoteDesktop portal. What
+  it found: F13's key carries XF86Tools in today's keymaps, which GNOME opens Settings with, so the portal's keys start at
+  F14 and each is named by the keysym the layout puts on it (XF86Launch5); the portal types only keysyms on a key, so text
+  with one that isn't is pasted; and Whisper writes words for silence, so audio whose loudest 50 ms is under about
+  −50 dBFS is nothing heard (`VoiceTypingText.IsSilent`). Not tried with a real voice (the VM has no microphone), nor
+  under X11.
 - **Not tried yet:** holding the key for real on a Mac (a debug build needs Accessibility allowed again after every
-  rebuild), anything on Windows (the head can't build on a Mac), and anything on Linux, X11 or Wayland.
+  rebuild) and anything on Windows.
 - **Differences from the plan:** a space goes *after* the text (a setting) rather than *before* it when the cursor
   follows a word, which would need reading the focused field through Accessibility; Windows restores only the text
   that was on the clipboard, not pictures or files; the key is picked from a list, not by pressing it; in French the

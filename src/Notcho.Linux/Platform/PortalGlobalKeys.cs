@@ -144,7 +144,7 @@ sealed class PortalGlobalKeys : IGlobalKey
             List<(string Owner, string? Trigger)> wanted;
             lock (this.gate)
             {
-                wanted = this.watchers.Select(w => (w.Key, LinuxKeys.PortalTrigger(w.Value))).ToList();
+                wanted = this.watchers.Select(w => (w.Key, Trigger(w.Value))).ToList();
                 this.triggers.Clear();
                 this.held.Clear();
             }
@@ -321,5 +321,17 @@ sealed class PortalGlobalKeys : IGlobalKey
                 return;
         }
         this.dispatcher.Dispatch(() => this.Changed?.Invoke(this, new GlobalKeyEventArgs(owner, down ? GlobalKeyEvent.Down : GlobalKeyEvent.Up)));
+    }
+
+    /// <summary>
+    /// The trigger the desktop is asked for. A key held on its own (F13 to F19) is named by the keysym the layout really puts
+    /// on that key, as today's keymaps have XF86Tools and XF86Launch5 to 9 there and the desktop binds nothing to an F13 no
+    /// key has; a shortcut is named as it is.
+    /// </summary>
+    static string? Trigger(string binding)
+    {
+        var trigger = LinuxKeys.PortalTrigger(binding);
+        var held = trigger != null && KeyShortcuts.Parse(binding) == null ? LinuxKeys.Code(binding) : null;
+        return held is { } code ? X11Typing.KeysymName(code) ?? trigger : trigger;
     }
 }

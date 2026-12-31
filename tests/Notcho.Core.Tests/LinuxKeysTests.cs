@@ -32,7 +32,7 @@ public sealed class LinuxKeysTests
     [Fact]
     public void PortalBindings_AreOnlyKeysADesktopCanBind()
     {
-        Assert.Equal(["F13", "F14", "F15", "F16", "F17", "F18", "F19"], LinuxKeys.PortalBindings);
+        Assert.Equal(["F14", "F15", "F16", "F17", "F18", "F13", "F19"], LinuxKeys.PortalBindings);
         Assert.All(LinuxKeys.PortalBindings, name => Assert.NotNull(KeyBinding.Find(name)));
     }
 

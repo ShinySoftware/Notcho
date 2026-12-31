@@ -632,7 +632,7 @@ public sealed class VoiceTypingService : IVoiceInput
         if (this.live)
             return String.Join(' ', this.heard.Append(this.partial).Where(t => t.Length > 0));
         // Under a quarter of a second of sound: nothing worth sending.
-        if (audio.Length < ShortestAudio)
+        if (audio.Length < ShortestAudio || VoiceTypingText.IsSilent(audio.Span))
             return "";
         return await this.TranscribeOneAtATimeAsync(audio, CancellationToken.None).ConfigureAwait(true);
     }

@@ -31,6 +31,32 @@ public static partial class VoiceTypingText
             .Select(p => new Replacement(p[0].Trim(), p[1].Trim()))
             .ToList();
 
+    /// <summary>
+    /// The loudest a stretch of speech is quieter than (as the RMS of its loudest 50 ms, from 0 to 1): about −50 dBFS, under
+    /// any voice but over a microphone that hears nothing at all, or only the room.
+    /// </summary>
+    public const double SilentBelow = 0.003;
+
+    /// <summary>
+    /// Whether 16 kHz 16-bit mono audio has nothing in it worth sending to a model, as its loudest 50 ms is quieter than
+    /// <see cref="SilentBelow"/>: Whisper writes words of its own for silence, and they'd be typed in.
+    /// </summary>
+    public static bool IsSilent(ReadOnlySpan<byte> pcm16)
+    {
+        const int Window = 16000 / 20;
+        var samples = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, short>(pcm16);
+        var loudest = 0.0;
+        for (var start = 0; start < samples.Length; start += Window)
+        {
+            var part = samples.Slice(start, Math.Min(Window, samples.Length - start));
+            var sum = 0.0;
+            foreach (var sample in part)
+                sum += (double)sample * sample;
+            loudest = Math.Max(loudest, Math.Sqrt(sum / part.Length) / 32768.0);
+        }
+        return loudest < SilentBelow;
+    }
+
     public static string Format(Replacement replacement) => $"{replacement.From}|{replacement.To}";
 
     public static string Tidy(string? heard, bool removeFillers, IReadOnlyList<Replacement> replacements, bool spaceAfter)

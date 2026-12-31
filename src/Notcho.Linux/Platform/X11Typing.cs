@@ -65,6 +65,23 @@ static class X11Typing
         return answer;
     }
 
+    /// <summary>
+    /// The name of the keysym the layout puts on a key, by the kernel's code for it ("XF86Tools" on the key that was F13,
+    /// as today's keymaps have it); null without a display, or with nothing on that key.
+    /// </summary>
+    public static string? KeysymName(int code)
+    {
+        var name = (string?)null;
+        With(display =>
+        {
+            var keysym = Xlib.XkbKeycodeToKeysym(display, (byte)LinuxKeys.X11Code(code), 0, 0);
+            var text = keysym != 0 ? Xlib.XKeysymToString(keysym) : IntPtr.Zero;
+            name = text != IntPtr.Zero ? System.Runtime.InteropServices.Marshal.PtrToStringAnsi(text) : null;
+            return true;
+        });
+        return name;
+    }
+
     /// <summary>The key that types a keysym, and whether Shift is held for it; null when no key does without more.</summary>
     static (byte Code, bool Shifted)? Find(IntPtr display, uint keysym)
     {
