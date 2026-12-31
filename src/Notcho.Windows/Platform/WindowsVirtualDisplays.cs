@@ -38,6 +38,7 @@ sealed partial class WindowsVirtualDisplays : IVirtualDisplays
     static readonly TimeSpan DriverStart = TimeSpan.FromSeconds(20);
 
     readonly WindowsVirtualDisplaysLocalized l;
+    readonly IDispatcher dispatcher;
     readonly object sync = new();
     /// <summary>The serials Notcho has on the desktop now, so one that leaves it without Notcho asking is reported.</summary>
     readonly HashSet<uint> made = [];
@@ -45,8 +46,9 @@ sealed partial class WindowsVirtualDisplays : IVirtualDisplays
     readonly HashSet<uint> changing = [];
     int checkQueued;
 
-    public WindowsVirtualDisplays(Notcho.Windows.WindowsVirtualDisplaysLocalized l)
+    public WindowsVirtualDisplays(IDispatcher dispatcher, Notcho.Windows.WindowsVirtualDisplaysLocalized l)
     {
+        this.dispatcher = dispatcher;
         this.l = l;
         SystemEvents.DisplaySettingsChanged += (_, _) => this.CheckSoon();
     }
@@ -138,7 +140,7 @@ sealed partial class WindowsVirtualDisplays : IVirtualDisplays
         this.Check(Apply());
     });
 
-    public IVirtualDisplayWindow OpenWindow(VirtualDisplaySpec spec) => new WindowsVirtualDisplayWindow(this.MonitorId(spec), spec, this.l);
+    public IVirtualDisplayWindow OpenWindow(VirtualDisplaySpec spec) => new WindowsVirtualDisplayWindow(this.MonitorId(spec), spec, this.dispatcher, this.l);
 
     /// <summary>
     /// The adapter output is one of the driver's: <see cref="WindowsDisplayControls"/> marks its monitor virtual, with no

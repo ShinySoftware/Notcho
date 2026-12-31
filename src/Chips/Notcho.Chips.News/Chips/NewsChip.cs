@@ -19,7 +19,7 @@ public sealed class NewsChip : NotchoChip
         chip.Tab((sp, host) =>
         {
             var l = sp.GetRequiredService<FeedTabLocalized>();
-            return new FeedTab(sp.GetRequiredService<NewsService>(), l.News, "newspaper.fill", Ui.Red, l.NewsEmpty, host.OpenSettings, sp.GetRequiredService<TimeProvider>(), l);
+            return new FeedTab(sp.GetRequiredService<NewsService>(), l.News, "newspaper.fill", Ui.Red, l.NewsEmpty, host.OpenSettings, sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILauncher>(), l);
         }, t =>
         {
             t.Id = "News";
@@ -37,7 +37,7 @@ public sealed class NewsChip : NotchoChip
         chip.Tab((sp, host) =>
         {
             var l = sp.GetRequiredService<FeedTabLocalized>();
-            return new FeedTab(sp.GetRequiredService<RssService>(), l.Rss, "dot.radiowaves.up.forward", Ui.Orange, l.RssEmpty, host.OpenSettings, sp.GetRequiredService<TimeProvider>(), l);
+            return new FeedTab(sp.GetRequiredService<RssService>(), l.Rss, "dot.radiowaves.up.forward", Ui.Orange, l.RssEmpty, host.OpenSettings, sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILauncher>(), l);
         }, t =>
         {
             t.Id = "Rss";

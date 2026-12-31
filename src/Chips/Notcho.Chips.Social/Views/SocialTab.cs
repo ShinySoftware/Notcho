@@ -9,13 +9,15 @@ namespace Notcho.Views;
 /// </summary>
 sealed class SocialTab : VerticalStackLayout
 {
+    readonly ILauncher launcher;
     const double ListHeight = 330;
     static readonly Color BlueskyBlue = Color.FromArgb("#1185FE");
 
     readonly SocialTabLocalized l;
 
-    public SocialTab(SocialService social, RemoteImages images, Action openSettings, TimeProvider time, SocialTabLocalized l)
+    public SocialTab(SocialService social, RemoteImages images, Action openSettings, TimeProvider time, SocialTabLocalized l, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.l = l;
         this.Spacing = 10;
 
@@ -92,7 +94,7 @@ sealed class SocialTab : VerticalStackLayout
             ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
             Children = { avatar.At(column: 0), body.At(column: 1) }
         };
-        return TabParts.Row(grid, () => TabParts.Open(post.Link), this.l.PostDescriptionFormat(post.Author, post.Text));
+        return TabParts.Row(grid, () => TabParts.Open(this.launcher, post.Link), this.l.PostDescriptionFormat(post.Author, post.Text));
     }
 
     static View Stat(string symbol, int count)

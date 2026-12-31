@@ -10,11 +10,15 @@ namespace Notcho.Views;
 sealed class WeatherTab : VerticalStackLayout
 {
     readonly WeatherTabLocalized l;
+    readonly IClipboard clipboard;
+    readonly ILauncher launcher;
 
-    public WeatherTab(WeatherService weather, ChipTabHost host, WeatherTabLocalized l)
+    public WeatherTab(WeatherService weather, ChipTabHost host, IClipboard clipboard, ILauncher launcher, WeatherTabLocalized l)
     {
         var openSettings = host.OpenSettings;
         this.l = l;
+        this.clipboard = clipboard;
+        this.launcher = launcher;
         this.Spacing = 10;
 
         if (weather.Places.Count == 0)
@@ -66,9 +70,9 @@ sealed class WeatherTab : VerticalStackLayout
         if (!looking && problem is not { CanRetry: false })
             actions.Children.Add(Ui.Chip(problem == null ? this.l.UseMyLocation : this.l.TryAgain, () => _ = weather.UseMyLocationAsync(), selected: true, symbol: "location.fill"));
         if (problem?.Command is { } copied)
-            actions.Children.Add(Ui.Chip(this.l.CopyCommand, () => _ = Clipboard.Default.SetTextAsync(copied), symbol: "doc.on.doc"));
+            actions.Children.Add(Ui.Chip(this.l.CopyCommand, () => _ = this.clipboard.SetTextAsync(copied), symbol: "doc.on.doc"));
         if (problem?.Help is { } help)
-            actions.Children.Add(Ui.Chip(this.l.HowToFix, () => _ = Launcher.Default.OpenAsync(help), symbol: "questionmark.circle"));
+            actions.Children.Add(Ui.Chip(this.l.HowToFix, () => _ = this.launcher.OpenAsync(help), symbol: "questionmark.circle"));
         actions.Children.Add(Ui.Chip(this.l.AddACity, openSettings, symbol: "plus"));
         content.Children.Add(actions);
         return Ui.Card(content, new Thickness(14, 12));

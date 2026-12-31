@@ -16,7 +16,7 @@ namespace Notcho.Linux;
 /// windows out of the picture, so the notch and the panel can be in it.
 /// </remarks>
 [Singleton]
-sealed class LinuxScreenFeed(IDisplayLayout layout) : IScreenFeed
+sealed class LinuxScreenFeed(IDisplayLayout layout, IDispatcher dispatcher) : IScreenFeed
 {
     /// <summary>How much a JPEG gives up for size (0 to 100): enough to read a window's text.</summary>
     const int Quality = 72;
@@ -32,7 +32,7 @@ sealed class LinuxScreenFeed(IDisplayLayout layout) : IScreenFeed
     /// </remarks>
     public async Task<ScreenFrame> LookAsync(IReadOnlyCollection<string> hiddenApps, CancellationToken cancellationToken)
     {
-        var displays = await MainThread.InvokeOnMainThreadAsync(layout.Displays);
+        var displays = await dispatcher.DispatchAsync(layout.Displays);
         if (displays.Count == 0)
             throw new InvalidOperationException("There's no display to look at.");
         var path = await LinuxScreenCapture.TakeAsync(interactive: false, cancellationToken);

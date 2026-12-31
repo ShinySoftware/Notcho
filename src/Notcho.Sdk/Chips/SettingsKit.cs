@@ -574,9 +574,10 @@ public static class SettingsKit
     /// A small coloured caption over a rounded text box, for a compact form of several boxes in one custom cell with a
     /// button that adds or saves (never Return: on the AppKit head a box sends Completed when it loses focus too). Given <paramref name="link"/>, the box has a button at its end
     /// that opens where what's typed leads (shown only while it leads somewhere: a profile, to check a handle), and the returned action shows or hides
-    /// it again when something else it reads changes.
+    /// it again when something else it reads changes. The button opens through <paramref name="launcher"/>, the head's, and is
+    /// there only with one.
     /// </summary>
-    public static (View View, Entry Entry, Action Relink) FormField(string caption, Color tint, string value, string placeholder, string id, Func<string, string?>? link = null, string? linkHint = null)
+    public static (View View, Entry Entry, Action Relink) FormField(string caption, Color tint, string value, string placeholder, string id, Func<string, string?>? link = null, string? linkHint = null, ILauncher? launcher = null)
     {
         var entry = new Entry
         {
@@ -596,12 +597,12 @@ public static class SettingsKit
             Children = { entry }
         };
         var relink = () => { };
-        if (link != null)
+        if (link != null && launcher != null)
         {
             var open = Ui.SymbolButton("arrow.up.right", () =>
             {
                 if (link(entry.Text ?? "") is { } url)
-                    TabParts.Open(url);
+                    TabParts.Open(launcher, url);
             }, 11, tint, linkHint, padding: new Thickness(4), id: id + "-open");
             if (linkHint != null)
                 ToolTipProperties.SetText(open, linkHint);

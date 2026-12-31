@@ -24,7 +24,7 @@ public sealed class UptimeChip : NotchoChip
         chip.Services.AddStronglyTypedLocalizations();
         chip.Services.AddSingleton<INotchAttention>(sp => sp.GetRequiredService<UptimeService>());
         chip.Settings<UptimeSettings>();
-        chip.Tab((sp, host) => new UptimeTab(sp.GetRequiredService<UptimeService>(), host.OpenSettings, sp.GetRequiredService<UptimeTabLocalized>(), sp.GetRequiredService<UptimeChipLocalized>()), t =>
+        chip.Tab((sp, host) => new UptimeTab(sp.GetRequiredService<UptimeService>(), host.OpenSettings, sp.GetRequiredService<UptimeTabLocalized>(), sp.GetRequiredService<UptimeChipLocalized>(), sp.GetRequiredService<ILauncher>()), t =>
         {
             t.Id = UptimeService.TabId;
             t.Symbol = "waveform.path.ecg";

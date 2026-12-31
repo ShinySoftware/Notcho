@@ -24,6 +24,7 @@ namespace Notcho.Windows;
 /// </remarks>
 sealed class WindowsVirtualDisplayWindow : IVirtualDisplayWindow
 {
+    readonly IDispatcher dispatcher;
     const int FramesPerSecond = 30;
     const string ClassName = "NotchoVirtualDisplay";
     const uint WmDestroy = 0x0002;
@@ -76,8 +77,9 @@ sealed class WindowsVirtualDisplayWindow : IVirtualDisplayWindow
     bool closed;
     AirPlayWindowSize chosen = AirPlayWindowSize.Fit;
 
-    public WindowsVirtualDisplayWindow(string device, VirtualDisplaySpec spec, WindowsVirtualDisplaysLocalized l)
+    public WindowsVirtualDisplayWindow(string device, VirtualDisplaySpec spec, IDispatcher dispatcher, WindowsVirtualDisplaysLocalized l)
     {
+        this.dispatcher = dispatcher;
         this.device = device;
         this.spec = spec;
         this.l = l;
@@ -301,7 +303,7 @@ sealed class WindowsVirtualDisplayWindow : IVirtualDisplayWindow
                     return IntPtr.Zero;
                 case WmClose:
                     // The service closes it (and lets go of the capture) when it hears; the display stays.
-                    MainThread.BeginInvokeOnMainThread(() => owner.Closed?.Invoke(owner, EventArgs.Empty));
+                    owner.dispatcher.Dispatch(() => owner.Closed?.Invoke(owner, EventArgs.Empty));
                     return IntPtr.Zero;
                 case WmDestroy:
                     return IntPtr.Zero;
@@ -353,7 +355,7 @@ sealed class WindowsVirtualDisplayWindow : IVirtualDisplayWindow
         {
             this.Problem = ex.Message;
         }
-        MainThread.BeginInvokeOnMainThread(() => this.Changed?.Invoke(this, EventArgs.Empty));
+        this.dispatcher.Dispatch(() => this.Changed?.Invoke(this, EventArgs.Empty));
     }
 
     /// <summary>

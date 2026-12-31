@@ -12,13 +12,13 @@ namespace Notcho.Services;
 /// line, for the next link); Escape or clicking away adds nothing.
 /// </summary>
 [Singleton]
-public sealed class EpisodeLinkEntry(IQuickEntryService quickEntry, EpisodeService episodes, Notcho.Services.EpisodeLinkEntryLocalized l)
+public sealed class EpisodeLinkEntry(IQuickEntryService quickEntry, EpisodeService episodes, IClipboard clipboard, Notcho.Services.EpisodeLinkEntryLocalized l)
 {
     public void Show() => _ = this.ShowAsync();
 
     async Task ShowAsync()
     {
-        var pasted = Clipboard.Default.HasText ? await Clipboard.Default.GetTextAsync() : null;
+        var pasted = clipboard.HasText ? await clipboard.GetTextAsync() : null;
         var links = EpisodeText.Links(pasted);
         EntryWindow.Show(quickEntry, 560, () => this.Form(links.Count > 0 ? String.Join('\n', links) : ""));
     }

@@ -41,6 +41,7 @@ public sealed class MinutesService
     readonly MinutesSettings settings;
     readonly IFileDialogs? dialogs;
     readonly IDispatcher dispatcher;
+    readonly IClipboard clipboard;
     readonly TimeProvider time;
     readonly MinutesServiceLocalized l;
     readonly ILogger logger;
@@ -68,11 +69,12 @@ public sealed class MinutesService
         MinutesSettings settings,
         IEnumerable<IFileDialogs> dialogs,
         IDispatcher dispatcher,
+        IClipboard clipboard,
         TimeProvider time,
         Notcho.Services.MinutesServiceLocalized l,
         ILogger<MinutesService> logger,
         GuideMarks? guide = null)
-        : this(recorders, transcribers, chats, sinks, calendars, settings, dialogs, dispatcher, time, l, logger, guide,
+        : this(recorders, transcribers, chats, sinks, calendars, settings, dialogs, dispatcher, clipboard, time, l, logger, guide,
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Notcho", "Minutes"))
     {
     }
@@ -87,6 +89,7 @@ public sealed class MinutesService
         MinutesSettings settings,
         IEnumerable<IFileDialogs> dialogs,
         IDispatcher dispatcher,
+        IClipboard clipboard,
         TimeProvider time,
         MinutesServiceLocalized l,
         ILogger<MinutesService> logger,
@@ -101,6 +104,7 @@ public sealed class MinutesService
         this.settings = settings;
         this.dialogs = dialogs.FirstOrDefault();
         this.dispatcher = dispatcher;
+        this.clipboard = clipboard;
         this.time = time;
         this.l = l;
         this.logger = logger;
@@ -471,7 +475,7 @@ public sealed class MinutesService
     /// <summary>Puts text on the clipboard, and shows <paramref name="key"/>'s button ticked for a moment.</summary>
     public void Copy(string key, string text)
     {
-        _ = Clipboard.Default.SetTextAsync(text);
+        _ = this.clipboard.SetTextAsync(text);
         this.Copied = key;
         var token = ++this.copiedToken;
         this.Raise();

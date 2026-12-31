@@ -14,15 +14,17 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
 
     readonly VoiceNotesService notes;
     readonly NotesTabLocalized l;
+    readonly IClipboard clipboard;
     readonly CapsuleDrawable meter = new() { Fill = Ui.Red };
     readonly GraphicsView meterView;
     readonly Label elapsed;
     readonly Label live;
 
-    public NotesTab(VoiceNotesService notes, FileTrayService tray, NotesTabLocalized l)
+    public NotesTab(VoiceNotesService notes, FileTrayService tray, IClipboard clipboard, NotesTabLocalized l)
     {
         this.notes = notes;
         this.l = l;
+        this.clipboard = clipboard;
         this.Spacing = 10;
 
         var recording = notes.IsRecording;
@@ -200,7 +202,7 @@ sealed class NotesTab : VerticalStackLayout, ILiveView, IDisposable
             ? Ui.SymbolButton(error != null ? "arrow.clockwise" : "text.bubble", () => _ = notes.TranscribeAsync(note), 10, Ui.Secondary, error != null ? this.l.TryAgain : this.l.Transcribe, padding: new Thickness(4))
             : null;
         View? copy = text is { Length: > 0 } words
-            ? Ui.SymbolButton("doc.on.doc", () => _ = Clipboard.Default.SetTextAsync(words), 10, Ui.Secondary, this.l.CopyTranscript, padding: new Thickness(4))
+            ? Ui.SymbolButton("doc.on.doc", () => _ = this.clipboard.SetTextAsync(words), 10, Ui.Secondary, this.l.CopyTranscript, padding: new Thickness(4))
             : null;
 
         var message = notes.IsTranscribing(note) ? this.l.Transcribing

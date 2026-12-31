@@ -13,6 +13,7 @@ namespace Notcho.Views;
 /// </summary>
 sealed class UptimeTab : VerticalStackLayout
 {
+    readonly ILauncher launcher;
     const double ListHeight = 330;
     const double RowHeight = 40;
 
@@ -21,8 +22,9 @@ sealed class UptimeTab : VerticalStackLayout
 
     readonly UptimeChipLocalized words;
 
-    public UptimeTab(UptimeService uptime, Action openSettings, UptimeTabLocalized l, UptimeChipLocalized words)
+    public UptimeTab(UptimeService uptime, Action openSettings, UptimeTabLocalized l, UptimeChipLocalized words, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.uptime = uptime;
         this.l = l;
         this.words = words;
@@ -142,7 +144,7 @@ sealed class UptimeTab : VerticalStackLayout
         return TabParts.Row(grid, () =>
         {
             if (watch.Kind == UptimeKind.Page)
-                TabParts.Open(watch.Target);
+                TabParts.Open(this.launcher, watch.Target);
             else
                 this.uptime.CheckNow(watch.Id);
         }, description);

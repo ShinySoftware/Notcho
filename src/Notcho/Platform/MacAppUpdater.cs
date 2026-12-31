@@ -30,8 +30,13 @@ sealed class MacAppUpdater : IAppUpdater
 {
     readonly HttpClient http = new() { Timeout = TimeSpan.FromMinutes(10) };
     readonly MacAppUpdaterLocalized l;
+    readonly IDispatcher dispatcher;
 
-    public MacAppUpdater(Notcho.MacOS.MacAppUpdaterLocalized l) => this.l = l;
+    public MacAppUpdater(Notcho.MacOS.MacAppUpdaterLocalized l, IDispatcher dispatcher)
+    {
+        this.l = l;
+        this.dispatcher = dispatcher;
+    }
 
     public string AssetName(string version) => $"Notcho-{version}.zip";
 
@@ -110,7 +115,7 @@ sealed class MacAppUpdater : IAppUpdater
         }
 
         // The script is waiting for this process to go.
-        await MainThread.InvokeOnMainThreadAsync(() => NSApplication.SharedApplication.Terminate(null));
+        await this.dispatcher.DispatchAsync(() => NSApplication.SharedApplication.Terminate(null));
     }
 
     async Task DownloadAsync(Uri url, string path, IProgress<double> progress, CancellationToken cancellationToken)

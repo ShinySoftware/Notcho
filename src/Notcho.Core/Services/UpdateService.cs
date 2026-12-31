@@ -54,9 +54,12 @@ public sealed class UpdateService
     /// <summary>A release whose automatic install failed: it's shown instead, and not tried again by itself this run.</summary>
     string? autoFailed;
 
-    public UpdateService(AppSettings settings, IEnumerable<IAppUpdater> updaters, IDispatcher dispatcher, TimeProvider time, ChipRegistry chips, ILogger<UpdateService> logger)
+    public UpdateService(AppSettings settings, IEnumerable<IAppUpdater> updaters, IDispatcher dispatcher, TimeProvider time, ChipRegistry chips, IAppInfo app, ILogger<UpdateService> logger)
     {
         this.settings = settings;
+        this.CurrentVersion = Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion is { Length: > 0 } v
+            ? v.Split('+')[0]
+            : app.VersionString;
         this.updater = updaters.FirstOrDefault();
         this.dispatcher = dispatcher;
         this.time = time;
@@ -79,10 +82,7 @@ public sealed class UpdateService
     /// The running version. A release build is stamped with its whole tag (1.2.0-beta2) as the
     /// informational version; the bundle's own version can only hold the numbers.
     /// </summary>
-    public string CurrentVersion { get; } =
-        Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion is { Length: > 0 } v
-            ? v.Split('+')[0]
-            : AppInfo.VersionString;
+    public string CurrentVersion { get; }
 
     /// <summary>A newer release than this one, or null.</summary>
     public AppRelease? Available { get; private set; }

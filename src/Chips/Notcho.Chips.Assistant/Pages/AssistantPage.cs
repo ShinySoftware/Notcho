@@ -37,6 +37,7 @@ sealed class AssistantPage : ChipSettingsPage
     /// <summary>What the screen's tools need the system to allow, asked for in their section.</summary>
     readonly IReadOnlyList<IChipPermission> screenPermissions;
     readonly AssistantPageLocalized l;
+    readonly ILauncher launcher;
     /// <summary>The person's own instructions and saved prompts.</summary>
     readonly AssistantPromptsSections prompts;
     /// <summary>This month's use of each service, and each service's prices.</summary>
@@ -71,8 +72,10 @@ sealed class AssistantPage : ChipSettingsPage
         ScreenControlsPermission controlsPermission,
         AssistantPageLocalized l,
         AssistantPromptsSections prompts,
-        AssistantCostsSection costs)
+        AssistantCostsSection costs,
+        ILauncher launcher)
     {
+        this.launcher = launcher;
         this.costs = costs;
         this.prompts = prompts;
         this.screen = sources.OfType<ScreenTools>().FirstOrDefault(s => s.IsSupported);
@@ -251,7 +254,7 @@ sealed class AssistantPage : ChipSettingsPage
             modelsError = null;
         }, password: true));
         if (info.KeysUrl is { } url)
-            section.Cells.Add(Button(this.l.GetKey, () => _ = Launcher.Default.OpenAsync(new Uri(url))));
+            section.Cells.Add(Button(this.l.GetKey, () => _ = this.launcher.OpenAsync(new Uri(url))));
     }
 
     /// <summary>Copilot's sign-in: signed in (with Sign out), the code to type while it's waited for, or Sign in.</summary>
@@ -267,7 +270,7 @@ sealed class AssistantPage : ChipSettingsPage
                 IconSource = Ui.SymbolSource("person.badge.key.fill", 16, Ui.Blue),
                 IsSelectable = false
             });
-            section.Cells.Add(Button(this.l.OpenGitHub, () => _ = Launcher.Default.OpenAsync(new Uri(state.Url!))));
+            section.Cells.Add(Button(this.l.OpenGitHub, () => _ = this.launcher.OpenAsync(new Uri(state.Url!))));
             section.Cells.Add(Button(this.l.Cancel, () => this.copilot.Cancel(provider.Id)));
             return;
         }

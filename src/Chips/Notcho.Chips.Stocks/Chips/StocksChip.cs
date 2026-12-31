@@ -15,7 +15,7 @@ public sealed class StocksChip : NotchoChip
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<StocksSettings>();
         chip.Services.AddSingleton<StocksRefresh>();
-        chip.Tab((sp, host) => new StocksTab(sp.GetRequiredService<StocksService>(), host.OpenSettings, sp.GetRequiredService<StocksTabLocalized>()), t =>
+        chip.Tab((sp, host) => new StocksTab(sp.GetRequiredService<StocksService>(), host.OpenSettings, sp.GetRequiredService<StocksTabLocalized>(), sp.GetRequiredService<ILauncher>()), t =>
         {
             t.Id = "Stocks";
             t.Symbol = "chart.line.uptrend.xyaxis";

@@ -53,8 +53,8 @@ sealed partial class CoreSettingsPage
             HorizontalOptions = LayoutOptions.Center,
             Children =
             {
-                Chip("shinylib.net", () => _ = Launcher.OpenAsync("https://www.shinylib.net"), tint: SettingsLook.Cheese, symbol: "globe"),
-                Chip("github.com/shinyorg", () => _ = Launcher.OpenAsync("https://github.com/shinyorg"), tint: SettingsLook.Cheese, symbol: "chevron.left.forwardslash.chevron.right")
+                Chip("shinylib.net", () => _ = this.launcher.OpenAsync("https://www.shinylib.net"), tint: SettingsLook.Cheese, symbol: "globe"),
+                Chip("github.com/shinyorg", () => _ = this.launcher.OpenAsync("https://github.com/shinyorg"), tint: SettingsLook.Cheese, symbol: "chevron.left.forwardslash.chevron.right")
             }
         };
 
@@ -78,7 +78,7 @@ sealed partial class CoreSettingsPage
             {
                 maker,
                 Logo("Notcho.ShinyLogo.png", ShinySoftLogoWidth, 272.0 / 800),
-                Chip("shinysoft.biz", () => _ = Launcher.OpenAsync("https://shinysoft.biz"), symbol: "sparkles")
+                Chip("shinysoft.biz", () => _ = this.launcher.OpenAsync("https://shinysoft.biz"), symbol: "sparkles")
             }
         };
         var footer = new VerticalStackLayout { Padding = new Thickness(0, 6), WidthRequest = CellContentWidth, Children = { made } };
@@ -107,7 +107,7 @@ sealed partial class CoreSettingsPage
             Title = library.Name,
             Description = String.Join(" · ", details),
             AutomationId = $"License.{library.Name}",
-            Command = new Command(() => _ = Launcher.OpenAsync(url))
+            Command = new Command(() => _ = this.launcher.OpenAsync(url))
         };
     }
 

@@ -22,7 +22,7 @@ public sealed class ContactsChip : NotchoChip
         chip.Requires(DavLibrary.ChipId);
         chip.Settings<ContactsSettings>();
         chip.SettingsPage<ContactsPage>();
-        chip.Tab((sp, _) => new ContactsTab(sp.GetRequiredService<ContactsService>(), sp.GetRequiredService<ContactSearch>().Show, sp.GetRequiredService<ContactsTabLocalized>()), t =>
+        chip.Tab((sp, _) => new ContactsTab(sp.GetRequiredService<ContactsService>(), sp.GetRequiredService<ContactSearch>().Show, sp.GetRequiredService<IClipboard>(), sp.GetRequiredService<ContactsTabLocalized>(), sp.GetRequiredService<ILauncher>()), t =>
         {
             t.Id = "Contacts";
             t.Symbol = "person.crop.circle";

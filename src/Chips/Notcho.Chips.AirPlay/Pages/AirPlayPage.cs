@@ -25,14 +25,16 @@ sealed class AirPlayPage : ChipSettingsPage
     readonly AirPlaySettings settings;
     readonly AirPlayService receiver;
     readonly AirPlayPageLocalized l;
+    readonly ILauncher launcher;
     SettingsPageHost page = null!;
     /// <summary>The name box's form: saved by Save or Return, never as it's typed.</summary>
     static readonly SettingsForm form = new();
     /// <summary>The status line of the page as last built, kept current while the page shows.</summary>
     LabelCell? status;
 
-    public AirPlayPage(AirPlaySettings settings, AirPlayService receiver, Notcho.Pages.AirPlayPageLocalized l)
+    public AirPlayPage(AirPlaySettings settings, AirPlayService receiver, ILauncher launcher, Notcho.Pages.AirPlayPageLocalized l)
     {
+        this.launcher = launcher;
         this.settings = settings;
         this.receiver = receiver;
         this.l = l;
@@ -87,7 +89,7 @@ sealed class AirPlayPage : ChipSettingsPage
         var status = this.status = new LabelCell { Title = this.AirPlayStatus(settings, receiver), Description = "", IconSource = Ui.SymbolSource("dot.radiowaves.left.and.right", 16, Ui.Secondary), IsSelectable = false };
         section.Cells.Add(status);
 
-        section.Cells.Add(Button(this.l.AirPlayOpenLog, () => _ = Launcher.OpenAsync(new OpenFileRequest(this.l.AirPlayOpenLog, new ReadOnlyFile(AirPlayService.LogPath)))));
+        section.Cells.Add(Button(this.l.AirPlayOpenLog, () => _ = this.launcher.OpenAsync(new OpenFileRequest(this.l.AirPlayOpenLog, new ReadOnlyFile(AirPlayService.LogPath)))));
         return section;
     }
 

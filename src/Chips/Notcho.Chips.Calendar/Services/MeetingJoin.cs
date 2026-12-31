@@ -10,19 +10,24 @@ namespace Notcho.Services;
 [Singleton]
 public sealed class MeetingJoin
 {
+    readonly ILauncher launcher;
     readonly ILogger logger;
 
-    public MeetingJoin(ILogger<MeetingJoin> logger) => this.logger = logger;
+    public MeetingJoin(ILauncher launcher, ILogger<MeetingJoin> logger)
+    {
+        this.launcher = launcher;
+        this.logger = logger;
+    }
 
     public void Join(MeetingLink link) => _ = this.JoinAsync(link);
 
     public async Task JoinAsync(MeetingLink link)
     {
-        if (link.App is { } app && await TryOpenAppAsync(app).ConfigureAwait(true))
+        if (link.App is { } app && await this.TryOpenAppAsync(app).ConfigureAwait(true))
             return;
         try
         {
-            await Launcher.OpenAsync(link.Web).ConfigureAwait(true);
+            await this.launcher.OpenAsync(link.Web).ConfigureAwait(true);
         }
         catch (Exception ex)
         {
@@ -31,11 +36,11 @@ public sealed class MeetingJoin
     }
 
     /// <summary>Opens the app's own link when the app is there; false when it isn't, or the platform can't tell.</summary>
-    static async Task<bool> TryOpenAppAsync(Uri app)
+    async Task<bool> TryOpenAppAsync(Uri app)
     {
         try
         {
-            return await Launcher.CanOpenAsync(app).ConfigureAwait(true) && await Launcher.OpenAsync(app).ConfigureAwait(true);
+            return await this.launcher.CanOpenAsync(app).ConfigureAwait(true) && await this.launcher.OpenAsync(app).ConfigureAwait(true);
         }
         catch
         {

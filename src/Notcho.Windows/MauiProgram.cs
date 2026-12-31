@@ -19,6 +19,11 @@ public static class MauiProgram
             .AddNotchoDefaultChips()
             .UseNotchMirror()
             .UseNotchAirPlay();
+        // MAUI's essentials for WinUI aren't put in the container as the Mac's and Linux's heads put theirs: everything takes
+        // them from there, never from the statics, so they're registered here (the one place their statics are read).
+        builder.Services.TryAddSingleton(Microsoft.Maui.ApplicationModel.DataTransfer.Clipboard.Default);
+        builder.Services.TryAddSingleton(Microsoft.Maui.ApplicationModel.Launcher.Default);
+        builder.Services.TryAddSingleton(Microsoft.Maui.ApplicationModel.AppInfo.Current);
         // What's beside the open panel's neck is left out of the notch's window, so the desktop shows there.
         NotchWindowCutout.Register(builder);
         // The slide show's surfaces: SkiaSharp's views (its SKCanvasView handler for WinUI).

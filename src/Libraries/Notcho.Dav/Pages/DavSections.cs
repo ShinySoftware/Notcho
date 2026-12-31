@@ -16,7 +16,7 @@ namespace Notcho.Pages;
 /// pages, since a device signs in once for both.
 /// </summary>
 [Singleton]
-public sealed class DavSections(DavService dav, DavSettings settings, Notcho.Pages.DavSectionsLocalized l)
+public sealed class DavSections(DavService dav, DavSettings settings, IClipboard clipboard, Notcho.Pages.DavSectionsLocalized l)
 {
     /// <summary>The port box's form, shared by the Contacts and Calendar pages as the port is.</summary>
     static readonly SettingsForm form = new();
@@ -141,6 +141,6 @@ public sealed class DavSections(DavService dav, DavSettings settings, Notcho.Pag
         Title = title,
         Description = value,
         IsSelectable = false,
-        CustomContent = Chip(l.Copy, () => _ = Clipboard.Default.SetTextAsync(value), symbol: "doc.on.doc")
+        CustomContent = Chip(l.Copy, () => _ = clipboard.SetTextAsync(value), symbol: "doc.on.doc")
     };
 }

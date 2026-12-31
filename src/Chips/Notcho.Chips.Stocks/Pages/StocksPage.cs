@@ -18,13 +18,15 @@ namespace Notcho.Pages;
 
 sealed class StocksPage : ChipSettingsPage
 {
+    readonly ILauncher launcher;
     readonly StocksService stocks;
     readonly StocksPageLocalized l;
     readonly StocksSettings settings;
     SettingsPageHost page = null!;
 
-    public StocksPage(StocksService stocks, StocksSettings settings, Notcho.Pages.StocksPageLocalized l)
+    public StocksPage(StocksService stocks, StocksSettings settings, Notcho.Pages.StocksPageLocalized l, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.settings = settings;
         this.stocks = stocks;
         this.l = l;
@@ -127,12 +129,12 @@ sealed class StocksPage : ChipSettingsPage
         return button;
     }
 
-    static CommandCell Link(string title, string description, string url)
+    CommandCell Link(string title, string description, string url)
         => new()
         {
             Title = title,
             Description = description,
             IconSource = Ui.SymbolSource("arrow.up.right", 16, Ui.Blue),
-            Command = new Command(() => TabParts.Open(url))
+            Command = new Command(() => TabParts.Open(this.launcher, url))
         };
 }

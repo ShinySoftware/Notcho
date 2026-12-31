@@ -18,6 +18,7 @@ namespace Notcho.Views;
 /// </remarks>
 sealed class ClipboardTab : Grid
 {
+    readonly ILauncher launcher;
     /// <summary>Columns of cards across the panel.</summary>
     const int ColumnsShown = 4;
     const double Gap = 8;
@@ -46,8 +47,9 @@ sealed class ClipboardTab : Grid
     /// <summary>Labels whose line count follows the tile height, with the lines the rest of their tile takes.</summary>
     readonly List<(Label Label, double Taken)> fitted = [];
 
-    public ClipboardTab(ClipboardService clipboard, SnippetService snippets, ChipTabHost host, TimeProvider time, ClipboardTabLocalized l)
+    public ClipboardTab(ClipboardService clipboard, SnippetService snippets, ChipTabHost host, TimeProvider time, ClipboardTabLocalized l, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.clipboard = clipboard;
         this.snippets = snippets;
         this.host = host;
@@ -592,7 +594,7 @@ sealed class ClipboardTab : Grid
 
         var menu = new MenuFlyout { Item(this.l.Copy, () => this.clipboard.Pick(item.Id)) };
         if (kind == ClipboardKind.Link)
-            menu.Add(Item(this.l.OpenLink, () => TabParts.Open(item.Text.Trim().StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? "https://" + item.Text.Trim() : item.Text.Trim())));
+            menu.Add(Item(this.l.OpenLink, () => TabParts.Open(this.launcher, item.Text.Trim().StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? "https://" + item.Text.Trim() : item.Text.Trim())));
         menu.Add(new MenuFlyoutSeparator());
         menu.Add(Item(item.Pinned ? this.l.Unpin : this.l.Pin, () => this.clipboard.TogglePin(item.Id)));
         menu.Add(Item(this.l.Delete, () => this.clipboard.Delete(item.Id)));

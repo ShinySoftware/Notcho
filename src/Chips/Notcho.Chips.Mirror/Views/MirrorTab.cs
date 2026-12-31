@@ -41,6 +41,7 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
 
     readonly MirrorSettings settings;
     readonly MirrorTabLocalized l;
+    readonly ILauncher launcher;
     readonly FileTrayService tray;
     readonly PhotoRequests photos;
     readonly ChipTabHost host;
@@ -76,13 +77,14 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     /// <summary>The panel replaced this body: ConnectAsync, still awaiting, stops rather than starting a camera nobody sees.</summary>
     bool disposed;
 
-    public MirrorTab(MirrorSettings settings, FileTrayService tray, PhotoRequests photos, ChipTabHost host, ICameraControls? controls, ISystemEdgeLight? edgeLight, MirrorTabLocalized l)
+    public MirrorTab(MirrorSettings settings, FileTrayService tray, PhotoRequests photos, ChipTabHost host, ICameraControls? controls, ISystemEdgeLight? edgeLight, ILauncher launcher, MirrorTabLocalized l)
     {
         this.photos = photos;
         this.host = host;
         this.edgeLight = edgeLight?.IsSupported == true ? edgeLight : null;
         this.settings = settings;
         this.l = l;
+        this.launcher = launcher;
         this.tray = tray;
         this.controls = controls;
         this.Spacing = 10;
@@ -529,7 +531,7 @@ sealed class MirrorTab : VerticalStackLayout, IDisposable
     void OpenLink()
     {
         if (this.link is { } uri)
-            _ = Launcher.OpenAsync(uri);
+            _ = this.launcher.OpenAsync(uri);
     }
 
     /// <summary>What the platform said went wrong; a COM error can come with no text, only its HRESULT.</summary>

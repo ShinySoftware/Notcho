@@ -11,16 +11,20 @@ namespace Notcho.Views;
 /// </summary>
 sealed class ContactsTab : VerticalStackLayout, IDisposable
 {
+    readonly ILauncher launcher;
     const double ListHeight = 320;
     const double AvatarSize = 30;
 
     readonly ContactsService contacts;
     readonly ContactsTabLocalized l;
+    readonly IClipboard clipboard;
 
-    public ContactsTab(ContactsService contacts, Action search, ContactsTabLocalized l)
+    public ContactsTab(ContactsService contacts, Action search, IClipboard clipboard, ContactsTabLocalized l, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.contacts = contacts;
         this.l = l;
+        this.clipboard = clipboard;
         this.Spacing = 10;
         // Keeps the list while this body shows; let go in Dispose (the panel disposes each body it replaces).
         contacts.Hold();
@@ -166,15 +170,15 @@ sealed class ContactsTab : VerticalStackLayout, IDisposable
             var number = phone.Number!;
             var dial = new string(number.Where(c => Char.IsDigit(c) || c == '+').ToArray());
             rows.Children.Add(Detail(this.Kind(phone.Label, phone.Type.ToString()), number,
-                ("phone.fill", this.l.Call, () => TabParts.Open("tel:" + dial)),
-                ("message.fill", this.l.Message, () => TabParts.Open("sms:" + dial)),
+                ("phone.fill", this.l.Call, () => TabParts.Open(this.launcher, "tel:" + dial)),
+                ("message.fill", this.l.Message, () => TabParts.Open(this.launcher, "sms:" + dial)),
                 ("doc.on.doc", this.l.Copy, () => Copy(number))));
         }
         foreach (var email in contact.Emails.Where(e => !String.IsNullOrWhiteSpace(e.Address)))
         {
             var address = email.Address!;
             rows.Children.Add(Detail(this.Kind(email.Label, email.Type.ToString()), address,
-                ("envelope.fill", this.l.Email, () => TabParts.Open("mailto:" + address)),
+                ("envelope.fill", this.l.Email, () => TabParts.Open(this.launcher, "mailto:" + address)),
                 ("doc.on.doc", this.l.Copy, () => Copy(address))));
         }
         var addresses = contact.Addresses
@@ -183,14 +187,14 @@ sealed class ContactsTab : VerticalStackLayout, IDisposable
         foreach (var (kind, lines) in addresses)
         {
             rows.Children.Add(Detail(kind, lines,
-                ("map.fill", this.l.ShowOnMap, () => TabParts.Open("https://maps.apple.com/?q=" + Uri.EscapeDataString(lines))),
+                ("map.fill", this.l.ShowOnMap, () => TabParts.Open(this.launcher, "https://maps.apple.com/?q=" + Uri.EscapeDataString(lines))),
                 ("doc.on.doc", this.l.Copy, () => Copy(lines))));
         }
         foreach (var site in contact.Websites.Where(w => !String.IsNullOrWhiteSpace(w.Url)))
         {
             var url = site.Url!;
             var full = url.Contains("://", StringComparison.Ordinal) ? url : "https://" + url;
-            rows.Children.Add(Detail(this.l.Website, url, ("arrow.up.right", this.l.Open, () => TabParts.Open(full))));
+            rows.Children.Add(Detail(this.l.Website, url, ("arrow.up.right", this.l.Open, () => TabParts.Open(this.launcher, full))));
         }
         foreach (var date in contact.Dates.Where(d => d.Type == ContactDateType.Birthday))
             rows.Children.Add(Detail(this.l.Birthday, date.Date.ToString(date.HasYear ? this.l.BirthdayWithYearPattern : this.l.BirthdayPattern)));
@@ -247,7 +251,7 @@ sealed class ContactsTab : VerticalStackLayout, IDisposable
         _ => name
     };
 
-    static void Copy(string text) => _ = Clipboard.Default.SetTextAsync(text);
+    void Copy(string text) => _ = this.clipboard.SetTextAsync(text);
 
     static View Avatar(Contact contact, double size)
     {

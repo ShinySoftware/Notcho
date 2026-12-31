@@ -18,13 +18,15 @@ namespace Notcho.Pages;
 
 sealed class SocialPage : ChipSettingsPage
 {
+    readonly ILauncher launcher;
     readonly SocialService social;
     readonly Secrets secrets;
     readonly SocialPageLocalized l;
     SettingsPageHost page = null!;
 
-    public SocialPage(SocialService social, Secrets secrets, Notcho.Pages.SocialPageLocalized l)
+    public SocialPage(SocialService social, Secrets secrets, Notcho.Pages.SocialPageLocalized l, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.social = social;
         this.secrets = secrets;
         this.l = l;
@@ -69,7 +71,7 @@ sealed class SocialPage : ChipSettingsPage
             var buttons = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
             if (SocialService.ProfileUrl(account.Network, account.Handle) is { } url)
             {
-                var open = Ui.SymbolButton("arrow.up.right", () => TabParts.Open(url), 12, Ui.Blue, this.l.FeedOpenProfile);
+                var open = Ui.SymbolButton("arrow.up.right", () => TabParts.Open(this.launcher, url), 12, Ui.Blue, this.l.FeedOpenProfile);
                 ToolTipProperties.SetText(open, this.l.FeedOpenProfile);
                 buttons.Children.Add(open);
             }
@@ -100,7 +102,7 @@ sealed class SocialPage : ChipSettingsPage
         var categoryHint = categories.Count > 0 ? this.l.FeedCategoryExampleFormat(String.Join(", ", categories.Take(3))) : this.l.FeedCategoryPlaceholder;
         // The handle's page follows the network picked as well as what's typed.
         var (handleView, handle, relink) = FormField(this.l.FeedHandle, Ui.Text, socialHandle, this.l.FeedHandlePlaceholder, "social-add-handle",
-            typed => SocialService.ProfileUrl(socialNetwork, typed), this.l.FeedOpenProfile);
+            typed => SocialService.ProfileUrl(socialNetwork, typed), this.l.FeedOpenProfile, this.launcher);
         var (categoryView, category, _) = FormField(this.l.FeedCategory, Ui.Text, socialCategory, categoryHint, "social-add-category");
 
         var pills = ChoicePills([(SocialNetwork.Bluesky, "Bluesky"), (SocialNetwork.X, "X")], socialNetwork, n =>
@@ -180,13 +182,13 @@ sealed class SocialPage : ChipSettingsPage
     }
 
     /// <summary>A row that opens a page in the browser: where an account or a token is made.</summary>
-    static CommandCell Link(string title, string description, string url)
+    CommandCell Link(string title, string description, string url)
         => new()
         {
             Title = title,
             Description = description,
             IconSource = Ui.SymbolSource("arrow.up.right", 16, Ui.Blue),
-            Command = new Command(() => TabParts.Open(url))
+            Command = new Command(() => TabParts.Open(this.launcher, url))
         };
 
     Button RemoveButton(Action remove)

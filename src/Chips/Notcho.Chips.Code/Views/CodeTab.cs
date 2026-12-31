@@ -10,6 +10,7 @@ namespace Notcho.Views;
 /// </summary>
 sealed class CodeTab : VerticalStackLayout
 {
+    readonly ILauncher launcher;
     const double ListHeight = 320;
     static readonly Color Open = Color.FromArgb("#3FB950");
     static readonly Color Draft = Color.FromArgb("#8B949E");
@@ -20,8 +21,9 @@ sealed class CodeTab : VerticalStackLayout
 
     readonly CodeTabLocalized l;
 
-    public CodeTab(CodeService code, RemoteImages images, Action openSettings, TimeProvider time, CodeTabLocalized l)
+    public CodeTab(CodeService code, RemoteImages images, Action openSettings, TimeProvider time, CodeTabLocalized l, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.l = l;
         this.Spacing = 10;
 
@@ -135,7 +137,7 @@ sealed class CodeTab : VerticalStackLayout
 
         var body = new VerticalStackLayout { Spacing = 3, Children = { meta, TabParts.Wrapped(Ui.Label(item.Title, 13, bold: true), 2), by } };
         var kind = item.IsPullRequest ? this.l.PullRequest : this.l.Issue;
-        return TabParts.Row(Lead(symbol, color, body), () => TabParts.Open(item.Link), this.l.ItemDescriptionFormat(kind, item.Number, item.Repo, item.Title));
+        return TabParts.Row(Lead(symbol, color, body), () => TabParts.Open(this.launcher, item.Link), this.l.ItemDescriptionFormat(kind, item.Number, item.Repo, item.Title));
     }
 
     View BuildRow(CodeBuild build, CodeAccount account, bool mixed, DateTimeOffset now)
@@ -176,7 +178,7 @@ sealed class CodeTab : VerticalStackLayout
                 Ui.Label(String.Join(" · ", details), 10, color: build.State == BuildState.Failed ? Failed : Ui.Tertiary)
             }
         };
-        return TabParts.Row(Lead(symbol, color, body), () => TabParts.Open(build.Link), this.l.BuildDescriptionFormat(build.Name, build.Repo, word));
+        return TabParts.Row(Lead(symbol, color, body), () => TabParts.Open(this.launcher, build.Link), this.l.BuildDescriptionFormat(build.Name, build.Repo, word));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -318,7 +320,7 @@ sealed class CodeTab : VerticalStackLayout
 
         var title = TabParts.Wrapped(Ui.Label(n.Title, 13, bold: n.Unread, color: n.Unread ? Ui.Text : Ui.Secondary), 2);
         var body = new VerticalStackLayout { Spacing = 3, Children = { meta, title } };
-        var row = TabParts.Row(Lead(symbol, color, body), () => code.Open(n, TabParts.Open), n.Unread ? this.l.UnreadDescriptionFormat(n.Title, n.Repo) : this.l.NotificationDescriptionFormat(n.Title, n.Repo));
+        var row = TabParts.Row(Lead(symbol, color, body), () => code.Open(n, link => TabParts.Open(this.launcher, link)), n.Unread ? this.l.UnreadDescriptionFormat(n.Title, n.Repo) : this.l.NotificationDescriptionFormat(n.Title, n.Repo));
 
         var dot = new Border
         {

@@ -13,7 +13,7 @@ namespace Notcho.Windows;
 /// running it sees that warning where they expect to.
 /// </summary>
 [Singleton]
-sealed class WindowsAppUpdater : IAppUpdater
+sealed class WindowsAppUpdater(ILauncher launcher) : IAppUpdater
 {
     /// <summary>The installer's name in a release, as the release workflow and Notcho.iss name it.</summary>
     public string AssetName(string version) => $"Notcho-{version}-windows-{Architecture}-setup.exe";
@@ -23,8 +23,8 @@ sealed class WindowsAppUpdater : IAppUpdater
     public async Task InstallAsync(AppRelease release, IProgress<double> progress, CancellationToken cancellationToken)
     {
         // The release was offered only because it carries this computer's installer, so its download is that file.
-        if (!await Launcher.OpenAsync(release.Download).ConfigureAwait(true))
-            await Launcher.OpenAsync(release.Page).ConfigureAwait(true);
+        if (!await launcher.OpenAsync(release.Download).ConfigureAwait(true))
+            await launcher.OpenAsync(release.Page).ConfigureAwait(true);
         progress.Report(1);
     }
 

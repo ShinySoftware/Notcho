@@ -17,10 +17,15 @@ sealed partial class WindowsPlatformShell : IPlatformShell
     const uint MB_ICONASTERISK = 0x40;
 
     readonly WindowsPlatformShellLocalized l;
+    readonly IDispatcher dispatcher;
     EventHandler? screensChanged;
     bool observingScreens;
 
-    public WindowsPlatformShell(Notcho.Windows.WindowsPlatformShellLocalized l) => this.l = l;
+    public WindowsPlatformShell(IDispatcher dispatcher, Notcho.Windows.WindowsPlatformShellLocalized l)
+    {
+        this.dispatcher = dispatcher;
+        this.l = l;
+    }
 
     /// <summary>
     /// The windows asked to stay hidden until they're presented. MAUI activates the first window after its handler is set,
@@ -79,7 +84,7 @@ sealed partial class WindowsPlatformShell : IPlatformShell
             this.observingScreens = true;
             // Raised on SystemEvents' own thread: hop back before anyone touches the notch.
             SystemEvents.DisplaySettingsChanged += (_, _) =>
-                MainThread.BeginInvokeOnMainThread(() => this.screensChanged?.Invoke(this, EventArgs.Empty));
+                this.dispatcher.Dispatch(() => this.screensChanged?.Invoke(this, EventArgs.Empty));
         }
         remove => this.screensChanged -= value;
     }

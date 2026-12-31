@@ -246,17 +246,20 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
     static readonly HashSet<IntPtr> PrompterWindows = [];
     static Func<string, bool>? prompterKey;
     static IntPtr hook;
+    /// <summary>The UI thread's dispatcher, the one singleton's, for the static hook to hand its keys to.</summary>
+    static IDispatcher? keyDispatcher;
 
     /// <summary>Windows placed in a window once already: moved or resized by hand since, they stay where they were put.</summary>
     readonly HashSet<IntPtr> placed = [];
     readonly WindowsShowWindowsLocalized l;
     readonly EventHandler displaysChanged;
 
-    public WindowsShowWindows(Notcho.Windows.WindowsShowWindowsLocalized l)
+    public WindowsShowWindows(IDispatcher dispatcher, Notcho.Windows.WindowsShowWindowsLocalized l)
     {
         this.l = l;
+        keyDispatcher = dispatcher;
         // Raised on SystemEvents' own thread: back to the UI thread before the show moves its windows.
-        this.displaysChanged = (_, _) => MainThread.BeginInvokeOnMainThread(() => this.DisplaysChanged?.Invoke(this, EventArgs.Empty));
+        this.displaysChanged = (_, _) => dispatcher.Dispatch(() => this.DisplaysChanged?.Invoke(this, EventArgs.Empty));
         SystemEvents.DisplaySettingsChanged += this.displaysChanged;
     }
 
@@ -448,7 +451,7 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
         var down = (flags & (1L << 31)) == 0;
         var name = down ? KeyName(vk) : null;
         if (name != null)
-            MainThread.BeginInvokeOnMainThread(() => handler(name));
+            keyDispatcher?.Dispatch(() => handler(name));
         return new IntPtr(1);
     }
 

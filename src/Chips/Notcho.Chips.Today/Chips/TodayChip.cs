@@ -20,7 +20,7 @@ public sealed class TodayChip : NotchoChip
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<TodaySettings>();
         chip.SettingsPage<TodayPage>();
-        chip.Tab((sp, host) => new TodayTab(sp.GetRequiredService<TodayService>(), sp.GetRequiredService<TodayWrapUp>(), host, sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<TodayTabLocalized>()), t =>
+        chip.Tab((sp, host) => new TodayTab(sp.GetRequiredService<TodayService>(), sp.GetRequiredService<TodayWrapUp>(), host, sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<TodayTabLocalized>(), sp.GetRequiredService<ILauncher>()), t =>
         {
             t.Id = TodayService.TabId;
             t.Symbol = "sun.horizon.fill";

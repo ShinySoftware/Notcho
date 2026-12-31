@@ -39,6 +39,7 @@ public sealed class EpisodeService
     readonly EpisodeWhisperTurn turn;
     readonly IFileDialogs dialogs;
     readonly IDispatcher dispatcher;
+    readonly IClipboard clipboard;
     readonly EpisodeServiceLocalized l;
     readonly ILogger logger;
     readonly Lock gate = new();
@@ -51,7 +52,7 @@ public sealed class EpisodeService
     DateTimeOffset lastProgress;
     int copiedToken;
 
-    public EpisodeService(SpeechToText speech, EpisodeMedia media, EpisodeYouTube youtube, IEnumerable<IAiChat> chats, EpisodeWhisperTurn turn, IFileDialogs dialogs, IDispatcher dispatcher, Notcho.Services.EpisodeServiceLocalized l, ILogger<EpisodeService> logger)
+    public EpisodeService(SpeechToText speech, EpisodeMedia media, EpisodeYouTube youtube, IEnumerable<IAiChat> chats, EpisodeWhisperTurn turn, IFileDialogs dialogs, IDispatcher dispatcher, IClipboard clipboard, Notcho.Services.EpisodeServiceLocalized l, ILogger<EpisodeService> logger)
     {
         this.speech = speech;
         this.media = media;
@@ -60,6 +61,7 @@ public sealed class EpisodeService
         this.turn = turn;
         this.dialogs = dialogs;
         this.dispatcher = dispatcher;
+        this.clipboard = clipboard;
         this.l = l;
         this.logger = logger;
         this.folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Notcho", "Episodes");
@@ -261,7 +263,7 @@ public sealed class EpisodeService
     /// <summary>Puts text on the clipboard, and shows <paramref name="key"/>'s button ticked for a moment.</summary>
     public void Copy(string key, string text)
     {
-        _ = Clipboard.Default.SetTextAsync(text);
+        _ = this.clipboard.SetTextAsync(text);
         this.Copied = key;
         var token = ++this.copiedToken;
         this.Raise();

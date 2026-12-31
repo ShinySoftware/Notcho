@@ -124,7 +124,7 @@ public sealed class WorkAiToolsTests : IDisposable
         var settings = new MinutesSettings();
         settings.Bind(new DrawTests.MemorySettings());
         var minutes = new MinutesService(
-            [new Recorder()], [], [], [], [], settings, [], new Inline(), new Clock(Now),
+            [new Recorder()], [], [], [], [], settings, [], new Inline(), new FakeClipboard(), new Clock(Now),
             new MinutesServiceLocalized(Strings.For<MinutesService>()), NullLogger<MinutesService>.Instance, null, this.folder);
         minutes.Start();
         return new MinutesAiTools(minutes, new Clock(Now), new MinutesAiToolsLocalized(Strings.For<MinutesAiTools>()));
@@ -223,7 +223,7 @@ public sealed class WorkAiToolsTests : IDisposable
         var clock = new Clock(Now);
         var settings = new TodaySettings();
         settings.Bind(new DrawTests.MemorySettings());
-        var wrapUp = new TodayWrapUp([source], [], settings, new Inline(), clock, NullLogger<TodayWrapUp>.Instance, new TodayWrapUpLocalized(Strings.For<TodayWrapUp>()));
+        var wrapUp = new TodayWrapUp([source], [], settings, new Inline(), new FakeClipboard(), clock, NullLogger<TodayWrapUp>.Instance, new TodayWrapUpLocalized(Strings.For<TodayWrapUp>()));
         var today = new TodayService([source], new Inline(), clock, NullLogger<TodayService>.Instance, wrapUp);
         return (new TodayAiTools(today, wrapUp, new Inline(), clock, new TodayAiToolsLocalized(Strings.For<TodayAiTools>())), source);
     }
@@ -367,7 +367,7 @@ public sealed class WorkAiToolsTests : IDisposable
         Assert.Equal(["ports_list", "ports_stop"], Names(tools, true));
         Assert.True(tools.IsAvailable);
 
-        var none = new PortsAiTools(new PortsService([], [], [], new Inline()), new Inline(), new PortsAiToolsLocalized(Strings.For<PortsAiTools>()));
+        var none = new PortsAiTools(new PortsService([], [], [], new Inline(), new FakeUriLauncher()), new Inline(), new PortsAiToolsLocalized(Strings.For<PortsAiTools>()));
         Assert.False(none.IsAvailable);
     }
 
@@ -416,7 +416,7 @@ public sealed class WorkAiToolsTests : IDisposable
     static (PortsAiTools Tools, Listening Ports) MakePorts(PortListener[] listeners)
     {
         var listening = new Listening(listeners);
-        var service = new PortsService([listening], [], [], new Inline());
+        var service = new PortsService([listening], [], [], new Inline(), new FakeUriLauncher());
         return (new PortsAiTools(service, new Inline(), new PortsAiToolsLocalized(Strings.For<PortsAiTools>())), listening);
     }
 

@@ -208,7 +208,7 @@ public sealed class App : Application
         if (this.updateWindow != null)
             this.CloseWindow(this.updateWindow);
 
-        var page = new UpdatePage(this.updates, release, this.services.GetRequiredService<UpdatePageLocalized>());
+        var page = new UpdatePage(this.updates, release, this.services.GetRequiredService<UpdatePageLocalized>(), this.services.GetRequiredService<ILauncher>());
         var window = new Window(page)
         {
             Title = page.Title,

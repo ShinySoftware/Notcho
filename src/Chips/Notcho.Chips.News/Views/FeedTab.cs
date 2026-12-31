@@ -17,7 +17,7 @@ sealed class FeedTab : VerticalStackLayout
 
     /// <param name="symbol">The tab's own symbol, for its empty state.</param>
     /// <param name="emptyText">Said before anything is set up in Settings.</param>
-    public FeedTab(FeedListService service, string title, string symbol, Color tint, string emptyText, Action openSettings, TimeProvider time, FeedTabLocalized l)
+    public FeedTab(FeedListService service, string title, string symbol, Color tint, string emptyText, Action openSettings, TimeProvider time, ILauncher launcher, FeedTabLocalized l)
     {
         this.Spacing = 10;
 
@@ -52,7 +52,7 @@ sealed class FeedTab : VerticalStackLayout
         var now = time.GetUtcNow();
         var rows = new VerticalStackLayout { Spacing = 2 };
         foreach (var (item, source) in items.Take(FirstRows))
-            rows.Children.Add(Row(item, source, now, l));
+            rows.Children.Add(Row(item, source, now, launcher, l));
 
         var rest = items.Skip(FirstRows).ToList();
         void AddRest(int from)
@@ -61,7 +61,7 @@ sealed class FeedTab : VerticalStackLayout
             if (!this.IsLoaded)
                 return;
             foreach (var (item, source) in rest.Skip(from).Take(RowsPerBatch))
-                rows.Children.Add(Row(item, source, now, l));
+                rows.Children.Add(Row(item, source, now, launcher, l));
             if (from + RowsPerBatch < rest.Count)
                 this.Dispatcher.Dispatch(() => AddRest(from + RowsPerBatch));
         }
@@ -104,7 +104,7 @@ sealed class FeedTab : VerticalStackLayout
         };
     }
 
-    static View Row(FeedItem item, FeedSource source, DateTimeOffset now, FeedTabLocalized l)
+    static View Row(FeedItem item, FeedSource source, DateTimeOffset now, ILauncher launcher, FeedTabLocalized l)
     {
         var meta = new HorizontalStackLayout
         {
@@ -129,15 +129,15 @@ sealed class FeedTab : VerticalStackLayout
             BackgroundColor = Colors.Transparent,
             Padding = new Thickness(8, 6),
             Content = body
-        }.Pressable(() => Open(item.Link));
+        }.Pressable(() => Open(launcher, item.Link));
         SemanticProperties.SetDescription(row, l.RowDescriptionFormat(item.Title, source.Name));
         return row;
     }
 
-    static void Open(string link)
+    static void Open(ILauncher launcher, string link)
     {
         if (Uri.TryCreate(link, UriKind.Absolute, out var uri))
-            _ = Launcher.OpenAsync(uri);
+            _ = launcher.OpenAsync(uri);
     }
 
     /// <summary>The network's colour, lifted where it's too dark to read on the notch's black.</summary>

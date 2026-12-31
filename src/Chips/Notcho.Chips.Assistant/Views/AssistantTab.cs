@@ -39,6 +39,7 @@ sealed class AssistantTab : VerticalStackLayout
     readonly AssistantAttachments attachments;
     readonly AssistantAttachPanel? attachPanel;
     readonly ILogger logger;
+    readonly IClipboard clipboard;
     readonly AssistantSearchEntry searchEntry;
     /// <summary>Asks before a tool set to Ask first runs, drawn in the conversation as a card.</summary>
     readonly AssistantApprovals approvals;
@@ -58,9 +59,11 @@ sealed class AssistantTab : VerticalStackLayout
         AssistantTabLocalized l,
         ILogger<AssistantTab> logger,
         AssistantSearchEntry searchEntry,
-        AssistantApprovals approvals)
+        AssistantApprovals approvals,
+        IClipboard clipboard)
     {
         this.approvals = approvals;
+        this.clipboard = clipboard;
         this.logger = logger;
         this.searchEntry = searchEntry;
         this.attachments = attachments;
@@ -258,7 +261,7 @@ sealed class AssistantTab : VerticalStackLayout
         };
         var strip = new AssistantWaitingStrip(this.attachments, this.l);
         // The saved prompts, offered over the box while a slash and a name are typed in it.
-        var prompts = new AssistantPromptPicker(this.settings, this.logger, this.l.Prompts);
+        var prompts = new AssistantPromptPicker(this.settings, this.clipboard, this.logger, this.l.Prompts);
         var grown = 0d;
         void Fit()
         {

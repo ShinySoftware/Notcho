@@ -41,6 +41,7 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
     readonly Notches notches;
     readonly NotchoPlate plate;
     readonly ChipRegistry chips;
+    readonly ILauncher launcher;
     /// <summary>The keys Notcho can watch from other apps, for the menu's shortcut; null on a head without them.</summary>
     readonly IGlobalKey? globalKey;
     /// <summary>The release the Update section was built for, so only a different one builds the page again.</summary>
@@ -61,6 +62,7 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
         this.notches = services.GetRequiredService<Notches>();
         this.plate = services.GetRequiredService<NotchoPlate>();
         this.chips = services.GetRequiredService<ChipRegistry>();
+        this.launcher = services.GetRequiredService<ILauncher>();
         this.globalKey = services.GetServices<IGlobalKey>().FirstOrDefault();
     }
 
@@ -1071,28 +1073,28 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
             Title = this.l.NotchoWebsite,
             ValueText = "shinysoftware.github.io/Notcho",
             IconSource = Ui.SymbolSource("globe", 16, Ui.Orange),
-            Command = new Command(() => _ = Launcher.OpenAsync("https://shinysoftware.github.io/Notcho/"))
+            Command = new Command(() => _ = this.launcher.OpenAsync("https://shinysoftware.github.io/Notcho/"))
         });
         section.Cells.Add(new CommandCell
         {
             Title = this.l.StarOnGitHub,
             ValueText = "github.com/ShinySoftware/Notcho",
             IconSource = Ui.SymbolSource("star.fill", 16, Ui.Yellow),
-            Command = new Command(() => _ = Launcher.OpenAsync("https://github.com/ShinySoftware/Notcho"))
+            Command = new Command(() => _ = this.launcher.OpenAsync("https://github.com/ShinySoftware/Notcho"))
         });
         section.Cells.Add(new CommandCell
         {
             Title = "ShinySoft Technologies",
             ValueText = "shinysoft.biz",
             IconSource = Ui.SymbolSource("sparkles", 16, Ui.Yellow),
-            Command = new Command(() => _ = Launcher.OpenAsync("https://shinysoft.biz"))
+            Command = new Command(() => _ = this.launcher.OpenAsync("https://shinysoft.biz"))
         });
         section.Cells.Add(new CommandCell
         {
             Title = "Shiny .NET",
             ValueText = "shinylib.net",
             IconSource = Ui.SymbolSource("shippingbox.fill", 16, Ui.Purple),
-            Command = new Command(() => _ = Launcher.OpenAsync("https://www.shinylib.net"))
+            Command = new Command(() => _ = this.launcher.OpenAsync("https://www.shinylib.net"))
         });
         section.Cells.Add(new CommandCell
         {

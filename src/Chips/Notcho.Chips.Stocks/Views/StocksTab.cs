@@ -10,6 +10,7 @@ namespace Notcho.Views;
 /// </summary>
 sealed class StocksTab : VerticalStackLayout
 {
+    readonly ILauncher launcher;
     const double ListHeight = 330;
     const double RowHeight = 44;
     static readonly Color Up = Color.FromArgb("#30D158");
@@ -17,8 +18,9 @@ sealed class StocksTab : VerticalStackLayout
 
     readonly StocksTabLocalized l;
 
-    public StocksTab(StocksService stocks, Action openSettings, StocksTabLocalized l)
+    public StocksTab(StocksService stocks, Action openSettings, StocksTabLocalized l, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.l = l;
         this.Spacing = 10;
 
@@ -111,7 +113,7 @@ sealed class StocksTab : VerticalStackLayout
         var description = quote == null ? symbol
             : quote.Change >= 0 ? this.l.UpDescriptionFormat(quote.Name, Price(quote), percent)
             : this.l.DownDescriptionFormat(quote.Name, Price(quote), percent);
-        return TabParts.Row(grid, () => TabParts.Open(link), description);
+        return TabParts.Row(grid, () => TabParts.Open(this.launcher, link), description);
     }
 
     /// <summary>The price in its currency's usual places; an index has no currency sign.</summary>

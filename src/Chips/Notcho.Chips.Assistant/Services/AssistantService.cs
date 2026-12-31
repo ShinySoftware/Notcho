@@ -24,6 +24,7 @@ public sealed class AssistantService(
     ILogger<AssistantService> logger,
     TimeProvider time,
     AssistantApprovals approvals,
+    IClipboard clipboard,
     GuideMarks? guide = null) : IDisposable
 {
     /// <summary>How many conversations the list shows, newest first.</summary>
@@ -262,20 +263,20 @@ public sealed class AssistantService(
         var prompt = AssistantPromptRules.Command(user.Content.ToString(), settings.AssistantPrompts);
         if (prompt == null)
             return;
-        string? clipboard = null;
+        string? pasted = null;
         if (AssistantPromptRules.NeedsClipboard(prompt.Text))
         {
             try
             {
-                var read = Clipboard.Default.GetTextAsync();
-                clipboard = read.IsCompletedSuccessfully ? read.Result : null;
+                var read = clipboard.GetTextAsync();
+                pasted = read.IsCompletedSuccessfully ? read.Result : null;
             }
             catch (Exception ex)
             {
                 logger.LogDebug(ex, "The clipboard couldn't be read for a saved prompt");
             }
         }
-        user.Content = AssistantPromptRules.Expand(prompt.Text, new AssistantPromptValues(DateTimeOffset.Now, clipboard));
+        user.Content = AssistantPromptRules.Expand(prompt.Text, new AssistantPromptValues(time.GetLocalNow(), pasted));
         Usage.Action("assistant.prompt", ("how", "sent"));
     }
 

@@ -29,6 +29,7 @@ public sealed class TodayWrapUp
     readonly IEnumerable<IAiChat> chats;
     readonly TodaySettings settings;
     readonly IDispatcher dispatcher;
+    readonly IClipboard clipboard;
     readonly TimeProvider time;
     readonly ILogger<TodayWrapUp> logger;
     readonly TodayWrapUpLocalized l;
@@ -48,6 +49,7 @@ public sealed class TodayWrapUp
         IEnumerable<IAiChat> chats,
         TodaySettings settings,
         IDispatcher dispatcher,
+        IClipboard clipboard,
         TimeProvider time,
         ILogger<TodayWrapUp> logger,
         Notcho.Services.TodayWrapUpLocalized l)
@@ -56,6 +58,7 @@ public sealed class TodayWrapUp
         this.chats = chats;
         this.settings = settings;
         this.dispatcher = dispatcher;
+        this.clipboard = clipboard;
         this.time = time;
         this.logger = logger;
         this.l = l;
@@ -192,7 +195,7 @@ public sealed class TodayWrapUp
         if (this.Stage is WrapUpStage.Closed or WrapUpStage.Gathering)
             return;
         var words = new DayWrapUpWords(this.l.Title, this.l.Done, this.l.Meetings, this.l.Open, this.l.Overdue);
-        _ = Clipboard.Default.SetTextAsync(DayWrapUp.PlainText(this.recap, this.summary, this.day, words, CultureInfo.CurrentCulture));
+        _ = this.clipboard.SetTextAsync(DayWrapUp.PlainText(this.recap, this.summary, this.day, words, CultureInfo.CurrentCulture));
         Usage.Action("today.wrapup.copy");
         this.copied = true;
         var token = ++this.copiedToken;

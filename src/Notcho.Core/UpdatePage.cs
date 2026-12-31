@@ -17,6 +17,7 @@ namespace Notcho;
 /// </remarks>
 public sealed class UpdatePage : ContentPage
 {
+    readonly ILauncher launcher;
     readonly UpdateService updates;
     readonly AppRelease release;
     readonly CheckBox dontShow;
@@ -40,8 +41,9 @@ public sealed class UpdatePage : ContentPage
     const double FooterHeight = 64;
     const double InstallingFooterHeight = 104;
 
-    public UpdatePage(UpdateService updates, AppRelease release, UpdatePageLocalized l)
+    public UpdatePage(UpdateService updates, AppRelease release, UpdatePageLocalized l, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.l = l;
         this.updates = updates;
         this.release = release;
@@ -52,7 +54,7 @@ public sealed class UpdatePage : ContentPage
         this.progressBar = new GraphicsView { Drawable = this.progress, HeightRequest = 6, IsVisible = false };
         this.status = Ui.Label("", 12, color: Ui.Secondary);
         this.status.IsVisible = false;
-        this.download = this.Button(l.DownloadInBrowser, "arrow.down.circle", Ui.Raised, Ui.Text, () => _ = Launcher.OpenAsync(this.release.Page));
+        this.download = this.Button(l.DownloadInBrowser, "arrow.down.circle", Ui.Raised, Ui.Text, () => _ = this.launcher.OpenAsync(this.release.Page));
         this.download.IsVisible = false;
         this.buttons = new HorizontalStackLayout
         {
@@ -204,7 +206,7 @@ public sealed class UpdatePage : ContentPage
         gitHub.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() =>
         {
             Breadcrumbs.Tapped("update.github");
-            _ = Launcher.OpenAsync(this.release.Page);
+            _ = this.launcher.OpenAsync(this.release.Page);
         }) });
 
         var row = new Grid

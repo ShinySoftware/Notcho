@@ -336,7 +336,7 @@ public sealed class MinutesTests : IDisposable
         var chat = new FakeChat(chatAnswer);
         var sink = new FakeSink();
         var minutes = new MinutesService(
-            [recorder], [transcriber], [chat], [sink], [new FakeCalendar(calendar)], settings, [], new Inline(), TimeProvider.System,
+            [recorder], [transcriber], [chat], [sink], [new FakeCalendar(calendar)], settings, [], new Inline(), new FakeClipboard(), TimeProvider.System,
             new MinutesServiceLocalized(Strings.For<MinutesService>()), NullLogger<MinutesService>.Instance, null, this.folder);
         return (minutes, recorder, transcriber, chat, sink);
     }

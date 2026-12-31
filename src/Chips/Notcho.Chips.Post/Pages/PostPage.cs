@@ -19,12 +19,14 @@ namespace Notcho.Pages;
 
 sealed class PostPage : ChipSettingsPage
 {
+    readonly ILauncher launcher;
     readonly PostService post;
     readonly PostPageLocalized l;
     SettingsPageHost page = null!;
 
-    public PostPage(PostService post, Notcho.Pages.PostPageLocalized l)
+    public PostPage(PostService post, Notcho.Pages.PostPageLocalized l, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.post = post;
         this.l = l;
     }
@@ -104,11 +106,11 @@ sealed class PostPage : ChipSettingsPage
         var (aliasView, alias, _) = FormField(this.l.PostAlias, Ui.Text, postBoxes.Alias, "", "post-person-alias");
         // Each network's box can be opened in the browser, to check the handle is the right person's before saving.
         string? Link(PostPlatform platform, string typed) => PostText.ProfileUrl(platform, typed, name.Text);
-        var (xView, x, _) = FormField("X", PostTab.Tint(PostPlatform.X), postBoxes.X, "@jonsmith  ·  x.com/jonsmith", "post-person-x", t => Link(PostPlatform.X, t), this.l.PostOpenProfile);
-        var (blueskyView, bluesky, _) = FormField("Bluesky", PostTab.Tint(PostPlatform.Bluesky), postBoxes.Bluesky, "jon.bsky.social", "post-person-bluesky", t => Link(PostPlatform.Bluesky, t), this.l.PostOpenProfile);
-        var (linkedInView, linkedIn, linkedInLink) = FormField(this.l.PostNameOnFormat("LinkedIn"), PostTab.Tint(PostPlatform.LinkedIn), postBoxes.LinkedIn, this.l.PostSameAsName, "post-person-linkedin", t => Link(PostPlatform.LinkedIn, t), this.l.PostSearchName);
-        var (facebookView, facebook, facebookLink) = FormField(this.l.PostNameOnFormat("Facebook"), PostTab.Tint(PostPlatform.Facebook), postBoxes.Facebook, this.l.PostSameAsName, "post-person-facebook", t => Link(PostPlatform.Facebook, t), this.l.PostSearchName);
-        var (discordView, discord, _) = FormField("Discord", PostTab.Tint(PostPlatform.Discord), postBoxes.Discord, this.l.PostDiscordPlaceholder, "post-person-discord", t => Link(PostPlatform.Discord, t), this.l.PostOpenProfile);
+        var (xView, x, _) = FormField("X", PostTab.Tint(PostPlatform.X), postBoxes.X, "@jonsmith  ·  x.com/jonsmith", "post-person-x", t => Link(PostPlatform.X, t), this.l.PostOpenProfile, this.launcher);
+        var (blueskyView, bluesky, _) = FormField("Bluesky", PostTab.Tint(PostPlatform.Bluesky), postBoxes.Bluesky, "jon.bsky.social", "post-person-bluesky", t => Link(PostPlatform.Bluesky, t), this.l.PostOpenProfile, this.launcher);
+        var (linkedInView, linkedIn, linkedInLink) = FormField(this.l.PostNameOnFormat("LinkedIn"), PostTab.Tint(PostPlatform.LinkedIn), postBoxes.LinkedIn, this.l.PostSameAsName, "post-person-linkedin", t => Link(PostPlatform.LinkedIn, t), this.l.PostSearchName, this.launcher);
+        var (facebookView, facebook, facebookLink) = FormField(this.l.PostNameOnFormat("Facebook"), PostTab.Tint(PostPlatform.Facebook), postBoxes.Facebook, this.l.PostSameAsName, "post-person-facebook", t => Link(PostPlatform.Facebook, t), this.l.PostSearchName, this.launcher);
+        var (discordView, discord, _) = FormField("Discord", PostTab.Tint(PostPlatform.Discord), postBoxes.Discord, this.l.PostDiscordPlaceholder, "post-person-discord", t => Link(PostPlatform.Discord, t), this.l.PostOpenProfile, this.launcher);
         // LinkedIn and Facebook search for the name when their boxes are blank, so they follow it.
         name.TextChanged += (_, _) =>
         {

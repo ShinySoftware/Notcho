@@ -194,9 +194,10 @@ public sealed class TabParts
         _ => n.ToString()
     };
 
-    public static void Open(string link)
+    /// <summary>Opens a link with the head's launcher (taken from the container, never MAUI's static one, which a head may not set).</summary>
+    public static void Open(ILauncher launcher, string link)
     {
         if (Uri.TryCreate(link, UriKind.Absolute, out var uri))
-            _ = Launcher.OpenAsync(uri);
+            _ = launcher.OpenAsync(uri);
     }
 }

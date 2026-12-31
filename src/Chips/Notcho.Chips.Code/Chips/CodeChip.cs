@@ -15,7 +15,7 @@ public sealed class CodeChip : NotchoChip
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<CodeSettings>();
         chip.Services.AddSingleton<CodeRefresh>();
-        chip.Tab((sp, host) => new CodeTab(sp.GetRequiredService<CodeService>(), sp.GetRequiredService<RemoteImages>(), host.OpenSettings, sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<CodeTabLocalized>()), t =>
+        chip.Tab((sp, host) => new CodeTab(sp.GetRequiredService<CodeService>(), sp.GetRequiredService<RemoteImages>(), host.OpenSettings, sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<CodeTabLocalized>(), sp.GetRequiredService<ILauncher>()), t =>
         {
             t.Id = "Code";
             t.Symbol = "chevron.left.forwardslash.chevron.right";

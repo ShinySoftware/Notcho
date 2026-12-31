@@ -18,14 +18,16 @@ namespace Notcho.Pages;
 
 sealed class TranslationPage : ChipSettingsPage
 {
+    readonly ILauncher launcher;
     readonly Secrets secrets;
     readonly TranslationSettings settings;
     readonly TranslationService translation;
     readonly TranslationPageLocalized l;
     SettingsPageHost page = null!;
 
-    public TranslationPage(Secrets secrets, TranslationSettings settings, TranslationService translation, Notcho.Pages.TranslationPageLocalized l)
+    public TranslationPage(Secrets secrets, TranslationSettings settings, TranslationService translation, Notcho.Pages.TranslationPageLocalized l, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.secrets = secrets;
         this.settings = settings;
         this.translation = translation;
@@ -77,13 +79,13 @@ sealed class TranslationPage : ChipSettingsPage
         return section;
     }
 
-    static CommandCell Link(string title, string description, string url)
+    CommandCell Link(string title, string description, string url)
         => new()
         {
             Title = title,
             Description = description,
             IconSource = Ui.SymbolSource("arrow.up.right", 16, Ui.Blue),
-            Command = new Command(() => TabParts.Open(url))
+            Command = new Command(() => TabParts.Open(this.launcher, url))
         };
 
     Button RemoveButton(Action remove)

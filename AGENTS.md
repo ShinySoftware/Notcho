@@ -1318,6 +1318,11 @@ The design, so it isn't redone:
 - No `continue` in loops: filter first, or invert the condition and nest. Never construct an object inside an `if`
   condition: assign it to a local first.
 - Doc comments are full sentences saying what a thing is for and why, as the rest of the code is written.
+- MAUI's essentials are taken from the container as their interfaces (`IClipboard`, `ILauncher`, `IAppInfo`, and the rest),
+  never their statics (`Clipboard.Default`, `Launcher.OpenAsync`, `AppInfo.Current`), and the main thread is the injected
+  `IDispatcher`, never `MainThread`: the Mac and Linux heads register their own in the container and set the statics only
+  by reflection, so a static can be the wrong one or none. The Windows head registers WinUI's in `MauiProgram`, the one
+  place their statics are read. A static helper that needs one is handed it (`TabParts.Open(launcher, link)`).
 - Every date and time comes from a `TimeProvider`, in the app and in tests: a service takes `TimeProvider? time = null`
   (`?? TimeProvider.System`), and a view asks its service (`Now`), never `DateTime.Now`, `DateTime.UtcNow` or
   `DateTimeOffset.Now`. A test hands over a clock of its own (`TestClock.Fixed()`; `TestClock.FromFiles()` where it

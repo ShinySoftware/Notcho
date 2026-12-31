@@ -17,6 +17,7 @@ namespace Notcho.Views;
 /// </summary>
 sealed class TodayTab : VerticalStackLayout
 {
+    readonly ILauncher launcher;
     const double RightWidth = 220;
     const double TimeWidth = 62;
 
@@ -34,8 +35,9 @@ sealed class TodayTab : VerticalStackLayout
     readonly CultureInfo culture = CultureInfo.CurrentCulture;
     readonly DateTime now;
 
-    public TodayTab(TodayService today, TodayWrapUp wrapUp, ChipTabHost host, TimeProvider time, TodayTabLocalized l)
+    public TodayTab(TodayService today, TodayWrapUp wrapUp, ChipTabHost host, TimeProvider time, TodayTabLocalized l, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.host = host;
         this.l = l;
         this.now = time.GetLocalNow().DateTime;
@@ -481,7 +483,7 @@ sealed class TodayTab : VerticalStackLayout
     View Open(View content, TodayEntry entry)
     {
         if (entry.Url is { } url)
-            return Pressable(content, () => TabParts.Open(url));
+            return Pressable(content, () => TabParts.Open(this.launcher, url));
         if (entry.Tab is { } tab)
             return Pressable(content, () => this.host.OpenTab(tab));
         return content;

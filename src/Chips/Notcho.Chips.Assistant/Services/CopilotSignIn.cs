@@ -21,7 +21,7 @@ public sealed record CopilotSignInState(string? Code, string? Url, string? Error
 /// sign-in is finished once it's typed there.
 /// </summary>
 [Singleton]
-public sealed class CopilotSignIn(Secrets secrets, Notcho.Services.CopilotSignInLocalized l, ILogger<CopilotSignIn> logger)
+public sealed class CopilotSignIn(Secrets secrets, IDispatcher dispatcher, IClipboard clipboard, ILauncher launcher, Notcho.Services.CopilotSignInLocalized l, ILogger<CopilotSignIn> logger)
 {
     // GitHub's own client id for Copilot's editors, as Shiny.AiConversation.Maui.GithubCopilot uses: Copilot's token
     // endpoint takes a token from no other app.
@@ -133,10 +133,10 @@ public sealed class CopilotSignIn(Secrets secrets, Notcho.Services.CopilotSignIn
             cts.CancelAfter(TimeSpan.FromSeconds(code.RootElement.GetProperty("expires_in").GetInt32()));
 
             this.Set(providerId, new CopilotSignInState(userCode, url, null));
-            await MainThread.InvokeOnMainThreadAsync(async () =>
+            await dispatcher.DispatchAsync(async () =>
             {
-                await Clipboard.Default.SetTextAsync(userCode);
-                await Launcher.Default.OpenAsync(new Uri(url));
+                await clipboard.SetTextAsync(userCode);
+                await launcher.OpenAsync(new Uri(url));
             }).ConfigureAwait(false);
 
             var token = await this.PollAsync(deviceCode, interval, cts.Token).ConfigureAwait(false);

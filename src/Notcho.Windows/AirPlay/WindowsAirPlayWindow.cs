@@ -21,6 +21,7 @@ namespace Notcho.Windows;
 /// </remarks>
 sealed class WindowsAirPlayWindow : IAirPlayWindow
 {
+    readonly IDispatcher dispatcher;
     const uint WmDestroy = 0x0002;
     const uint WmSize = 0x0005;
     const uint WmPaint = 0x000F;
@@ -55,8 +56,9 @@ sealed class WindowsAirPlayWindow : IAirPlayWindow
     bool shown;
     volatile bool closing;
 
-    public WindowsAirPlayWindow(string title, ILogger logger)
+    public WindowsAirPlayWindow(string title, IDispatcher dispatcher, ILogger logger)
     {
+        this.dispatcher = dispatcher;
         this.title = title;
         this.logger = logger;
         this.video = new WindowsAirPlayVideo(logger);
@@ -214,7 +216,7 @@ sealed class WindowsAirPlayWindow : IAirPlayWindow
                 this.shown = true;
                 ShowWindow(this.window, 5);
             }
-            MainThread.BeginInvokeOnMainThread(() => this.Changed?.Invoke(this, EventArgs.Empty));
+            this.dispatcher.Dispatch(() => this.Changed?.Invoke(this, EventArgs.Empty));
         }
         InvalidateRect(this.window, IntPtr.Zero, false);
     }
@@ -321,7 +323,7 @@ sealed class WindowsAirPlayWindow : IAirPlayWindow
                 case WmClose:
                     // The service disconnects the device when it hears, and disposes of this.
                     if (!owner.closing)
-                        MainThread.BeginInvokeOnMainThread(() => owner.Closed?.Invoke(owner, EventArgs.Empty));
+                        owner.dispatcher.Dispatch(() => owner.Closed?.Invoke(owner, EventArgs.Empty));
                     return IntPtr.Zero;
                 case WmDestroy:
                     return IntPtr.Zero;
@@ -552,12 +554,12 @@ sealed class WindowsAirPlayWindow : IAirPlayWindow
 /// Without a decoder the receiver isn't advertised and the tab says why.
 /// </summary>
 [Singleton]
-sealed class WindowsAirPlayDisplay(Notcho.Windows.WindowsAirPlayDisplayLocalized l) : IAirPlayDisplay
+sealed class WindowsAirPlayDisplay(IDispatcher dispatcher, Notcho.Windows.WindowsAirPlayDisplayLocalized l) : IAirPlayDisplay
 {
     readonly Lazy<bool> h264 = new(() => MediaFoundation.HasDecoder(MediaFoundation.H264));
     readonly Lazy<bool> h265 = new(() => MediaFoundation.HasDecoder(MediaFoundation.Hevc));
 
-    public IAirPlayWindow Open(string title, ILogger logger) => new WindowsAirPlayWindow(title, logger);
+    public IAirPlayWindow Open(string title, ILogger logger) => new WindowsAirPlayWindow(title, dispatcher, logger);
 
     /// <summary>Recording isn't built on Windows yet.</summary>
     public bool CanRecord => false;

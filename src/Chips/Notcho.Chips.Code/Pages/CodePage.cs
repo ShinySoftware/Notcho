@@ -18,12 +18,14 @@ namespace Notcho.Pages;
 
 sealed class CodePage : ChipSettingsPage
 {
+    readonly ILauncher launcher;
     readonly CodeService code;
     readonly CodePageLocalized l;
     SettingsPageHost page = null!;
 
-    public CodePage(CodeService code, Notcho.Pages.CodePageLocalized l)
+    public CodePage(CodeService code, Notcho.Pages.CodePageLocalized l, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.code = code;
         this.l = l;
     }
@@ -146,7 +148,7 @@ sealed class CodePage : ChipSettingsPage
                 Title = this.l.CreateTokenLink,
                 Description = CodeSources.For(provider).TokenHint,
                 IconSource = Ui.SymbolSource("arrow.up.right", 16, Ui.Blue),
-                Command = new Command(() => TabParts.Open(CodeSources.For(provider).TokenPage(Host())))
+                Command = new Command(() => TabParts.Open(this.launcher, CodeSources.For(provider).TokenPage(Host())))
             });
         }
         else
@@ -240,13 +242,13 @@ sealed class CodePage : ChipSettingsPage
     }
 
     /// <summary>A row that opens a page in the browser: where an account or a token is made.</summary>
-    static CommandCell Link(string title, string description, string url)
+    CommandCell Link(string title, string description, string url)
         => new()
         {
             Title = title,
             Description = description,
             IconSource = Ui.SymbolSource("arrow.up.right", 16, Ui.Blue),
-            Command = new Command(() => TabParts.Open(url))
+            Command = new Command(() => TabParts.Open(this.launcher, url))
         };
 
     Button RemoveButton(Action remove)

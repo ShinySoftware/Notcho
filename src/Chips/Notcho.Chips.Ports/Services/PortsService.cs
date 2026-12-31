@@ -32,6 +32,7 @@ sealed class PortsService
     readonly IFileActions? files;
     readonly IPortWatches? watches;
     readonly IDispatcher dispatcher;
+    readonly ILauncher launcher;
     /// <summary>Each folder's project, found once: a server's folder seldom becomes a project while Notcho runs.</summary>
     readonly Dictionary<string, string?> projects = new(StringComparer.Ordinal);
     /// <summary>The folders being looked at for a project now, each once however often the list is read meanwhile.</summary>
@@ -40,8 +41,9 @@ sealed class PortsService
     bool reading;
     int armedToken;
 
-    public PortsService(IEnumerable<IListeningPorts> ports, IEnumerable<IFileActions> files, IEnumerable<IPortWatches> watches, IDispatcher dispatcher)
+    public PortsService(IEnumerable<IListeningPorts> ports, IEnumerable<IFileActions> files, IEnumerable<IPortWatches> watches, IDispatcher dispatcher, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.ports = ports.FirstOrDefault();
         this.files = files.FirstOrDefault();
         this.watches = watches.FirstOrDefault();
@@ -159,7 +161,7 @@ sealed class PortsService
     public void Open(PortRow row)
     {
         Usage.Action("ports.open");
-        _ = Launcher.OpenAsync(new Uri($"http://localhost:{row.Port}/"));
+        _ = this.launcher.OpenAsync(new Uri($"http://localhost:{row.Port}/"));
     }
 
     /// <summary>Shows the project folder (or the process's own, without one) in the file manager.</summary>

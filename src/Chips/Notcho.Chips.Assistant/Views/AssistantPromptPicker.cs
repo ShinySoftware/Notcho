@@ -13,13 +13,15 @@ sealed class AssistantPromptPicker : HorizontalStackLayout
 {
     readonly AssistantSettings settings;
     readonly ILogger logger;
+    readonly IClipboard clipboard;
     readonly List<(Border Slot, Label Name)> slots = [];
     IReadOnlyList<AssistantPrompt> offered = [];
     Editor? box;
 
-    public AssistantPromptPicker(AssistantSettings settings, ILogger logger, string hint)
+    public AssistantPromptPicker(AssistantSettings settings, IClipboard clipboard, ILogger logger, string hint)
     {
         this.settings = settings;
+        this.clipboard = clipboard;
         this.logger = logger;
         this.Spacing = 4;
         this.IsVisible = false;
@@ -98,19 +100,19 @@ sealed class AssistantPromptPicker : HorizontalStackLayout
         if (index >= this.offered.Count || this.box is not { } composer)
             return;
         var prompt = this.offered[index];
-        string? clipboard = null;
+        string? pasted = null;
         if (AssistantPromptRules.NeedsClipboard(prompt.Text))
         {
             try
             {
-                clipboard = Clipboard.Default.HasText ? await Clipboard.Default.GetTextAsync() : null;
+                pasted = this.clipboard.HasText ? await this.clipboard.GetTextAsync() : null;
             }
             catch (Exception ex)
             {
                 this.logger.LogDebug(ex, "The clipboard couldn't be read for a saved prompt");
             }
         }
-        composer.Text = AssistantPromptRules.Expand(prompt.Text, new AssistantPromptValues(DateTimeOffset.Now, clipboard));
+        composer.Text = AssistantPromptRules.Expand(prompt.Text, new AssistantPromptValues(DateTimeOffset.Now, pasted));
         Usage.Action("assistant.prompt", ("how", "picked"));
         Ui.Platform.TakeKeyboard(composer);
     }

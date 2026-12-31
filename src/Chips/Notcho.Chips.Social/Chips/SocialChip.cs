@@ -15,7 +15,7 @@ public sealed class SocialChip : NotchoChip
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<SocialSettings>();
         chip.Services.AddSingleton<SocialRefresh>();
-        chip.Tab((sp, host) => new SocialTab(sp.GetRequiredService<SocialService>(), sp.GetRequiredService<RemoteImages>(), host.OpenSettings, sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<SocialTabLocalized>()), t =>
+        chip.Tab((sp, host) => new SocialTab(sp.GetRequiredService<SocialService>(), sp.GetRequiredService<RemoteImages>(), host.OpenSettings, sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<SocialTabLocalized>(), sp.GetRequiredService<ILauncher>()), t =>
         {
             t.Id = "Social";
             // A part of News's tab, under its switch, rather than a row of its own.

@@ -26,7 +26,7 @@ public sealed class MirrorChip : NotchoChip
         chip.Services.AddSingleton<ICameraBubble>(sp => sp.GetRequiredService<MirrorBubble>());
         chip.DeckActions<MirrorDeckActions>();
         chip.QuickTools<MirrorQuickTools>();
-        chip.Tab((sp, host) => new MirrorTab(sp.GetRequiredService<MirrorSettings>(), sp.GetRequiredService<FileTrayService>(), sp.GetRequiredService<PhotoRequests>(), host, sp.GetService<ICameraControls>(), sp.GetService<ISystemEdgeLight>(), sp.GetRequiredService<MirrorTabLocalized>()), t =>
+        chip.Tab((sp, host) => new MirrorTab(sp.GetRequiredService<MirrorSettings>(), sp.GetRequiredService<FileTrayService>(), sp.GetRequiredService<PhotoRequests>(), host, sp.GetService<ICameraControls>(), sp.GetService<ISystemEdgeLight>(), sp.GetRequiredService<ILauncher>(), sp.GetRequiredService<MirrorTabLocalized>()), t =>
         {
             t.Id = MirrorPhotoSource.MirrorTabId;
             t.Symbol = "person.crop.square.fill";

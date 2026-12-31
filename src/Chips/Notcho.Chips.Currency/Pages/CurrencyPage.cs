@@ -15,13 +15,15 @@ namespace Notcho.Pages;
 /// </summary>
 sealed class CurrencyPage : ChipSettingsPage
 {
+    readonly ILauncher launcher;
     readonly CurrencyService currency;
     readonly CurrencyPageLocalized l;
     readonly CurrencySettings settings;
     SettingsPageHost page = null!;
 
-    public CurrencyPage(CurrencyService currency, CurrencySettings settings, CurrencyPageLocalized l)
+    public CurrencyPage(CurrencyService currency, CurrencySettings settings, CurrencyPageLocalized l, ILauncher launcher)
     {
+        this.launcher = launcher;
         this.currency = currency;
         this.settings = settings;
         this.l = l;
@@ -112,12 +114,12 @@ sealed class CurrencyPage : ChipSettingsPage
         return section;
     }
 
-    static CommandCell Link(string title, string description, string url)
+    CommandCell Link(string title, string description, string url)
         => new()
         {
             Title = title,
             Description = description,
             IconSource = Ui.SymbolSource("arrow.up.right", 16, Ui.Blue),
-            Command = new Command(() => TabParts.Open(url))
+            Command = new Command(() => TabParts.Open(this.launcher, url))
         };
 }
