@@ -10,7 +10,8 @@ namespace Notcho.Linux;
 /// Virtual displays on Linux: the desktop portal's ScreenCast with a virtual source (type 4), where the desktop itself
 /// makes a monitor and streams it over PipeWire. Each display is a portal session of its own: <c>CreateSession</c>,
 /// <c>SelectSources</c> (virtual, kept until revoked), <c>Start</c>; the stream's PipeWire node is then read by
-/// GStreamer, into nothing while no window shows it and into the window while one does. The display lives as long as
+/// GStreamer once for the display's life, its frames kept for a window to show (the desktop sends one only when the
+/// display changes, so a window can't start a read of its own). The display lives as long as
 /// its session and its stream is read: closing the session, or Notcho quitting, takes it away.
 /// </summary>
 /// <remarks>
@@ -49,6 +50,14 @@ sealed class LinuxVirtualDisplays : IVirtualDisplays
     const string GStreamer = "gst-launch-1.0";
     /// <summary>A read that fails this soon after it starts couldn't agree on the size.</summary>
     static readonly TimeSpan RefusedWithin = TimeSpan.FromSeconds(4);
+
+    /// <summary>
+    /// GStreamer run so it ends with Notcho, however Notcho ends: the shell starts it and waits on it, while a second
+    /// shell reads the pipe Notcho holds to the shell's input (fd 3, as a job in the background is given nothing to read)
+    /// and ends GStreamer once that closes. Otherwise a reader would wait for ever on a stream the desktop took away with
+    /// Notcho's session. The watcher writes nowhere, so it never holds the frames' pipe open.
+    /// </summary>
+    const string WithNotcho = "exec 3<&0; \"$@\" & reader=$!; (cat <&3; kill $reader) >/dev/null 2>&1 & wait $reader";
     static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(3);
 
     readonly LinuxVirtualDisplaysLocalized l;
@@ -149,7 +158,7 @@ sealed class LinuxVirtualDisplays : IVirtualDisplays
         await CloseSessionAsync(await InputPortal.ConnectAsync(), cast.SessionPath);
     }
 
-    /// <summary>The window takes over reading the stream while it's open; the display's own read starts again once it closes.</summary>
+    /// <summary>A window over the display's own read, which goes on whether or not a window shows it.</summary>
     public IVirtualDisplayWindow OpenWindow(VirtualDisplaySpec spec)
     {
         Cast? cast;
@@ -157,21 +166,7 @@ sealed class LinuxVirtualDisplays : IVirtualDisplays
             this.casts.TryGetValue(spec.Serial, out cast);
         if (cast == null)
             throw new InvalidOperationException(this.l.NoStream);
-        cast.Pause();
-        return new LinuxVirtualDisplayWindow(cast.Node, spec, cast.Sized, this.l, () => this.Resume(cast, spec.Serial));
-    }
-
-    /// <summary>The display's own read again once its window has closed; when that can't start, the display has gone.</summary>
-    void Resume(Cast cast, uint serial)
-    {
-        try
-        {
-            cast.Read();
-        }
-        catch
-        {
-            this.End(serial);
-        }
+        return new LinuxVirtualDisplayWindow(cast.Frames, spec, this.l);
     }
 
     /// <summary>The desktop closed the session, or the stream stopped for good: the display has gone.</summary>
@@ -318,23 +313,26 @@ sealed class LinuxVirtualDisplays : IVirtualDisplays
 
     /// <summary>
     /// GStreamer reading a stream at a size: from the PipeWire node, held to the display's size where the desktop
-    /// takes it, then whatever follows (<c>fakesink</c> to keep the display, or the window's frames).
+    /// takes it, then whatever follows (the frames, for a window to show).
     /// </summary>
     public static ProcessStartInfo Pipeline(uint node, VirtualDisplaySpec spec, bool sized, IEnumerable<string> then)
     {
-        var args = new List<string> { "-q", "pipewiresrc", $"path={node.ToString(CultureInfo.InvariantCulture)}", "always-copy=true" };
+        var args = new List<string> { GStreamer, "-q", "pipewiresrc", $"path={node.ToString(CultureInfo.InvariantCulture)}", "always-copy=true" };
         if (sized)
             args.AddRange(["!", $"video/x-raw,width={spec.PixelWidth.ToString(CultureInfo.InvariantCulture)},height={spec.PixelHeight.ToString(CultureInfo.InvariantCulture)}"]);
         args.Add("!");
         args.AddRange(then);
-        var info = Command.Info(GStreamer, false, [.. args]);
+        var info = Command.Info("sh", false, ["-c", WithNotcho, "sh", .. args]);
+        info.RedirectStandardInput = true;
         info.RedirectStandardError = true;
         return info;
     }
 
     /// <summary>
-    /// One virtual display: its portal session, its stream's node, and GStreamer reading the stream into nothing so
-    /// the desktop keeps the monitor while no window shows it.
+    /// One virtual display: its portal session, its stream's node, and GStreamer reading the stream for as long as the
+    /// display lives, which keeps the monitor there, its frames kept for a window (<see cref="VirtualFrames"/>). One reader
+    /// for the display's life, never one per window: the desktop sends a frame only when the display changes, so a reader
+    /// that joined later would have nothing to show until it did.
     /// </summary>
     sealed class Cast(LinuxVirtualDisplays owner, VirtualDisplaySpec spec, string session, uint node)
     {
@@ -348,19 +346,23 @@ sealed class LinuxVirtualDisplays : IVirtualDisplays
 
         public uint Node { get; } = node;
 
+        public VirtualFrames Frames { get; } = new(spec);
+
         /// <summary>The desktop took the size asked for; false once a read at that size failed and it's read at the desktop's own.</summary>
         public bool Sized { get; private set; } = true;
 
         public void Watch(IDisposable watch) => this.closedWatch = watch;
 
-        /// <summary>Starts reading into nothing (again, after a window); a read that fails at once is tried without the size.</summary>
+        /// <summary>Starts reading; a read that fails at once is tried without the size.</summary>
         public void Read()
         {
             lock (this.gate)
             {
                 if (this.stopped || this.reader != null)
                     return;
-                var process = new Process { StartInfo = Pipeline(this.Node, spec, this.Sized, ["fakesink", "sync=false"]), EnableRaisingEvents = true };
+                var info = Pipeline(this.Node, spec, this.Sized, this.Frames.Pipeline());
+                info.RedirectStandardOutput = true;
+                var process = new Process { StartInfo = info, EnableRaisingEvents = true };
                 process.Exited += (_, _) => this.Exited(process);
                 try
                 {
@@ -368,6 +370,8 @@ sealed class LinuxVirtualDisplays : IVirtualDisplays
                     // Read and dropped, so a chatty GStreamer can't fill the pipe and stall.
                     process.ErrorDataReceived += (_, _) => { };
                     process.BeginErrorReadLine();
+                    var output = process.StandardOutput.BaseStream;
+                    new Thread(() => this.Frames.Read(output)) { IsBackground = true, Name = "Virtual display frames" }.Start();
                 }
                 catch
                 {
@@ -376,17 +380,6 @@ sealed class LinuxVirtualDisplays : IVirtualDisplays
                 }
                 this.reader = process;
                 this.started = DateTime.UtcNow;
-            }
-        }
-
-        /// <summary>Stops reading for a window to read the stream instead.</summary>
-        public void Pause()
-        {
-            lock (this.gate)
-            {
-                var process = this.reader;
-                this.reader = null;
-                Kill(process);
             }
         }
 
@@ -407,7 +400,7 @@ sealed class LinuxVirtualDisplays : IVirtualDisplays
             bool retry;
             lock (this.gate)
             {
-                // Paused or stopped by Notcho: nothing to do.
+                // Stopped by Notcho: nothing to do.
                 if (this.reader != process || this.stopped)
                     return;
                 this.reader = null;
@@ -419,7 +412,10 @@ sealed class LinuxVirtualDisplays : IVirtualDisplays
             if (retry)
                 this.Read();
             else
+            {
+                this.Frames.Stop();
                 owner.End(spec.Serial);
+            }
         }
 
         static void Kill(Process? process)
@@ -428,7 +424,7 @@ sealed class LinuxVirtualDisplays : IVirtualDisplays
                 return;
             try
             {
-                process.Kill();
+                process.Kill(entireProcessTree: true);
             }
             catch
             {

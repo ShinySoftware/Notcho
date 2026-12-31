@@ -65,14 +65,21 @@ driver looks: `HKLM\SOFTWARE\MikeTheTech\VirtualDisplayDriver\VDDPATH`, else `C:
 Linux, like Shiny.ScreenRecorder, reads the stream's node through the PipeWire daemon's own socket rather than
 `OpenPipeWireRemote`'s descriptor, which only a sandboxed app needs and .NET can't hand to a child process. The size is
 asked for as GStreamer caps on what `pipewiresrc` reads; when that read fails at once, it's read again at the desktop's
-size and the card says so. The window takes over the read while it's open (one reader at a time), and the display's own
-`fakesink` read starts again when it closes.
+size and the card says so. **One reader for the display's life** (`VirtualFrames`), scaling frames for a window and
+keeping the latest: tried on GNOME 50, the desktop sends a virtual monitor's picture only when something on it changes,
+so the window's own reader (as first built, taking over from a `fakesink` one) showed nothing when it opened on a still
+display, and a second reader on the same stream is refused. A still display sends nothing, so the read costs nothing
+then. Each reader runs under a small shell that ends it once the pipe Notcho holds to the shell closes (`WithNotcho`):
+GStreamer otherwise waits for ever on a stream the desktop took away with Notcho's session, and one was left behind
+after every quit or crash.
 
 Still to try by hand: on Windows, the install on a clean Windows 11 (the signature, the UAC prompt, whether the four
 outputs come up without a restart), whether `EnumDisplayDevices` lists an IddCx adapter's detached outputs so they can be
-attached (if not, `SetDisplayConfig` with all paths is the fallback), and the window's capture. On Linux, GNOME and
-Plasma: the dialog, the restore token, which sizes are honoured, and whether the monitor survives the hand-over between
-the two reads. Uninstalling Notcho leaves the driver installed (it's removed from Device Manager).
+attached (if not, `SetDisplayConfig` with all paths is the fallback), and the window's capture. **Tried on Linux**
+(GNOME 50 in a VM): add (a monitor `Meta-0` at the size asked for), the window (the picture at once, opened late or
+again), resize (1280 × 720 to 1920 × 1080, honoured), remove, two at once, brought back at start without the dialog
+(the restore token), and gone with Notcho when it quits or is killed, nothing left running and GNOME Shell carrying on.
+Plasma isn't tried. Uninstalling Notcho leaves the driver installed (it's removed from Device Manager).
 
 ## Spike results (December 2026)
 
