@@ -386,8 +386,8 @@ here is a gap nobody wrote down: add it.
     without images in tool results (`SupportsImagesInToolResults`, only Claude's) is sent it as a `DontStore` follow-up
     (`ScreenFrames.FollowUp`, hidden when read back). Not given while `IPresentationMode.IsOn`, which also stops it.
     `Usage` names are `assistant.screen.look`, `.point`, `.mark`, `.act` (steps, kinds, dry run, outcome), `.open` (its
-    kind), `.gate`, `.check`, `.stop` (with `from`): never an app, a label, a step's text or anything on screen. What's
-    left of the plan (instant phrases, realtime services, an MCP server) is `docs/plans/assistant-screen.md`.
+    kind), `.gate`, `.check`, `.stop` (with `from`): never an app, a label, a step's text or anything on screen.
+    Mouse and keyboard paths, instant phrases, realtime services and an MCP server were weighed and left out on purpose.
 - **A source the model isn't given still tells it how to get it** (`AssistantInterceptor.Hints`, tested): switched off,
   its `IAiToolSource.WhenOff` (Screen's: switch on Let the Assistant see the screen in Settings ▸ Assistant ▸ Screen, and
   allow Screen Recording where it isn't yet, in the person's language), so "what am I looking at?" gets how rather than
