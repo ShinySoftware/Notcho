@@ -196,8 +196,11 @@ here is a gap nobody wrote down: add it.
   pointer is pushed against a barrier.
 - **The window in front for Capture's and the Assistant's screenshots on Windows and Linux** (`FrontWindowAsync`): Gap on
   Windows (the foreground window's bounds through DWM), Reason under Wayland, which never says which window is in front.
-- **The Assistant's Screen on Linux** (`IScreenFeed`, `IScreenElements`): Gap. The ScreenCast portal gives the picture;
-  AT-SPI gives the controls.
+- **The window in front and the controls for the Assistant's Screen on Linux** (`ScreenFrame.Window`, `IScreenElements`):
+  Reason under Wayland, which never says which window is in front, and where AT-SPI gives each control's place in its
+  window only, never on the screen; Gap on X11 (`_NET_ACTIVE_WINDOW`, and AT-SPI's screen places). The look itself is
+  `LinuxScreenFeed` (the portal's Screenshot of the main display, which can't leave Notcho's windows out), and pointing
+  and marking go with Draw on Linux (`IScreenDrawing`, above).
 - **Dictation's overlay on Windows and Linux** (`IDictationOverlay`): Gap on Windows and on Linux under X11.
 - **Text expansion on Linux** (`ITypingWatcher`): Gap on X11 (XInput2 hears keys), Reason under Wayland, which gives no
   app another's keys.
@@ -341,7 +344,8 @@ here is a gap nobody wrote down: add it.
   switched on (`IAiToolSource.OnByDefault` false, `AssistantToolsOn`), Guide only so far: `screen_look`, `screen_point`,
   `screen_mark`, never a click or a key. A look is the head's `IScreenFeed` (a still of the display with the window in
   front, Notcho's windows left out, at most `ScreenMap.LongSide`, JPEG) and `IScreenElements` (the window's controls, a
-  secure field by its role alone); places are the picture's pixels, turned into the desktop's points only by
+  secure field by its role alone: Accessibility on a Mac, UI Automation on Windows, `WindowsScreenElements`, one cached
+  request through the interfaces' tables of methods); places are the picture's pixels, turned into the desktop's points only by
   `ScreenMap` (tested), and drawn through `IScreenDrawing` (`ScreenMarks`). `ScreenTask` keeps one turn's look, the
   head's `IAgentHighlight` (border and pill with Stop, never in a capture) and the marks, ended by
   `AssistantInterceptor.OnAfterTurn` through `ITurnAiToolSource`. A picture of the screen is never stored: in a tool's

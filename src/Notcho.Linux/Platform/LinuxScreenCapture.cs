@@ -89,6 +89,18 @@ sealed class LinuxScreenCapture(IScreenRecorder recorder) : IScreenCapture
     /// </summary>
     public async Task ScreenshotAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken)
     {
+        // A whole screen is taken as it is; a window or an area needs the desktop's dialog to pick it.
+        var taken = await TakeAsync(target.Scope != CaptureScope.Screen, cancellationToken);
+        File.Move(taken, path);
+    }
+
+    /// <summary>
+    /// The portal's Screenshot, the desktop's dialog first when <paramref name="interactive"/>: the path of the picture,
+    /// saved where the desktop likes, for the caller to move or delete. Throws <see cref="OperationCanceledException"/>
+    /// when the person cancels, and an <see cref="IOException"/> that can be shown when the desktop won't take one.
+    /// </summary>
+    internal static async Task<string> TakeAsync(bool interactive, CancellationToken cancellationToken)
+    {
         var connection = await InputPortal.ConnectAsync();
         var token = $"notcho{Guid.NewGuid():N}";
         var sender = (connection.UniqueName ?? "").TrimStart(':').Replace('.', '_');
@@ -124,10 +136,9 @@ sealed class LinuxScreenCapture(IScreenRecorder recorder) : IScreenCapture
             w.WriteDictionaryEntryStart();
             w.WriteString("modal");
             w.WriteVariantBool(true);
-            // A whole screen is taken as it is; a window or an area needs the desktop's dialog to pick it.
             w.WriteDictionaryEntryStart();
             w.WriteString("interactive");
-            w.WriteVariantBool(target.Scope != CaptureScope.Screen);
+            w.WriteVariantBool(interactive);
             w.WriteDictionaryEnd(options);
         }));
 
@@ -138,8 +149,7 @@ sealed class LinuxScreenCapture(IScreenRecorder recorder) : IScreenCapture
             throw new OperationCanceledException();
         if (code != 0 || uri == null || !Uri.TryCreate(uri, UriKind.Absolute, out var file) || !file.IsFile)
             throw new IOException(L.ScreenshotNotTaken);
-
-        File.Move(file.LocalPath, path);
+        return file.LocalPath;
     }
 
     public async Task<ICaptureRecording> RecordAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken)

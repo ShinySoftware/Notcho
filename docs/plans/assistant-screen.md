@@ -21,7 +21,12 @@ and a Stop button. Nobody should ever wonder whether Notcho is driving.
 - `IScreenFeed` (`MacScreenFeed`: a ScreenCaptureKit still of the display with the frontmost window, Notcho's windows
   left out, at most 1280 on its long side, JPEG; `WindowsScreenFeed`: the same through GDI, Notcho's windows hidden from
   capture while it's taken), `IScreenElements` (`MacScreenElements`, read only: the focused window's controls through
-  Accessibility, secure fields by role alone) and `IAgentHighlight` (`MacAgentHighlight`, `WindowsAgentHighlight`).
+  Accessibility, secure fields by role alone; `WindowsScreenElements`, UI Automation, one cached request for the
+  window's visible controls, tried on a Windows 11 VM against Notepad and Settings) and `IAgentHighlight`
+  (`MacAgentHighlight`, `WindowsAgentHighlight`). Linux has `LinuxScreenFeed` (the portal's Screenshot of the main
+  display, without its dialog: GNOME takes it for an app outside a sandbox without asking; tried on GNOME 50), and
+  no window, controls, highlight or marks: under Wayland AT-SPI gives places within each window only, and no window's
+  place on the screen.
 - `ScreenTools` (source `screen`, off to start with through `IAiToolSource.OnByDefault`) with `screen_look`,
   `screen_point` and `screen_mark`, `ScreenTask` holding one turn's look, highlight and marks, `ScreenMap` and
   `ScreenMarks` (tested), and the **Screen** section on Settings ▸ Assistant (the switch, then its permissions).

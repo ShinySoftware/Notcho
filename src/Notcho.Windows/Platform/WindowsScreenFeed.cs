@@ -64,9 +64,9 @@ sealed unsafe partial class WindowsScreenFeed : IScreenFeed
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>A monitor: its handle, its bounds in pixels, whether it's the main one, and as the screen tools see it.</summary>
-    sealed record Monitor(IntPtr Handle, Rect Bounds, bool Primary, ScreenDisplay Display);
+    internal sealed record Monitor(IntPtr Handle, Rect Bounds, bool Primary, ScreenDisplay Display);
 
-    static List<Monitor> Monitors()
+    internal static List<Monitor> Monitors()
     {
         var found = new List<Monitor>();
         var handle = GCHandle.Alloc(found);
@@ -105,7 +105,7 @@ sealed unsafe partial class WindowsScreenFeed : IScreenFeed
     }
 
     /// <summary>A point in pixels, in the desktop's points: over the scale of the monitor it's on.</summary>
-    static DrawPoint ToDesktop(List<Monitor> monitors, int x, int y)
+    internal static DrawPoint ToDesktop(List<Monitor> monitors, int x, int y)
     {
         var on = monitors.FirstOrDefault(m => x >= m.Bounds.Left && x < m.Bounds.Right && y >= m.Bounds.Top && y < m.Bounds.Bottom) ?? monitors[0];
         return new DrawPoint(x / on.Display.Scale, y / on.Display.Scale);
@@ -145,7 +145,7 @@ sealed unsafe partial class WindowsScreenFeed : IScreenFeed
     }
 
     /// <summary>Another app's window that a person works in: shown, not minimised, not cloaked, not a tool window, and of some size.</summary>
-    static bool IsOrdinary(IntPtr window)
+    internal static bool IsOrdinary(IntPtr window)
     {
         if (window == IntPtr.Zero || !IsWindowVisible(window) || IsIconic(window))
             return false;
@@ -244,15 +244,15 @@ sealed unsafe partial class WindowsScreenFeed : IScreenFeed
     const int EffectiveDpi = 0;
     const uint SourceCopy = 0x00CC0020;
     const uint CaptureBlt = 0x40000000;
-    const uint NextWindow = 2;
+    internal const uint NextWindow = 2;
     const int ExStyleIndex = -20;
     const long ExToolWindow = 0x00000080;
     const int ExtendedFrameBounds = 9;
     const int Cloaked = 14;
-    static readonly IntPtr PerMonitorAwareV2 = -4;
+    internal static readonly IntPtr PerMonitorAwareV2 = -4;
 
     [StructLayout(LayoutKind.Sequential)]
-    struct Rect
+    internal struct Rect
     {
         public int Left;
         public int Top;
@@ -295,7 +295,7 @@ sealed unsafe partial class WindowsScreenFeed : IScreenFeed
     }
 
     [LibraryImport("user32.dll")]
-    private static partial IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+    internal static partial IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -316,10 +316,10 @@ sealed unsafe partial class WindowsScreenFeed : IScreenFeed
     private static partial IntPtr GetForegroundWindow();
 
     [LibraryImport("user32.dll")]
-    private static partial IntPtr GetTopWindow(IntPtr parent);
+    internal static partial IntPtr GetTopWindow(IntPtr parent);
 
     [LibraryImport("user32.dll")]
-    private static partial IntPtr GetWindow(IntPtr window, uint command);
+    internal static partial IntPtr GetWindow(IntPtr window, uint command);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -333,7 +333,7 @@ sealed unsafe partial class WindowsScreenFeed : IScreenFeed
     private static partial long GetWindowLongPtr(IntPtr window, int index);
 
     [LibraryImport("user32.dll")]
-    private static partial uint GetWindowThreadProcessId(IntPtr window, out uint process);
+    internal static partial uint GetWindowThreadProcessId(IntPtr window, out uint process);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

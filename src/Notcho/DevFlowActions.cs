@@ -622,6 +622,23 @@ public static class DevFlowActions
             return String.Join(" | ", KvmSeen);
     }
 
+    [DevFlowAction("assistant-screen-look", Description = "Looks at the screen as the Assistant's screen_look does, writes the picture to a path, and lists the window and its controls")]
+    public static async Task<string> AssistantScreenLook(string path)
+    {
+        var feed = Services.GetServices<Notcho.Platform.IScreenFeed>().FirstOrDefault();
+        if (feed == null)
+            return "no screen feed on this head";
+        var frame = await feed.LookAsync(CancellationToken.None);
+        await File.WriteAllBytesAsync(path, frame.Jpeg);
+        var window = frame.Window is { } w ? $"{w.App} ({w.ProcessId}) '{w.Title}' {w.Frame}" : "no window";
+        var reader = Services.GetServices<Notcho.Platform.IScreenElements>().FirstOrDefault();
+        var controls = frame.Window != null && reader != null
+            ? await Task.Run(() => reader.Read(frame.Window.ProcessId, 40))
+            : [];
+        return $"{frame.Width}x{frame.Height} of {frame.Display.Id} {frame.Display.Frame} at {frame.Display.Scale} | {window} | pointer {frame.Pointer} | "
+            + String.Join(" | ", controls.Select(c => $"{c.Id} {c.Role} '{c.Label}' {c.Frame}"));
+    }
+
     [DevFlowAction("lights-samples", Description = "Adds made-up lights in three rooms (with a scene each) to the Lights chip for this session, never saved, to see the phone's Lights page and the light keys without real lights; returns the lights and their states")]
     public static async Task<string> LightsSamples()
     {
