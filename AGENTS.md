@@ -181,11 +181,13 @@ here is a gap nobody wrote down: add it.
 - **Snap on Linux** (`IWindowSnapper`): Gap on X11, Reason under Wayland.
 - **Decorations falling and celebrations on Linux** (`CanFall`, `CanCelebrate`): Reason. Without a compositor every piece
   would mean redrawing the screen.
-- **AirPlay on Windows** (`IAirPlayDisplay`): Gap. Media Foundation decodes H.264 and H.265, and the helper builds with
-  clang; only the window isn't built (`docs/plans/airplay-receiver.md`, Phase 6).
-- **Recording an AirPlay device on Linux** (`IAirPlayDisplay.CanRecord`): Gap. GStreamer's qtmux takes the device's
-  H.264 as it is; only the recorder isn't built, so the tab and the deck don't offer it. Its window's keep on top does
-  nothing under Wayland itself (a Reason, with the other overlays); under X11 and XWayland it floats.
+- **An AirPlay device's sound on Windows** (`WindowsAirPlayWindow`): Reason. A mirroring device sends AAC-ELD, which no
+  decoder that comes with Windows reads, and Notcho carries no decoder of its own for it; the picture is shown, the
+  sound let go of.
+- **Recording an AirPlay device on Windows and Linux** (`IAirPlayDisplay.CanRecord`): Gap. Media Foundation's sink
+  writer and GStreamer's qtmux both take the device's H.264 as it is; only the recorders aren't built, so the tab and
+  the deck don't offer it. On Linux the window's keep on top does nothing under Wayland itself (a Reason, with the
+  other overlays); under X11 and XWayland it floats.
 - **Meeting minutes on Windows and Linux** (`IMeetingRecorder`): Gap. WASAPI loopback and PulseAudio's monitor hear the
   computer's sound already (`IComputerSound`); only the recorder of both sides into one file isn't built.
 - **The on-device model on Windows and Linux** (`IOnDeviceModel`): Reason. It's macOS's FoundationModels; neither system

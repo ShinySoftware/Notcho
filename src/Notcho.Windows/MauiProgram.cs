@@ -17,7 +17,8 @@ public static class MauiProgram
             .UseMauiApp<App>()
             .UseNotcho()
             .AddNotchoDefaultChips()
-            .UseNotchMirror();
+            .UseNotchMirror()
+            .UseNotchAirPlay();
         // What's beside the open panel's neck is left out of the notch's window, so the desktop shows there.
         NotchWindowCutout.Register(builder);
         // The slide show's surfaces: SkiaSharp's views (its SKCanvasView handler for WinUI).

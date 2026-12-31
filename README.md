@@ -651,12 +651,15 @@ Captures are saved where macOS saves its own screenshots (`defaults read com.app
 On Windows an area is dragged out the same way, on any monitor, frozen too, but windows are picked from a list, and recordings have no sound (Windows.Graphics.Capture records pictures only). It also records only whole displays, so an area's recording takes a moment after Stop to be cropped. On Linux the desktop's own dialog picks the screen, window or area, and freezes the screen or not as it does; recording needs xdg-desktop-portal with GStreamer's PipeWire plugin, or ffmpeg on X11. GIFs need ffmpeg on both.
 
 ### AirPlay
-New in 4.0 on the Mac; on Linux too (tried on GNOME), without recording yet; not yet on Windows. Mirror the screen of an iPhone, iPad or Mac to Notcho, with no app on the device: on the device, open Control Centre, choose **Screen Mirroring**, then pick Notcho. Each device gets its own window outside the notch, sized to the picture's shape. It follows the device as it rotates, and several devices can mirror at once.
+New in 4.0 on the Mac; on Linux and Windows too, without recording yet, and on Windows without the device's sound. Mirror the screen of an iPhone, iPad or Mac to Notcho, with no app on the device: on the device, open Control Centre, choose **Screen Mirroring**, then pick Notcho. Each device gets its own window outside the notch, sized to the picture's shape. It follows the device as it rotates, and several devices can mirror at once.
 
 - **Keep on top** floats the window over other windows, full-screen apps included, on every Space. Size it with **Fit Screen**, **Half** or **Actual Pixels**, or drag it to any size.
 - **Screenshot** saves the device's screen as a PNG at the device's full resolution, in one click, into the Capture folder beside Notcho's own captures.
 - **Record**, with sound, two ways. **Original** writes the device's own video untouched: full quality, almost no CPU, and a new file when the device rotates. **Canvas** fits every picture onto a fixed size (16:9, 9:16, 1:1 or 720p) in the colour you pick (black, white, grey, or green for keying), so it's one file however the device turns.
-- **Sound.** The device's sound plays on the computer, following the device's volume.
+- **Sound.** The device's sound plays on the computer, following the device's volume (not on Windows, which has no
+  decoder for the sound a mirroring device sends).
+- **On Windows** the picture is decoded by Windows' own video decoder; 4K (H.265) is offered when the HEVC Video
+  Extensions are installed. The FairPlay helper is built with Visual Studio's C compiler.
 - **On Linux** the pictures and sound are decoded by GStreamer, which needs its libav decoders: install
   `gstreamer1.0-libav` (Debian and Ubuntu; the .deb recommends it, and `apt` installs what a package recommends) or
   RPM Fusion's `gstreamer1-libav` with its full FFmpeg (Fedora's own is built without H.264). Until they're there

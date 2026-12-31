@@ -66,7 +66,29 @@
         <ProjectReference Include="../Notcho.Core/Notcho.Core.csproj" />
         <ProjectReference Include="../Notcho.Chips/Notcho.Chips.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Mirror/Notcho.Chips.Mirror.csproj" />
+        <ProjectReference Include="../Chips/Notcho.Chips.AirPlay/Notcho.Chips.AirPlay.csproj" />
     </ItemGroup>
+    <!-- This head has the AirPlay chip: DevFlowActions.cs, which every head compiles, has its actions only then. -->
+    <PropertyGroup>
+        <DefineConstants>$(DefineConstants);AIRPLAY</DefineConstants>
+    </PropertyGroup>
+
+    <!-- The AirPlay FairPlay helper (src/Notcho.FairPlay, GPL, its own program: see its README), built from source with
+         Visual Studio's C compiler (build.cmd, found by vswhere) for the architecture being built when it changed, and
+         put beside the program, where the AirPlay looks for it. A NativeAOT publish needs those C++ tools anyway. -->
+    <PropertyGroup>
+        <FairPlayDir>$(MSBuildThisFileDirectory)..\Notcho.FairPlay\</FairPlayDir>
+        <FairPlayArch Condition="$(RuntimeIdentifier.EndsWith('arm64'))">arm64</FairPlayArch>
+        <FairPlayArch Condition="$(RuntimeIdentifier.EndsWith('x64'))">x64</FairPlayArch>
+        <FairPlayHelper>$(MSBuildThisFileDirectory)obj\fairplay\$(FairPlayArch)\notcho-fairplay.exe</FairPlayHelper>
+    </PropertyGroup>
+    <ItemGroup>
+        <FairPlaySources Include="$(FairPlayDir)**\*.c;$(FairPlayDir)**\*.h;$(FairPlayDir)build.cmd" />
+        <None Include="$(FairPlayHelper)" Link="notcho-fairplay.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+    <Target Name="BuildFairPlayHelper" BeforeTargets="BeforeBuild" Inputs="@(FairPlaySources)" Outputs="$(FairPlayHelper)">
+        <Exec Command="&quot;$(FairPlayDir)build.cmd&quot; &quot;$(FairPlayHelper)&quot; $(FairPlayArch)" />
+    </Target>
 
     <!-- Referenced here too, not only through Core: Core is net11.0, so these resolve their Windows
          assets only when this head asks for them. -->

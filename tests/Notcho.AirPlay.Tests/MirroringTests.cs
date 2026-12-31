@@ -11,22 +11,35 @@ namespace Notcho.AirPlay.Tests;
 /// </summary>
 public class MirroringTests
 {
-    /// <summary>The helper, built once into the test's folder; null where it can't be (not a Mac).</summary>
-    static readonly Lazy<string?> Helper = new(() =>
+    /// <summary>
+    /// The helper, built once into the test's folder as each head builds it (build.sh on a Mac and Linux, build.cmd with
+    /// Visual Studio's C compiler on Windows); null where it can't be (no C compiler).
+    /// </summary>
+    internal static readonly Lazy<string?> Helper = new(() =>
     {
-        if (!OperatingSystem.IsMacOS())
+        var repo = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        var source = Path.Combine(repo, "src", "Notcho.FairPlay");
+        var output = Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "notcho-fairplay.exe" : "notcho-fairplay");
+        var start = OperatingSystem.IsWindows()
+            ? new ProcessStartInfo("cmd.exe", ["/c", Path.Combine(source, "build.cmd"), output])
+            : new ProcessStartInfo("sh", [Path.Combine(source, "build.sh"), output]);
+        start.UseShellExecute = false;
+        try
+        {
+            using var build = Process.Start(start)!;
+            build.WaitForExit();
+            return build.ExitCode == 0 && File.Exists(output) ? output : null;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
             return null;
-        var repo = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
-        var output = Path.Combine(AppContext.BaseDirectory, "notcho-fairplay");
-        var build = Process.Start(new ProcessStartInfo(Path.Combine(repo, "src/Notcho.FairPlay/build.sh"), output) { UseShellExecute = false })!;
-        build.WaitForExit();
-        return build.ExitCode == 0 ? output : null;
+        }
     });
 
     [Fact]
     public async Task PicturesAndSoundArriveDecrypted()
     {
-        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper can only be built on a Mac.");
+        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper couldn't be built here (no C compiler).");
         using var fairPlay = new FairPlayProcess(Helper.Value!);
         var sink = new RecordingSink();
         await using var receiver = new AirPlayReceiver(AirPlayIdentity.Create(), new NoMdns(), fairPlay, new AirPlayOptions { Name = "Test", Port = 0 }, NullLogger.Instance);
@@ -66,7 +79,7 @@ public class MirroringTests
     [Fact]
     public async Task AsksForTheCodeFirst()
     {
-        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper can only be built on a Mac.");
+        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper couldn't be built here (no C compiler).");
         using var fairPlay = new FairPlayProcess(Helper.Value!);
         await using var receiver = new AirPlayReceiver(AirPlayIdentity.Create(), new NoMdns(), fairPlay, new AirPlayOptions { Name = "Test", Port = 0, RequireCode = true }, NullLogger.Instance);
         string? shown = null;
@@ -83,7 +96,7 @@ public class MirroringTests
     [Fact]
     public async Task PairsWithTheCodeThenMirrors()
     {
-        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper can only be built on a Mac.");
+        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper couldn't be built here (no C compiler).");
         using var fairPlay = new FairPlayProcess(Helper.Value!);
         var sink = new RecordingSink();
         var paired = new PairedDevices();
@@ -117,7 +130,7 @@ public class MirroringTests
     [Fact]
     public async Task RefusesTheWrongCode()
     {
-        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper can only be built on a Mac.");
+        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper couldn't be built here (no C compiler).");
         using var fairPlay = new FairPlayProcess(Helper.Value!);
         await using var receiver = new AirPlayReceiver(AirPlayIdentity.Create(), new NoMdns(), fairPlay, new AirPlayOptions { Name = "Test", Port = 0, RequireCode = true }, NullLogger.Instance);
         string? shown = null;
@@ -132,7 +145,7 @@ public class MirroringTests
     [Fact]
     public async Task HangsUpOnASilentDevice()
     {
-        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper can only be built on a Mac.");
+        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper couldn't be built here (no C compiler).");
         using var fairPlay = new FairPlayProcess(Helper.Value!);
         await using var receiver = new AirPlayReceiver(AirPlayIdentity.Create(), new NoMdns(), fairPlay, new AirPlayOptions { Name = "Test", Port = 0, FeedbackTimeout = TimeSpan.FromSeconds(1) }, NullLogger.Instance);
         var gone = new TaskCompletionSource();
@@ -150,7 +163,7 @@ public class MirroringTests
     [Fact]
     public async Task ChangingSettingsKeepsTheDevice()
     {
-        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper can only be built on a Mac.");
+        Assert.SkipWhen(Helper.Value == null, "The FairPlay helper couldn't be built here (no C compiler).");
         using var fairPlay = new FairPlayProcess(Helper.Value!);
         var mdns = new NoMdns();
         var sink = new RecordingSink();
@@ -343,9 +356,8 @@ public class FairPlayProcessTests
     [Fact]
     public async Task DecryptMatchesTheHelperRunByHand()
     {
-        var helper = Path.Combine(AppContext.BaseDirectory, "notcho-fairplay");
-        Assert.SkipWhen(!File.Exists(helper), "Run MirroringTests first to build the helper.");
-        using var fairPlay = new FairPlayProcess(helper);
+        Assert.SkipWhen(MirroringTests.Helper.Value == null, "The FairPlay helper couldn't be built here (no C compiler).");
+        using var fairPlay = new FairPlayProcess(MirroringTests.Helper.Value!);
         byte[] handshake = [0x46, 0x50, 0x4C, 0x59, 0x03, 0x01, 0x03, 0, 0, 0, 0, 0x98, 0x00, .. Enumerable.Range(1, 151).Select(i => (byte)(i * 7 % 256))];
         var ekey = Enumerable.Range(0, 72).Select(i => (byte)((i * 13 + 5) % 256)).ToArray();
         Assert.Equal("406C0C54AA764A886F5B39362C8B3E64", Convert.ToHexString(await fairPlay.DecryptAsync(handshake, ekey)));
@@ -356,9 +368,8 @@ public class FairPlayProcessTests
     [Fact]
     public async Task DecryptAfterTheSetupsMatches()
     {
-        var helper = Path.Combine(AppContext.BaseDirectory, "notcho-fairplay");
-        Assert.SkipWhen(!File.Exists(helper), "Run MirroringTests first to build the helper.");
-        using var fairPlay = new FairPlayProcess(helper);
+        Assert.SkipWhen(MirroringTests.Helper.Value == null, "The FairPlay helper couldn't be built here (no C compiler).");
+        using var fairPlay = new FairPlayProcess(MirroringTests.Helper.Value!);
         byte[] handshake = [0x46, 0x50, 0x4C, 0x59, 0x03, 0x01, 0x03, 0, 0, 0, 0, 0x98, 0x00, .. Enumerable.Range(1, 151).Select(i => (byte)(i * 7 % 256))];
         var ekey = Enumerable.Range(0, 72).Select(i => (byte)((i * 13 + 5) % 256)).ToArray();
         await fairPlay.SetupAsync([0x46, 0x50, 0x4C, 0x59, 0x03, 0x01, 0x01, 0, 0, 0, 0, 0x04, 0x02, 0x00, 0x00, 0xBB]);

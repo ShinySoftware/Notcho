@@ -26,7 +26,7 @@ public sealed class AirPlayService
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
     readonly ILogger logger;
-    readonly FairPlayProcess fairPlay = new(Path.Combine(AppContext.BaseDirectory, "notcho-fairplay"));
+    readonly FairPlayProcess fairPlay = new(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "notcho-fairplay.exe" : "notcho-fairplay"));
     readonly List<AirPlayDevice> devices = [];
     readonly PairedDevices paired;
     /// <summary>Set on the thread pool, read on the main thread.</summary>
@@ -148,7 +148,7 @@ public sealed class AirPlayService
     async Task RestartAsync(IReadOnlyList<AirPlayDevice> devices, bool enabled, AirPlayOptions options)
     {
         await this.StopAsync(devices);
-        if (!MayAdvertise(enabled, this.mdns != null, this.display))
+        if (!MayAdvertise(enabled, this.mdns != null, this.display) || this.mdns is not { } mdns)
         {
             this.Raise();
             return;
@@ -156,7 +156,7 @@ public sealed class AirPlayService
 
         try
         {
-            var receiver = new AirPlayReceiver(this.Identity(), this.mdns, this.fairPlay, options, this.logger, this.paired);
+            var receiver = new AirPlayReceiver(this.Identity(), mdns, this.fairPlay, options, this.logger, this.paired);
             receiver.Connected += (_, connection) => connection.Sink = new AirPlayDevice(connection, this);
             receiver.Disconnected += (_, connection) => this.dispatcher.Dispatch(() => this.Remove(connection));
             receiver.CodeShown += (_, code) => this.dispatcher.Dispatch(() =>

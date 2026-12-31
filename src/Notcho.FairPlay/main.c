@@ -21,6 +21,10 @@
  */
 #include <stdio.h>
 #include <string.h>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 #include "playfair/playfair.h"
 #include "replies.h"
 
@@ -42,6 +46,12 @@ int main(void)
 {
     unsigned char head[3];
     unsigned char payload[512];
+
+#ifdef _WIN32
+    /* Windows opens both in text mode, which would turn the protocol's bytes into line endings. */
+    _setmode(_fileno(stdin), _O_BINARY);
+    _setmode(_fileno(stdout), _O_BINARY);
+#endif
 
     while (read_exact(head, 3)) {
         unsigned short length = (unsigned short)((head[1] << 8) | head[2]);

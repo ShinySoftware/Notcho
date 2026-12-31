@@ -25,7 +25,7 @@ and helper, and can stream H.264 and AAC-ELD into a running Notcho (`StreamsToAR
 A real iPhone (iOS 27.2.1) has mirrored to it without the code. Still to do: trying the connection code and
 speaker mode with real devices (both are tested only against the test sender, and RFC 5054's vectors), FairPlay
 v2 (selector 2, which needs OpenSSL or a CommonCrypto port), the Release build's signing of the helper with the
-Developer ID, the licence review of the FairPlay decision, and Phase 6 on Windows.
+Developer ID, and the licence review of the FairPlay decision.
 
 Phase 6 on Linux is built and tried on GNOME 50 in the VM: the helper built with the system's C compiler beside the
 program, and `LinuxAirPlayWindow` decoding in process with GStreamer (`Gst`, `LinuxAirPlayVideo`, `LinuxAirPlayAudio`):
@@ -130,7 +130,13 @@ Phase 0 takes a day or two and shows quickly whether the discovery records and p
 
 ### Phase 6 notes
 
-- **Windows:** Media Foundation for H.264/H.265 decode. `AppWindow`'s `OverlappedPresenter.IsAlwaysOnTop` for keep on top.
+- **Windows** (built and tried on Windows 11 on ARM in the VM, debug and NativeAOT): Media Foundation's decoder MFT
+  through source-generated COM (`MediaFoundation`, `WindowsAirPlayVideo`), found with `MFTEnumEx` (so H.265 only with
+  the HEVC Video Extensions, `CanShowH265`, and nothing advertised on an N edition without its Media Feature Pack),
+  low latency, fed Annex B, NV12 out turned into BGRA (BT.709 video range) only when painted or screenshotted, in a
+  plain Win32 window drawn with `StretchDIBits` (`WindowsAirPlayWindow`), topmost for keep on top. The helper is built by
+  `build.cmd` with Visual Studio's C compiler, stdin and stdout in binary mode. **No sound**: a mirroring device sends
+  AAC-ELD, which Windows' AAC decoder doesn't read, and no decoder of our own is carried. Recording is still to do.
 - **Linux:** GStreamer in process (`LibraryImport`, never a `gst-launch` pipe, which would lose AAC-ELD's packet
   boundaries): an `appsrc` taking each picture as Annex B (`AnnexB`, the parameter sets in front of the first of a
   format), libav's decoders (`gstreamer1.0-libav`, which the package recommends; without them the tab says what to
