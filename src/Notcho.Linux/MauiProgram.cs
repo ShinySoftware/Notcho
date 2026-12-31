@@ -3,6 +3,7 @@ using Microsoft.Maui.Platforms.Linux.Gtk4.Essentials.Hosting;
 using Microsoft.Maui.Platforms.Linux.Gtk4.Hosting;
 using Shiny;
 using Notcho.Linux;
+using Notcho.Chips;
 using Notcho.Platform;
 #if DEBUG
 using Microsoft.Maui.DevFlow.Agent.Gtk;
@@ -26,7 +27,8 @@ public static class MauiProgram
             .UseMauiAppLinuxGtk4<App>()
             .AddLinuxGtk4Essentials()
             .UseNotcho()
-            .AddNotchoDefaultChips();
+            .AddNotchoDefaultChips()
+            .UseNotchAirPlay();
         // Gradient backgrounds and the neck's curves for the notch's surfaces, and round corners while it opens.
         NotchSurfaceHandler.Register(builder);
         NotchWindowCorners.Register(builder);

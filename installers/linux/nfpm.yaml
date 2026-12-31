@@ -10,7 +10,9 @@
 #
 # Recommends are the tools and services the head shells out to or asks over D-Bus, each optional:
 # pactl for the volume slider, xdg-open for opening files, canberra-gtk-play for the timer's sound,
-# GeoClue for the weather's location. MPRIS and logind need no package.
+# GeoClue for the weather's location, and GStreamer's base, good and libav plugins for showing an AirPlay device (its
+# pictures and sound decoded in process: without libav's decoders the AirPlay tab says what to install). MPRIS and
+# logind need no package.
 name: notcho
 version: ${VERSION}
 arch: ${ARCH}
@@ -63,6 +65,9 @@ overrides:
       - xdg-utils
       - gnome-session-canberra
       - geoclue-2.0
+      - gstreamer1.0-plugins-base
+      - gstreamer1.0-plugins-good
+      - gstreamer1.0-libav
   rpm:
     depends:
       - glibc >= 2.35
@@ -79,3 +84,6 @@ overrides:
       - xdg-utils
       - libcanberra-gtk3
       - geoclue2
+      - gstreamer1-plugins-base
+      - gstreamer1-plugins-good
+      - gstreamer1-plugin-libav

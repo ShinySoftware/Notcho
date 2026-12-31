@@ -41,7 +41,7 @@ sealed class AirPlayDeckActions : IDeckActionSource
         yield return new DeckAction
         {
             Id = "airplay.record", Name = this.l.AirPlayRecord, Group = this.l.GroupAirPlay, Look = Look("video", "record", Red, stateful: true),
-            Available = () => this.receiver.IsAvailable,
+            Available = () => this.receiver.IsAvailable && this.receiver.CanRecord,
             Run = async (_, _) =>
             {
                 if (this.receiver.Latest is { } device)

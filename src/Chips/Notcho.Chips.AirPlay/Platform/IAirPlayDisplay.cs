@@ -23,6 +23,12 @@ public interface IAirPlayDisplay
 {
     /// <summary>A window for a device that has just connected: it shows once the first picture arrives. It logs to <paramref name="logger"/>.</summary>
     IAirPlayWindow Open(string title, Microsoft.Extensions.Logging.ILogger logger);
+
+    /// <summary>Its windows can record a device: where they can't, recording isn't offered.</summary>
+    bool CanRecord => true;
+
+    /// <summary>What this computer needs before a device can be shown (a decoder to install), in a sentence; null when nothing.</summary>
+    string? Missing => null;
 }
 
 /// <summary>

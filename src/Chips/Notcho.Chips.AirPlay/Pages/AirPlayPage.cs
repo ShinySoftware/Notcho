@@ -102,6 +102,8 @@ sealed class AirPlayPage : ChipSettingsPage
 
         if (receiver.IsHelperMissing)
             return this.l.AirPlayHelperMissing;
+        if (receiver.Missing is { } missing)
+            return missing;
 
         var devices = receiver.Devices.Select(d => d.Name).ToList();
         return devices.Count == 0

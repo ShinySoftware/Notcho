@@ -205,23 +205,8 @@ sealed class MacAudioPlayer : IDisposable
     /// 512-sample frames) inside an MPEG-4 ES descriptor; for Apple Lossless, an ALACSpecificConfig (16-bit stereo at
     /// 44.1 kHz, as AirPlay sends it).
     /// </summary>
-    internal static byte[] Cookie(AudioFormat format) => format.Codec switch
-    {
-        AudioCodec.Aac => Esds([0x12, 0x10]),
-        // ER AAC ELD, 44.1 kHz, stereo; the frame length flag picks 480 samples (AirPlay's) or 512.
-        AudioCodec.AacEld => Esds([0xF8, 0xE8, format.SamplesPerFrame == 512 ? (byte)0x40 : (byte)0x50, 0x00]),
-        _ => [
-            0, 0, (byte)(format.SamplesPerFrame >> 8), (byte)format.SamplesPerFrame, // frame length (32-bit)
-            0, // compatible version
-            16, // bit depth
-            40, 10, 14, // pb, mb, kb
-            2, // channels
-            0, 255, // max run
-            0, 0, 0, 0, // max frame bytes
-            0, 0, 0, 0, // average bit rate
-            0, 0, 0xAC, 0x44 // sample rate, 44100
-        ]
-    };
+    /// <summary>What AudioToolbox starts from: the AudioSpecificConfig in an ES descriptor for AAC, the cookie for Apple Lossless.</summary>
+    internal static byte[] Cookie(AudioFormat format) => AudioConfig.Specific(format) is { } config ? Esds(config) : AudioConfig.AlacCookie(format)!;
 
     /// <summary>
     /// An MPEG-4 ES descriptor around an AudioSpecificConfig: the ES descriptor, a decoder config (MPEG-4 audio, an

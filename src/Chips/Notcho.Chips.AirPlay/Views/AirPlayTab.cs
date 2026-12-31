@@ -68,6 +68,8 @@ sealed class AirPlayTab : VerticalStackLayout, ILiveView
         ]));
         this.Children.Add(TabParts.Wrapped(Ui.Label(words.AirPlayRequireCodeHint, 11, color: Ui.Tertiary)));
 
+        if (!this.receiver.CanRecord)
+            return;
         this.Children.Add(Ui.Caption(words.AirPlayRecordingSection));
         var rows = new List<View>
         {
@@ -102,6 +104,8 @@ sealed class AirPlayTab : VerticalStackLayout, ILiveView
             text = this.l.ErrorFormat(error);
         else if (this.receiver.IsHelperMissing)
             text = this.l.HelperMissing;
+        else if (this.receiver.Missing is { } missing)
+            text = missing;
         else if (!this.receiver.IsRunning)
             text = this.l.Starting;
         else if (this.receiver.Devices.Count == 0)
@@ -142,11 +146,13 @@ sealed class AirPlayTab : VerticalStackLayout, ILiveView
             Children =
             {
                 Ui.Chip(this.l.Screenshot, () => _ = this.receiver.ScreenshotAsync(device), symbol: "camera.fill", id: "AirPlayScreenshot"),
-                record,
                 Ui.Chip(this.l.OnTop, () => this.receiver.ToggleKeepOnTop(device), selected: device.KeepOnTop, symbol: "pin.fill", id: "AirPlayOnTop"),
                 Ui.Chip(this.l.Disconnect, () => this.receiver.Disconnect(device), tint: Ui.Red, symbol: "xmark", id: "AirPlayDisconnect")
             }
         };
+        // Only where the head can record: second, after the screenshot.
+        if (this.receiver.CanRecord)
+            actions.Children.Insert(1, record);
         var sizes = new HorizontalStackLayout
         {
             Spacing = 6,

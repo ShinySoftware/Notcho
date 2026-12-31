@@ -25,7 +25,13 @@ and helper, and can stream H.264 and AAC-ELD into a running Notcho (`StreamsToAR
 A real iPhone (iOS 27.2.1) has mirrored to it without the code. Still to do: trying the connection code and
 speaker mode with real devices (both are tested only against the test sender, and RFC 5054's vectors), FairPlay
 v2 (selector 2, which needs OpenSSL or a CommonCrypto port), the Release build's signing of the helper with the
-Developer ID, the licence review of the FairPlay decision, and Phase 6 (Windows and Linux).
+Developer ID, the licence review of the FairPlay decision, and Phase 6 on Windows.
+
+Phase 6 on Linux is built and tried on GNOME 50 in the VM: the helper built with the system's C compiler beside the
+program, and `LinuxAirPlayWindow` decoding in process with GStreamer (`Gst`, `LinuxAirPlayVideo`, `LinuxAirPlayAudio`):
+the test sender's H.264 shows in a GTK window from its first picture, turns with a rotation, screenshots at full
+resolution, and its AAC-ELD plays through the desktop's sound server at the device's volume; three sessions in a row
+leave nothing behind. Recording isn't built there yet (the tab and the deck don't offer it, `IAirPlayDisplay.CanRecord`).
 
 ## What can be built
 
@@ -125,7 +131,14 @@ Phase 0 takes a day or two and shows quickly whether the discovery records and p
 ### Phase 6 notes
 
 - **Windows:** Media Foundation for H.264/H.265 decode. `AppWindow`'s `OverlappedPresenter.IsAlwaysOnTop` for keep on top.
-- **Linux:** GStreamer (VA-API where there is one) for decode. **Wayland has no always-on-top API**, so Linux only gets it on X11, and the switch is hidden on Wayland.
+- **Linux:** GStreamer in process (`LibraryImport`, never a `gst-launch` pipe, which would lose AAC-ELD's packet
+  boundaries): an `appsrc` taking each picture as Annex B (`AnnexB`, the parameter sets in front of the first of a
+  format), libav's decoders (`gstreamer1.0-libav`, which the package recommends; without them the tab says what to
+  install, `IAirPlayDisplay.Missing`), BGRA pulled from an `appsink` into two buffers taken in turn and shown in a
+  `Gtk.Picture`. The sound starts from the same config bytes as the Mac's (`AudioConfig`), the device's volume on a
+  `volume` element. **Wayland has no always-on-top API**: keep on top asks the window manager under X11 (the head
+  runs through XWayland where it can) and does nothing on Wayland itself. Recording (qtmux with the H.264 passed
+  through, `x264enc` for Canvas) is still to do.
 
 ## Sources
 

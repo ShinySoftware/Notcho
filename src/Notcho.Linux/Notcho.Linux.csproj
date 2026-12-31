@@ -50,7 +50,12 @@
     <ItemGroup>
         <ProjectReference Include="../Notcho.Core/Notcho.Core.csproj" />
         <ProjectReference Include="../Notcho.Chips/Notcho.Chips.csproj" />
+        <ProjectReference Include="../Chips/Notcho.Chips.AirPlay/Notcho.Chips.AirPlay.csproj" />
     </ItemGroup>
+    <!-- This head has the AirPlay chip: DevFlowActions.cs, which every head compiles, has its actions only then. -->
+    <PropertyGroup>
+        <DefineConstants>$(DefineConstants);AIRPLAY</DefineConstants>
+    </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Maui.Controls" />
@@ -96,6 +101,21 @@
             <_WhisperOtherNatives Include="@(None)" Condition="$([System.String]::Copy('%(None.FullPath)').ToLowerInvariant().Contains('whisper.net.runtime')) And !$([System.String]::Copy('%(None.FullPath)').ToLowerInvariant().Contains('linux-'))" />
             <None Remove="@(_WhisperOtherNatives)" />
         </ItemGroup>
+    </Target>
+
+    <!-- The AirPlay FairPlay helper (src/Notcho.FairPlay, GPL, its own program: see its README), built from source with
+         the system's C compiler when it changed and put beside the program, where the AirPlay looks for it. The release
+         builds each architecture on its own machine, which has clang for NativeAOT anyway. -->
+    <PropertyGroup>
+        <FairPlayDir>$(MSBuildThisFileDirectory)../Notcho.FairPlay/</FairPlayDir>
+        <FairPlayHelper>$(MSBuildThisFileDirectory)obj/fairplay/notcho-fairplay</FairPlayHelper>
+    </PropertyGroup>
+    <ItemGroup>
+        <FairPlaySources Include="$(FairPlayDir)**/*.c;$(FairPlayDir)**/*.h;$(FairPlayDir)build.sh" />
+        <None Include="$(FairPlayHelper)" Link="notcho-fairplay" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+    <Target Name="BuildFairPlayHelper" BeforeTargets="BeforeBuild" Inputs="@(FairPlaySources)" Outputs="$(FairPlayHelper)">
+        <Exec Command="sh &quot;$(FairPlayDir)build.sh&quot; &quot;$(FairPlayHelper)&quot;" />
     </Target>
 
     <!-- The local checkout of shinyorg/speech instead of the packages above (see Directory.Build.props). -->

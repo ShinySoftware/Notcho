@@ -20,4 +20,6 @@ published with every release that includes it.
 
 ## Building
 
-`build.sh` builds it for the Mac; the macOS head's build runs it and puts the result in the app bundle.
+`build.sh` builds it for the Mac (Apple silicon) or, elsewhere, with the system's C compiler for the machine it runs
+on; the macOS head's build runs it and puts the result in the app bundle, and the Linux head's puts it beside the
+program.

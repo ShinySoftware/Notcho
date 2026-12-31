@@ -76,6 +76,12 @@ public sealed class AirPlayService
     /// <summary>The FairPlay helper isn't in the app (a build problem): devices can find the receiver but not mirror.</summary>
     public bool IsHelperMissing => !this.fairPlay.IsAvailable;
 
+    /// <summary>A device can be recorded on this head.</summary>
+    public bool CanRecord => this.display?.CanRecord == true;
+
+    /// <summary>What this computer needs before a device can be shown, in a sentence; null when nothing.</summary>
+    public string? Missing => this.display?.Missing;
+
     /// <summary>The code a device is being asked for (with Settings' code on), to show; null when none is.</summary>
     public string? Code { get; private set; }
 
@@ -284,6 +290,8 @@ public sealed class AirPlayService
     /// <summary>Starts recording the device, or stops and keeps the recording.</summary>
     public async Task ToggleRecordingAsync(AirPlayDevice device)
     {
+        if (!this.CanRecord)
+            return;
         if (device.Window is not { } window)
             return;
         try

@@ -79,6 +79,10 @@
         <ProjectReference Include="../Chips/Notcho.Chips.Mirror/Notcho.Chips.Mirror.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.AirPlay/Notcho.Chips.AirPlay.csproj" />
     </ItemGroup>
+    <!-- This head has the AirPlay chip: DevFlowActions.cs, which every head compiles, has its actions only then. -->
+    <PropertyGroup>
+        <DefineConstants>$(DefineConstants);AIRPLAY</DefineConstants>
+    </PropertyGroup>
 
     <!-- Referenced here too, not only through Core: Core is net11.0, so these resolve their macOS
          assets only when this head asks for them. -->

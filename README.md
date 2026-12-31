@@ -651,12 +651,15 @@ Captures are saved where macOS saves its own screenshots (`defaults read com.app
 On Windows an area is dragged out the same way, on any monitor, frozen too, but windows are picked from a list, and recordings have no sound (Windows.Graphics.Capture records pictures only). It also records only whole displays, so an area's recording takes a moment after Stop to be cropped. On Linux the desktop's own dialog picks the screen, window or area, and freezes the screen or not as it does; recording needs xdg-desktop-portal with GStreamer's PipeWire plugin, or ffmpeg on X11. GIFs need ffmpeg on both.
 
 ### AirPlay
-New in 4.0, macOS only for now. Mirror the screen of an iPhone, iPad or Mac to Notcho, with no app on the device: on the device, open Control Centre, choose **Screen Mirroring**, then pick Notcho. Each device gets its own window outside the notch, sized to the picture's shape. It follows the device as it rotates, and several devices can mirror at once.
+New in 4.0 on the Mac; on Linux too (tried on GNOME), without recording yet; not yet on Windows. Mirror the screen of an iPhone, iPad or Mac to Notcho, with no app on the device: on the device, open Control Centre, choose **Screen Mirroring**, then pick Notcho. Each device gets its own window outside the notch, sized to the picture's shape. It follows the device as it rotates, and several devices can mirror at once.
 
 - **Keep on top** floats the window over other windows, full-screen apps included, on every Space. Size it with **Fit Screen**, **Half** or **Actual Pixels**, or drag it to any size.
 - **Screenshot** saves the device's screen as a PNG at the device's full resolution, in one click, into the Capture folder beside Notcho's own captures.
 - **Record**, with sound, two ways. **Original** writes the device's own video untouched: full quality, almost no CPU, and a new file when the device rotates. **Canvas** fits every picture onto a fixed size (16:9, 9:16, 1:1 or 720p) in the colour you pick (black, white, grey, or green for keying), so it's one file however the device turns.
-- **Sound.** The device's sound plays on the Mac, following the device's volume.
+- **Sound.** The device's sound plays on the computer, following the device's volume.
+- **On Linux** the pictures and sound are decoded by GStreamer, which needs its libav decoders: install
+  `gstreamer1.0-libav` (Debian and Ubuntu; the .deb recommends it) or `gstreamer1-plugin-libav` (Fedora). Without
+  them the AirPlay tab says so. Keep on top works under X11 and XWayland, not on Wayland itself.
 - **Connection code** (optional). A device has to type the 4-digit code Notcho shows in the notch before it can mirror. It's asked once: a device that has typed it connects straight away after that. Since 4.2 this works with iPhones and iPads, which pair with the code the way they do with an Apple TV.
 - **Speaker** (new in 4.2). Pick Notcho as a Mac's sound output and its sound plays on this Mac, with no window.
 - **Turn Off** on the AirPlay tab stops the receiver and lets every device go, without a trip to Settings (new in 4.2).

@@ -1141,15 +1141,26 @@ public static class DevFlowActions
         return $"engine={settings.SpeechEngine} model={settings.WhisperModel} took={Clock.GetElapsedTime(started).TotalMilliseconds:0}ms transcript={notes.Transcript(note)} error={notes.TranscriptionError(note)}";
     }
 
-#if MACOS
-    // AirPlay is the Mac head's own chip: no other head adds it.
+#if AIRPLAY
+    // AirPlay is added by the heads that can show mirrored screens (AIRPLAY in their projects).
+    [DevFlowAction("airplay-on", Description = "AirPlay: turns the receiver on or off, as Settings' switch does, and asks the code or not (on, off, nocode)")]
+    public static Task<string> AirPlayOn(string state)
+        => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
+        {
+            var settings = Services.GetRequiredService<Notcho.Services.AirPlaySettings>();
+            settings.AirPlayEnabled = state != "off";
+            if (state == "nocode")
+                settings.AirPlayRequireCode = false;
+            return $"enabled={settings.AirPlayEnabled} code={settings.AirPlayRequireCode}";
+        });
+
     [DevFlowAction("airplay-state", Description = "AirPlay: whether it's advertised, the code asked for, and each mirrored device's picture size and recording")]
     public static Task<string> AirPlayState()
         => Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
         {
             var receiver = Services.GetRequiredService<Notcho.Services.AirPlayService>();
             var devices = receiver.Devices.Select(d => $"{d.Name} ({d.Model}) {d.Window?.PictureSize} recording={d.IsRecording} {d.RecordingElapsed:mm\\:ss} onTop={d.KeepOnTop} problem={d.Problem}");
-            return $"running={receiver.IsRunning} name={receiver.AdvertisedName} port={receiver.Port} code={receiver.Code} error={receiver.Error} | {String.Join(" | ", devices)}";
+            return $"running={receiver.IsRunning} name={receiver.AdvertisedName} port={receiver.Port} code={receiver.Code} error={receiver.Error} helperMissing={receiver.IsHelperMissing} missing={receiver.Missing} | {String.Join(" | ", devices)}";
         });
 
     [DevFlowAction("airplay-screenshot", Description = "Takes a screenshot of the latest mirrored device, as the AirPlay tab's button does")]
