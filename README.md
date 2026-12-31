@@ -658,8 +658,10 @@ New in 4.0 on the Mac; on Linux too (tried on GNOME), without recording yet; not
 - **Record**, with sound, two ways. **Original** writes the device's own video untouched: full quality, almost no CPU, and a new file when the device rotates. **Canvas** fits every picture onto a fixed size (16:9, 9:16, 1:1 or 720p) in the colour you pick (black, white, grey, or green for keying), so it's one file however the device turns.
 - **Sound.** The device's sound plays on the computer, following the device's volume.
 - **On Linux** the pictures and sound are decoded by GStreamer, which needs its libav decoders: install
-  `gstreamer1.0-libav` (Debian and Ubuntu; the .deb recommends it) or `gstreamer1-plugin-libav` (Fedora). Without
-  them the AirPlay tab says so. Keep on top works under X11 and XWayland, not on Wayland itself.
+  `gstreamer1.0-libav` (Debian and Ubuntu; the .deb recommends it, and `apt` installs what a package recommends) or
+  RPM Fusion's `gstreamer1-libav` with its full FFmpeg (Fedora's own is built without H.264). Until they're there
+  Notcho isn't offered to devices, and the AirPlay tab names what to install; restart Notcho once it is. H.265 (4K) is
+  offered only where it can be decoded. Keep on top works under X11 and XWayland, not on Wayland itself.
 - **Connection code** (optional). A device has to type the 4-digit code Notcho shows in the notch before it can mirror. It's asked once: a device that has typed it connects straight away after that. Since 4.2 this works with iPhones and iPads, which pair with the code the way they do with an Apple TV.
 - **Speaker** (new in 4.2). Pick Notcho as a Mac's sound output and its sound plays on this Mac, with no window.
 - **Turn Off** on the AirPlay tab stops the receiver and lets every device go, without a trip to Settings (new in 4.2).

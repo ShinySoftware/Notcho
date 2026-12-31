@@ -86,4 +86,5 @@ overrides:
       - geoclue2
       - gstreamer1-plugins-base
       - gstreamer1-plugins-good
-      - gstreamer1-plugin-libav
+      # RPM Fusion's: Fedora's own gstreamer1-plugin-libav is built without H.264. Skipped where RPM Fusion isn't on.
+      - gstreamer1-libav

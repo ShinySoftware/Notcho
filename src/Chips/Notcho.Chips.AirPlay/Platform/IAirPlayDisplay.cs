@@ -27,8 +27,14 @@ public interface IAirPlayDisplay
     /// <summary>Its windows can record a device: where they can't, recording isn't offered.</summary>
     bool CanRecord => true;
 
-    /// <summary>What this computer needs before a device can be shown (a decoder to install), in a sentence; null when nothing.</summary>
+    /// <summary>
+    /// What this computer needs before a device can be shown (a decoder to install), in a sentence; null when nothing.
+    /// While it says something the receiver isn't advertised, so no device mirrors into a window that can't show it.
+    /// </summary>
     string? Missing => null;
+
+    /// <summary>H.265 can be decoded here: without it a device is offered H.264 only, whatever the resolution.</summary>
+    bool CanShowH265 => true;
 }
 
 /// <summary>

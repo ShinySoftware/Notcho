@@ -140,7 +140,7 @@ public sealed class AirPlayService
             Name = this.settings.AirPlayName,
             Width = width,
             Height = height,
-            H265 = height > 1080,
+            H265 = OffersH265(height, this.display),
             RequireCode = this.settings.AirPlayRequireCode
         };
     }
@@ -148,7 +148,7 @@ public sealed class AirPlayService
     async Task RestartAsync(IReadOnlyList<AirPlayDevice> devices, bool enabled, AirPlayOptions options)
     {
         await this.StopAsync(devices);
-        if (this.mdns == null || this.display == null || !enabled)
+        if (!MayAdvertise(enabled, this.mdns != null, this.display))
         {
             this.Raise();
             return;
@@ -175,6 +175,16 @@ public sealed class AirPlayService
         }
         this.Raise();
     }
+
+    /// <summary>
+    /// The receiver is advertised only when it's on, there's mDNS, and the head can show a device now: while it lacks
+    /// something (<see cref="IAirPlayDisplay.Missing"/>) a device would mirror into a window that never opens.
+    /// </summary>
+    internal static bool MayAdvertise(bool enabled, bool hasMdns, IAirPlayDisplay? display) =>
+        enabled && hasMdns && display != null && display.Missing == null;
+
+    /// <summary>H.265 is offered above 1080p, and only where the head can decode it.</summary>
+    internal static bool OffersH265(int height, IAirPlayDisplay? display) => height > 1080 && display?.CanShowH265 != false;
 
     /// <summary>The display offered for a Settings resolution: 16:9, the height named.</summary>
     internal static (int Width, int Height) Resolution(string setting) => setting switch

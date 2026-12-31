@@ -5,9 +5,10 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="NoGStreamer" xml:space="preserve">
-    <value>Afficher un écran recopié demande GStreamer, qui n'est pas installé.</value>
+    <value>Afficher un écran recopié demande GStreamer, qui n'est pas installé. Installez-le, puis redémarrez Notcho.</value>
   </data>
-  <data name="NoDecoders" xml:space="preserve">
-    <value>Afficher un écran recopié demande les décodeurs libav de GStreamer : installez gstreamer1.0-libav (gstreamer1-plugin-libav sur Fedora).</value>
+  <data name="NoPluginsFormat" xml:space="preserve">
+    <value>Afficher un écran recopié demande des modules GStreamer qui ne sont pas installés : {0} sur Debian et Ubuntu, ou {1} sur Fedora (depuis RPM Fusion, avec son FFmpeg complet). Installez-les, puis redémarrez Notcho.</value>
+    <comment>{0}: packages on Debian and Ubuntu; {1}: the same on Fedora</comment>
   </data>
 </root>

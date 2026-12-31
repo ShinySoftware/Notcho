@@ -97,13 +97,13 @@ sealed class AirPlayPage : ChipSettingsPage
             return this.l.AirPlayStatusOff;
         if (receiver.Error is { } error)
             return this.l.AirPlayStatusErrorFormat(error);
-        if (!receiver.IsRunning)
-            return this.l.AirPlayStatusStarting;
-
         if (receiver.IsHelperMissing)
             return this.l.AirPlayHelperMissing;
+        // Never started for want of it, rather than starting.
         if (receiver.Missing is { } missing)
             return missing;
+        if (!receiver.IsRunning)
+            return this.l.AirPlayStatusStarting;
 
         var devices = receiver.Devices.Select(d => d.Name).ToList();
         return devices.Count == 0

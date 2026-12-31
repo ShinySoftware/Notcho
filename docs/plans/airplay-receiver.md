@@ -134,7 +134,7 @@ Phase 0 takes a day or two and shows quickly whether the discovery records and p
 - **Linux:** GStreamer in process (`LibraryImport`, never a `gst-launch` pipe, which would lose AAC-ELD's packet
   boundaries): an `appsrc` taking each picture as Annex B (`AnnexB`, the parameter sets in front of the first of a
   format), libav's decoders (`gstreamer1.0-libav`, which the package recommends; without them the tab says what to
-  install, `IAirPlayDisplay.Missing`), BGRA pulled from an `appsink` into two buffers taken in turn and shown in a
+  install, and the receiver isn't advertised, `IAirPlayDisplay.Missing`; H.265 is offered only with `avdec_h265`, `CanShowH265`), BGRA pulled from an `appsink` into two buffers taken in turn and shown in a
   `Gtk.Picture`. The sound starts from the same config bytes as the Mac's (`AudioConfig`), the device's volume on a
   `volume` element. **Wayland has no always-on-top API**: keep on top asks the window manager under X11 (the head
   runs through XWayland where it can) and does nothing on Wayland itself. Recording (qtmux with the H.264 passed

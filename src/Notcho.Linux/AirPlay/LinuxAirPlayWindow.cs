@@ -235,20 +235,50 @@ sealed class LinuxAirPlayWindow : IAirPlayWindow
 }
 
 /// <summary>
-/// Linux shows mirrored devices, a <see cref="LinuxAirPlayWindow"/> each, when GStreamer and libav's decoders are here
-/// (<c>gstreamer1.0-libav</c>, which the package recommends); without them the tab says what to install.
+/// Linux shows mirrored devices, a <see cref="LinuxAirPlayWindow"/> each, when GStreamer has every element the two
+/// pipelines use: its base and good plugins (on every GNOME and KDE desktop) and libav's decoders, which the package
+/// recommends. Without one the receiver isn't advertised and the tab names the packages to install. GStreamer reads
+/// which plugins there are as it starts, so the answer is kept until Notcho restarts, as the message says.
 /// </summary>
 [Singleton]
 sealed class LinuxAirPlayDisplay(Notcho.Linux.LinuxAirPlayDisplayLocalized l) : IAirPlayDisplay
 {
+    /// <summary>Each element the pipelines make, and the package it comes in on Debian and Ubuntu, and on Fedora.</summary>
+    internal static readonly (string Element, string Debian, string Fedora)[] Needed =
+    [
+        ("appsrc", "gstreamer1.0-plugins-base", "gstreamer1-plugins-base"),
+        ("appsink", "gstreamer1.0-plugins-base", "gstreamer1-plugins-base"),
+        ("videoconvert", "gstreamer1.0-plugins-base", "gstreamer1-plugins-base"),
+        ("audioconvert", "gstreamer1.0-plugins-base", "gstreamer1-plugins-base"),
+        ("audioresample", "gstreamer1.0-plugins-base", "gstreamer1-plugins-base"),
+        ("volume", "gstreamer1.0-plugins-base", "gstreamer1-plugins-base"),
+        ("autoaudiosink", "gstreamer1.0-plugins-good", "gstreamer1-plugins-good"),
+        (LinuxAirPlayVideo.Decoder(VideoCodec.H264), "gstreamer1.0-libav", "gstreamer1-libav"),
+        (LinuxAirPlayAudio.Decoder(AudioCodec.AacEld), "gstreamer1.0-libav", "gstreamer1-libav"),
+        (LinuxAirPlayAudio.Decoder(AudioCodec.Alac), "gstreamer1.0-libav", "gstreamer1-libav")
+    ];
+
+    readonly Lazy<string?> missing = new(() => Describe(l));
+    readonly Lazy<bool> h265 = new(() => Gst.Has(LinuxAirPlayVideo.Decoder(VideoCodec.H265)));
+
     public IAirPlayWindow Open(string title, ILogger logger) => new LinuxAirPlayWindow(title, logger);
 
     /// <summary>Recording isn't built on Linux yet.</summary>
     public bool CanRecord => false;
 
-    public string? Missing => !Gst.IsAvailable
-        ? l.NoGStreamer
-        : Gst.Has(LinuxAirPlayVideo.Decoder(VideoCodec.H264)) && Gst.Has(LinuxAirPlayAudio.Decoder(AudioCodec.Aac))
-            ? null
-            : l.NoDecoders;
+    public string? Missing => this.missing.Value;
+
+    public bool CanShowH265 => this.h265.Value;
+
+    static string? Describe(Notcho.Linux.LinuxAirPlayDisplayLocalized l)
+    {
+        if (!Gst.IsAvailable)
+            return l.NoGStreamer;
+        var lacking = Needed.Where(n => !Gst.Has(n.Element)).ToList();
+        if (lacking.Count == 0)
+            return null;
+        return l.NoPluginsFormat(
+            string.Join(", ", lacking.Select(n => n.Debian).Distinct()),
+            string.Join(", ", lacking.Select(n => n.Fedora).Distinct()));
+    }
 }
