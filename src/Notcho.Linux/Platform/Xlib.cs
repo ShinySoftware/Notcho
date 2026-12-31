@@ -104,6 +104,17 @@ static class Xlib
     [DllImport(XtstLibrary)]
     public static extern int XTestFakeKeyEvent(IntPtr display, uint keycode, int isPress, ulong delay);
 
+    /// <summary>Puts the pointer at a place on the screen (-1: whichever the pointer is on), in the root window's pixels.</summary>
+    [DllImport(XtstLibrary)]
+    public static extern int XTestFakeMotionEvent(IntPtr display, int screen, int x, int y, ulong delay);
+
+    [DllImport(XtstLibrary)]
+    public static extern int XTestFakeRelativeMotionEvent(IntPtr display, int dx, int dy, ulong delay);
+
+    /// <summary>A button down or up: 1 left, 2 middle, 3 right, 4 to 7 the wheel (up, down, left, right), 8 back, 9 forward.</summary>
+    [DllImport(XtstLibrary)]
+    public static extern int XTestFakeButtonEvent(IntPtr display, uint button, int isPress, ulong delay);
+
     [StructLayout(LayoutKind.Sequential)]
     public struct PollFd
     {

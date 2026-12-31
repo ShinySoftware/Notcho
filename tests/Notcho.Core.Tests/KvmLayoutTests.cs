@@ -110,4 +110,49 @@ public sealed class KvmLayoutTests
         Assert.Equal(new Point(1511, 981), KvmLayout.Nearest(Home.Displays, new Point(1600, 1000)));
         Assert.Equal(new Point(50, 50), KvmLayout.Nearest(Home.Displays, new Point(50, 50)));
     }
+
+    [Fact]
+    public void ABarrierIsOnlyWhereAComputerIsBeyondTheEdge()
+    {
+        // The PC to the right, its top level with the monitor's (-300 points).
+        var barriers = KvmLayout.Barriers(Home, [(new KvmPlacement("pc", KvmEdge.Right, 0), Pc)]);
+
+        // Only the monitor's right edge, from x 3432; the PC (960 points high) reaches down to y 660, short of the
+        // monitor's bottom at 780, and nothing on the laptop's right edge below the monitor (the PC isn't there).
+        var barrier = Assert.Single(barriers);
+        Assert.Equal(KvmEdge.Right, barrier.Edge);
+        Assert.Equal(new Point(3432, -292), barrier.From);
+        Assert.Equal(new Point(3432, 659), barrier.To);
+    }
+
+    [Fact]
+    public void ABarrierLeavesOutTheCornersAndWhatAnotherDisplayCovers()
+    {
+        // A computer below everything, as wide as both: only the outer bottoms, less their corners.
+        var wide = new KvmScreens([new Rect(0, 0, 4000, 1000)]);
+        var barriers = KvmLayout.Barriers(Home, [(new KvmPlacement("pc", KvmEdge.Bottom, 0), wide)]);
+
+        Assert.Equal(2, barriers.Count);
+        Assert.Contains(new KvmBarrier(KvmEdge.Bottom, new Point(8, 982), new Point(1503, 982)), barriers);
+        Assert.Contains(new KvmBarrier(KvmEdge.Bottom, new Point(1520, 780), new Point(3423, 780)), barriers);
+    }
+
+    [Fact]
+    public void NoComputerPlacedIsNoBarrier()
+        => Assert.Empty(KvmLayout.Barriers(Home, []));
+
+    [Fact]
+    public void TheLaptopsRightEdgeBelowTheMonitorIsOuter()
+    {
+        // A computer to the right, placed low enough to sit beside the laptop's edge under the monitor (y 780 to 982).
+        var low = new KvmScreens([new Rect(0, 0, 1920, 1080)]);
+        var barriers = KvmLayout.Barriers(Home, [(new KvmPlacement("pc", KvmEdge.Right, 800), low)]);
+
+        // As Cross goes by the stretch along the edge, not how far right: the laptop's edge under the monitor crosses too
+        // (less its bottom corner), and the monitor's from y 500 (its bottom corner stopping it at 772).
+        Assert.Equal(2, barriers.Count);
+        Assert.Contains(new KvmBarrier(KvmEdge.Right, new Point(1512, 780), new Point(1512, 973)), barriers);
+        Assert.Contains(new KvmBarrier(KvmEdge.Right, new Point(3432, 500), new Point(3432, 771)), barriers);
+        Assert.NotNull(KvmLayout.Cross(Home, [(new KvmPlacement("pc", KvmEdge.Right, 800), low)], KvmEdge.Right, new Point(1511, 900)));
+    }
 }

@@ -46,7 +46,8 @@ public sealed class KvmService : IChipLifecycle, IDisposable
     readonly KvmSettings settings;
     readonly IInputCapture? capture;
     readonly IRemoteInput? input;
-    readonly IWindowSnapper? snapper;
+    /// <summary>This computer's displays: the snapper's, or the head's layout where it has no snapper (Linux).</summary>
+    readonly Func<IReadOnlyList<SnapDisplay>>? displays;
     readonly IGlobalKey? keys;
     readonly IDispatcher dispatcher;
     readonly GuideMarks? guide;
@@ -77,6 +78,7 @@ public sealed class KvmService : IChipLifecycle, IDisposable
     string nextKey = "";
     string lockKey = "";
     bool watching;
+    IReadOnlyList<KvmBarrier> edges = [];
 
     public KvmService(
         INotchoPairing pairing,
@@ -84,6 +86,7 @@ public sealed class KvmService : IChipLifecycle, IDisposable
         IEnumerable<IInputCapture> captures,
         IEnumerable<IRemoteInput> inputs,
         IEnumerable<IWindowSnapper> snappers,
+        IEnumerable<IDisplayLayout> layouts,
         IEnumerable<IGlobalKey> keys,
         IDispatcher dispatcher,
         ClipboardService clipboard,
@@ -99,7 +102,9 @@ public sealed class KvmService : IChipLifecycle, IDisposable
         this.settings = settings;
         this.capture = captures.FirstOrDefault(c => c.IsSupported);
         this.input = inputs.FirstOrDefault(i => i.IsAvailable);
-        this.snapper = snappers.FirstOrDefault();
+        var snapper = snappers.FirstOrDefault();
+        var layout = layouts.FirstOrDefault();
+        this.displays = snapper != null ? snapper.Displays : layout != null ? layout.Displays : null;
         this.keys = keys.FirstOrDefault();
         this.dispatcher = dispatcher;
         this.guide = guide;
@@ -118,22 +123,26 @@ public sealed class KvmService : IChipLifecycle, IDisposable
     public bool CanDragFiles => this.drag != null && this.files != null;
 
     /// <summary>This computer can drive others: it can capture, and see its own displays.</summary>
-    public bool CanDrive => this.capture != null && this.snapper != null;
+    public bool CanDrive => this.capture != null && this.displays != null;
 
     /// <summary>This computer can be driven: it can move its pointer and press keys.</summary>
-    public bool CanBeDriven => this.input != null && this.snapper != null;
+    public bool CanBeDriven => this.input != null && this.displays != null;
 
     public bool IsSupported => this.CanDrive || this.CanBeDriven;
 
     /// <summary>The system lets Notcho take and give input now (Accessibility, on a Mac).</summary>
     public bool IsTrusted => (this.capture?.IsTrusted ?? true) && (this.input?.IsTrusted ?? true);
 
+    /// <summary>
+    /// Asks for what isn't allowed yet: the capture's first (Accessibility, which on a Mac is the input's too), else the
+    /// input's (the desktop's remote desktop dialog, on Linux).
+    /// </summary>
     public void RequestTrust()
     {
-        if (this.capture != null)
-            this.capture.RequestTrust();
-        else
-            this.input?.RequestTrust();
+        if (this.capture is { IsTrusted: false } capture)
+            capture.RequestTrust();
+        else if (this.input is { IsTrusted: false } input)
+            input.RequestTrust();
     }
 
     /// <summary>The computer the pointer is on now, when it's away from this one.</summary>
@@ -324,9 +333,9 @@ public sealed class KvmService : IChipLifecycle, IDisposable
     /// <summary>This computer's displays, read on the main thread; the others told when they've changed.</summary>
     void ReadOwnScreens()
     {
-        if (this.snapper == null)
+        if (this.displays == null)
             return;
-        var displays = this.snapper.Displays();
+        var displays = this.displays();
         // Windows' frames are in pixels: a point is the monitors' scale of them.
         var unitsPerPoint = OperatingSystem.IsWindows() && displays.Count > 0 ? displays.Max(d => d.Scale) : 1;
         var screens = new KvmScreens(displays.Select(d => d.Frame).ToList(), unitsPerPoint);
@@ -334,6 +343,7 @@ public sealed class KvmService : IChipLifecycle, IDisposable
         this.own = screens;
         if (!changed)
             return;
+        this.WatchEdges();
         foreach (var computer in this.Computers.Where(c => c.IsOnline))
             _ = this.SendAsync(computer.Id, this.ScreensMessage());
     }
@@ -447,8 +457,24 @@ public sealed class KvmService : IChipLifecycle, IDisposable
             this.capture?.WatchPointer(watch);
             this.drag?.Watch(watch);
         }
+        this.WatchEdges();
         this.WatchKeys();
         this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// The capture told where a computer is beyond the edges (none while not watching), for a head whose system stops the
+    /// pointer only there. On the main thread.
+    /// </summary>
+    void WatchEdges()
+    {
+        if (this.capture == null)
+            return;
+        var edges = this.watching ? KvmLayout.Barriers(this.own, this.targets, KvmLayout.CornerPoints * this.own.UnitsPerPoint) : [];
+        if (edges.SequenceEqual(this.edges))
+            return;
+        this.edges = edges;
+        this.capture.WatchEdges(edges);
     }
 
     /// <summary>The pointer moved, on the capture's thread: pushed against an edge with a computer beyond it, it crosses.</summary>

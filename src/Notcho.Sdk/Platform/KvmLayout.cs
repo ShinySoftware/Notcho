@@ -46,6 +46,13 @@ public sealed record KvmPlacement(string ComputerId, KvmEdge Edge, double Offset
     public KvmPlacement Mirror(string thisComputerId) => new(thisComputerId, this.Edge.Opposite(), -this.Offset);
 }
 
+/// <summary>
+/// A stretch of one of this computer's outer edges with another computer beyond it, in this computer's units: from
+/// <see cref="From"/> to <see cref="To"/> along the line of the edge, both on it (the right edge of a display 1920 wide at
+/// the origin is x 1920; its bottom edge y its height), <see cref="To"/> the last unit in it.
+/// </summary>
+public sealed record KvmBarrier(KvmEdge Edge, Point From, Point To);
+
 /// <summary>The pointer crossing onto another computer: which one, where it comes in (in its own units), and by which of its edges.</summary>
 public sealed record KvmCrossing(string ComputerId, Point Entry, KvmEdge EntryEdge);
 
@@ -172,6 +179,72 @@ public static class KvmLayout
             _ => new Point(beside.Left + into, h.Top)
         };
         return Nearest(home.Displays, home.FromPoints(p));
+    }
+
+    /// <summary>
+    /// Where the pointer can cross: each stretch of a display's edge that has no display of this computer beyond it, has a
+    /// computer placed beyond it, and isn't in the edge's corners, as <see cref="PushedEdge"/> and <see cref="Cross"/> would
+    /// find it pushed. For a head whose system stops the pointer only where it's told to (<see cref="IInputCapture.WatchEdges"/>).
+    /// </summary>
+    /// <param name="cornerUnits">How near an edge's end is its corner, in the displays' own units.</param>
+    public static IReadOnlyList<KvmBarrier> Barriers(KvmScreens home, IEnumerable<(KvmPlacement Place, KvmScreens Screens)> others, double cornerUnits = CornerPoints)
+    {
+        var placed = others
+            .Where(o => o.Screens.Displays.Count > 0)
+            .Select(o => (o.Place.Edge, Beside: Beside(home, o.Place, o.Screens)))
+            .Select(o => (o.Edge, Start: home.FromPoints(new Point(o.Beside.Left, o.Beside.Top)), End: home.FromPoints(new Point(o.Beside.Right, o.Beside.Bottom))))
+            .Select(o => (o.Edge, Start: o.Edge.IsUpright() ? o.Start.Y : o.Start.X, End: o.Edge.IsUpright() ? o.End.Y : o.End.X))
+            .ToList();
+        var barriers = new List<KvmBarrier>();
+        foreach (var d in home.Displays)
+        {
+            foreach (var edge in new[] { KvmEdge.Left, KvmEdge.Right, KvmEdge.Top, KvmEdge.Bottom })
+            {
+                var (start, end) = edge.IsUpright() ? (d.Top, d.Bottom) : (d.Left, d.Right);
+                // The display's own stretch, less its corners, less what another display covers beyond it.
+                var free = Subtract([(start + cornerUnits, end - cornerUnits)], Covered(home.Displays, d, edge));
+                var line = edge switch
+                {
+                    KvmEdge.Left => d.Left,
+                    KvmEdge.Right => d.Right,
+                    KvmEdge.Top => d.Top,
+                    _ => d.Bottom
+                };
+                var stretches = placed
+                    .Where(p => p.Edge == edge)
+                    .SelectMany(p => free.Select(f => (From: Math.Max(f.From, p.Start), To: Math.Min(f.To, p.End))))
+                    .Where(s => s.To - s.From >= 1);
+                barriers.AddRange(stretches.Select(s => edge.IsUpright()
+                    ? new KvmBarrier(edge, new Point(line, Math.Ceiling(s.From)), new Point(line, Math.Ceiling(s.To) - 1))
+                    : new KvmBarrier(edge, new Point(Math.Ceiling(s.From), line), new Point(Math.Ceiling(s.To) - 1, line))));
+            }
+        }
+        return barriers;
+    }
+
+    /// <summary>The stretches of a display's edge that another of the displays lies just beyond.</summary>
+    static IEnumerable<(double From, double To)> Covered(IReadOnlyList<Rect> displays, Rect d, KvmEdge edge)
+        => displays
+            .Where(o => o != d)
+            .Where(o => edge switch
+            {
+                KvmEdge.Left => Math.Abs(o.Right - d.Left) < 1,
+                KvmEdge.Right => Math.Abs(o.Left - d.Right) < 1,
+                KvmEdge.Top => Math.Abs(o.Bottom - d.Top) < 1,
+                _ => Math.Abs(o.Top - d.Bottom) < 1
+            })
+            .Select(o => edge.IsUpright() ? (o.Top, o.Bottom) : (o.Left, o.Right));
+
+    static List<(double From, double To)> Subtract(List<(double From, double To)> from, IEnumerable<(double From, double To)> cuts)
+    {
+        foreach (var cut in cuts)
+        {
+            from = from
+                .SelectMany(f => new[] { (f.From, Math.Min(f.To, cut.From)), (Math.Max(f.From, cut.To), f.To) })
+                .Where(f => f.Item2 > f.Item1)
+                .ToList();
+        }
+        return from;
     }
 
     /// <summary>The point, if it's on a display; else the nearest point that is, just inside its edge.</summary>

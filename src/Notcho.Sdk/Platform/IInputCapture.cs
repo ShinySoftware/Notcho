@@ -63,6 +63,23 @@ public interface IInputCapture
     event Action<PointerMove>? PointerMoved;
 
     /// <summary>
+    /// The stretches of this computer's outer edges another computer is beyond (<see cref="KvmLayout.Barriers"/>), told
+    /// again whenever they change. A head that sees every move needs nothing of it; one where the system stops the pointer
+    /// at an edge and only then says so (Linux under Wayland, the InputCapture portal's barriers) puts its barriers only
+    /// there, so pushing anywhere else (a hot corner, a menu at the top) is left alone.
+    /// </summary>
+    void WatchEdges(IReadOnlyList<KvmBarrier> edges)
+    {
+    }
+
+    /// <summary>
+    /// The head can start capturing only once the pointer has been pushed over a watched edge (the system activates it):
+    /// <see cref="Start"/> is refused at any other time, so Next from home has nothing to start. False where it can start
+    /// whenever it's asked.
+    /// </summary>
+    bool StartsOnlyAtEdges => false;
+
+    /// <summary>
     /// Starts or stops raising <see cref="OwnInput"/>: a key, click or move of the person's own on this computer (input
     /// Notcho itself posted is passed over). For a computer being driven from another. False when it can't.
     /// </summary>

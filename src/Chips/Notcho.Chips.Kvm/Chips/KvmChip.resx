@@ -13,6 +13,9 @@
   <data name="ControlPermission" xml:space="preserve">
     <value>Control this computer</value>
   </data>
+  <data name="AllowRemoteDesktop" xml:space="preserve">
+    <value>Allow remote control</value>
+  </data>
   <data name="AllowControl" xml:space="preserve">
     <value>Allow Accessibility</value>
   </data>

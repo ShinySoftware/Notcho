@@ -541,6 +541,87 @@ public static class DevFlowActions
         return $"{remote.Status} {remote.Url} code {remote.PairingCode}";
     }
 
+    [DevFlowAction("kvm-input", Description = "Drives this computer's pointer and keyboard through IRemoteInput, as a computer driving it or a phone would: steps split by ';' (moveto X Y, move DX DY, click, rclick, button N down|up, key CODE [mods,...], press CODE down|up, text WORDS, scroll DX DY [lines], wait MS, trust); returns what the head says it can do")]
+    public static async Task<string> KvmInput([Description("e.g. \"moveto 900 500; click; text hello; key KeyA ctrl\"")] string steps)
+    {
+        var input = Services.GetServices<Platform.IRemoteInput>().FirstOrDefault();
+        if (input == null)
+            return "no IRemoteInput";
+        foreach (var step in steps.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var w = step.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            double N(int i) => Double.Parse(w[i], System.Globalization.CultureInfo.InvariantCulture);
+            switch (w[0])
+            {
+                case "moveto": input.MoveTo(N(1), N(2)); break;
+                case "move": input.Move(N(1), N(2)); break;
+                case "click": input.Button(0, true, 1); input.Button(0, false, 1); break;
+                case "rclick": input.Button(1, true, 1); input.Button(1, false, 1); break;
+                case "button": input.Button((int)N(1), w[2] == "down", 1); break;
+                case "key" when Deck.InputKeys.Find(w[1]) is { } key: input.Key(key, w.Length > 2 ? w[2].Split(',') : []); break;
+                case "press" when Deck.InputKeys.Find(w[1]) is { } key: input.Press(key, w[2] == "down"); break;
+                case "text": input.Text(step[5..]); break;
+                case "scroll": input.Scroll(N(1), N(2), w.Length > 3); break;
+                case "wait": await Task.Delay((int)N(1)); break;
+                case "trust": input.RequestTrust(); break;
+            }
+        }
+        return $"available={input.IsAvailable} trusted={input.IsTrusted}";
+    }
+
+    /// <summary>What <see cref="KvmCapture"/> saw, for <see cref="KvmCaptureState"/>.</summary>
+    static readonly List<string> KvmSeen = [];
+
+    [DevFlowAction("kvm-capture", Description = "Tries this head's IInputCapture without another computer: watches a whole edge of every display as if a computer were beyond it, starts capturing on the first push and keeps it for the seconds given, recording what's captured (kvm-capture-state reads it)")]
+    public static string KvmCapture([Description("Left, Right, Top or Bottom")] string edge = "Right", [Description("How long to keep what's captured")] int seconds = 5)
+    {
+        var capture = Services.GetServices<Platform.IInputCapture>().FirstOrDefault(c => c.IsSupported);
+        if (capture == null)
+            return "no IInputCapture";
+        var side = Enum.Parse<Platform.KvmEdge>(edge, ignoreCase: true);
+        var displays = Services.GetServices<Platform.IWindowSnapper>().Select(s => s.Displays()).FirstOrDefault()
+            ?? Services.GetServices<Platform.IDisplayLayout>().Select(l => l.Displays()).FirstOrDefault() ?? [];
+        var home = new Platform.KvmScreens(displays.Select(d => d.Frame).ToList());
+        var beyond = new Platform.KvmScreens([new Rect(-100000, -100000, 200000, 200000)]);
+        var barriers = Platform.KvmLayout.Barriers(home, [(new Platform.KvmPlacement("devflow", side, -100000), beyond)]);
+        lock (KvmSeen)
+            KvmSeen.Clear();
+        void Note(string what)
+        {
+            lock (KvmSeen)
+                KvmSeen.Add(what);
+        }
+        void Moved(Platform.PointerMove move)
+        {
+            Note($"pushed {move.At.X:0},{move.At.Y:0} by {move.Dx:0.#},{move.Dy:0.#}");
+            if (!capture.IsCapturing && capture.Start(TimeSpan.FromSeconds(seconds)))
+                Note("started");
+        }
+        void Took(Platform.CapturedInput taken) => Note($"{taken.Kind} {taken.X:0.#},{taken.Y:0.#} b{taken.Button} {(taken.Down ? "down" : "up")} {taken.Key?.Code}");
+        void Over(object? sender, EventArgs e)
+        {
+            Note("ended");
+            capture.PointerMoved -= Moved;
+            capture.Captured -= Took;
+            capture.Ended -= Over;
+            capture.WatchPointer(false);
+            capture.WatchEdges([]);
+        }
+        capture.PointerMoved += Moved;
+        capture.Captured += Took;
+        capture.Ended += Over;
+        capture.WatchEdges(barriers);
+        capture.WatchPointer(true);
+        return $"watching {barriers.Count} edges: " + String.Join(" ", barriers.Select(b => $"{b.Edge} {b.From.X:0},{b.From.Y:0}-{b.To.X:0},{b.To.Y:0}"));
+    }
+
+    [DevFlowAction("kvm-capture-state", Description = "What kvm-capture has seen so far")]
+    public static string KvmCaptureState()
+    {
+        lock (KvmSeen)
+            return String.Join(" | ", KvmSeen);
+    }
+
     [DevFlowAction("lights-samples", Description = "Adds made-up lights in three rooms (with a scene each) to the Lights chip for this session, never saved, to see the phone's Lights page and the light keys without real lights; returns the lights and their states")]
     public static async Task<string> LightsSamples()
     {

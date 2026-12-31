@@ -188,9 +188,12 @@ here is a gap nobody wrote down: add it.
 - **Share's photo library on Windows and Linux** (`IPhotoLibrary`): Reason. Windows has no public photo library, Linux none.
 - **Files dragged over the edge in Keyboard and Mouse on Windows and Linux** (`IFileDrag`): Gap. Windows can see an OLE
   drag in progress; only the Mac's is built.
-- **Keyboard and Mouse on Linux** (`IInputCapture`, and driving it: `LinuxRemoteInput` isn't built): Gap. On Wayland it
-  goes through the RemoteDesktop and InputCapture portals, with the desktop's own consent dialog.
-- **A phone's mouse and keyboard on Linux** (`LinuxRemoteInput`, the Remote page, the deck's keystroke keys): Gap, as above.
+- **Keyboard and Mouse driving from Linux under X11** (`IInputCapture`): Gap. XInput2's raw motion and a pointer and
+  keyboard grab would do it; under Wayland it's `PortalInputCapture` (the InputCapture portal and libei), and being driven
+  works on both (`LinuxRemoteInput`).
+- **The person's own hands taking a Linux computer back under Wayland, and Next from home** (`IInputCapture.WatchOwnInput`,
+  `StartsOnlyAtEdges`): Reason. Wayland shows no app another's input, and the InputCapture portal captures only once the
+  pointer is pushed against a barrier.
 - **The window in front for Capture's and the Assistant's screenshots on Windows and Linux** (`FrontWindowAsync`): Gap on
   Windows (the foreground window's bounds through DWM), Reason under Wayland, which never says which window is in front.
 - **The Assistant's Screen on Linux** (`IScreenFeed`, `IScreenElements`): Gap. The ScreenCast portal gives the picture;
@@ -936,13 +939,22 @@ The design, so it isn't redone:
   older Notcho.
 - **A button held as the pointer crosses** (a drag reaching the edge) is let go of at home and never sent
   (`CapturedButtons`, both heads): its up goes through there, as a key's does, so home doesn't think it still held.
+- **Linux** drives under Wayland through `PortalInputCapture`: the InputCapture portal's pointer barriers only on the stretches
+  of edge a computer is beyond (`IInputCapture.WatchEdges`, worked out by `KvmLayout.Barriers`, tested), as the desktop stops
+  the pointer only there; it says it's pushed (`PointerMoved`) as it's activated and for each move held there, lets go on a
+  pull back or a pause, and `Start` takes over the activation (`StartsOnlyAtEdges`). What's captured comes as an EIS stream
+  read by libei (`Libei`, a receiver). GNOME takes barriers only while the session is disabled, so new edges disable it,
+  set them and enable it again. It's driven through `LinuxRemoteInput`: XTest under X11 (`X11Input`), the RemoteDesktop
+  portal under Wayland (`PortalRemoteDesktop`: keyboard and pointer, with the screens as ScreenCast streams of the same
+  session so `MoveTo` lands on the right display, the desktop's dialog once and a restore token after; Settings ▸ Keyboard
+  and Mouse asks for it at its top). The displays are `IDisplayLayout` (`LinuxDisplayLayout`, GTK's monitors), as Linux has
+  no `IWindowSnapper`. DevFlow `kvm-input` and `kvm-capture` try each side without another computer.
 - Heads: `MacInputCapture` (an active HID tap while capturing, the pointer unhooked from the mouse; a listen-only session
   tap for the watches). `WindowsInputCapture` (low-level keyboard and mouse hooks swallowing while capturing, the moves
   from Raw Input (`RawPointerMotion`: the mouse's counts times Windows' pointer speed, absolute reports diffed), the
   pointer held by putting it back (never `ClipCursor`, which would outlast a stuck thread) and hidden under a near-clear
   window of its own; the edges watched with Raw Input beside `GetCursorPos`, so a push against an edge is seen; the
-  person's own hands with the hooks taking nothing). Both drive and are driven; Windows' is untried on a PC. Linux has
-  neither.
+  person's own hands with the hooks taking nothing). Both drive and are driven; Windows' is untried on a PC.
 
 ## Disk map (part of Clean)
 

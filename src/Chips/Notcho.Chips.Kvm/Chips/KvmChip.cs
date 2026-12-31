@@ -93,7 +93,11 @@ sealed class KvmStream(KvmService kvm) : INotchoStream
         => kvm.RunGuestAsync(from, pipe, cancellationToken);
 }
 
-/// <summary>Taking and giving input (Accessibility, on a Mac), at the top of Settings ▸ Keyboard and Mouse.</summary>
+/// <summary>
+/// Taking and giving input, at the top of Settings ▸ Keyboard and Mouse: Accessibility on a Mac, and on Linux under Wayland
+/// the desktop's own remote desktop dialog (allowed once, then kept), so a computer is ready to be driven before anyone
+/// crosses onto it. Windows asks for nothing.
+/// </summary>
 sealed class KvmPermission(KvmService kvm, KvmChipLocalized l) : IChipPermission
 {
     public bool OnChipPage => true;
@@ -101,10 +105,10 @@ sealed class KvmPermission(KvmService kvm, KvmChipLocalized l) : IChipPermission
     public string Name => l.ControlPermission;
     public string Symbol => "keyboard";
     public Color Tint => Ui.Blue;
-    public bool IsSupported => kvm.IsSupported && OperatingSystem.IsMacOS();
+    public bool IsSupported => kvm.IsSupported && (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux());
     public bool IsAuthorized => kvm.IsTrusted;
     public bool IsDenied => false;
-    public string AskTitle => l.AllowControl;
+    public string AskTitle => OperatingSystem.IsLinux() ? l.AllowRemoteDesktop : l.AllowControl;
 
     public Task RequestAsync()
     {

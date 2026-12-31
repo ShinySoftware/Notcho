@@ -254,6 +254,13 @@ The one thing a KVM must never do is leave a computer with a key held down or a 
   pops open. Windows has no `IFileDrag` yet: another app's OLE drag can't be read without being a drop target under the
   pointer, which a capture parks.
 
+- Linux (Wayland) drives through the InputCapture portal, which can't see the pointer anywhere but at a barrier and
+  can't start a capture by itself: the feature tells the head where computers are beyond the edges
+  (`IInputCapture.WatchEdges`, from `KvmLayout.Barriers`), the desktop stops the pointer there, and a push held at the
+  barrier is weighed as a push is elsewhere. Next from home doesn't start a crossing there (`StartsOnlyAtEdges`), and the
+  person's own input on a driven Linux computer isn't seen. The desktop asks in its own dialog each time watching starts
+  (InputCapture keeps no token); driving it asks once (RemoteDesktop's restore token), from Settings ▸ Keyboard and Mouse.
+
 ## Phases
 
 0. **Spike** (a DevFlow action, `kvm-spike`): a Mac capturing with the tap and cursor dissociated, sending moves to a
@@ -270,7 +277,8 @@ The one thing a KVM must never do is leave a computer with a key held down or a 
    Type-checked on the Mac, untried until a PC runs it.
 5. **The person's side**: the chip, Settings page and arrangement, peeks, keys, Deck keys, Get started, strings in
    English, French and Spanish, the README's How it works.
-6. **Linux**: `LinuxRemoteInput` (guest) on XTest and the RemoteDesktop portal, then capture on X11, then the
-   InputCapture portal under Wayland.
+6. **Linux** (built, but for capture on X11): `LinuxRemoteInput` (guest) on XTest and the RemoteDesktop portal, and
+   capture through the InputCapture portal and libei under Wayland, tried in a GNOME 50 session with DevFlow's
+   `kvm-input` and `kvm-capture` (not yet between two computers). Capture on X11 is still to do.
 7. **Later**: dragging files over the edge through Notcho Drop (built from a Mac; a PC's drags still to come); the screen saver and lock following across (lock one,
    lock all); a guest without a monitor shown in a window (a virtual display there and AirPlay or a stream here: the V).
