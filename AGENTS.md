@@ -201,7 +201,7 @@ here is a gap nobody wrote down: add it.
   window only, never on the screen; Gap on X11 (`_NET_ACTIVE_WINDOW`, and AT-SPI's screen places). The look itself is
   `LinuxScreenFeed` (the portal's Screenshot of the main display, which can't leave Notcho's windows out), and pointing
   and marking go with Draw on Linux (`IScreenDrawing`, above).
-- **Dictation's overlay on Windows and Linux** (`IDictationOverlay`): Gap on Windows and on Linux under X11.
+- **Dictation's overlay on Linux** (`IDictationOverlay`): Gap on X11, Reason under Wayland (with the other overlays).
 - **Text expansion on Linux** (`ITypingWatcher`): Gap on X11 (XInput2 hears keys), Reason under Wayland, which gives no
   app another's keys.
 - **Clean's keyboard and screen modes on Linux** (`IInputBlocker`): Gap on X11, Reason under Wayland.

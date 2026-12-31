@@ -57,6 +57,10 @@ both X11 and Wayland), but not tried on a Linux machine yet.
   which held the shared listening and left Dictation working for good: a recognizer is now waited on for at most
   `SpeechListeners.StopLongest` (3 s) and then taken as stopped (tested). Not tried with a real voice, nor with
   Parakeet or Whisper there.
+- **The pill on Windows** (`WindowsDictationOverlay`): a topmost layered window, click-through and never activated,
+  drawn with SkiaSharp on a thread of its own, low in the work area of the monitor the pointer is on, as wide as the
+  pill gets so the words growing never move a window. Tried in the VM through a real press: listening with the meter,
+  working, and what went in or went wrong, then gone.
 - **Not tried yet:** holding the key for real on a Mac (a debug build needs Accessibility allowed again after every
   rebuild).
 - **Differences from the plan:** a space goes *after* the text (a setting) rather than *before* it when the cursor
