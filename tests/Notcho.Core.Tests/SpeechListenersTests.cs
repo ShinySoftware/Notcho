@@ -624,4 +624,17 @@ public sealed class SpeechListenersTests
         recognizer.Level(0.9);
         Assert.Equal(0, level);
     }
+
+    [Fact]
+    public async Task ARecognizerThatNeverStops_DoesntHoldTheLastOneLeaving()
+    {
+        var (listeners, _, recognizer) = Platform();
+        recognizer.StopHangs = true;
+        var dictation = await listeners.ListenAsync();
+
+        await dictation.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.False(listeners.IsListening);
+        Assert.Equal(1, recognizer.Stops);
+    }
 }

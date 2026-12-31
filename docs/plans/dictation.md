@@ -51,8 +51,14 @@ both X11 and Wayland), but not tried on a Linux machine yet.
   with one that isn't is pasted; and Whisper writes words for silence, so audio whose loudest 50 ms is under about
   −50 dBFS is nothing heard (`VoiceTypingText.IsSilent`). Not tried with a real voice (the VM has no microphone), nor
   under X11.
+- **Tried on Windows** (Windows 11 on ARM in a VM): right Ctrl held through the VM's keyboard (the hook passes over
+  injected keys, so a script's key presses can't try it) listens with Windows' recognizer, and letting go ends it;
+  pasting and typing (an é and a Ç too) reach Notepad. Once, Windows' continuous recognition never finished its stop,
+  which held the shared listening and left Dictation working for good: a recognizer is now waited on for at most
+  `SpeechListeners.StopLongest` (3 s) and then taken as stopped (tested). Not tried with a real voice, nor with
+  Parakeet or Whisper there.
 - **Not tried yet:** holding the key for real on a Mac (a debug build needs Accessibility allowed again after every
-  rebuild) and anything on Windows.
+  rebuild).
 - **Differences from the plan:** a space goes *after* the text (a setting) rather than *before* it when the cursor
   follows a word, which would need reading the focused field through Accessibility; Windows restores only the text
   that was on the clipboard, not pictures or files; the key is picked from a list, not by pressing it; in French the

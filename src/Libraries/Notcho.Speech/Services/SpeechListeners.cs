@@ -111,6 +111,12 @@ public sealed class SpeechListeners
     /// <summary>A session that ends sooner than this after it started counts towards <see cref="MostQuickEnds"/>.</summary>
     public TimeSpan ShortLived { get; init; } = TimeSpan.FromSeconds(2);
 
+    /// <summary>
+    /// The longest a recognizer is waited on to stop: Windows' continuous recognition has been seen never to finish its
+    /// stop, which would leave everyone leaving waiting with it. Past this it's taken as stopped.
+    /// </summary>
+    public TimeSpan StopLongest { get; init; } = TimeSpan.FromSeconds(3);
+
     /// <summary>This many short-lived sessions in a row and listening gives up, rather than starting again for ever.</summary>
     public const int MostQuickEnds = 3;
 
@@ -495,7 +501,11 @@ public sealed class SpeechListeners
         {
             try
             {
-                await ear.Recognizer.Stop().ConfigureAwait(false);
+                await ear.Recognizer.Stop().WaitAsync(StopLongest, this.time).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                this.logger.LogWarning("The recognizer didn't stop within {Longest}: taken as stopped", StopLongest);
             }
             catch (Exception ex)
             {

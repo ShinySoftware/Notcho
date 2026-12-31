@@ -38,6 +38,9 @@ sealed class FakeRecognizer : ISpeechToTextService
     /// <summary>Starting throws this, when set.</summary>
     public Exception? FailStart { get; set; }
 
+    /// <summary>Stopping never finishes, when set: as Windows' continuous recognition has been seen to do.</summary>
+    public bool StopHangs { get; set; }
+
     /// <summary>Said as it stops, final: the phrase it was hearing, as Parakeet and Whisper finish it.</summary>
     public string? FinalOnStop { get; set; }
 
@@ -93,6 +96,8 @@ sealed class FakeRecognizer : ISpeechToTextService
         if (!this.IsListening)
             return;
         Interlocked.Increment(ref this.stops);
+        if (this.StopHangs)
+            await Task.Delay(Timeout.Infinite);
         if (this.reading == null)
             this.Finish();
         this.IsListening = false;
@@ -236,7 +241,8 @@ static class FakeSpeech
         LeaveGrace = TimeSpan.FromMilliseconds(300),
         DrainFor = TimeSpan.FromSeconds(2),
         WatchEvery = TimeSpan.FromMilliseconds(20),
-        ShortLived = TimeSpan.FromMilliseconds(500)
+        ShortLived = TimeSpan.FromMilliseconds(500),
+        StopLongest = TimeSpan.FromMilliseconds(300)
     };
 
     /// <summary>Everything a listening hears, read as it comes, until it ends.</summary>
