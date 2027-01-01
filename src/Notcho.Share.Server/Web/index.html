@@ -27,7 +27,14 @@
                 <button class="button ghost hidden" id="leave" type="button">{{SignOut}}</button>
             </div>
         </header>
-        <nav class="crumbs" id="crumbs" aria-label="{{Folders}}"></nav>
+        <div class="listbar">
+            <nav class="crumbs" id="crumbs" aria-label="{{Folders}}"></nav>
+            <!-- Rows or a grid of pictures and file icons; the visitor's pick is kept by their browser. -->
+            <div class="views hidden" id="views" role="group" aria-label="{{ViewAs}}">
+                <button class="view" id="viewList" type="button" title="{{ViewList}}" aria-label="{{ViewList}}" aria-pressed="false"></button>
+                <button class="view" id="viewGrid" type="button" title="{{ViewGrid}}" aria-label="{{ViewGrid}}" aria-pressed="false"></button>
+            </div>
+        </div>
         <!-- Placeholder rows while the folder loads, like Shiny's SkeletonView: there from the first paint, before the script runs. -->
         <section class="card" id="list" aria-live="polite" aria-busy="true">
             <div class="skeleton" aria-hidden="true">

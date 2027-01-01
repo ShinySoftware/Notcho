@@ -125,6 +125,7 @@ public sealed class ShareServer : IAsyncDisposable
     readonly ConcurrentDictionary<string, DateTimeOffset> sessions = new();
     readonly Dictionary<string, Queue<DateTimeOffset>> codeTries = new();
     readonly Queue<DateTimeOffset> allCodeTries = new();
+    readonly ShareThumbnails thumbnails = new();
     HttpServer? server;
     QuickTunnel? tunnel;
     TrackingTusStore? store;
@@ -701,7 +702,7 @@ public sealed class ShareServer : IAsyncDisposable
         var entries = new DirectoryInfo(full).EnumerateFileSystemInfos()
             .Where(i => SharePaths.IsListable(top, i))
             .Select(i => i is FileInfo f
-                ? new ShareEntry(f.Name, false, f.Length, f.LastWriteTimeUtc, Kind: ShareMedia.KindOf(f.Name))
+                ? new ShareEntry(f.Name, false, f.Length, f.LastWriteTimeUtc, Kind: ShareMedia.KindOf(f.Name), Thumbnail: ShareThumbnails.CanMake(f.Name))
                 : new ShareEntry(i.Name, true, 0, i.LastWriteTimeUtc))
             .OrderByDescending(e => e.IsFolder)
             .ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -732,14 +733,22 @@ public sealed class ShareServer : IAsyncDisposable
             return;
         }
 
-        await this.SendFileAsync(ctx, client, file, SharePaths.Relative(this.Root, file.FullName));
+        await this.SendFileAsync(ctx, client, file, SharePaths.Relative(this.Root, file.FullName), IsPreview(ctx, file.Name));
     }
+
+    /// <summary>
+    /// The page's grid reading a video for its first frame (<c>preview=1</c>), which the browser fetches a piece of
+    /// for every tile it shows: kept out of the activity, as thumbnails are, or a screenful of tiles would bury
+    /// everything else and fill the notch with downloads. Only ever a video: anything else asked for so is a download.
+    /// </summary>
+    static bool IsPreview(HttpContext ctx, string name)
+        => ctx.Request.Query["preview"].ToString() == "1" && ShareMedia.KindOf(name) == ShareMedia.Video;
 
     /// <summary>
     /// One file, ranged so a browser can resume it, with its progress on the notch when it's big. <paramref name="shown"/>
     /// is how the activity names it.
     /// </summary>
-    Task SendFileAsync(HttpContext ctx, string client, FileInfo file, string shown)
+    Task SendFileAsync(HttpContext ctx, string client, FileInfo file, string shown, bool quiet = false)
     {
         var path = file.FullName;
         return this.SendAsync(
@@ -751,22 +760,24 @@ public sealed class ShareServer : IAsyncDisposable
             file.Name,
             $"\"{file.Length:x}-{file.LastWriteTimeUtc.Ticks:x}\"",
             file.LastWriteTimeUtc,
-            shown);
+            shown,
+            quiet);
     }
 
     /// <summary>
     /// What <paramref name="open"/> opens, sent as <paramref name="name"/>: ranged, so a browser can resume it, with its
-    /// progress on the notch when it's big. <paramref name="shown"/> is how the activity names it.
+    /// progress on the notch when it's big. <paramref name="shown"/> is how the activity names it; a
+    /// <paramref name="quiet"/> one (a video's first frame for the grid) isn't in it at all.
     /// </summary>
-    async Task SendAsync(HttpContext ctx, string client, Func<Stream> open, long length, string contentType, string name, string etag, DateTimeOffset modified, string shown)
+    async Task SendAsync(HttpContext ctx, string client, Func<Stream> open, long length, string contentType, string name, string etag, DateTimeOffset modified, string shown, bool quiet = false)
     {
         var start = RangeStart(ctx.Request.Headers.GetFirst("Range"), length);
-        var head = HttpMethods.IsHead(ctx.Request.Method);
-        if (!head)
+        var unrecorded = HttpMethods.IsHead(ctx.Request.Method) || quiet;
+        if (!unrecorded)
             this.Activity.Log(client, ShareRequestKind.Downloaded, start > 0 ? $"{shown} (resumed)" : shown, 200);
 
         // Big files show on the notch with their progress; small ones are only in the list of requests.
-        var transfer = !head && length >= LargeDownload
+        var transfer = !unrecorded && length >= LargeDownload
             ? this.Activity.Begin(Guid.NewGuid().ToString("N"), ShareTransferDirection.Download, shown, client, length, start)
             : null;
         var result = FileDownloadResult.FromOpener(
@@ -864,7 +875,7 @@ public sealed class ShareServer : IAsyncDisposable
         if (item.IsFolder)
             await this.ZipAsync(ctx, client, [item], item.Name + ".zip");
         else
-            await this.SendFileAsync(ctx, client, new FileInfo(item.Path), item.Name);
+            await this.SendFileAsync(ctx, client, new FileInfo(item.Path), item.Name, IsPreview(ctx, item.Name));
     }
 
     /// <summary>Every file in the set as one zip, streamed as it's written.</summary>
@@ -1030,20 +1041,21 @@ public sealed class ShareServer : IAsyncDisposable
     }
 
     /// <summary>
-    /// A photo's or a video's thumbnail, by the path the listing gave it, while the library is shared. Not in the
-    /// activity: a page of thumbnails would bury everything else, and the listing that named them is there.
+    /// A thumbnail the listing offered (<see cref="ShareEntry.Thumbnail"/>): a photo's or a video's of the library by
+    /// its path, a set's picture by its id, or the folder's by its path, made here (<see cref="ShareThumbnails"/>). Not
+    /// in the activity: a page of thumbnails would bury everything else, and the listing that named them is there.
     /// </summary>
     async Task ThumbnailAsync(HttpContext ctx)
     {
-        if (this.options.Photos is not { } photos)
-        {
-            await WriteErrorAsync(ctx, 404, L.NotFound);
-            return;
-        }
-        var relative = ctx.Request.Query["path"].ToString();
         var size = Int32.TryParse(ctx.Request.Query["size"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var asked)
             ? Math.Clamp(asked, ThumbnailMin, ThumbnailMax)
             : ThumbnailDefault;
+        if (this.options.Photos is not { } photos)
+        {
+            await this.PictureThumbnailAsync(ctx, size);
+            return;
+        }
+        var relative = ctx.Request.Query["path"].ToString();
         byte[]? jpeg = null;
         try
         {
@@ -1063,6 +1075,48 @@ public sealed class ShareServer : IAsyncDisposable
         // Kept by this browser alone for a while: a thumbnail doesn't change, and the list asks for many.
         ctx.Response.Headers.Set("Cache-Control", "private, max-age=3600");
         await ctx.Response.WriteBytesAsync(jpeg, "image/jpeg", ctx.RequestAborted);
+    }
+
+    /// <summary>
+    /// A picture's thumbnail in the set (by <c>id</c>) or the folder (by <c>path</c>), reached by the same rules as
+    /// its download: only what's in the set, or inside the folder and not hidden. A browser's copy still good is a 304.
+    /// </summary>
+    async Task PictureThumbnailAsync(HttpContext ctx, int size)
+    {
+        FileInfo? file = null;
+        if (this.Set is { } set)
+        {
+            var item = set.Find(ctx.Request.Query["id"].ToString());
+            file = item == null || item.IsFolder ? null : new FileInfo(item.Path);
+        }
+        else
+        {
+            var full = SharePaths.Resolve(this.Root, ctx.Request.Query["path"].ToString());
+            var found = full == null ? null : new FileInfo(full);
+            file = found == null || SharePaths.IsHidden(found) ? null : found;
+        }
+        if (file == null || !file.Exists || !ShareThumbnails.CanMake(file.Name))
+        {
+            await WriteErrorAsync(ctx, 404, L.NoFile);
+            return;
+        }
+
+        var etag = ShareThumbnails.ETagOf(file, size);
+        ctx.Response.Headers.Set("Cache-Control", "private, max-age=3600");
+        ctx.Response.Headers.Set("ETag", etag);
+        if (ctx.Request.Headers.GetFirst("If-None-Match") == etag)
+        {
+            ctx.Response.StatusCode = 304;
+            return;
+        }
+        var made = await this.thumbnails.MakeAsync(file, size, ctx.RequestAborted);
+        if (made == null)
+        {
+            ctx.Response.Headers.Set("Cache-Control", "no-store");
+            await WriteErrorAsync(ctx, 404, L.NoFile);
+            return;
+        }
+        await ctx.Response.WriteBytesAsync(made.Bytes, made.ContentType, ctx.RequestAborted);
     }
 
     // ---------------------------------------------------------------------------------------------

@@ -229,14 +229,43 @@ header.top {
 .button.ghost { background: transparent; color: var(--muted); }
 .button svg { width: 16px; height: 16px; }
 
+/* The crumbs, and the list-or-grid switch at the end of the same line. */
+.listbar { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+
 .crumbs {
     display: flex;
+    flex: 1;
+    min-width: 0;
     flex-wrap: wrap;
     align-items: center;
     gap: 2px;
-    margin: 0 0 12px;
     font-size: 14px;
 }
+
+.views {
+    display: inline-flex;
+    margin-left: auto;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 10px;
+    background: var(--raised);
+}
+
+.view {
+    width: 32px;
+    height: 28px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+.view svg { width: 16px; height: 16px; }
+.view:hover { color: var(--text); }
+.view[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(80, 36, 4, .15); }
 
 .crumbs a { color: var(--link); text-decoration: none; padding: 3px 6px; border-radius: 6px; }
 .crumbs a:hover { background: var(--raised); }
@@ -294,6 +323,122 @@ header.top {
 .tool:hover { background: var(--raised); color: var(--text); }
 .tool.danger:hover { color: var(--danger); }
 .tool svg { width: 16px; height: 16px; }
+
+/* ---------------------------------------------------------------- the grid: pictures, first frames and file icons */
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 16px 14px;
+    padding: 16px;
+}
+
+.tile { position: relative; min-width: 0; }
+
+.tile-open {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 14px;
+    outline-offset: 3px;
+}
+
+.tile-pic {
+    position: relative;
+    aspect-ratio: 1;
+    margin-bottom: 6px;
+    border-radius: 12px;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 6px;
+    background: var(--raised);
+    color: var(--muted);
+    transition: transform .15s, box-shadow .15s;
+}
+
+.tile-open:hover .tile-pic { transform: translateY(-2px); box-shadow: var(--shadow); }
+.tile-pic > svg { width: 46px; height: 46px; }
+.tile-pic img, .tile-pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.tile-pic.photo { background: color-mix(in srgb, var(--raised) 70%, var(--line)); }
+
+.tile-pic.folder { background: color-mix(in srgb, var(--accent) 30%, transparent); color: #b8740a; }
+.tile-pic.folder > svg { width: 58px; height: 58px; }
+.tile-pic.sort-image { color: var(--teal); }
+.tile-pic.sort-video { color: #8b5cf6; }
+.tile-pic.sort-audio { color: #db2777; }
+.tile-pic.sort-archive { color: #a16207; }
+.tile-pic.sort-text { color: #2563eb; }
+.tile-pic.sort-sheet { color: var(--good); }
+.tile-pic.sort-slides { color: var(--warn); }
+.tile-pic.sort-code { color: var(--link); }
+
+.tile-ext {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+/* A video's mark, over its first frame or its icon. */
+.tile-play {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(20, 10, 5, .55);
+    color: #fff;
+    backdrop-filter: blur(4px);
+}
+
+.tile-play svg { width: 13px; height: 13px; margin-left: 2px; }
+
+.tile-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+.tile-open:hover .tile-name { color: var(--link); }
+.tile-meta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; padding: 0 2px; }
+
+/* The row's buttons, over the tile's corner while it's pointed at (always, where nothing points). */
+.tile-tools {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity .15s;
+}
+
+.tile:hover .tile-tools, .tile:focus-within .tile-tools { opacity: 1; }
+.tile-tools .tool { width: 30px; height: 30px; background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(6px); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+.tile-tools .tool:hover { background: var(--card); }
+
+@media (hover: none) { .tile-tools { opacity: 1; } }
+
+@media (max-width: 640px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px 8px; padding: 10px; }
+    .tile-pic > svg { width: 36px; height: 36px; }
+}
+
+.grid.skeleton { padding: 16px; }
+.grid.skeleton .sk-pic { display: block; aspect-ratio: 1; border-radius: 12px; margin-bottom: 8px; }
+.grid.skeleton .sk-pic, .grid.skeleton .sk-bar {
+    background: linear-gradient(90deg, var(--raised) 0%, color-mix(in srgb, var(--raised) 55%, var(--card)) 40%, var(--raised) 80%) 0 0 / 300% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+}
+.grid.skeleton .sk-name { width: 70%; }
+.grid.skeleton .sk-name.w2 { width: 50%; }
+.grid.skeleton .sk-name.w3 { width: 85%; }
+.grid.skeleton .sk-name.w4 { width: 60%; }
+
+@media (prefers-reduced-motion: reduce) { .tile-pic, .grid.skeleton .sk-pic, .grid.skeleton .sk-bar { transition: none; animation: none; } }
 
 .empty { padding: 56px 20px; text-align: center; color: var(--muted); }
 .empty strong { display: block; color: var(--text); font-size: 16px; margin-bottom: 4px; }

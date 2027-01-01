@@ -320,4 +320,16 @@
     <value>Taken</value>
     <comment>The date column's heading while photos are listed.</comment>
   </data>
+  <data name="ViewAs" xml:space="preserve">
+    <value>View as</value>
+    <comment>The group of buttons that switch the list between rows and a grid.</comment>
+  </data>
+  <data name="ViewList" xml:space="preserve">
+    <value>List</value>
+    <comment>Shows the folder as rows.</comment>
+  </data>
+  <data name="ViewGrid" xml:space="preserve">
+    <value>Grid</value>
+    <comment>Shows the folder as a grid of pictures and file icons.</comment>
+  </data>
 </root>

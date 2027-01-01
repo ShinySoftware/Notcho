@@ -656,6 +656,22 @@ here is a gap nobody wrote down: add it.
   library's ids, empty for every album) are `LocalKeys`. Never an album's or a photo's name in `Usage` or breadcrumbs
   (an album's row is `Named("share.album")`).
 
+## Share's grid
+
+- **The page's list or grid** (`app.js`, the switch `#views` beside the crumbs, the visitor's pick in their browser's
+  `localStorage` as `notcho-share-view`; until they pick, a folder that's mostly pictures and videos opens as a grid). Tiles
+  and rows go by the listing alone: `Thumbnail` says a picture is at `/_/thumb`, `Kind` which open in the viewer.
+- **Thumbnails are made on the computer** (`ShareThumbnails`, SkiaSharp, which every head ships): a folder's picture by
+  its `path`, a set's by its `id`, reached by the same rules as its download (inside the folder and not hidden; only
+  what's in the set), JPEG, PNG, GIF, WebP and BMP only (`CanMake`, which the listing's `Thumbnail` follows). Decoded
+  small where the format allows, else in strips, a whole decode only under 50 megapixels; turned upright by the file's
+  EXIF origin; a few at a time, kept in memory (48 MB) and never written; an ETag by the file's length, time and size.
+  The library's own thumbnails stay the head's (`ISharePhotoSource`). Neither is in the activity.
+- **A video's first frame is the browser's**: a tile of a video the viewer plays, without a thumbnail, reads it through
+  its download with `preview=1` (`IsPreview`: only ever a video; anything else asked so is an ordinary download), which
+  isn't in the activity and never shows on the notch as a transfer. The page reads two at a time as tiles come into view,
+  draws each into a canvas and lets the video go, so a grid of films never holds the browser's few connections open.
+
 ## Share's media viewer
 
 - **Where**: `src/Notcho.Share.Viewer`, a Blazor WebAssembly app (Shiny's `ShinyImage` with `ImageViewer` for full screen,

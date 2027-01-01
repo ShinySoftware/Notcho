@@ -298,4 +298,13 @@
   <data name="Taken" xml:space="preserve">
     <value>Tomada</value>
   </data>
+  <data name="ViewAs" xml:space="preserve">
+    <value>Ver como</value>
+  </data>
+  <data name="ViewList" xml:space="preserve">
+    <value>Lista</value>
+  </data>
+  <data name="ViewGrid" xml:space="preserve">
+    <value>Cuadrícula</value>
+  </data>
 </root>

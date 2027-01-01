@@ -20,7 +20,8 @@
         share: $("share"), mode: $("mode"), crumbs: $("crumbs"), list: $("list"),
         upload: $("upload"), newFolder: $("newFolder"), leave: $("leave"), picker: $("picker"), downloadAll: $("downloadAll"),
         drop: $("drop"), uploads: $("uploads"), uploadList: $("uploadList"), uploadsTitle: $("uploadsTitle"),
-        clearUploads: $("clearUploads"), toast: $("toast")
+        clearUploads: $("clearUploads"), toast: $("toast"),
+        views: $("views"), viewList: $("viewList"), viewGrid: $("viewGrid")
     };
 
     const icons = {
@@ -36,7 +37,14 @@
         newFolder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2.4H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5"/></svg>',
         pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
         play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L8.5 4.64A1 1 0 0 0 7 5.5z"/></svg>',
-        close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+        close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+        text: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h1"/></svg>',
+        sheet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg>',
+        slides: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></svg>',
+        code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>',
+        list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg>',
+        grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
+        playing: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5z"/></svg>'
     };
 
     els.upload.innerHTML = `${icons.upload}<span>${t("Upload")}</span>`;
@@ -90,17 +98,30 @@
         return date.toLocaleString(undefined, { month: "short", day: "numeric", year: sameYear ? undefined : "numeric", hour: "numeric", minute: "2-digit" });
     }
 
-    // The server says which files open in the viewer (the entry's kind); the icon goes by that first, then by extension.
+    // What sort of file it is, for its icon and, in the grid, the icon's colour: the server says which files open in
+    // the viewer (the entry's kind), so that goes first, then the extension.
+    const sorts = {
+        image: ["png", "jpg", "jpeg", "gif", "webp", "heic", "heif", "avif", "svg", "bmp", "tif", "tiff", "raw", "dng", "cr2", "nef", "arw"],
+        video: ["mp4", "mov", "webm", "mkv", "avi", "m4v", "wmv"],
+        audio: ["mp3", "m4a", "wav", "flac", "aac", "ogg", "oga", "opus", "aiff"],
+        archive: ["zip", "gz", "tgz", "tar", "7z", "rar", "bz2", "xz", "dmg", "iso", "pkg"],
+        text: ["txt", "md", "rtf", "doc", "docx", "pages", "odt", "pdf", "epub"],
+        sheet: ["csv", "tsv", "xls", "xlsx", "numbers", "ods"],
+        slides: ["ppt", "pptx", "key", "odp"],
+        code: ["json", "xml", "html", "htm", "css", "js", "ts", "cs", "py", "swift", "java", "kt", "c", "h", "cpp", "go", "rs", "sh", "yml", "yaml", "sql"]
+    };
+    const sortIcons = { image: "image", video: "film", audio: "music", archive: "archive", text: "text", sheet: "sheet", slides: "slides", code: "code", file: "file" };
+
+    const extensionOf = (name) => (name.includes(".") ? name.split(".").pop().toLowerCase() : "");
+
+    function sortOf(name, kind) {
+        if (kind === "image" || kind === "video" || kind === "audio") return kind;
+        const ext = extensionOf(name);
+        return Object.keys(sorts).find((sort) => sorts[sort].includes(ext)) || "file";
+    }
+
     function iconFor(name, kind) {
-        if (kind === "image") return icons.image;
-        if (kind === "video") return icons.film;
-        if (kind === "audio") return icons.music;
-        const ext = name.split(".").pop().toLowerCase();
-        if (["png", "jpg", "jpeg", "gif", "webp", "heic", "svg", "bmp", "tiff"].includes(ext)) return icons.image;
-        if (["mp4", "mov", "webm", "mkv", "avi", "m4v"].includes(ext)) return icons.film;
-        if (["mp3", "m4a", "wav", "flac", "aac", "ogg"].includes(ext)) return icons.music;
-        if (["zip", "gz", "tar", "7z", "rar", "dmg", "iso"].includes(ext)) return icons.archive;
-        return icons.file;
+        return icons[sortIcons[sortOf(name, kind)]];
     }
 
     let toastTimer;
@@ -152,7 +173,57 @@
         const skeleton = $("skeleton");
         if (!skeleton) return;
         els.list.setAttribute("aria-busy", "true");
-        els.list.replaceChildren(skeleton.content.cloneNode(true));
+        els.list.replaceChildren(savedView() === "grid" ? gridSkeleton() : skeleton.content.cloneNode(true));
+    }
+
+    // The grid's placeholder tiles, for a visitor who last picked the grid.
+    function gridSkeleton() {
+        const grid = el("div", "grid skeleton");
+        grid.setAttribute("aria-hidden", "true");
+        for (let i = 0; i < 12; i++) {
+            const tile = el("div", "tile");
+            tile.append(el("i", "sk-pic"), el("i", `sk-bar sk-name w${1 + (i % 4)}`));
+            grid.append(tile);
+        }
+        return grid;
+    }
+
+    // ------------------------------------------------------------------------------ list or grid
+
+    // The visitor's pick, kept by their browser for every folder; until they pick, a folder that's mostly pictures
+    // and videos (a photo album) opens as a grid and anything else as a list.
+    const ViewKey = "notcho-share-view";
+
+    function savedView() {
+        try {
+            const saved = localStorage.getItem(ViewKey);
+            return saved === "grid" || saved === "list" ? saved : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function viewFor(entries) {
+        const saved = savedView();
+        if (saved) return saved;
+        const files = entries.filter((e) => !e.isFolder);
+        const pictures = files.filter((e) => e.thumbnail || e.kind === "image" || e.kind === "video").length;
+        return pictures >= 3 && pictures >= files.length * 0.6 ? "grid" : "list";
+    }
+
+    els.viewList.innerHTML = icons.list;
+    els.viewGrid.innerHTML = icons.grid;
+    [[els.viewList, "list"], [els.viewGrid, "grid"]].forEach(([button, view]) => {
+        button.addEventListener("click", () => {
+            try { localStorage.setItem(ViewKey, view); } catch { }
+            if (listing) render();
+        });
+    });
+
+    function showViews(entries, view) {
+        els.views.classList.toggle("hidden", entries.length === 0);
+        els.viewList.setAttribute("aria-pressed", String(view === "list"));
+        els.viewGrid.setAttribute("aria-pressed", String(view === "grid"));
     }
 
     async function load() {
@@ -216,9 +287,18 @@
         });
         els.crumbs.replaceChildren(...crumbs);
 
+        frames.reset();
+        const view = viewFor(entries);
+        showViews(entries, view);
         if (entries.length === 0) {
             const detail = isPhotos ? (path ? t("EmptyAlbum") : t("NoAlbums")) : canWrite ? t("DropOrUpload") : t("EmptyFolder");
             els.list.replaceChildren(empty(t("NothingYet"), detail));
+            return;
+        }
+        if (view === "grid") {
+            const grid = el("div", "grid");
+            grid.append(...entries.map((entry) => tile(entry, path, canWrite)));
+            els.list.replaceChildren(grid);
             return;
         }
 
@@ -232,8 +312,17 @@
     function renderSet(entries) {
         const count = entries.length === 1 ? t("OneFile") : t("FileCount", entries.length);
         els.mode.textContent = `${t("CanRead")} · ${count}`;
+        frames.reset();
+        const view = viewFor(entries);
+        showViews(entries, view);
         if (entries.length === 0) {
             els.list.replaceChildren(empty(t("NothingShared"), t("NothingSharedDetail")));
+            return;
+        }
+        if (view === "grid") {
+            const grid = el("div", "grid");
+            grid.append(...entries.map(setTile));
+            els.list.replaceChildren(grid);
             return;
         }
         const head = el("div", "row head");
@@ -245,7 +334,8 @@
         const href = `/_/get?id=${encodeURIComponent(entry.id)}`;
         const saveAs = entry.isFolder ? `${entry.name}.zip` : entry.name;
         const node = el("div", "row item");
-        node.append(el("span", `icon ${entry.isFolder ? "folder" : "file"}`, entry.isFolder ? icons.archive : iconFor(entry.name, entry.kind)));
+        const icon = entry.isFolder ? icons.archive : iconFor(entry.name, entry.kind);
+        node.append(entry.thumbnail ? thumbnail(setThumb(entry, 96), icon) : el("span", `icon ${entry.isFolder ? "folder" : "file"}`, icon));
         const name = el("span", "name");
         const link = text("a", "", entry.isFolder ? saveAs : entry.name);
         if (viewable(entry)) {
@@ -271,7 +361,8 @@
     function row(entry, path, canWrite) {
         const full = join(path, entry.name);
         const node = el("div", "row item");
-        node.append(entry.thumbnail ? thumbnail(full) : el("span", `icon ${entry.isFolder ? "folder" : "file"}`, entry.isFolder ? icons.folder : iconFor(entry.name, entry.kind)));
+        const icon = entry.isFolder ? icons.folder : iconFor(entry.name, entry.kind);
+        node.append(entry.thumbnail ? thumbnail(folderThumb(full, 96), icon) : el("span", `icon ${entry.isFolder ? "folder" : "file"}`, icon));
 
         const name = el("span", "name");
         const link = text("a", "", entry.name);
@@ -322,17 +413,207 @@
         return n === 1 ? t("OneItem") : t("ItemCount", n.toLocaleString(document.documentElement.lang));
     }
 
-    // A photo's or a video's own picture, fetched only as its row scrolls into view.
-    function thumbnail(full) {
+    // Where a file's thumbnail is: by its path in the folder or the library, by its id in a set.
+    const folderThumb = (full, size) => `/_/thumb?path=${encodeURIComponent(full)}&size=${size}`;
+    const setThumb = (entry, size) => `/_/thumb?id=${encodeURIComponent(entry.id)}&size=${size}`;
+
+    // A picture's or a video's own picture, fetched only as its row scrolls into view; the kind's icon if it can't be made.
+    function thumbnail(url, icon) {
         const node = el("span", "icon thumb");
+        node.append(picture(url, () => node.replaceWith(el("span", "icon file", icon))));
+        return node;
+    }
+
+    function picture(url, failed) {
         const image = document.createElement("img");
         image.loading = "lazy";
         image.decoding = "async";
         image.alt = "";
-        image.src = `/_/thumb?path=${encodeURIComponent(full)}&size=96`;
-        node.append(image);
+        image.addEventListener("error", failed, { once: true });
+        image.src = url;
+        return image;
+    }
+
+    // ------------------------------------------------------------------------------ the grid
+
+    const GridThumb = 360;
+
+    // A tile for the folder's or the library's file or folder: its picture (or a video's first frame, or the kind's
+    // icon), its name and its size, opening as its row's name does; the row's buttons over its corner.
+    function tile(entry, path, canWrite) {
+        const full = join(path, entry.name);
+        const href = `/_/dl?path=${encodeURIComponent(full)}`;
+        const link = el("a", "tile-open");
+        if (entry.isFolder) {
+            link.href = "#/" + escapePath(full);
+        } else if (viewable(entry)) {
+            viewerLink(link, "/_/view/#/f/" + escapePath(full));
+        } else {
+            link.href = href;
+            link.setAttribute("download", entry.name);
+        }
+        const pic = entry.isFolder
+            ? folderPic()
+            : filePic(entry, entry.thumbnail ? folderThumb(full, GridThumb) : null, `${href}&preview=1`);
+        const meta = entry.isFolder ? count(entry.count) : bytes(entry.size);
+
+        const tools = [];
+        if (!entry.isFolder) tools.push(downloadTool(href, entry.name, t("Download")));
+        if (entry.original) tools.push(downloadTool(`${href}&original=1`, entry.original, t("DownloadOriginal"), icons.file));
+        if (canWrite) {
+            const remove = el("button", "tool danger", icons.trash);
+            remove.type = "button";
+            remove.title = t("Delete");
+            remove.addEventListener("click", () => removeEntry(entry, full));
+            tools.push(remove);
+        }
+        return tileNode(entry, link, pic, meta, tools);
+    }
+
+    // A tile for a set's file (by its id) or folder (a zip of it).
+    function setTile(entry) {
+        const href = `/_/get?id=${encodeURIComponent(entry.id)}`;
+        const saveAs = entry.isFolder ? `${entry.name}.zip` : entry.name;
+        const link = el("a", "tile-open");
+        if (viewable(entry)) {
+            viewerLink(link, `/_/view/#/s/${encodeURIComponent(entry.id)}`);
+        } else {
+            link.href = href;
+            link.setAttribute("download", saveAs);
+        }
+        const pic = entry.isFolder
+            ? sortPic("archive", icons.archive, "zip")
+            : filePic(entry, entry.thumbnail ? setThumb(entry, GridThumb) : null, `${href}&preview=1`);
+        const tools = [downloadTool(href, saveAs, entry.isFolder ? t("DownloadZip") : t("Download"))];
+        return tileNode({ ...entry, name: saveAs }, link, pic, entry.isFolder ? "" : bytes(entry.size), tools);
+    }
+
+    function tileNode(entry, link, pic, meta, tools) {
+        const node = el("div", "tile");
+        const shown = when(entry.modified);
+        link.append(pic, text("span", "tile-name", entry.name), text("span", "tile-meta", meta || "\u00a0"));
+        link.title = shown ? `${entry.name}\n${shown}` : entry.name;
+        node.append(link);
+        if (tools.length) {
+            const bar = el("span", "tile-tools");
+            bar.append(...tools);
+            node.append(bar);
+        }
         return node;
     }
+
+    function downloadTool(href, saveAs, title, icon = icons.download) {
+        const download = el("a", "tool", icon);
+        download.href = href;
+        download.setAttribute("download", saveAs);
+        download.title = title;
+        return download;
+    }
+
+    const folderPic = () => el("span", "tile-pic folder", icons.folder);
+
+    // The kind's icon, tinted by its sort, with the extension under it so a PDF isn't mistaken for a Word file.
+    function sortPic(sort, icon, ext) {
+        const node = el("span", `tile-pic sort-${sort}`, icon);
+        if (ext) node.append(text("span", "tile-ext", ext.slice(0, 5)));
+        return node;
+    }
+
+    function filePic(entry, thumbUrl, previewUrl) {
+        const sort = sortOf(entry.name, entry.kind);
+        const icon = () => sortPic(sort, icons[sortIcons[sort]], extensionOf(entry.name));
+        if (thumbUrl) {
+            const node = el("span", "tile-pic photo");
+            node.append(picture(thumbUrl, () => node.replaceWith(icon())));
+            if (entry.kind === "video") node.append(el("span", "tile-play", icons.playing));
+            return node;
+        }
+        // A video the browser can play, and the computer made no picture of: its first frame, read by the browser.
+        if (entry.kind === "video" && listing && listing.canView) {
+            const node = icon();
+            node.append(el("span", "tile-play", icons.playing));
+            frames.watch(node, previewUrl);
+            return node;
+        }
+        return icon();
+    }
+
+    // Videos' first frames, a couple at a time as their tiles come into view: each is drawn into a canvas and the
+    // video let go of, so a grid of films never holds the browser's few connections to the computer open.
+    const frames = (() => {
+        const Together = 2;
+        const GiveUpMs = 10000;
+        const waiting = [];
+        let running = 0;
+        let generation = 0;
+        const seen = "IntersectionObserver" in window
+            ? new IntersectionObserver((changes) => changes.filter((c) => c.isIntersecting).forEach((c) => {
+                seen.unobserve(c.target);
+                waiting.push(c.target);
+                next();
+            }), { rootMargin: "300px" })
+            : null;
+
+        function next() {
+            while (running < Together && waiting.length) {
+                const node = waiting.shift();
+                if (node.isConnected) read(node, generation);
+            }
+        }
+
+        function read(node, asked) {
+            running++;
+            const video = document.createElement("video");
+            video.muted = true;
+            video.playsInline = true;
+            video.preload = "metadata";
+            let over = false;
+            const finish = () => {
+                if (over) return;
+                over = true;
+                clearTimeout(timer);
+                video.removeAttribute("src");
+                video.load();
+                if (asked === generation) running--;
+                next();
+            };
+            const timer = setTimeout(finish, GiveUpMs);
+            video.addEventListener("loadedmetadata", () => {
+                video.currentTime = Math.min(1, (video.duration || 0) / 3);
+            }, { once: true });
+            video.addEventListener("seeked", () => {
+                if (node.isConnected && video.videoWidth > 0) {
+                    const scale = Math.min(1, GridThumb / Math.min(video.videoWidth, video.videoHeight));
+                    const canvas = document.createElement("canvas");
+                    canvas.width = Math.round(video.videoWidth * scale);
+                    canvas.height = Math.round(video.videoHeight * scale);
+                    try {
+                        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+                        node.replaceChildren(canvas, el("span", "tile-play", icons.playing));
+                        node.className = "tile-pic photo";
+                    } catch { }
+                }
+                finish();
+            }, { once: true });
+            video.addEventListener("error", finish, { once: true });
+            video.src = node.dataset.frame;
+        }
+
+        return {
+            watch(node, url) {
+                if (!seen) return;
+                node.dataset.frame = url;
+                seen.observe(node);
+            },
+            // A new folder shown: what was waiting for the last one is dropped, and what's still reading ends on its own.
+            reset() {
+                generation++;
+                running = 0;
+                waiting.length = 0;
+                seen?.disconnect();
+            }
+        };
+    })();
 
     async function removeEntry(entry, full) {
         if (!confirm(entry.isFolder ? t("DeleteFolder", entry.name) : t("DeleteFile", entry.name))) return;
@@ -356,6 +637,9 @@
     });
 
     window.addEventListener("hashchange", load);
+
+    // The page's own placeholder rows, for a visitor who last picked the grid: its tiles instead, before the folder comes.
+    if (savedView() === "grid" && els.list.querySelector(".skeleton")) showSkeleton();
 
     // ------------------------------------------------------------------------------ uploads over tus
 

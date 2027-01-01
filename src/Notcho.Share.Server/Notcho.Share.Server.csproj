@@ -20,6 +20,8 @@
         <PackageReference Include="Shiny.Extensions.Localization.Generator" PrivateAssets="all" />
         <PackageReference Include="Shiny.Net.HttpServer.Ssh" />
         <PackageReference Include="Shiny.Net.HttpServer.Tus" />
+        <!-- Thumbnails of the shared pictures for the page (ShareThumbnails): every head ships SkiaSharp already. -->
+        <PackageReference Include="SkiaSharp" />
     </ItemGroup>
 
     <ItemGroup>
