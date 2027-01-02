@@ -357,7 +357,8 @@ here is a gap nobody wrote down: add it.
   the head's `IAppLauncher`). **It never uses the mouse or the keyboard**: every step is the control's own
   accessibility action (`IScreenElements.Act`: AX actions and attributes on a Mac, UI Automation's patterns on Windows,
   AT-SPI's Action, EditableText, Value, Selection and Component on Linux), the pointer never moves, no key is posted, and
-  `ScreenSteps` refuses a click at a place, a key or a drag. Never add a mouse or keyboard path to it. A password field is
+  `ScreenSteps` refuses a click at a place, a key or a drag. The mouse and keyboard come only as Drive, its own switch
+  per computer, as `docs/plans/assistant-screen.md` plans it; never another way. A password field is
   never typed into. A look is the head's `IScreenFeed` (a still of the display with the window in front, Notcho's windows
   and the apps in `AssistantScreenHiddenApps` left out, at most `ScreenMap.LongSide`, JPEG) and `IScreenElements` (the
   window's controls, a secure field by its role alone; the last read's elements held until the next, so a step names
@@ -387,7 +388,8 @@ here is a gap nobody wrote down: add it.
     (`ScreenFrames.FollowUp`, hidden when read back). Not given while `IPresentationMode.IsOn`, which also stops it.
     `Usage` names are `assistant.screen.look`, `.point`, `.mark`, `.act` (steps, kinds, dry run, outcome), `.open` (its
     kind), `.gate`, `.check`, `.stop` (with `from`): never an app, a label, a step's text or anything on screen.
-    Mouse and keyboard paths, instant phrases, realtime services and an MCP server were weighed and left out on purpose.
+    What's planned next (Drive: the mouse and keyboard; Live: a feed, planning while the person talks, instant phrases,
+    realtime services, an MCP server) is `docs/plans/assistant-screen.md`.
 - **A source the model isn't given still tells it how to get it** (`AssistantInterceptor.Hints`, tested): switched off,
   its `IAiToolSource.WhenOff` (Screen's: switch on Let the Assistant see the screen in Settings ▸ Assistant ▸ Screen, and
   allow Screen Recording where it isn't yet, in the person's language), so "what am I looking at?" gets how rather than
