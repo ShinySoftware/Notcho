@@ -194,7 +194,8 @@ public sealed class AssistantScreenDriveTests
         Assert.Equal("move 340,112", moves[ScreenDrive.GlideMoves - 1]);
         Assert.Equal("move 50,60", moves[^1]);
         Assert.Contains("button 0 down 1", rig.Input.Posted);
-        Assert.Contains("key MetaLeft down", rig.Input.Posted);
+        // cmd is ⌘ on a Mac and Ctrl elsewhere, as the system running the test has it.
+        Assert.Contains(OperatingSystem.IsMacOS() ? "key MetaLeft down" : "key ControlLeft down", rig.Input.Posted);
         Assert.Contains("key KeyB down", rig.Input.Posted);
         Assert.Contains("went back", said);
         // The person's hands are watched only while it drives.

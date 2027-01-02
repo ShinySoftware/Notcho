@@ -35,9 +35,10 @@ public class ParakeetDownloadsTests
     public void PartialPath_IsBesideTheFile_AndNotTheFile()
     {
         var file = English.Files[0];
-        var partial = ParakeetDownloadText.PartialPath("/models/v2", file);
+        var folder = Path.Combine(Path.GetTempPath(), "models", "v2");
+        var partial = ParakeetDownloadText.PartialPath(folder, file);
 
-        Assert.Equal("/models/v2", Path.GetDirectoryName(partial));
+        Assert.Equal(Path.TrimEndingDirectorySeparator(folder), Path.GetDirectoryName(partial));
         Assert.StartsWith(file.Name + ".", Path.GetFileName(partial));
         Assert.EndsWith(".tmp", partial);
     }

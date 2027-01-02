@@ -58,7 +58,8 @@ public sealed class TodayTests
         string Say(DateOnly due, TimeOnly? at = null) => TaskDue.Say(due, at, Today, us, "Today", "Tomorrow", "Yesterday");
 
         Assert.Equal("Today", Say(Today));
-        Assert.Equal("Tomorrow 3:00\u202fPM", Say(Today.AddDays(1), new TimeOnly(15, 0)));
+        // The time as the system's own data writes it: a narrow space before PM on a Mac and Linux, a plain one on Windows.
+        Assert.Equal("Tomorrow " + new TimeOnly(15, 0).ToString("t", us), Say(Today.AddDays(1), new TimeOnly(15, 0)));
         Assert.Equal("Yesterday", Say(Today.AddDays(-1)));
         Assert.Equal("Fri", Say(Today.AddDays(4)));
         Assert.Equal("Jan 4", Say(Today.AddDays(14)));

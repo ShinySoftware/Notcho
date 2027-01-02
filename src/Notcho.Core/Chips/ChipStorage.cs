@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Shiny.DocumentDb;
 using Shiny.DocumentDb.Sqlite;
@@ -71,6 +72,9 @@ public interface ILegacySettings
 /// <remarks>The folder is the user's alone (0700) where the system has Unix permissions, as it holds the tokens.</remarks>
 public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBackend, IDisposable
 {
+    /// <summary>The database's connection string, kept so its pool can be cleared as the store closes.</summary>
+    readonly string connection;
+
     readonly DocumentStore store;
     readonly ILegacySettings legacy;
     readonly Dictionary<string, Loaded> loaded = [];
@@ -106,13 +110,14 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
 
     public ChipStorage(string path, ILegacySettings legacy, ILogger? logger = null)
     {
+        this.connection = $"Data Source={path}";
         this.legacy = legacy;
         this.logger = logger;
         // Writes still waiting go in before the process ends (macOS also flushes when the app is told to quit).
         AppDomain.CurrentDomain.ProcessExit += this.OnProcessExit;
         var options = new DocumentStoreOptions
         {
-            DatabaseProvider = new SqliteDatabaseProvider($"Data Source={path}"),
+            DatabaseProvider = new SqliteDatabaseProvider(this.connection),
             JsonSerializerOptions = ChipStorageJson.Default.Options,
             UseReflectionFallback = false
         };
@@ -644,6 +649,10 @@ public sealed class ChipStorage : IChipSettingsHost, Notcho.Services.ISecretsBac
         // Waits for a write under way, so the file is never closed in the middle of one.
         this.writing.Wait(TimeSpan.FromSeconds(2));
         this.store.Dispose();
+        // The pool keeps the file open after the store lets go; Windows won't move or delete a file that's open, so a
+        // restore putting the database back, or a test's folder, would be refused.
+        using var pooled = new SqliteConnection(this.connection);
+        SqliteConnection.ClearPool(pooled);
     }
 
     /// <summary>Writes every change still waiting, now: as the app quits, when nothing would wait for the delayed write.</summary>

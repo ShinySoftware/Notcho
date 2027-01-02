@@ -296,8 +296,12 @@ public sealed class TidyYourFilesTests : IDisposable
     {
         var movie = this.File(500, "Movies", "trip.mov");
         var opened = this.File(500, "Movies", "opened.mov");
-        // Opened after the cut-off: not offered.
-        System.IO.File.SetLastAccessTimeUtc(opened, Now.AddDays(3));
+        // Used after the cut-off: not offered. Windows can put a last-open time set ahead back as the file is next opened
+        // (the walk's own look at it), so there the file is changed after the cut-off instead; used is the latest of both.
+        if (OperatingSystem.IsWindows())
+            System.IO.File.SetLastWriteTimeUtc(opened, Now.AddDays(3));
+        else
+            System.IO.File.SetLastAccessTimeUtc(opened, Now.AddDays(3));
         this.File(50, "Movies", "small.mov");
         var atHome = this.File(800, "disk.img");
 

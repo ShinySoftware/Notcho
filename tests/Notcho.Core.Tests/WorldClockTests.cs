@@ -216,6 +216,8 @@ public sealed class WorldClockTests
     [Fact]
     public void SearchFindsZonesTheTableDoesNotHave()
     {
+        // Windows lists its own zones, each with one IANA name, so a zone that only shares another's clock isn't there.
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows lists only one IANA zone for each of its own.");
         var found = WorldCities.Search("Boise", 8);
         var boise = Assert.Single(found);
         Assert.Equal("America/Boise", boise.Zone);

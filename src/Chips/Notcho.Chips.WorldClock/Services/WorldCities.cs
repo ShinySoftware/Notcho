@@ -48,6 +48,16 @@ static class WorldCities
         ["Europe/Kyiv"] = "Europe/Kiev",
     };
 
+    /// <summary>
+    /// Zones a system may not have, each with one that keeps the same clock all year: Windows maps no zone of its own to
+    /// Xinjiang's time (UTC+6, no summer time), which Bangladesh keeps too. Only ever tried once the zone itself isn't
+    /// found, so a system that has it uses its own.
+    /// </summary>
+    static readonly Dictionary<string, string> SameClock = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Asia/Urumqi"] = "Asia/Dhaka",
+    };
+
     /// <summary>The time zone for an IANA id, looked up once; null for one this system doesn't have.</summary>
     public static TimeZoneInfo? Zone(string id)
     {
@@ -69,6 +79,8 @@ static class WorldCities
             return found;
         if (Renamed.TryGetValue(id, out var other) && TimeZoneInfo.TryFindSystemTimeZoneById(other, out var renamed))
             return renamed;
+        if (SameClock.TryGetValue(id, out var same) && TimeZoneInfo.TryFindSystemTimeZoneById(same, out var alike))
+            return alike;
         return null;
     }
 

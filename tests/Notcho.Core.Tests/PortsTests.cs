@@ -83,14 +83,17 @@ public sealed class PortsTests
     [Fact]
     public void TheNearestMarkerWins()
     {
+        // Paths as the system running the test writes them, as the real walk gets them.
+        var home = Path.Combine(Path.GetPathRoot(Path.GetTempPath())!, "Users", "me");
+        var shop = Path.Combine(home, "code", "shop");
         var disk = Disk(
-            ("/Users/me/code/shop", [".git", "README.md"]),
-            ("/Users/me/code/shop/web", ["package.json", "src"]),
-            ("/Users/me/code/shop/api", ["Shop.Api.csproj"]));
+            (shop, [".git", "README.md"]),
+            (Path.Combine(shop, "web"), ["package.json", "src"]),
+            (Path.Combine(shop, "api"), ["Shop.Api.csproj"]));
 
-        Assert.Equal("/Users/me/code/shop/web", ProjectFolder.Find("/Users/me/code/shop/web/src", "/Users/me", disk));
-        Assert.Equal("/Users/me/code/shop/api", ProjectFolder.Find("/Users/me/code/shop/api/", "/Users/me", disk));
-        Assert.Equal("/Users/me/code/shop", ProjectFolder.Find("/Users/me/code/shop/docs", "/Users/me", disk));
+        Assert.Equal(Path.Combine(shop, "web"), ProjectFolder.Find(Path.Combine(shop, "web", "src"), home, disk));
+        Assert.Equal(Path.Combine(shop, "api"), ProjectFolder.Find(Path.Combine(shop, "api") + Path.DirectorySeparatorChar, home, disk));
+        Assert.Equal(shop, ProjectFolder.Find(Path.Combine(shop, "docs"), home, disk));
     }
 
     [Fact]
