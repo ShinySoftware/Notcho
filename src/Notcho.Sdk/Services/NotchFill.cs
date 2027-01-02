@@ -29,7 +29,10 @@ public enum NotchFillKind
     /// and a dark solid elsewhere, so it's offered on every head.
     /// </summary>
     Smoke,
-    /// <summary>Paper: a warm dark, like card under a lamp, from a little lighter at the top; a solid, so on every head.</summary>
+    /// <summary>
+    /// Paper: cream card with its titles in a serif while the system is light (a Mac's Auto appearance by day), a warm dark like
+    /// card under a lamp while it's dark; a gradient, so on every head.
+    /// </summary>
     Paper
 }
 
@@ -87,6 +90,10 @@ public sealed record NotchFill(NotchFillKind Kind, Color From, Color To)
     public static readonly Color PaperTop = Color.FromArgb("#2E2823");
     public static readonly Color PaperBottom = Color.FromArgb("#221D19");
 
+    /// <summary>Paper's cream, by day, at the top and at the bottom.</summary>
+    public static readonly Color PaperLightTop = Color.FromArgb("#F6EFE3");
+    public static readonly Color PaperLightBottom = Color.FromArgb("#EADFCC");
+
     /// <summary>The Smoke and Clear looks start from these tints.</summary>
     public static readonly NotchFill Smoked = new(NotchFillKind.Smoke, Colors.Black, Colors.Black);
     public static readonly NotchFill SeeThrough = new(NotchFillKind.Clear, Colors.Black, Colors.Black);
@@ -97,14 +104,27 @@ public sealed record NotchFill(NotchFillKind Kind, Color From, Color To)
     /// Glass where there is some, else frosted glass, else a dark solid. What the surface draws is then one of the kinds every
     /// surface already knows how to paint.
     /// </summary>
-    public NotchFill For(bool canFrost, bool canLiquid) => this.Kind switch
+    /// <param name="light">The system's appearance is light, so Paper is its cream.</param>
+    public NotchFill For(bool canFrost, bool canLiquid, bool light = false) => this.Kind switch
     {
         NotchFillKind.Clear => canFrost ? new NotchFill(NotchFillKind.Glass, this.From.WithAlpha(ClearOpacity), this.From) : new NotchFill(NotchFillKind.Glass, this.From, this.From),
         NotchFillKind.Smoke when canLiquid => new NotchFill(NotchFillKind.LiquidGlass, this.From.WithAlpha(SmokeOpacity), this.From),
         NotchFillKind.Smoke when canFrost => new NotchFill(NotchFillKind.Glass, this.From.WithAlpha(SmokeOpacity), this.From),
         NotchFillKind.Smoke => new NotchFill(NotchFillKind.Color, Color.FromArgb("#1A1A1C"), Color.FromArgb("#1A1A1C")),
-        NotchFillKind.Paper => new NotchFill(NotchFillKind.Gradient, PaperTop, PaperBottom),
+        NotchFillKind.Paper when light => new NotchFill(NotchFillKind.Gradient, Cream(this.From), Cream(this.To)),
+        NotchFillKind.Paper => new NotchFill(NotchFillKind.Gradient, this.From, this.To),
         _ => this
+    };
+
+    /// <summary>Paper's cream for one of its warm darks: the bottom's for the bottom, the top's for anything else.</summary>
+    static Color Cream(Color dark) => dark.ToArgbHex() == PaperBottom.ToArgbHex() ? PaperLightBottom : PaperLightTop;
+
+    /// <summary>How the words on a surface with this fill are drawn: shadowed over Clear, in ink on Paper's cream.</summary>
+    public Views.TextLook TextLook(bool light) => this.Kind switch
+    {
+        NotchFillKind.Clear => Views.TextLook.Shadowed,
+        NotchFillKind.Paper when light => Views.TextLook.Ink,
+        _ => Views.TextLook.Plain
     };
 
     public bool IsGlass => this.Kind == NotchFillKind.Glass;
@@ -119,7 +139,7 @@ public sealed record NotchFill(NotchFillKind Kind, Color From, Color To)
         NotchFillKind.Glass => this.From.Alpha < 1 ? this.From : this.From.WithAlpha(GlassOpacity),
         NotchFillKind.Clear => this.From.WithAlpha(GlassOpacity),
         NotchFillKind.Smoke => Color.FromArgb("#1A1A1C"),
-        NotchFillKind.Paper => PaperTop,
+        NotchFillKind.Paper => this.From,
         // The glass is the head's own view, under a clear Border.
         NotchFillKind.LiquidGlass => Colors.Transparent,
         _ => this.From
@@ -128,7 +148,7 @@ public sealed record NotchFill(NotchFillKind Kind, Color From, Color To)
     public Color Bottom => this.Kind switch
     {
         NotchFillKind.Gradient => this.To,
-        NotchFillKind.Paper => PaperBottom,
+        NotchFillKind.Paper => this.To,
         _ => this.Top
     };
 
@@ -145,7 +165,13 @@ public sealed record NotchFill(NotchFillKind Kind, Color From, Color To)
         : new SolidColorBrush(this.Top);
 
     /// <summary>The same fill with its own top edge only: for a piece that sits wholly in the top band.</summary>
-    public NotchFill TopOnly() => this.Kind is NotchFillKind.Gradient or NotchFillKind.Paper ? new NotchFill(NotchFillKind.Color, this.Top, this.Top) : this;
+    public NotchFill TopOnly() => this.Kind switch
+    {
+        // Paper stays Paper, so by day its top is cream too.
+        NotchFillKind.Paper => new NotchFill(NotchFillKind.Paper, this.From, this.From),
+        NotchFillKind.Gradient => new NotchFill(NotchFillKind.Color, this.Top, this.Top),
+        _ => this
+    };
 
     public string Serialize() => $"{this.Kind}|{this.From.ToArgbHex()}|{this.To.ToArgbHex()}";
 

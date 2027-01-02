@@ -29,8 +29,11 @@ public static class Ui
     /// </summary>
     public static void Paint(Border surface, Services.NotchFill fill)
     {
-        // Clear, Smoke and Paper are painted as the kinds the head already draws (see NotchFill.For).
-        fill = fill.For(Platform.CanFrost, Platform.CanLiquidGlass);
+        // Clear, Smoke and Paper are painted as the kinds the head already draws (see NotchFill.For), and what the surface
+        // holds is dressed for them: shadowed words over Clear, ink on Paper's cream.
+        var light = IsLight;
+        SurfaceText.Follow(surface, fill.TextLook(light));
+        fill = fill.For(Platform.CanFrost, Platform.CanLiquidGlass, light);
         var liquid = fill.IsLiquidGlass && Platform.CanLiquidGlass;
         if (fill.IsLiquidGlass && !liquid)
             fill = Services.NotchFill.Black;
@@ -38,6 +41,9 @@ public static class Ui
         Frost.SetLiquidTint(surface, liquid ? fill.From : null);
         surface.Background = fill.ToBrush();
     }
+
+    /// <summary>The system's appearance is light (a Mac's Auto appearance by day): Paper is then its cream.</summary>
+    public static bool IsLight => Application.Current?.RequestedTheme == AppTheme.Light;
 
     // Apple's dark-mode system colours, so the notch sits with the rest of macOS.
     public static readonly Color Text = Colors.White;

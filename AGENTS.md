@@ -287,7 +287,11 @@ here is a gap nobody wrote down: add it.
   Frosted, Smoke, Paper, Liquid Glass), the lip its colour made solid. Clear, Smoke and Paper are `NotchFillKind`s
   (stored by name, never renamed) that every surface's fill can be, painted as the kinds a head already draws by
   `NotchFill.For` (Clear a barely tinted glass, offered only where the head blurs; Smoke Liquid Glass, frosted glass or a
-  dark solid; Paper a warm dark gradient), through `Ui.Paint`. A side pours out of its lip and folds back in, its rows
+  dark solid; Paper a warm dark gradient, and a cream one while the system's appearance is light), through `Ui.Paint`. What
+  a surface holds is dressed for its fill by `SurfaceText` (SDK, `NotchFill.TextLook`): over Clear every label has a soft
+  shadow; on Paper's cream the dark palette's colours (`Ui.Text`, `Secondary`, `Tertiary`, the raised and separator
+  greys) become ink and paper (`SurfaceText.Ink`, tested), symbols are tinted again, and bold titles from 15 points are set
+  in a serif. It follows the views added later and a colour set later, so a view never picks its colours for a look. A side pours out of its lip and folds back in, its rows
   dripping in, by `SideMotion` (SDK, tested: one function of time each, no clock), set by a MAUI `Animation` only while it
   moves; the open panel's rows drip in by the same rule with `NotchMotion` Pour (Settings ▸ Notch ▸ Motion, Slide to
   start with: the notch's own morph alone), through `MotionKit.Drip`. Nothing moves where the system asks for less motion
