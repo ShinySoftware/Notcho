@@ -160,7 +160,6 @@ sealed class CorePressMigration(AppSettings settings) : IPressMigration
     public IEnumerable<MovedBinding> Move(PressKeysHere here)
     {
         var shortcut = KeyShortcuts.Normalise(settings.NotchMenuKey);
-        settings.NotchMenuKey = "";
         return shortcut == null ? [] : [MovedBinding.ForKey(shortcut, CoreDeckActions.MenuId)];
     }
 }

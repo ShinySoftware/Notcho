@@ -234,9 +234,6 @@ sealed class KvmPressMigration(KvmSettings settings) : IPressMigration
     public IEnumerable<MovedBinding> Move(PressKeysHere here)
     {
         var keys = new[] { (settings.KvmHomeKey, KvmActions.Home), (settings.KvmNextKey, KvmActions.Next), (settings.KvmLockKey, KvmActions.Lock) };
-        settings.KvmHomeKey = "";
-        settings.KvmNextKey = "";
-        settings.KvmLockKey = "";
         // Caught in the capture's handler, so a head without shortcuts in other apps still has them.
         return keys
             .Select(k => (Shortcut: KeyShortcuts.Normalise(k.Item1), Action: k.Item2))

@@ -208,7 +208,7 @@ sealed class CaptionsSections
     TableSection KeySection(SettingsPageHost page)
     {
         var section = Section(this.l.KeyTitle, this.l.KeyFooter);
-        section.Cells.Add(KeysRow.Picker(this.presses, this.l.Key, CaptionsQuickTools.ToolId, page.RebuildPage, held: false, shortcuts: CaptionsLook.KeyChoices, tint: Ui.Purple));
+        section.Cells.Add(KeysRow.Picker(this.presses, this.l.Key, PresentationDeckActions.CaptionsId, page.RebuildPage, held: false, shortcuts: CaptionsLook.KeyChoices, tint: Ui.Purple));
         return section;
     }
 }

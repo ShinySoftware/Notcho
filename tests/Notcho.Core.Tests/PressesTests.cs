@@ -215,7 +215,8 @@ public sealed class PressesTests
         settings.VoiceTypingKey = "F13";
         var moved = Single(new DictationPressMigration(settings), Here);
         Assert.Equal(("F13", VoiceTypingService.TalkId, PressTriggers.Key), (moved.Place, moved.ActionId, moved.Trigger));
-        Assert.Equal("", settings.VoiceTypingKey);
+        // Left as it was: it syncs, and an older Notcho on another computer still reads it.
+        Assert.Equal("F13", settings.VoiceTypingKey);
     }
 
     [Fact]
@@ -251,7 +252,7 @@ public sealed class PressesTests
         settings.ScreenshotKeyAction = nameof(CaptureKeyAction.Record);
         var moved = Single(new CapturePressMigration(settings), Here);
         Assert.Equal(("RightCommand", CaptureActions.Record), (moved.Place, moved.ActionId));
-        Assert.Equal("", settings.ScreenshotKey);
+        Assert.Equal("RightCommand", settings.ScreenshotKey);
     }
 
     [Fact]
@@ -271,7 +272,7 @@ public sealed class PressesTests
 
         var captions = Bound(new DesktopSettings());
         captions.CaptionsKey = "Control+Option+Command+C";
-        Assert.Equal(("Control+Option+Command+C", CaptionsQuickTools.ToolId), Pair(Single(new CaptionsPressMigration(captions), Here)));
+        Assert.Equal(("Control+Option+Command+C", PresentationDeckActions.CaptionsId), Pair(Single(new CaptionsPressMigration(captions), Here)));
 
         var onAir = Bound(new OnAirSettings());
         onAir.OnAirLowerThirdKey = "Control+Option+Command+3";
@@ -289,7 +290,7 @@ public sealed class PressesTests
     }
 
     [Fact]
-    public void Snap_CarriesEveryLayoutsShortcut_TheDefaultsToo_LeavingNoneBehind()
+    public void Snap_CarriesEveryLayoutsShortcut_TheDefaultsToo_LeavingTheSettingAsItWas()
     {
         var settings = Bound(new SnapSettings());
         var all = settings.Shortcuts.ToDictionary(p => p.Key, p => p.Value);
@@ -302,11 +303,12 @@ public sealed class PressesTests
         var left = Assert.Single(moved, m => m.Parameters![SnapService.LayoutParameter] == nameof(SnapLayout.LeftHalf));
         Assert.Equal(("Control+Option+Left", SnapService.LayoutId), Pair(left));
         Assert.DoesNotContain(moved, m => m.Parameters![SnapService.LayoutParameter] == nameof(SnapLayout.Centre));
-        Assert.All(SnapGeometry.All, l => Assert.Null(settings.Shortcuts[l]));
+        Assert.Null(settings.Shortcuts[SnapLayout.Centre]);
+        Assert.NotNull(settings.Shortcuts[SnapLayout.LeftHalf]);
     }
 
     [Fact]
-    public void Draw_CarriesEachToolsKey_OnOrOff_AndClears()
+    public void Draw_CarriesEachToolsKey_OnOrOff_AndClears_LeavingTheToolsAsTheyWere()
     {
         var settings = Bound(new DrawSettings());
         settings.Tools = settings.Tools.Select(t => t.Id == "arrow" ? t with { Key = "F13" } : t).ToList();
@@ -316,8 +318,8 @@ public sealed class PressesTests
 
         Assert.Equal([("F13", DrawActions.ToolId), ("F15", DrawActions.ClearId)], moved.Select(Pair));
         Assert.Equal("arrow", moved[0].Parameters![DrawActions.ToolParameter]);
-        Assert.All(settings.Tools, t => Assert.Equal("", t.Key));
-        Assert.Equal("", settings.DrawClearKey);
+        Assert.Equal("F13", settings.Tools.Single(t => t.Id == "arrow").Key);
+        Assert.Equal("F15", settings.DrawClearKey);
     }
 
     [Fact]
@@ -329,7 +331,7 @@ public sealed class PressesTests
         var moved = new KvmPressMigration(settings).Move(Here).Select(Pair).ToList();
 
         Assert.Equal([(KvmSettings.DefaultHomeKey, KvmActions.Home), (KvmSettings.DefaultNextKey, KvmActions.Next)], moved);
-        Assert.Equal("", settings.KvmHomeKey);
+        Assert.Equal(KvmSettings.DefaultHomeKey, settings.KvmHomeKey);
     }
 
     /// <summary>

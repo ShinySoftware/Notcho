@@ -1,5 +1,6 @@
 using Notcho.Services;
 using Notcho.Services.Deck;
+using Notcho.Views;
 using static Notcho.Services.Deck.DeckKit;
 
 namespace Notcho.Chips;
@@ -50,6 +51,9 @@ sealed class DictationDeckActions : IDeckActionSource
             Available = () => this.dictation.IsSupported,
             Run = (_, _) => this.dictation.ToggleHandsFreeAsync(),
             State = _ => new DeckActionState(this.dictation.State == VoiceTypingState.Listening),
+            // Its button folds the panel away as it starts listening, so the words go to the app in front.
+            Button = _ => new ActionButton("mic.fill", Ui.Red),
+            FoldsPanel = true,
             Describe = _ => this.l.Dictate
         };
         yield return new DeckAction
@@ -79,7 +83,6 @@ sealed class DictationPressMigration(DictationSettings settings) : IPressMigrati
     public IEnumerable<MovedBinding> Move(PressKeysHere here)
     {
         var stored = settings.VoiceTypingKey;
-        settings.VoiceTypingKey = "";
         var key = here.Keys.Count > 0 ? KeyBinding.Resolve(stored, here.Keys).Name : KeyBinding.Find(stored)?.Name;
         return key == null ? [] : [MovedBinding.ForKey(key, VoiceTypingService.TalkId)];
     }

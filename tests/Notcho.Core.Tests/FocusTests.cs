@@ -518,43 +518,48 @@ public sealed class FocusTests
     }
 
     // ---------------------------------------------------------------------------------------------
-    // The timer's quick tool
+    // The one-press timer (timer.toggle, once the timer's quick tool)
     // ---------------------------------------------------------------------------------------------
 
-    [Fact]
-    public void QuickTool_StartsFiveMinutes_ThenPauses_ThenResumes()
+    static (Services.Deck.DeckAction Toggle, CountdownService Countdown) OnePress()
     {
-        var countdown = new CountdownService(new Inline(), new FakeClock(), new Shell());
-        var tools = new Chips.TimerQuickTools(countdown, new Chips.TimerDeckActionsLocalized(Strings.For<Chips.TimerDeckActions>()));
-        var changes = 0;
-        tools.Changed += (_, _) => changes++;
-        var tool = Assert.Single(tools.Tools);
-        Assert.Equal("timer.toggle", tool.Id);
-        Assert.False(tool.IsOn);
+        var (focus, clock, _, _, shell) = Make(dnd: false);
+        var countdown = new CountdownService(new Inline(), clock, shell);
+        var actions = new Chips.TimerDeckActions(countdown, focus, new Chips.TimerDeckActionsLocalized(Strings.For<Chips.TimerDeckActions>()));
+        return (actions.Actions.Single(a => a.Id == Chips.TimerDeckActions.ToggleId), countdown);
+    }
 
-        tool.Run(() => { });
+    static readonly Deck.DeckKey Key = new() { Id = "k", ActionId = Chips.TimerDeckActions.ToggleId };
+
+    [Fact]
+    public async Task OnePress_StartsFiveMinutes_ThenPauses_ThenResumes()
+    {
+        var (toggle, countdown) = OnePress();
+        Assert.Equal("timer.toggle", toggle.Id);
+        Assert.False(toggle.State(Key).IsActive);
+        Assert.Equal("timer", toggle.Button(Key)?.Symbol);
+
+        await toggle.Run(Key, CancellationToken.None);
         Assert.True(countdown.IsRunning);
         Assert.Equal(TimeSpan.FromMinutes(5), countdown.Duration);
-        Assert.True(Assert.Single(tools.Tools).IsOn);
+        Assert.True(toggle.State(Key).IsActive);
 
-        Assert.Single(tools.Tools).Run(() => { });
+        await toggle.Run(Key, CancellationToken.None);
         Assert.True(countdown.IsPaused);
-        Assert.False(Assert.Single(tools.Tools).IsOn);
+        Assert.False(toggle.State(Key).IsActive);
 
-        Assert.Single(tools.Tools).Run(() => { });
+        await toggle.Run(Key, CancellationToken.None);
         Assert.True(countdown.IsRunning);
-        Assert.Equal(3, changes);
     }
 
     [Fact]
-    public void QuickTool_StartsAsLongAsTheLastCountdown()
+    public async Task OnePress_StartsAsLongAsTheLastCountdown()
     {
-        var countdown = new CountdownService(new Inline(), new FakeClock(), new Shell());
-        var tools = new Chips.TimerQuickTools(countdown, new Chips.TimerDeckActionsLocalized(Strings.For<Chips.TimerDeckActions>()));
+        var (toggle, countdown) = OnePress();
         countdown.Start(TimeSpan.FromMinutes(25));
         countdown.Cancel();
 
-        Assert.Single(tools.Tools).Run(() => { });
+        await toggle.Run(Key, CancellationToken.None);
 
         Assert.True(countdown.IsRunning);
         Assert.Equal(TimeSpan.FromMinutes(25), countdown.Duration);

@@ -348,20 +348,33 @@ public static class DevFlowActions
         return await PlateState();
     }
 
-    [DevFlowAction("quick-tools", Description = "Puts the quick tools under every tab (bar) and on the closed notch (notch), by id (comma separated: capture.area,draw.pen...), as Settings ▸ Notch does (the closed notch's need Click to open on), and returns every tool offered and where it is; a place's list left out keeps it")]
+    [DevFlowAction("quick-tools", Description = "Puts quick buttons under every tab (bar) and on the closed notch (notch), by action id, each with a parameter after a colon (comma separated: capture.area,draw.tool:tool=pen,timer.toggle), in place of those there, as Settings ▸ Notch does (the closed notch's need Click to open on); returns every button and where it is, lit or not. A place's list left out keeps it")]
     public static async Task<string> QuickTools(string? bar = null, string? notch = null, bool? clickToOpen = null)
     {
         var state = await Services.GetRequiredService<IDispatcher>().DispatchAsync(() =>
         {
             var settings = Services.GetRequiredService<Services.AppSettings>();
+            var quick = Services.GetRequiredService<Services.QuickToolsService>();
             if (clickToOpen is { } click)
                 settings.ClickToOpen = click;
-            if (bar != null)
-                settings.QuickToolsBar = bar.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (notch != null)
-                settings.QuickToolsNotch = notch.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            var quick = Services.GetRequiredService<Services.QuickToolsService>();
-            return String.Join('\n', quick.All.SelectMany(x => x.Tools).Select(t => $"{t.Id} {quick.PlaceOf(t.Id)}{(t.IsOn ? " on" : "")}"));
+            void Put(string? list, string trigger)
+            {
+                if (list == null)
+                    return;
+                foreach (var old in quick.All.Where(b => b.Trigger == trigger))
+                    quick.Remove(old.Id);
+                foreach (var item in list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    var parts = item.Split(':', 2);
+                    var parameter = parts.Length == 2 ? parts[1].Split('=', 2) : null;
+                    var parameters = parameter is { Length: 2 } ? new Dictionary<string, string> { [parameter[0]] = parameter[1] } : null;
+                    quick.Add(trigger, parts[0], parameters);
+                }
+            }
+            Put(bar, Notcho.Services.Deck.PressTriggers.ButtonBar);
+            Put(notch, Notcho.Services.Deck.PressTriggers.ButtonNotch);
+            var shown = quick.Bar.Concat(quick.Notch).ToDictionary(b => b.BindingId);
+            return String.Join('\n', quick.All.Select(b => $"{b.Id} {b.ActionId} {b.Place}{(shown.TryGetValue(b.Id, out var look) ? look.IsOn ? " on" : " shown" : " hidden")}"));
         });
         await Task.Delay(800);
         return state;

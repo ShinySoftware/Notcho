@@ -48,7 +48,6 @@ sealed class CaptionsPressMigration(DesktopSettings settings) : Notcho.Services.
     public IEnumerable<Notcho.Services.Deck.MovedBinding> Move(Notcho.Services.Deck.PressKeysHere here)
     {
         var shortcut = KeyShortcuts.Normalise(settings.CaptionsKey);
-        settings.CaptionsKey = "";
-        return shortcut != null && here.Shortcuts ? [Notcho.Services.Deck.MovedBinding.ForKey(shortcut, CaptionsQuickTools.ToolId)] : [];
+        return shortcut != null && here.Shortcuts ? [Notcho.Services.Deck.MovedBinding.ForKey(shortcut, PresentationDeckActions.CaptionsId)] : [];
     }
 }

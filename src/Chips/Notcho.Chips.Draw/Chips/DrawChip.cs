@@ -38,7 +38,6 @@ public sealed class DrawChip : NotchoChip
         });
         chip.SettingsPage<DrawPage>();
         chip.Lifecycle<DrawService>();
-        chip.QuickTools<DrawQuickTools>();
         // draw.tool and draw.clear: what the tools' keys press, and what a Deck key can.
         chip.DeckActions<DrawDeckActions>();
         chip.PressMigration<DrawPressMigration>();

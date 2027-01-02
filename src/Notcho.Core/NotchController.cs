@@ -1205,19 +1205,19 @@ public sealed class NotchController : INotch, IDisposable
     ControlsBar BuildControls(bool showPlay)
     {
         var quick = this.services.GetService<QuickToolsService>();
-        this.barTools = quick == null ? "" : String.Join('|', quick.Bar.Select(t => t.Id));
+        this.barTools = quick == null ? "" : String.Join('|', quick.Bar.Select(t => t.BindingId));
         return new(this.media, this.controls, showPlay, this.settings.ShowVolumeSlider, this.settings.ShowBrightnessSlider, quick, this.FoldAway);
     }
 
-    /// <summary>The quick tools in the bar showing, by id: it's built again only when they're others, not when one lights.</summary>
+    /// <summary>The quick buttons in the bar showing, by binding: it's built again only when they're others, not when one lights.</summary>
     string barTools = "";
 
-    /// <summary>A quick tool came or went: the bar under the tab is built again with those picked.</summary>
+    /// <summary>A quick button came or went: the bar under the tab is built again with those picked.</summary>
     void OnQuickToolsChanged()
     {
         if (this.mode != Mode.Panel || this.live is not PanelView open || this.services.GetService<QuickToolsService>() is not { } quick)
             return;
-        var ids = String.Join('|', quick.Bar.Select(t => t.Id));
+        var ids = String.Join('|', quick.Bar.Select(t => t.BindingId));
         if (ids != this.barTools)
             open.ShowControls(this.BuildControls(this.controlsShowPlay == true));
     }

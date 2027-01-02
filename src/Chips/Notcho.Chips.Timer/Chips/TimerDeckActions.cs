@@ -16,6 +16,12 @@ sealed class TimerDeckActions : IDeckActionSource
     readonly IReadOnlyList<DeckAction> actions;
     readonly IReadOnlyList<DeckDialAction> dials;
 
+    /// <summary>The one-press timer's id (pause, resume, or start one as long as the last), saved in deck layouts and buttons.</summary>
+    public const string ToggleId = "timer.toggle";
+
+    /// <summary>How long a countdown the one-press timer starts runs when none has been started since launch.</summary>
+    public static readonly TimeSpan FirstLength = TimeSpan.FromMinutes(5);
+
     /// <summary>What the dial sets while nothing is running; a press starts it.</summary>
     double nextMinutes = 5;
 
@@ -41,6 +47,15 @@ sealed class TimerDeckActions : IDeckActionSource
 
     double MinutesOf(string id, Deck.DeckKey key) => this.actions.First(a => a.Id == id).Number(key, "minutes");
 
+    /// <summary>What the one-press timer does, as the timer is now.</summary>
+    void Toggle()
+    {
+        if (this.countdown.IsActive)
+            this.countdown.TogglePause();
+        else
+            this.countdown.Start(this.countdown.Duration > TimeSpan.Zero ? this.countdown.Duration : FirstLength);
+    }
+
     IEnumerable<DeckAction> BuildActions()
     {
         DeckParameter startFor = new("minutes", this.l.Minutes, DeckParameterKind.Number, "5", "min", 1, 24 * 60);
@@ -50,6 +65,15 @@ sealed class TimerDeckActions : IDeckActionSource
             Run = (k, _) => Done(() => this.countdown.Start(TimeSpan.FromMinutes(this.MinutesOf("timer.start", k)))),
             State = _ => new DeckActionState(this.countdown.IsActive, Value: this.Label()),
             Describe = k => Minutes(this.MinutesOf("timer.start", k))
+        };
+        // One press for the timer, as its button always was: pause or resume one under way, else start one as long as the last.
+        yield return new DeckAction
+        {
+            Id = ToggleId, Name = this.l.StartOrPauseTimer, Group = this.l.GroupTimer, Look = Look("timer", "pause", Orange, stateful: true),
+            Run = (_, _) => Done(this.Toggle),
+            State = _ => new DeckActionState(this.countdown.IsRunning, Value: this.Label()),
+            Button = _ => new ActionButton("timer", Ui.Orange),
+            Describe = _ => this.l.StartOrPauseTimer
         };
         DeckParameter add = new("minutes", this.l.Minutes, DeckParameterKind.Number, "1", "min", 1, 120);
         yield return new DeckAction

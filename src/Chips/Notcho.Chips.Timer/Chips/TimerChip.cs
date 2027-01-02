@@ -36,7 +36,6 @@ public sealed class TimerChip : NotchoChip
         chip.Lifecycle<FocusSessionService>();
         chip.UpdateBlocker<TimerUpdateBlocker>();
         chip.DeckActions<TimerDeckActions>();
-        chip.QuickTools<TimerQuickTools>();
         chip.Notch<TimerNotch>();
         chip.Item<TimerItem>();
         chip.Today<TimerToday>();

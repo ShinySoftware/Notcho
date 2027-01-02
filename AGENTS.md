@@ -116,7 +116,9 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | Tab name | The open notch's list, search | Unique in every language. Don't reuse another tab's word ("Draw" isn't "Drawing", "Presentation" isn't "Present"). |
 | Setting names (`ChipSettings` property names) | Each chip's document, **and** first read from the one store Notcho had before chips, by name | Prefix with the chip: `DrawTools`, `MenuBarKey`, never `Key` or `Colour`. Never renamed (use a migration). |
 | Settings page id | Opening Settings on a page (`OpenSettings(id)`) | The chip's tab id when it has one. |
-| `IGlobalKey` owner | Which feature a watched key belongs to; Esc goes to every owner | Unique per feature (`"Dictation"`, `"Capture"`, `"MenuBar"`); a chip with several keys, or a key for one part of a chip, prefixes them (`"Draw.<tool>"`, `"Draw.Clear"`, `"Snap.<layout>"`, `"Presentation.Captions"`). A key is a key held on its own (`KeyBinding`) or a shortcut (`KeyShortcuts`, `Control+Option+Left`). Settings offers only keys no other owner has (`Watched`). |
+| `IGlobalKey` owner | Which feature a watched key belongs to; Esc goes to every owner | A key that presses an action is a binding, owner `Press.<binding id>` (`Presses`, below), never a feature's own watch. What's left of feature owners is what isn't pressing an action: `Draw.ShowInput` (every key), `Assistant.Screen` (Esc while it acts), `Kvm.Next` and `Kvm.Lock` (caught in the capture's handler), `SideNotch.Left`/`.Right` (not moved yet). A new one is unique per feature, prefixed by it. A key is a key held on its own (`KeyBinding`) or a shortcut (`KeyShortcuts`, `Control+Option+Left`). Settings offers only keys no other owner has (`Watched`, `IPressBindings.TakenKeys`). |
+| Binding id (`PressBinding.Id`) | The one store of keys and gestures (`AppSettings.Bindings`), its `IGlobalKey` owner | `b-<n>`, the lowest free, given by `Presses`; never changed. |
+| Trigger kind and place (`PressTriggers`) | Each binding's `trigger` and `place` | `key`, `shortcut`, `button-bar`, `button-notch`, `edge`, `corner`, `mouse-edge`, `mouse-corner`; a key's place as `KeyBinding`'s name or `KeyShortcuts.Format`. Never renamed. |
 | Focus holder (`FocusModeService.HoldAsync(owner)`) | Who wants Focus / Do Not Disturb on; the last to let go turns it off | Unique per feature (`"Presentation"`, `"Timer"`, `"Meeting"`). Never turn Focus on through `IFocusMode` directly: hold it, and keep a restore flag in the chip's settings for `PutBackLeftoverAsync`. |
 | Deck action id | Saved in deck layouts | `<chip>.<action>`, unique, never renamed. |
 | Web grant id (`IWebGrant.Id`) | Each paired phone's grants (`DeckPhoneGrants`), a phone page module's `Grant` | Lower case, unique, never renamed (`input`, `draw`, `microphone`). |
@@ -126,7 +128,7 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | Notcho stream id (`INotchoStream.Id`) | On the wire between computers (`/link/v1/s/<id>`) | Lower case letters, digits and dashes, unique among streams, never renamed. |
 | AI tool source id (`IAiToolSource.Id`) | The Assistant's tool switches (`AssistantToolsOff`, `AssistantToolsWrite`) | Lower case, unique, never renamed: the chip's id (`contacts`, `calendar`, `tasks`, `deck`). |
 | AI tool name (an `AITool`'s `Name`) | What the model calls, across every chip's tools in one turn; each tool's choice (`AssistantToolChoices`) | Unique across chips: a clash is dropped and logged, the first source (by id) keeping it. Never renamed. |
-| Quick tool id (`QuickTool.Id`) | Where each is put (`QuickToolsBar`, `QuickToolsNotch`) | `<source id>.<what>` (`capture.area`, `draw.pen`), unique, never renamed. |
+| Quick tool id (`QuickToolsBar`, `QuickToolsNotch`) | Only what's carried over to buttons | Gone: a button is a binding of an action (**Quick buttons**). The old ids are read once, never renamed. |
 | Photo target id (`IPhotoTarget.Id`) | What a phone's Scan page names to send a picture to | Lower case, unique, never renamed (`assistant`). |
 | Voice input id (`IVoiceInput.Id`) | Which push-to-talk feature has the turn (`VoiceInputs.TakeAsync`), what the phone's Microphone page offers | Lower case, unique, never renamed (`dictation`, `assistant`, `captions`). |
 | Tour id, phone page id, hub module names | Stored or sent over the wire | Unique, never renamed. |
@@ -432,12 +434,12 @@ here is a gap nobody wrote down: add it.
   - `capture` (`CaptureAiTools`, the Capture chip's): only `capture_screenshot`, a writing tool, so only with writing on
     for it. A `scope` of `window` (the window in front, `IScreenCapture.FrontWindowAsync`, taken without pointing; the
     Mac's only, so none elsewhere), `screen` or `area` (the person drags it out; Esc comes back `cancelled`), taken through
-    `CaptureService.StartAsync` as the quick tools are (the panel folded away through `INotches.FoldAway`, Capture's
+    `CaptureService.StartAsync` as its buttons are (the panel folded away through `INotches.FoldAway`, Capture's
     settings applying), which returns the saved path for the tool to wait on. It answers the file's name and folder,
     and puts it on the clipboard or in the tray only when asked (`copy`, `tray`). Refused while presenting, while Capture
     is busy, and without Screen Recording (it says where to allow it, never `RequestPermissionAsync` from a call).
     `Usage` `capture.screenshot` with `from` `assistant`, the scope and the outcome, never the file. Capture's Deck keys
-    (`capture.area`, `.window`, `.screen`, the quick tools' ids) are left to it: `DeckAiRules.OwnTools` keeps them out of
+    (`capture.area`, `.window`, `.screen`) are left to it: `DeckAiRules.OwnTools` keeps them out of
     `list_actions`, and `run_action` points at the tool. An action an AI tool of its own does better goes there too.
   - **Every Deck action** is one source, `deck` (`DeckAiTools`, the Deck chip's): `list_actions` (a query, over the
     catalogue, or the chips' own `IDeckActionSource`s without it) and, with writing, `run_action` (an id, a `value`,
@@ -556,7 +558,8 @@ here is a gap nobody wrote down: add it.
   `AddShinyAiConversationVoice`): it hears through `AssistantSpeechToText`, an adapter whose `Start` joins Notcho's one
   listening (`SpeechToText.ListenAsync`) and whose `Stop` leaves it, never registered as an `ISpeechToTextService` (that
   list is the heads' recognizers), and speaks through the head's
-  `ITextToSpeechService`, silent where there's none. Its key is the `IGlobalKey` owner `"Assistant"`; a press is a
+  `ITextToSpeechService`, silent where there's none. Its key is a binding of `assistant.talk` (one carried over
+  from before bindings keeps `press=Tap`, a press then a push-to-talk tap; a new one is held to talk), a tap being a
   push-to-talk tap on the conversation the tab has open, and the view is given the conversation again after a spoken turn.
   From a phone (the Microphone page) the button is the key, and the listening hears the phone while it's attached: the
   voice needs nothing of its own for it.
@@ -617,7 +620,7 @@ here is a gap nobody wrote down: add it.
 - **A tour's step opens what it points at** (`OnTab`, or `Prepare` for a page of Settings), as it's started from anywhere,
   and names what to point at when its target isn't always there (`Otherwise`). `ChipTabIdsTests` fails on one that doesn't.
 - **It opens** as the notch does, on the last tab. The nacho at the closed notch's right end (`PeekView.WithMenu`,
-  `NotchMenuButton`) and a shortcut (`NotchMenuKey`, `IGlobalKey` owner `Notch.Menu`, none to start with) open the same
+  `NotchMenuButton`) and a shortcut (a binding of Core's `notch.menu`, none to start with; `NotchMenuKey` is only what's carried over) open the same
   panel with the search ready to type, and fold it away again (`NotchController.OpenMenu`).
 - **The keyboard**: the search is there on every tab, so the panel's window may take the keyboard only while the pointer is
   on it or it's being typed in (`PanelMenu.LetType`), or any click in the panel would take it from the app in front, which
@@ -714,27 +717,55 @@ here is a gap nobody wrote down: add it.
   taps, a double tap listening hands free; `dictation.toggle` stays the plain on and off), `assistant.talk` (`Hold`:
   talking while held, the phrase ended on the way up by leaving the voice's listening; tapped, talking until a pause) and
   `draw.tool` (a `tool` parameter, the tool's id, pressed as `DrawService.PressStyleOf` its kind says), with
-  `draw.clear`. Draw's own keys press them already (`DrawActions`, a `DeckPress` per owner); Dictation's and the
-  Assistant's keys still watch for themselves until bindings come (docs/plans/presses.md, phase 2). Push to talk is in
+  `draw.clear`. Every key pressing them is a binding (**Keys**, below). Push to talk is in
   `DeckAiRules.StartsOnlyByPerson`: the model never opens the microphone.
 
-## Quick tools
+## Keys (bindings)
 
-- **Buttons another feature offers** for the bar under every tab (beside the volume and brightness, `ControlsBar`) and the
-  closed notch's left wing (`QuickToolsItem`, first of the parts, only with `ClickToOpen`, as the music buttons are). A chip
-  says what it has with an `IQuickToolSource` (SDK, `chip.QuickTools<T>()`): `QuickTool`s that the head can do, lit
-  (`IsOn`) while going, a press then stopping it. Capture's (`CaptureQuickTools`), Draw's (`DrawQuickTools`), the
-  Mirror's bubble, On air's cards, the lights' music, Clean's modes, and Keep Awake's switch (`awake.toggle`), Dictation's
-  hands-free press (`dictation.toggle`: the deck key's `ToggleHandsFreeAsync`, so it still takes its turn through
-  `VoiceInputs.TakeAsync`), live captions (`presentation.captions`, turned on as the person's) and the timer's
-  (`timer.toggle`: pause or resume the countdown, else start one as long as the last, five minutes before any since
-  launch). A tool that does what a deck key does has the key's id and calls the same service method, never a path of
-  its own.
-- Core knows no chip: `QuickToolsService` lists every source's tools and which are picked (`QuickToolsBar`,
-  `QuickToolsNotch`, none to start with), Settings ▸ Notch has a section per source to put each one under the tabs, on
-  the notch, both or neither. A button looks its tool up again as it's pressed, so it never acts on how it was drawn.
-  The bar is built again only when the tools picked change; a tool lighting is restyled in place (`ILiveView.Tick`).
-- `Usage.Action("quicktool")` with the tool's id and where (`bar`, `notch`).
+- **One store of every key** that presses an action: `AppSettings.Bindings`, a `PressBinding` a line (id, trigger and place,
+  the action's id and its parameters, a `DeckKey`'s, and on), JSON through `PressBindingJson`; not synced, as keys fit this
+  computer's keyboard (backed up). `IPressBindings` (SDK) is what a chip reads and writes it through; `Presses` (Core) is
+  it, and the one thing that watches: a key binding that's on, whose action is here, `IsAvailable` and `Pressable` for its
+  key, and that no other owner or binding has, is watched as `Press.<id>`, and its downs and ups go through a `DeckPress`
+  (kept per binding, made again only when the binding changes) to the action, `Usage` `deck/<id>` with `from` `key`. Esc
+  reaches each action's `Escape` once and calls every press off. It follows again on its own `Changed`, the keys'
+  `Changed` and the Deck's `DeckChanged`; a feature whose `Pressable` changes calls `Follow()`.
+- **A chip never watches a key that presses an action.** It gives the action (with `Pressable` when its key may work only
+  while a setting's on; `CatchesOwnKeys` when it must catch the key itself, the KVM's), and its page shows the key with
+  `KeysRow.Picker` (SDK: None, the head's keys or the suggested shortcuts, taken ones left out), reading and writing the
+  bindings. **Settings ▸ Keys and gestures** (`KeysPage`, Core, a More row, `ShowsInPanel`) lists every binding, each
+  turned off, changed or removed, and adds one for any action a key can press (available, not `NeedsPicking`), with the
+  choice it takes. `PressRules.StyleParameter` (`press`) on a binding gives it a style of its own.
+- **Carrying keys over**: each chip that had a key setting gives an `IPressMigration` (`chip.PressMigration<T>()`): its
+  settings by name and the bindings they become; the settings are left as they were (some sync, and an emptied one
+  would reach another computer before it had carried its own keys over), and nothing reads them again. `Presses` runs them
+  once, before it watches (`AppSettings.PressesMoved`), by `Order` then chip id, the first to claim a key keeping it
+  (Dictation first). `PressesTests.EveryKeySetting_IsCarriedOver` fails when a chip adds a key setting without one: a
+  new key is a binding from the start, never a setting.
+- The head's `IGlobalKey.Describe(owner, words)` says what a binding does where the desktop shows it (the portal's
+  dialog under Wayland); the feedback library's `key/<owner>` usage leaves `Press.` owners to `deck/<id>`.
+
+## Quick buttons
+
+- **Any action can be a button** under every tab (beside the volume and brightness, `ControlsBar`) or on the closed notch's
+  left wing (`QuickToolsItem`, first of the parts, only with `ClickToOpen`, as the music buttons are), with its
+  parameters (a Draw tool, a light, a number). A button is a binding (`button-bar`, `button-notch`; place `bar` or
+  `notch`) in the one store, in its order; there's no list of tools of a chip's own (`IQuickToolSource` is gone).
+  `QuickToolsService` (Core) is the buttons' view of it: a button shows while its action is here, `IsAvailable` and
+  `Pressable`, and looks as the action says: `DeckAction.Button` (an SF Symbol and a tint, which can follow the key: a Draw
+  tool's own colour), else the Deck's icon (`MotionIconView`) in its accent, lit in the tint while its `State` is on.
+- **A press is the action's tap** (`Run`, as a Deck key's), looked up again as it's pressed so it never acts on how it was
+  drawn, `Usage` `deck/<id>` with `from` `bar` or `notch`. An action that wants the screen clear says `FoldsPanel`
+  (Draw's tools, Dictation's hands free, Clean's modes): its button in the panel folds it away first, only when it starts
+  something. Capture's fold it themselves. A button can't be held: a held action's button is its tap.
+- Settings ▸ Notch ▸ Buttons and Settings ▸ Keys and gestures show the same section (`ButtonsSection`): each button, where
+  it goes, earlier or later, Remove, and Add a button (`ActionPicker`: a group, an action, the choice it takes; an action
+  that `NeedsPicking` isn't offered). The bar is built again only when the buttons shown change; one lighting is restyled
+  in place (`ILiveView.Tick`).
+- The quick tools once picked (`QuickToolsBar`, `QuickToolsNotch`, left as they were) became buttons once
+  (`AppSettings.ButtonsMoved`, `PressesMigration.Buttons`): each tool's id is its action's, but a Draw tool's
+  (`draw.<tool>`, now `draw.tool` with the tool, through `IPressMigration.Button`). The actions that were tools only got
+  one: `timer.toggle` (pause or resume the countdown, else start one as long as the last, five minutes before any).
 
 ## Scan from your phone
 
@@ -921,7 +952,7 @@ here is a gap nobody wrote down: add it.
 ## Meeting minutes
 
 - Chip `minutes`, tab `Minutes` (a part of Episode's, under its switch; the Settings page's id too; never a widget), Settings ▸ Meeting minutes in group Voice, the
-  item `MeetingRecording`, deck key `minutes.record`, `IGlobalKey` owner `"Minutes"` (a shortcut, none to start with), Get
+  item `MeetingRecording`, deck key `minutes.record` (a binding of it is the shortcut, none to start with), Get
   started step `minutes.recorded` (goal assistant). Tab names: Minutes, Comptes rendus, Actas. It holds no Focus.
 - **Recording** is the head's `IMeetingRecorder` (SDK): the microphone and the computer's sound into one file. macOS is
   `MacMeetingRecorder`, one ScreenCaptureKit stream's audio and microphone (macOS 15; on 14 it's unsupported rather than
@@ -958,8 +989,9 @@ The design, so it isn't redone:
   width, key, keep, on). The four defaults (`pen`, `circle`, `arrow`, `rectangle`) are always there, put back if
   missing, start off, and can't be removed. Added tools get ids `<kind>-<n>` and a colour their kind doesn't have yet.
 - **Clear is not a tool**: there is exactly one, with one key (`DrawClearOn`, `DrawClearKey`).
-- Each tool's key is its own `IGlobalKey` owner, `Draw.<id>`, held to draw. Clear is `Draw.Clear`. A tool that's off
-  keeps its key in Settings but isn't watched.
+- Each tool's key is a binding of `draw.tool` with the tool's id (`tool`), held to draw; Clear's is a binding of
+  `draw.clear`. `DrawService.KeyFor`/`SetKey` read and write them, and `DrawToolEntry.Key` and `DrawClearKey` are only
+  what's carried over. A tool that's off keeps its key but isn't watched (the action's `Pressable`).
 - **Keep is per tool**: until released or until cleared. The overlay marks where a drawing started and
   `Stop(discard)` takes away only what was drawn since, so the two can be mixed.
 - Esc reaches Draw twice (the overlay's own watch, and `IGlobalKey` to every owner): it stops, and only a later
@@ -1039,8 +1071,8 @@ The design, so it isn't redone:
 ## On air (cards for streams)
 
 - Chip `onair`, tab and Settings page `OnAir` (group Presenting; never a widget), deck keys `onair.lowerthird` and `onair.brb`
-  (a `minutes` parameter, empty for Settings'), quick tools of the same ids, `IGlobalKey` owners `OnAir.LowerThird` and
-  `OnAir.Brb` (shortcuts, none to start with, never one another owner watches), `Usage` `onair.lowerthird.on`/`off`,
+  (a `minutes` parameter, empty for Settings'), quick tools of the same ids, their shortcuts bindings of those actions (none to start
+  with), `Usage` `onair.lowerthird.on`/`off`,
   `onair.brb.on`/`off` (with `countdown`); never the words.
 - `OnAirService` puts up two cards, each a desktop widget window floated over apps, so every head with those has them and
   they're in shares: the **lower third** (the name and a second line on a banner low on the main display, sized to its
@@ -1062,8 +1094,8 @@ The design, so it isn't redone:
   Settings page has their sections after presentation mode's (`CaptionsSections`: the switch and the preview, listening,
   text, background, place with the display and Start captions with a slide show, the shortcut). Both are built again on
   `CaptionsService.StatusChanged`, which goes only when on/off or `Status` changes, never for a retry failing the same
-  way. Deck key `presentation.captions` (lit while they're up, with Presentation's keys), `IGlobalKey` owner
-  `Presentation.Captions` (a shortcut, none to start with), voice input `captions` (`IVoiceInput.RemoteOrder` 100, so
+  way. Deck key `presentation.captions` (lit while they're up, with Presentation's keys), its shortcut a
+  binding of it (none to start with), voice input `captions` (`IVoiceInput.RemoteOrder` 100, so
   the phone lists it after Dictation and the Assistant though Presentation is added first), notch item `Captions`, Get
   started step `presentation.captions` (goal present), `Usage` `presentation.captions.on` (with `from`: person, phone,
   show) and `presentation.captions.off`; never the words. Settings are `Captions*` in Presentation's `DesktopSettings`
@@ -1128,7 +1160,9 @@ The design, so it isn't redone:
 ## Keyboard and Mouse (the KVM)
 
 - Chip `kvm`, no tab; Settings page `Kvm` (group Computers), feature, stream and channel all `kvm`, deck keys
-  `kvm.home`, `kvm.next`, `kvm.lock`, `IGlobalKey` owners `Kvm.Next` and `Kvm.Lock`, Get started goal `computers`.
+  `kvm.home`, `kvm.next`, `kvm.lock`, Get started goal `computers`. Their keys are bindings of `kvm.next` and `kvm.lock`
+  (`CatchesOwnKeys`: `Presses` never watches them), which `KvmService` reads and watches itself as `Kvm.Next` and `Kvm.Lock`,
+  as they have to be caught in the capture's handler.
 - **Home** (the computer with the hands on it) watches its pointer (`IInputCapture.WatchPointer`) only while a computer
   is placed, online and on; a push over an outer edge (`KvmLayout.PushedEdge`, never a corner, `KvmPush` for how hard)
   where one is placed (`KvmLayout.Cross`) starts a capture (`IInputCapture.Start`) and sends frames (`KvmWire`, binary)

@@ -3,6 +3,7 @@ using Notcho.Deck;
 using Notcho.Lighting;
 using Notcho.Services;
 using Notcho.Services.Deck;
+using Notcho.Views;
 using static Notcho.Services.Deck.DeckKit;
 
 namespace Notcho.Chips;
@@ -168,6 +169,7 @@ sealed class LightsDeckActions : IDeckActionSource
             Parameters = [this.Target()], Available = () => this.music.CanSync,
             Run = (k, _) => this.ToggleMusicAsync(this.TargetOf(k)),
             State = _ => new DeckActionState(this.music.IsOn),
+            Button = _ => new ActionButton("music.note", Ui.Pink),
             Describe = k => this.l.MusicFormat(this.Describe(k))
         };
     }

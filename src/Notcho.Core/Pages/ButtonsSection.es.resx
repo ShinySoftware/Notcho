@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Botones</value>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>Todo lo que hace Notcho puede ser un botón bajo cada pestaña o en la muesca cerrada, encendido mientras está activo. La muesca solo los muestra si se abre con un clic.</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>Aún no hay botones</value>
+  </data>
+  <data name="NotHere" xml:space="preserve">
+    <value>No está en este ordenador</value>
+  </data>
+  <data name="UnderTabs" xml:space="preserve">
+    <value>Bajo cada pestaña</value>
+  </data>
+  <data name="OnNotch" xml:space="preserve">
+    <value>En la muesca</value>
+  </data>
+  <data name="Where" xml:space="preserve">
+    <value>Dónde</value>
+  </data>
+  <data name="Order" xml:space="preserve">
+    <value>Orden</value>
+  </data>
+  <data name="Earlier" xml:space="preserve">
+    <value>Antes</value>
+  </data>
+  <data name="Later" xml:space="preserve">
+    <value>Después</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Añadir un botón…</value>
+  </data>
+  <data name="Group" xml:space="preserve">
+    <value>Función</value>
+  </data>
+  <data name="Action" xml:space="preserve">
+    <value>Hace</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+</root>

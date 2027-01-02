@@ -237,6 +237,16 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.PressesMoved), value, notify: false);
     }
 
+    /// <summary>
+    /// Whether the quick tools picked (<see cref="QuickToolsBar"/>, <see cref="QuickToolsNotch"/>) have been carried over
+    /// to buttons in <see cref="Bindings"/>. Backed up with them, as <see cref="PressesMoved"/> is.
+    /// </summary>
+    public bool ButtonsMoved
+    {
+        get => this.Bool(nameof(this.ButtonsMoved), false);
+        set => this.Set(nameof(this.ButtonsMoved), value, notify: false);
+    }
+
     /// <summary>Whether <see cref="SettlePeekItems"/> has run here. This computer's own: never backed up or synced.</summary>
     public bool PeekItemsSettled
     {
@@ -375,17 +385,17 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.ShowBrightnessSlider), value);
     }
 
-    /// <summary>The quick tools in the bar under every tab, by <see cref="Notcho.Chips.QuickTool.Id"/>. None unless picked.</summary>
+    /// <summary>
+    /// The quick tools that were in the bar under every tab, by id: only read once, to carry them over to buttons
+    /// (<see cref="ButtonsMoved"/>), and left as they were for an older Notcho.
+    /// </summary>
     public IReadOnlyList<string> QuickToolsBar
     {
         get => this.List(nameof(this.QuickToolsBar)) ?? [];
         set => this.Set(nameof(this.QuickToolsBar), value.Distinct().ToArray());
     }
 
-    /// <summary>
-    /// The quick tools on the closed notch's left wing, by <see cref="Notcho.Chips.QuickTool.Id"/>. None unless picked, and
-    /// only shown with <see cref="ClickToOpen"/>: with hovering, the notch would open before they could be clicked.
-    /// </summary>
+    /// <summary>The quick tools that were on the closed notch's left wing, by id: carried over once, as <see cref="QuickToolsBar"/>.</summary>
     public IReadOnlyList<string> QuickToolsNotch
     {
         get => this.List(nameof(this.QuickToolsNotch)) ?? [];
@@ -754,7 +764,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         nameof(UseHardwareNotch), nameof(NotchLeftWidth), nameof(NotchRightWidth), nameof(NotchWidthsLocked), nameof(NotchExtraHeight),
         nameof(NotchDisplays), nameof(NotchPositionLocked), nameof(NotchPositions), nameof(PanelHeights), nameof(StandInCameraHeight),
         nameof(StandInMinWidth), nameof(DesktopWidgets), nameof(WidgetsOnTop), nameof(PlatePosition), nameof(PlateEdge), nameof(PlateWindowMode), nameof(PlateSize),
-        nameof(SettingsSyncOff), nameof(Bindings), nameof(PressesMoved)
+        nameof(SettingsSyncOff), nameof(Bindings), nameof(PressesMoved), nameof(ButtonsMoved)
     ];
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;

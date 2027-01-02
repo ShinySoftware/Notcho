@@ -87,6 +87,25 @@ public sealed class Presses : IPressBindings, IChipLifecycle
 
     public void Remove(string id) => this.Save(this.All.Where(b => b.Id != id).ToList());
 
+    /// <summary>
+    /// Swaps a binding with the next one before it (<paramref name="by"/> -1) or after it (1) of the same trigger, among
+    /// those <paramref name="among"/> takes: the order quick buttons are drawn in.
+    /// </summary>
+    public void Shift(string id, int by, Func<PressBinding, bool> among)
+    {
+        var all = this.All.ToList();
+        var at = all.FindIndex(b => b.Id == id);
+        if (at < 0)
+            return;
+        var trigger = all[at].Trigger;
+        var others = Enumerable.Range(0, all.Count).Where(i => i != at && all[i].Trigger == trigger && among(all[i]));
+        var next = by < 0 ? others.Where(i => i < at).DefaultIfEmpty(-1).Max() : others.Where(i => i > at).DefaultIfEmpty(-1).Min();
+        if (next < 0)
+            return;
+        (all[at], all[next]) = (all[next], all[at]);
+        this.Save(all);
+    }
+
     public void Update(string id, Func<PressBinding, PressBinding> change)
         => this.Save(this.All.Select(b => b.Id == id ? change(b) with { Id = id } : b).ToList());
 
@@ -130,15 +149,23 @@ public sealed class Presses : IPressBindings, IChipLifecycle
         return Task.CompletedTask;
     }
 
-    /// <summary>Every chip's keys carried over to bindings, once.</summary>
+    /// <summary>Every chip's keys, then the quick tools picked, carried over to bindings, once each.</summary>
     void Migrate()
     {
-        if (this.settings.PressesMoved)
-            return;
-        var moved = PressesMigration.Run(this.migrations, new PressKeysHere(this.KeysHere, this.HasShortcuts), this.All);
-        this.Save(moved);
-        this.settings.PressesMoved = true;
-        this.logger.LogInformation("Presses: {Count} keys carried over to bindings", moved.Count);
+        if (!this.settings.PressesMoved)
+        {
+            var moved = PressesMigration.Run(this.migrations, new PressKeysHere(this.KeysHere, this.HasShortcuts), this.All);
+            this.Save(moved);
+            this.settings.PressesMoved = true;
+            this.logger.LogInformation("Presses: {Count} keys carried over to bindings", moved.Count);
+        }
+        if (!this.settings.ButtonsMoved)
+        {
+            var moved = PressesMigration.Buttons(this.migrations, this.settings.QuickToolsBar, this.settings.QuickToolsNotch, this.All);
+            this.Save(moved);
+            this.settings.ButtonsMoved = true;
+            this.logger.LogInformation("Presses: quick tools carried over to buttons");
+        }
     }
 
     /// <summary>Every action there is: the Deck's catalogue, or without the Deck the chips' own.</summary>
@@ -283,6 +310,24 @@ public static class PressesMigration
             var free = !PressTriggers.IsKey(binding.Trigger) || used.Add(place);
             if (free)
                 bindings.Add(new PressBinding(Presses.NextId(bindings), binding.Trigger, place, binding.ActionId, binding.Parameters ?? new Dictionary<string, string>(), binding.On));
+        }
+        return bindings;
+    }
+
+    /// <summary>
+    /// The quick tools once picked (their ids, in <c>QuickToolsBar</c> and <c>QuickToolsNotch</c>) as buttons: each given to
+    /// the first migration that knows it (<see cref="IPressMigration.Button"/>), else to the action of the same id, as
+    /// every tool but a Draw tool shared its action's id. The settings are left as they were, as the keys' are.
+    /// </summary>
+    public static IReadOnlyList<PressBinding> Buttons(IEnumerable<IPressMigration> migrations, IReadOnlyList<string> bar, IReadOnlyList<string> notch, IReadOnlyList<PressBinding> existing)
+    {
+        var ordered = migrations.OrderBy(m => m.Order).ThenBy(m => m.ChipId, StringComparer.Ordinal).ToList();
+        var bindings = existing.ToList();
+        var picked = bar.Select(id => (Id: id, Trigger: PressTriggers.ButtonBar)).Concat(notch.Select(id => (Id: id, Trigger: PressTriggers.ButtonNotch)));
+        foreach (var (id, trigger) in picked)
+        {
+            var moved = ordered.Select(m => m.Button(id, trigger)).FirstOrDefault(b => b != null) ?? MovedBinding.ForButton(trigger, id);
+            bindings.Add(new PressBinding(Presses.NextId(bindings), moved.Trigger, moved.Place, moved.ActionId, moved.Parameters ?? new Dictionary<string, string>(), moved.On));
         }
         return bindings;
     }

@@ -96,7 +96,6 @@ sealed class MenuBarPressMigration(MenuBarSettings settings) : IPressMigration
     public IEnumerable<MovedBinding> Move(PressKeysHere here)
     {
         var key = KeyBinding.Find(settings.MenuBarKey);
-        settings.MenuBarKey = "";
         return key != null && here.Keys.Contains(key.Name) ? [MovedBinding.ForKey(key.Name, MenuBarService.ToggleId)] : [];
     }
 }

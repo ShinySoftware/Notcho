@@ -276,8 +276,8 @@ sealed class LaunchersItem : NotchItem
 }
 
 /// <summary>
-/// The quick tools picked for the closed notch (<see cref="QuickToolsService.Notch"/>): a button each, first on the left
-/// wing, a press starting the tool (or stopping it, lit while it's going). Only while the notch opens on a click, as the
+/// The quick buttons picked for the closed notch (<see cref="QuickToolsService.Notch"/>): one each, first on the left
+/// wing, a press tapping its action (or stopping it, lit while it's going). Only while the notch opens on a click, as the
 /// music buttons are: hovering would open it before one could be pressed.
 /// </summary>
 sealed class QuickToolsItem : NotchItem
@@ -310,20 +310,14 @@ sealed class QuickToolsItem : NotchItem
         if (!kit.ClickToOpen || picked.Count == 0)
             return null;
         var row = new HorizontalStackLayout { VerticalOptions = LayoutOptions.Center };
-        foreach (var tool in picked)
+        foreach (var look in picked)
         {
-            var id = tool.Id;
-            var button = Ui.SymbolButton(tool.Symbol, () =>
+            var id = look.BindingId;
+            row.Add(QuickButtonViews.Make(look, ButtonSize, ButtonPadding, null, () =>
             {
                 kit.Pressed();
-                // As it is now, not as it was when the notch was drawn: a press on a lit tool stops it.
-                if (this.tools.Notch.FirstOrDefault(t => t.Id == id) is { } current)
-                {
-                    Usage.Action("quicktool", ("tool", id), ("from", "notch"));
-                    current.Run(() => { });
-                }
-            }, ButtonSize, tool.IsOn ? tool.Tint : Ui.Text, tool.Name, tool.IsOn ? tool.Tint.WithAlpha(0.25f) : null, ButtonPadding);
-            row.Add(button);
+                this.tools.Press(id, "notch", null);
+            }));
         }
         return new PeekPart(row, picked.Count * (Ui.SymbolBox(ButtonSize) + ButtonPadding.HorizontalThickness));
     }

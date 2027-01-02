@@ -69,7 +69,10 @@ public static class DrawActions
             var on = draw.Active == ToolOf(key);
             return new DeckActionState(on) { IsPinned = on && draw.IsPinned };
         },
-        Describe = key => draw.Find(ToolOf(key)) is { } tool ? words.ToolName(tool) : words.Tool
+        Describe = key => draw.Find(ToolOf(key)) is { } tool ? words.ToolName(tool) : words.Tool,
+        // A tool's button is its own symbol in its own colour, and clears the panel away before it draws.
+        Button = key => draw.Find(ToolOf(key)) is { } tool ? new ActionButton(DrawTab.Symbol(tool.Type), tool.Colour) : null,
+        FoldsPanel = true
     };
 
     public static DeckAction Clear(DrawService draw, DrawActionWords words) => new()
@@ -81,6 +84,7 @@ public static class DrawActions
         Available = () => draw.IsSupported,
         Pressable = _ => draw.ClearOn,
         Run = (_, _) => Done(draw.Clear),
+        Button = _ => new ActionButton("trash", Ui.Red),
         // Esc takes away what's drawn once nothing is drawing, as it does from Clear's own key.
         Escape = _ => Done(draw.Escape),
         Describe = _ => words.Clear

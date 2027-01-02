@@ -33,7 +33,6 @@ public sealed class LightsChip : NotchoChip
         // The lights following the music: a Deck key, a quick tool and Settings ▸ Lights start it; lights left following it
         // by a quit are put back at the next launch.
         chip.Lifecycle<LightsMusicSync>();
-        chip.QuickTools<LightsQuickTools>();
         // Presentation mode turning on the key light (or a room, or every light), and putting each back afterwards.
         chip.PresentationStep<LightsPresentationStep>();
         // The phone's Lights page: every light by room, with its switch, brightness, colour and white, and Hue's scenes.

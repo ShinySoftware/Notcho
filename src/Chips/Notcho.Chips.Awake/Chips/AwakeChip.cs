@@ -38,7 +38,6 @@ public sealed class AwakeChip : NotchoChip
         chip.Item<AwakeCup>();
         chip.Item<AwakeTile>();
         chip.DeckActions<AwakeDeckActions>();
-        chip.QuickTools<AwakeQuickTools>();
         chip.PresentationStep<AwakePresentationStep>();
         chip.Services.AddSingleton<AwakeAtLaunch>();
         chip.Lifecycle<AwakeAtLaunch>();
@@ -174,6 +173,7 @@ sealed class AwakeDeckActions : IDeckActionSource
             Id = "awake.toggle", Name = this.l.AwakeToggle, Group = this.l.GroupAwake, Look = Look("coffee", "coffee", Yellow, stateful: true),
             Run = (_, _) => Done(this.awake.Toggle),
             State = _ => new DeckActionState(this.awake.IsActive, this.Label()),
+            Button = _ => new ActionButton("cup.and.saucer.fill", Ui.Yellow),
             Describe = _ => this.l.Awake
         };
         DeckParameter awakeFor = new("minutes", this.l.Minutes, DeckParameterKind.Number, "60", "min", 1, 24 * 60);

@@ -45,7 +45,6 @@ public sealed class CaptureChip : NotchoChip
         });
         chip.Notch<CaptureNotch>();
         chip.Item<ScreenRecordingItem>();
-        chip.QuickTools<CaptureQuickTools>();
         // Every screenshot and recording, for the side notches (which know no chip).
         chip.SideShelf<LandedShelf>();
         chip.DeckActions<CaptureDeckActions>();

@@ -64,7 +64,6 @@ public sealed class DictationChip : NotchoChip
         chip.Item<DictationItem>();
         chip.DeckActions<DictationDeckActions>();
         chip.PressMigration<DictationPressMigration>();
-        chip.QuickTools<DictationQuickTools>();
         chip.Services.AddSingleton<DictationStart>();
         chip.Lifecycle<DictationStart>();
         chip.Services.AddSingleton<DictationOverlay>();

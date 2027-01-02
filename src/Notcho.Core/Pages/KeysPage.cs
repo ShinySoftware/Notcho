@@ -14,21 +14,19 @@ namespace Notcho.Pages;
 /// Settings ▸ Keys and gestures: every key and shortcut bound to an action, in one list, whichever feature's page set it,
 /// each turned off, changed or taken away in place; and Add a key, for anything Notcho does (what's in the Deck's
 /// catalogue, or the chips' own actions without it), with the parameter a choice needs, held on its own or as a shortcut.
-/// Only keys no other binding or feature has are offered. A More row (no tab's gear opens it), shown where the head can
+/// Only keys no other binding or feature has are offered. Under them, the quick buttons, as Settings ▸ Notch shows them. A
+/// More row (no tab's gear opens it), shown where the head can
 /// watch keys in other apps. Nothing is typed: it shows in the panel everywhere.
 /// </summary>
-sealed class KeysPage(Presses presses, KeysPageLocalized l) : ChipSettingsPage
+sealed class KeysPage(Presses presses, QuickToolsService quick, KeysPageLocalized l, ButtonsSectionLocalized bl) : ChipSettingsPage
 {
     public const string PageId = "Keys";
 
     /// <summary>The binding whose choices are open beneath it; kept as the page is built again.</summary>
     static string? editing;
 
-    /// <summary>A key being added: the group, the action, its choice and the modifiers picked so far, in that order.</summary>
-    static bool adding;
-    static string? addGroup;
-    static string? addAction;
-    static string? addChoice;
+    /// <summary>A key being added: the action and its choice, then the modifiers picked so far.</summary>
+    static readonly ActionPicker adding = new();
     static KeyStrokeModifiers? addModifiers;
 
     SettingsPageHost page = null!;
@@ -52,6 +50,7 @@ sealed class KeysPage(Presses presses, KeysPageLocalized l) : ChipSettingsPage
             sections.Add(this.AccessSection());
         sections.Add(this.KeysSection(actions));
         sections.Add(this.AddSection(actions.Values));
+        sections.Add(new ButtonsSection(quick, presses, bl).Build(page, footer: null));
     }
 
     TableSection AccessSection()
@@ -165,49 +164,22 @@ sealed class KeysPage(Presses presses, KeysPageLocalized l) : ChipSettingsPage
     ];
 
     /// <summary>
-    /// Add a key: a group, one of its actions that a key can press (available here, and needing nothing only a key's
-    /// editor gives), the choice it needs, then the key.
+    /// Add a key: an action a key can press (one its own feature doesn't catch), then the key, offering only free ones.
     /// </summary>
     TableSection AddSection(IEnumerable<DeckAction> all)
     {
         var mac = OperatingSystem.IsMacOS();
         var section = Section(l.AddTitle, l.AddFooter);
-        if (!adding)
+        if (!adding.IsOpen)
         {
-            section.Cells.Add(Button(l.AddKey, () => this.Changed(() => adding = true)));
+            section.Cells.Add(Button(l.AddKey, () => this.Changed(() => adding.IsOpen = true)));
             return section;
         }
-        var pressable = all.Where(a => a.IsAvailable && !a.NeedsPicking && !a.CatchesOwnKeys).ToList();
-        var groups = pressable.Select(a => a.Group).Distinct().Order(StringComparer.CurrentCulture).ToList();
-        section.Cells.Add(Captioned(l.Group, ChipRows(groups.Select(g => Chip(g, () => this.Changed(() =>
+        if (adding.AddRows(section, all.Where(a => !a.CatchesOwnKeys), l.Group, l.Action, this.page.RebuildPage) is var (action, parameters))
         {
-            addGroup = g;
-            addAction = null;
-            addChoice = null;
-        }), g == addGroup, Ui.Blue)))));
-        var inGroup = pressable.Where(a => a.Group == addGroup).ToList();
-        if (inGroup.Count > 0)
-        {
-            section.Cells.Add(Captioned(l.Action, ChipRows(inGroup.Select(a => Chip(a.Name, () => this.Changed(() =>
-            {
-                addAction = a.Id;
-                addChoice = null;
-            }), a.Id == addAction, Ui.Blue)))));
-        }
-        var action = inGroup.FirstOrDefault(a => a.Id == addAction);
-        var choice = action?.Parameters.FirstOrDefault(p => p.Kind == DeckParameterKind.Choice);
-        if (choice != null)
-        {
-            var offered = choice.Choices();
-            section.Cells.Add(Captioned(choice.Title, ChipRows(offered.Select(c => Chip(c.Title, () => this.Changed(() => addChoice = c.Value), c.Value == addChoice, Ui.Blue)))));
-        }
-        var ready = action != null && (choice == null || addChoice != null);
-        if (ready)
-        {
-            IReadOnlyDictionary<string, string>? parameters = choice == null ? null : new Dictionary<string, string> { [choice.Name] = addChoice! };
             this.AddKeyChoices(section, null, null, mac, key =>
             {
-                presses.Add(MovedBinding.ForKey(key, action!.Id, parameters));
+                presses.Add(MovedBinding.ForKey(key, action.Id, parameters));
                 Usage.Action("keys.add", ("action", action.Id));
                 Cancel();
             });
@@ -218,10 +190,7 @@ sealed class KeysPage(Presses presses, KeysPageLocalized l) : ChipSettingsPage
 
     static void Cancel()
     {
-        adding = false;
-        addGroup = null;
-        addAction = null;
-        addChoice = null;
+        adding.Reset();
         addModifiers = null;
     }
 

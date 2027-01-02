@@ -1,5 +1,6 @@
 using Notcho.Services;
 using Notcho.Services.Deck;
+using Notcho.Views;
 using static Notcho.Services.Deck.DeckKit;
 
 namespace Notcho.Chips;
@@ -13,6 +14,20 @@ namespace Notcho.Chips;
 /// </summary>
 sealed class PresentationDeckActions : IDeckActionSource
 {
+    /// <summary>Live captions on and off, saved in deck layouts and bindings as its key and button were: never renamed.</summary>
+    public const string CaptionsId = "presentation.captions";
+
+    /// <summary>Live captions on and off, saying while they're up whether a phone is talking to them; a button lit while they're up.</summary>
+    public static DeckAction Captions(CaptionsService captions, PresentationDeckActionsLocalized l) => new()
+    {
+        Id = CaptionsId, Name = l.LiveCaptions, Group = l.GroupPresent, Look = Look("message", "message", Yellow, stateful: true),
+        Available = () => captions.IsSupported,
+        Run = (_, _) => captions.ToggleAsync(),
+        State = _ => captions.IsOn ? new DeckActionState(true, captions.FromPhone ? l.CaptionsFromPhone : l.CaptionsOn) : DeckActionState.Off,
+        Button = _ => new ActionButton("captions.bubble", Ui.Yellow),
+        Describe = _ => l.Captions
+    };
+
     readonly IReadOnlyList<DeckAction> actions;
     readonly IReadOnlyList<DeckDialAction> dials;
 
@@ -88,15 +103,7 @@ sealed class PresentationDeckActions : IDeckActionSource
                 State = _ => new DeckActionState(audience.Room.Screen == AudienceScreen.Code),
                 Describe = _ => l.Code
             },
-            // Live captions on and off, saying while they're up whether a phone is talking to them.
-            new DeckAction
-            {
-                Id = "presentation.captions", Name = l.LiveCaptions, Group = l.GroupPresent, Look = Look("message", "message", Yellow, stateful: true),
-                Available = () => captions.IsSupported,
-                Run = (_, _) => captions.ToggleAsync(),
-                State = _ => captions.IsOn ? new DeckActionState(true, captions.FromPhone ? l.CaptionsFromPhone : l.CaptionsOn) : DeckActionState.Off,
-                Describe = _ => l.Captions
-            }
+            Captions(captions, l)
         ];
         // Brightness in percent, of Notcho's own light; a press does nothing, as only presentation mode turns it on.
         this.dials =

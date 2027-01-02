@@ -181,6 +181,24 @@ groups them, and each picked one can be dragged into order.
 The notch's wing keeps its rules: only with `ClickToOpen`, first of the parts, widening by whole steps (`SteadyWings`).
 More than fit fold under a `…` that opens the panel's bar.
 
+**What was settled in phase 3** (built, tested in `QuickButtonsTests`, `FocusTests`, `PresentationCaptionsTests`,
+`CaptureAiToolsTests`):
+
+- A button's place is `bar` or `notch` (its trigger's end) and its order the store's; Earlier and Later move it among its
+  own. No drag: a Settings row has no drag to reorder anywhere else either.
+- **How a button looks** is the action's new `Button` (an SF Symbol and a tint, following the key) where it gives one, so
+  every old tool keeps its picture; any other action draws its Deck icon (`MotionIconView`) in its accent. The value
+  under the symbol is left out: the bar's buttons are one size, and a label would widen them.
+- **Folding the panel** is the action's `FoldsPanel`, and only when the press starts something: what the old tools did
+  with the `fold` they were handed.
+- **Buttons are taps**, not holds: MAUI gives these buttons no down and up on every head (no pointer press and release is
+  used anywhere in Notcho, and the AppKit and GTK heads are untried with them), so a held action's button is its tap. The
+  plan's hold the Dictation button to talk waits for that.
+- **No shared key editor**: an action that `NeedsPicking` (a script, a file, an address) isn't offered as a button, as it
+  isn't as a key. Both pick with `ActionPicker` (a group, an action, one choice). A Deck key is still where the rest is set.
+- `timer.toggle` is new (the timer's button had no action); the others' tools were already their actions.
+- The old ids are left in `QuickToolsBar` and `QuickToolsNotch` (they sync), read once (`ButtonsMoved`).
+
 ## 4. Keys, off the features' pages
 
 Each feature's Settings page keeps a **Keys** row for its own actions: the bindings that press them, each shown with
@@ -276,7 +294,9 @@ A page of Notcho settings' own (a row under More, as it's for everything rather 
 `PressesMigration` runs once (`AppSettings.PressesMoved`), at the first start of the version that brings it, before
 any chip watches a key:
 
-- every chip's key setting is read by its name and written as a binding, its own setting then emptied (never
+- every chip's key setting is read by its name and written as a binding, its own setting then emptied (built
+  otherwise: left as it was, since some of them sync and an emptied one would reach another computer before it had carried
+  its own over; nothing reads them again; never
   renamed or deleted, so an older Notcho reading a backup still finds a value; it finds it empty);
 - each Draw tool's key and `Toggles`, each Snap layout's shortcut;
 - `QuickToolsBar` and `QuickToolsNotch`, each id mapped to its action and parameters (`draw.<tool id>` to `draw.tool`
@@ -307,7 +327,7 @@ adds a key setting without a mapping. Settings sync carries none of it: keys are
 2. **Bindings and keys.** Done (see **What was settled in phase 2**). The store, `Presses`, `PressesMigration` and its tests, each chip's watch taken out, the Keys
    row on each feature's page, Settings ▸ Keys and gestures with Keys only. One release on its own: everyone's keys
    must work the morning after.
-3. **Quick buttons.** Any action on the bar and the notch, `IQuickToolSource` folded into actions, the shared key
+3. **Quick buttons.** Done (see **What was settled in phase 3**). Any action on the bar and the notch, `IQuickToolSource` folded into actions, the shared key
    editor, the Buttons section.
 4. **Phones hold.** `KeyDown` and `KeyUp` on the Deck's hub, the lost-hold rule, the Deck page sending them for held
    actions.

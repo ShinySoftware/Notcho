@@ -1,6 +1,7 @@
 using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Services.Deck;
+using Notcho.Views;
 using static Notcho.Services.Deck.DeckKit;
 
 namespace Notcho.Chips;
@@ -19,16 +20,16 @@ sealed class CaptureDeckActions : IDeckActionSource
     readonly INotches notches;
     readonly IReadOnlyList<DeckAction> actions;
 
-    public CaptureDeckActions(CaptureService capture, INotches notches, CaptureQuickToolsLocalized l, CaptureChipLocalized chip)
+    public CaptureDeckActions(CaptureService capture, INotches notches, CaptureDeckActionsLocalized l, CaptureChipLocalized chip)
     {
         this.capture = capture;
         this.notches = notches;
         this.actions =
         [
-            this.Take(CaptureActions.Area, l.ShotArea, chip.Capture, "frame", CaptureScope.Area, () => true),
+            this.Take(CaptureActions.Area, l.ShotArea, chip.Capture, "frame", "rectangle.dashed", CaptureScope.Area, () => true),
             // A window is pointed at on the screen, where the head can; elsewhere it's picked from the tab's list.
-            this.Take(CaptureActions.Window, l.ShotWindow, chip.Capture, "window", CaptureScope.Window, () => capture.ChoosesWindowsOnScreen),
-            this.Take(CaptureActions.Screen, l.ShotScreen, chip.Capture, "image", CaptureScope.Screen, () => true),
+            this.Take(CaptureActions.Window, l.ShotWindow, chip.Capture, "window", "macwindow", CaptureScope.Window, () => capture.ChoosesWindowsOnScreen),
+            this.Take(CaptureActions.Screen, l.ShotScreen, chip.Capture, "image", "display", CaptureScope.Screen, () => true),
             new DeckAction
             {
                 Id = CaptureActions.Record, Name = l.RecordArea, Group = chip.Capture, Look = Look("video", "stop", Red, stateful: true),
@@ -43,9 +44,10 @@ sealed class CaptureDeckActions : IDeckActionSource
                         _ = capture.StartAsync(CaptureScope.Area, notches.FoldAway, mode: CaptureMode.Record);
                 }),
                 State = _ => new DeckActionState(capture.State is CaptureState.CountingDown or CaptureState.Recording),
+                Button = _ => new ActionButton("record.circle", Ui.Red),
                 Describe = _ => l.RecordArea
             },
-            this.Take(CaptureActions.Text, l.ReadText, chip.Capture, "file-text", CaptureScope.Area, () => true, CaptureMode.Text),
+            this.Take(CaptureActions.Text, l.ReadText, chip.Capture, "file-text", "text.viewfinder", CaptureScope.Area, () => true, CaptureMode.Text),
             new DeckAction
             {
                 Id = CaptureActions.Colour, Name = l.PickColour, Group = chip.Capture, Look = Look("droplet"),
@@ -56,6 +58,7 @@ sealed class CaptureDeckActions : IDeckActionSource
                     if (!capture.IsBusy)
                         _ = capture.PickColourAsync(notches.FoldAway);
                 }),
+                Button = _ => new ActionButton("eyedropper", Ui.Pink),
                 Describe = _ => l.PickColour
             }
         ];
@@ -74,7 +77,7 @@ sealed class CaptureDeckActions : IDeckActionSource
     /// A key that takes one: on the way up, with nothing pressed between, as Capture's key always did (so right ⌘ held
     /// for ⌘C takes nothing), and never while another is being picked, counted down or recorded.
     /// </summary>
-    DeckAction Take(string id, string name, string group, string icon, CaptureScope scope, Func<bool> also, CaptureMode mode = CaptureMode.Screenshot) => new()
+    DeckAction Take(string id, string name, string group, string icon, string symbol, CaptureScope scope, Func<bool> also, CaptureMode mode = CaptureMode.Screenshot) => new()
     {
         Id = id,
         Name = name,
@@ -87,6 +90,7 @@ sealed class CaptureDeckActions : IDeckActionSource
             if (!this.capture.IsBusy)
                 _ = this.capture.StartAsync(scope, this.notches.FoldAway, mode: mode);
         }),
+        Button = _ => new ActionButton(symbol, Ui.Blue),
         Describe = _ => name
     };
 }
@@ -130,7 +134,6 @@ sealed class CapturePressMigration(CaptureChoices settings) : IPressMigration
     {
         var key = KeyBinding.Find(settings.ScreenshotKey);
         var action = Enum.TryParse<CaptureKeyAction>(settings.ScreenshotKeyAction, out var chosen) ? chosen : CaptureKeyAction.Area;
-        settings.ScreenshotKey = "";
         // Only a key the head offers was ever watched.
         return key != null && here.Keys.Contains(key.Name) ? [MovedBinding.ForKey(key.Name, CaptureActions.Of(action))] : [];
     }

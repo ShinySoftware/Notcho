@@ -81,7 +81,6 @@ public sealed class PresentationChip : NotchoChip
         chip.Lifecycle<AudienceLifecycle>();
         chip.UpdateBlocker<PresentationUpdateBlocker>();
         chip.DeckActions<PresentationDeckActions>();
-        chip.QuickTools<CaptionsQuickTools>();
         chip.DeckActions<PollDeckActions>();
         chip.DeckActions<InviteDeckActions>();
         // The phone's Prompter page, Slides mode: the show's notes and slides on the phone, its controls, and decks loaded

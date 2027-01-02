@@ -558,36 +558,36 @@ public sealed class PresentationCaptionsTests
         Assert.True(done());
     }
 
+    static readonly Deck.DeckKey CaptionsKey = new() { Id = "k", ActionId = PresentationDeckActions.CaptionsId };
+
     [Fact]
-    public async Task QuickTool_ShowsAndHidesCaptions_LitWhileTheyreUp()
+    public async Task TheButton_ShowsAndHidesCaptions_LitWhileTheyreUp()
     {
         var c = Make(source: CaptionsSource.Phone);
-        var tools = new CaptionsQuickTools(c.Captions, new PresentationDeckActionsLocalized(Strings.For<PresentationDeckActions>()));
-        var changes = 0;
-        tools.Changed += (_, _) => changes++;
-        var tool = Assert.Single(tools.Tools);
-        Assert.Equal("presentation.captions", tool.Id);
-        Assert.False(tool.IsOn);
+        var action = PresentationDeckActions.Captions(c.Captions, new PresentationDeckActionsLocalized(Strings.For<PresentationDeckActions>()));
+        Assert.Equal("presentation.captions", action.Id);
+        Assert.True(action.IsAvailable);
+        Assert.Equal("captions.bubble", action.Button(CaptionsKey)?.Symbol);
+        Assert.False(action.State(CaptionsKey).IsActive);
 
-        tool.Run(() => { });
+        await action.Run(CaptionsKey, TestContext.Current.CancellationToken);
         await WaitFor(() => c.Captions.IsOn);
         Assert.True(c.Overlay.Shown);
-        Assert.True(Assert.Single(tools.Tools).IsOn);
+        Assert.True(action.State(CaptionsKey).IsActive);
 
-        Assert.Single(tools.Tools).Run(() => { });
+        await action.Run(CaptionsKey, TestContext.Current.CancellationToken);
         await WaitFor(() => !c.Captions.IsOn);
         Assert.False(c.Overlay.Shown);
-        Assert.False(Assert.Single(tools.Tools).IsOn);
-        Assert.True(changes >= 2);
+        Assert.False(action.State(CaptionsKey).IsActive);
     }
 
     [Fact]
-    public void QuickTool_IsntOffered_WhereCaptionsCantShow()
+    public void TheButton_IsntOffered_WhereCaptionsCantShow()
     {
         var c = Make(overlay: false);
-        var tools = new CaptionsQuickTools(c.Captions, new PresentationDeckActionsLocalized(Strings.For<PresentationDeckActions>()));
+        var action = PresentationDeckActions.Captions(c.Captions, new PresentationDeckActionsLocalized(Strings.For<PresentationDeckActions>()));
 
-        Assert.Empty(tools.Tools);
+        Assert.False(action.IsAvailable);
     }
 
     static DesktopSettings Settings()

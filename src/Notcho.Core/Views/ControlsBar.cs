@@ -6,7 +6,7 @@ using Slider = Shiny.Maui.Controls.Slider;
 namespace Notcho.Views;
 
 /// <summary>
-/// The controls under every tab: play/pause and the quick tools picked in Settings (a screenshot, a pen), then volume and
+/// The controls under every tab: play/pause and the quick buttons picked in Settings (a screenshot, a pen, any action), then volume and
 /// brightness. Kept current in place - the keys and Control Centre move volume and brightness too, and a tool lights while
 /// it's going. Either slider can be turned off in Settings, and the other then takes the whole width; with neither, no
 /// play button and no tools, the bar isn't shown at all.
@@ -26,7 +26,7 @@ sealed class ControlsBar : Grid, ILiveView
     /// <summary>The brightness slider's card, the last column, in the bar only while there's a brightness to set.</summary>
     readonly View? brightnessCard;
     readonly QuickToolsService? quick;
-    /// <summary>Each quick tool's button, by its id, restyled in place as it lights or goes out.</summary>
+    /// <summary>Each quick button, by its binding's id, restyled in place as it lights or goes out.</summary>
     readonly List<(string Id, Border Button)> tools = [];
     bool syncing;
 
@@ -36,8 +36,8 @@ sealed class ControlsBar : Grid, ILiveView
     /// The brightness slider is on in Settings; it shows only while a brightness can be set: the built-in panel's, or
     /// the monitors' own, whose first reading can come after the bar is built.
     /// </param>
-    /// <param name="quick">The quick tools, those in <see cref="QuickToolsService.Bar"/> shown after the play button; null for none.</param>
-    /// <param name="foldAway">Folds the panel away, for a tool that wants the screen clear.</param>
+    /// <param name="quick">The quick buttons, those in <see cref="QuickToolsService.Bar"/> shown after the play button; null for none.</param>
+    /// <param name="foldAway">Folds the panel away, for an action that wants the screen clear.</param>
     public ControlsBar(INowPlayingService media, SystemControlsService controls, bool showPlay, bool showVolume, bool showBrightness, QuickToolsService? quick = null, Action? foldAway = null)
     {
         this.media = media;
@@ -75,20 +75,10 @@ sealed class ControlsBar : Grid, ILiveView
             this.play = Ui.SymbolButton(now.IsPlaying ? "pause.fill" : "play.fill", media.PlayPause, PlaySize, hint: L.PlayOrPause, background: Ui.Surface, padding: new Thickness(9));
             lead.Children.Add(this.play);
         }
-        foreach (var tool in quick?.Bar ?? [])
+        foreach (var look in quick?.Bar ?? [])
         {
-            var id = tool.Id;
-            var button = Ui.SymbolButton(tool.Symbol, () =>
-            {
-                // As it is now, not as it was when the bar was made: a press on a lit tool stops it.
-                if (quick?.Bar.FirstOrDefault(t => t.Id == id) is { } current)
-                {
-                    Usage.Action("quicktool", ("tool", id), ("from", "bar"));
-                    current.Run(foldAway ?? (() => { }));
-                }
-            }, PlaySize, Ui.Text, tool.Name, Ui.Surface, new Thickness(9));
-            ToolTipProperties.SetText(button, tool.Name);
-            Style(button, tool);
+            var id = look.BindingId;
+            var button = QuickButtonViews.Make(look, PlaySize, new Thickness(9), Ui.Surface, () => quick?.Press(id, "bar", foldAway));
             this.tools.Add((id, button));
             lead.Children.Add(button);
         }
@@ -121,13 +111,6 @@ sealed class ControlsBar : Grid, ILiveView
             this.ColumnDefinitions.RemoveAt(this.ColumnDefinitions.Count - 1);
         }
         this.Fit();
-    }
-
-    /// <summary>A tool's button lit in its colour while it's going, plain otherwise.</summary>
-    static void Style(Border button, QuickTool tool)
-    {
-        button.SetSymbol(tool.Symbol, PlaySize, tool.IsOn ? tool.Tint : Ui.Text);
-        button.BackgroundColor = tool.IsOn ? tool.Tint.WithAlpha(0.25f) : Ui.Surface;
     }
 
     /// <summary>The bar shows only with something in it: the play button, a tool, or a slider that's showing.</summary>
@@ -175,8 +158,8 @@ sealed class ControlsBar : Grid, ILiveView
             var current = this.quick.Bar;
             foreach (var (id, button) in this.tools)
             {
-                if (current.FirstOrDefault(t => t.Id == id) is { } tool)
-                    Style(button, tool);
+                if (current.FirstOrDefault(t => t.BindingId == id) is { } look)
+                    QuickButtonViews.Style(button, look, PlaySize, Ui.Surface);
             }
         }
         if (this.play != null && this.media.Current is { } now)

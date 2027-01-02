@@ -27,6 +27,9 @@ public static class PressTriggers
     /// <summary>A quick button, on the bar under every tab or the closed notch.</summary>
     public static bool IsButton(string trigger) => trigger is ButtonBar or ButtonNotch;
 
+    /// <summary>A quick button's place, the same word as its trigger's end: <c>bar</c> or <c>notch</c>.</summary>
+    public static string PlaceOf(string trigger) => trigger == ButtonNotch ? "notch" : "bar";
+
     /// <summary>A trackpad's or a Magic Mouse's edge or corner.</summary>
     public static bool IsGesture(string trigger) => trigger is Edge or Corner or MouseEdge or MouseCorner;
 
@@ -99,6 +102,13 @@ public sealed record MovedBinding(string Trigger, string Place, string ActionId,
     /// <summary>A key or a shortcut, its kind read from its name.</summary>
     public static MovedBinding ForKey(string keyName, string actionId, IReadOnlyDictionary<string, string>? parameters = null, bool on = true)
         => new(PressTriggers.KindOf(keyName), keyName, actionId, parameters, on);
+
+    /// <summary>
+    /// A quick button (<see cref="PressTriggers.ButtonBar"/> or <see cref="PressTriggers.ButtonNotch"/>): its place is where
+    /// it shows (<c>bar</c>, <c>notch</c>), and its order the store's.
+    /// </summary>
+    public static MovedBinding ForButton(string trigger, string actionId, IReadOnlyDictionary<string, string>? parameters = null)
+        => new(trigger, PressTriggers.PlaceOf(trigger), actionId, parameters);
 }
 
 /// <summary>What the head's keys are, for a migration: the key names it offers (the default first) and whether it takes shortcuts.</summary>
@@ -106,8 +116,9 @@ public sealed record PressKeysHere(IReadOnlyList<string> Keys, bool Shortcuts);
 
 /// <summary>
 /// A chip's part of carrying people's keys over (<c>PressesMigration</c>, once): it reads each of its own key settings by
-/// name, hands back the bindings they become, and empties them (never renames or deletes one, so an older Notcho reading
-/// a backup finds it, empty). A key at its default when it was watched by default becomes a binding too, so nothing a
+/// name and hands back the bindings they become, leaving the settings as they were: some sync, and one emptied here would
+/// reach another computer before that one had carried its own keys over (an older Notcho there still reads them). Nothing
+/// reads them again once they're moved. A key at its default when it was watched by default becomes a binding too, so nothing a
 /// person had stops working. Registered by the chip alone (<c>chip.PressMigration&lt;T&gt;()</c>).
 /// </summary>
 public interface IPressMigration
@@ -122,6 +133,13 @@ public interface IPressMigration
     IReadOnlyList<string> Settings { get; }
 
     IEnumerable<MovedBinding> Move(PressKeysHere here);
+
+    /// <summary>
+    /// A quick tool's button carried over (the ids once in <c>QuickToolsBar</c> and <c>QuickToolsNotch</c>), for a tool
+    /// whose id isn't its action's (a Draw tool's <c>draw.&lt;tool&gt;</c>, now <c>draw.tool</c> with the tool). Null leaves
+    /// it to the next, and at last to the action of the same id.
+    /// </summary>
+    MovedBinding? Button(string toolId, string trigger) => null;
 }
 
 /// <summary>

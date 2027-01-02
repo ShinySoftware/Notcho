@@ -25,7 +25,6 @@ public sealed class MirrorChip : NotchoChip
         // Offered to other features (On air's tab) without their knowing the Mirror.
         chip.Services.AddSingleton<ICameraBubble>(sp => sp.GetRequiredService<MirrorBubble>());
         chip.DeckActions<MirrorDeckActions>();
-        chip.QuickTools<MirrorQuickTools>();
         chip.Tab((sp, host) => new MirrorTab(sp.GetRequiredService<MirrorSettings>(), sp.GetRequiredService<FileTrayService>(), sp.GetRequiredService<PhotoRequests>(), host, sp.GetService<ICameraControls>(), sp.GetService<ISystemEdgeLight>(), sp.GetRequiredService<ILauncher>(), sp.GetRequiredService<MirrorTabLocalized>()), t =>
         {
             t.Id = MirrorPhotoSource.MirrorTabId;
@@ -58,6 +57,7 @@ sealed class MirrorDeckActions : IDeckActionSource
                 Available = () => bubble.IsSupported,
                 Run = (_, _) => DeckKit.Done(bubble.Toggle),
                 State = _ => new DeckActionState(bubble.IsOpen),
+                Button = _ => new ActionButton("person.crop.circle", Ui.Pink),
                 Describe = _ => l.CameraBubble
             }
         ];
@@ -70,32 +70,6 @@ sealed class MirrorDeckActions : IDeckActionSource
     public IEnumerable<DeckAction> Actions => this.actions;
 
     public IEnumerable<DeckDialAction> Dials => [];
-}
-
-/// <summary>The camera bubble's button for the bar under every tab and the closed notch, lit while it's up.</summary>
-sealed class MirrorQuickTools : IQuickToolSource
-{
-    readonly MirrorBubble bubble;
-    readonly MirrorChipLocalized l;
-
-    public MirrorQuickTools(MirrorBubble bubble, MirrorChipLocalized l)
-    {
-        this.bubble = bubble;
-        this.l = l;
-        bubble.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
-    }
-
-    public string Id => "mirror";
-
-    public string Name => this.l.Mirror;
-
-    public int Order => 30;
-
-    public event EventHandler? Changed;
-
-    public IReadOnlyList<QuickTool> Tools => this.bubble.IsSupported
-        ? [new QuickTool("mirror.bubble", this.l.CameraBubble, "person.crop.circle", Ui.Pink, _ => this.bubble.Toggle()) { IsOn = this.bubble.IsOpen }]
-        : [];
 }
 
 /// <summary>The Mirror as somewhere another feature can ask for a photo (a selfie for the Assistant): its tab's camera.</summary>

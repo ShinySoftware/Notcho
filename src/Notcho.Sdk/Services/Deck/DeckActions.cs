@@ -41,6 +41,9 @@ public sealed record DeckParameter(string Name, string Title, DeckParameterKind 
     public Func<IReadOnlyList<DeckChoice>> Choices { get; init; } = () => [];
 }
 
+/// <summary>A quick button's SF Symbol and tint (<see cref="DeckAction.Button"/>).</summary>
+public sealed record ActionButton(string Symbol, Color Tint);
+
 /// <summary>
 /// An action's state now: on or off, a live label (a timer's time left), and a live value drawn large in place of the
 /// key's icon (a temperature, a city's time, how busy the CPU is). Read every second while the deck is on screen or Remote
@@ -125,6 +128,19 @@ public sealed class DeckAction
     /// <see cref="IPressBindings"/>: the KVM's, which must work while it drives another computer.
     /// </summary>
     public bool CatchesOwnKeys { get; init; }
+
+    /// <summary>
+    /// How its quick button looks where Notcho draws its own buttons (the bar under every tab, the closed notch): an SF Symbol
+    /// and a tint, which can follow the key (a Draw tool's own colour). Null takes the Deck's icon (<see cref="Look"/>) in its
+    /// accent.
+    /// </summary>
+    public Func<DeckKey, ActionButton?> Button { get; init; } = _ => null;
+
+    /// <summary>
+    /// A press of its quick button in the open panel folds the panel away first when it starts something (not when it's lit
+    /// and the press stops it): it wants the screen clear, or the app in front to have the keyboard.
+    /// </summary>
+    public bool FoldsPanel { get; init; }
 
     /// <summary>
     /// The key's state now. Read for every action, stateful or not: <see cref="DeckActionState.IsActive"/> counts only for

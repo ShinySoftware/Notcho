@@ -36,7 +36,6 @@ public sealed class CleanChip : NotchoChip
             t.RebuildOn<CleanService>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
             t.RebuildOnSettings<CleanSettings>(nameof(CleanSettings.CleanSeconds));
         });
-        chip.QuickTools<CleanQuickTools>();
         chip.SettingsPage<CleanPage>();
         chip.DeckActions<CleanDeckActions>();
         chip.Lifecycle<CleanService>();
@@ -94,39 +93,12 @@ sealed class CleanDeckActions : IDeckActionSource
             State = _ => this.clean.Session is { } session && session.Mode == mode
                 ? new DeckActionState(true, Durations.Format(this.clean.Remaining))
                 : DeckActionState.Off,
+            // Its button folds the panel away as it starts, out of the way of the screen being cleaned.
+            Button = _ => new ActionButton(CleanLook.Symbol(mode), CleanLook.Tint(mode)),
+            FoldsPanel = true,
             Describe = _ => name
         };
     }
-}
-
-/// <summary>A quick tool for each mode, as the deck keys are: a press folds the panel away and starts that clean, or finishes the one running.</summary>
-sealed class CleanQuickTools : IQuickToolSource
-{
-    readonly CleanService clean;
-    readonly CleanChipLocalized l;
-
-    public CleanQuickTools(CleanService clean, CleanChipLocalized l)
-    {
-        this.clean = clean;
-        this.l = l;
-        clean.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
-    }
-
-    public string Id => "clean";
-
-    public string Name => this.l.Clean;
-
-    public int Order => 80;
-
-    public event EventHandler? Changed;
-
-    public IReadOnlyList<QuickTool> Tools => this.clean.IsSupported
-        ? CleanModes.All.Select(mode => new QuickTool(CleanDeckActions.IdOf(mode), CleanLook.Name(mode, this.l), CleanLook.Symbol(mode), CleanLook.Tint(mode), fold =>
-        {
-            fold();
-            this.clean.Toggle(mode);
-        }) { IsOn = this.clean.Session?.Mode == mode }).ToList()
-        : [];
 }
 
 /// <summary>How each mode is shown wherever it's offered: its name, symbol and colour.</summary>

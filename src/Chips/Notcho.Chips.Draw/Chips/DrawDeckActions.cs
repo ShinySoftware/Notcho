@@ -41,10 +41,12 @@ sealed class DrawPressMigration(DrawSettings settings) : IPressMigration
         var moved = tools.Where(t => t.Key.Length > 0).Select(t => DrawService.ForTool(t.Id, t.Key)).ToList();
         if (clear.Length > 0)
             moved.Add(MovedBinding.ForKey(clear, DrawActions.ClearId));
-        if (tools.Any(t => t.Key.Length > 0))
-            settings.Tools = tools.Select(t => t with { Key = "" }).ToList();
-        if (clear.Length > 0)
-            settings.DrawClearKey = "";
         return moved;
     }
+
+    /// <summary>A tool's quick tool was <c>draw.&lt;tool id&gt;</c>: now <c>draw.tool</c> with the tool. Clear's was its action's id.</summary>
+    public MovedBinding? Button(string toolId, string trigger)
+        => toolId.StartsWith("draw.", StringComparison.Ordinal) && toolId != DrawActions.ClearId
+            ? MovedBinding.ForButton(trigger, DrawActions.ToolId, new Dictionary<string, string> { [DrawActions.ToolParameter] = toolId["draw.".Length..] })
+            : null;
 }

@@ -28,7 +28,6 @@ public sealed class OnAirChip : NotchoChip
         chip.SettingsPage<OnAirPage>();
         chip.DeckActions<OnAirDeckActions>();
         chip.PressMigration<OnAirPressMigration>();
-        chip.QuickTools<OnAirQuickTools>();
         chip.Tab((sp, host) => new OnAirTab(sp.GetRequiredService<OnAirService>(), sp.GetRequiredService<OnAirSettings>(), host, sp.GetRequiredService<OnAirTabLocalized>()), t =>
         {
             t.Id = TabId;
@@ -62,6 +61,7 @@ sealed class OnAirDeckActions : IDeckActionSource
                 Available = () => onAir.IsSupported,
                 Run = (_, _) => DeckKit.Done(onAir.ToggleLowerThird),
                 State = _ => new DeckActionState(onAir.LowerThirdShown),
+                Button = _ => new ActionButton("rectangle.bottomthird.inset.filled", Ui.Pink),
                 Describe = _ => l.LowerThird
             },
             new DeckAction
@@ -73,6 +73,7 @@ sealed class OnAirDeckActions : IDeckActionSource
                 State = _ => onAir.BackAt is { } back
                     ? new DeckActionState(true, OnAirRules.Clock(OnAirRules.Left(back, DateTimeOffset.UtcNow)))
                     : new DeckActionState(onAir.BrbShown),
+                Button = _ => new ActionButton("cup.and.saucer.fill", Ui.Orange),
                 Describe = _ => l.BeRightBack
             }
         ];
@@ -93,36 +94,6 @@ sealed class OnAirDeckActions : IDeckActionSource
     public IEnumerable<DeckDialAction> Dials => [];
 }
 
-/// <summary>On air's buttons for the bar under every tab and the closed notch, lit while their card is up.</summary>
-sealed class OnAirQuickTools : IQuickToolSource
-{
-    readonly OnAirService onAir;
-    readonly OnAirChipLocalized l;
-
-    public OnAirQuickTools(OnAirService onAir, OnAirChipLocalized l)
-    {
-        this.onAir = onAir;
-        this.l = l;
-        onAir.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
-    }
-
-    public string Id => "onair";
-
-    public string Name => this.l.OnAir;
-
-    public int Order => 35;
-
-    public event EventHandler? Changed;
-
-    public IReadOnlyList<QuickTool> Tools => this.onAir.IsSupported
-        ?
-        [
-            new QuickTool("onair.lowerthird", this.l.LowerThird, "rectangle.bottomthird.inset.filled", Ui.Pink, _ => this.onAir.ToggleLowerThird()) { IsOn = this.onAir.LowerThirdShown },
-            new QuickTool("onair.brb", this.l.BeRightBack, "cup.and.saucer.fill", Ui.Orange, _ => this.onAir.ToggleBrb(null)) { IsOn = this.onAir.BrbShown }
-        ]
-        : [];
-}
-
 /// <summary>The cards' shortcuts (<see cref="OnAirSettings.OnAirLowerThirdKey"/>, <see cref="OnAirSettings.OnAirBrbKey"/>, none to start with) as bindings of their actions.</summary>
 sealed class OnAirPressMigration(OnAirSettings settings) : IPressMigration
 {
@@ -134,8 +105,6 @@ sealed class OnAirPressMigration(OnAirSettings settings) : IPressMigration
     {
         var lower = KeyShortcuts.Normalise(settings.OnAirLowerThirdKey);
         var brb = KeyShortcuts.Normalise(settings.OnAirBrbKey);
-        settings.OnAirLowerThirdKey = "";
-        settings.OnAirBrbKey = "";
         if (!here.Shortcuts)
             return [];
         return new[] { (lower, OnAirService.LowerThirdId), (brb, OnAirService.BrbId) }

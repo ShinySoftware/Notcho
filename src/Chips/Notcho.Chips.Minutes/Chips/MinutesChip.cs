@@ -228,7 +228,6 @@ sealed class MinutesPressMigration(MinutesSettings settings) : IPressMigration
     public IEnumerable<MovedBinding> Move(PressKeysHere here)
     {
         var shortcut = KeyShortcuts.Normalise(settings.MinutesKey);
-        settings.MinutesKey = "";
         return shortcut != null && here.Shortcuts ? [MovedBinding.ForKey(shortcut, MinutesService.RecordId)] : [];
     }
 }

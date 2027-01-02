@@ -72,7 +72,6 @@ sealed class SnapPressMigration(SnapSettings settings) : IPressMigration
     public IEnumerable<MovedBinding> Move(PressKeysHere here)
     {
         var shortcuts = settings.Shortcuts;
-        settings.SnapKeys = [.. SnapGeometry.All.Select(l => $"{l}=")];
         return here.Shortcuts
             ? SnapGeometry.All.Where(l => shortcuts[l] != null).Select(l => SnapService.Moved(l, shortcuts[l]!)).ToList()
             : [];

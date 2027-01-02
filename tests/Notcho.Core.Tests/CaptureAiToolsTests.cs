@@ -184,15 +184,16 @@ public sealed class CaptureAiToolsTests : IDisposable
     // ---- Capture's Deck keys ----
 
     [Fact]
-    public void TheScreenshotKeys_AreTheQuickToolsIds_LeftToTheAssistantsOwnTool()
+    public void TheScreenshotKeys_AreTheButtons_LeftToTheAssistantsOwnTool()
     {
         var rig = new Rig(this.folder);
-        var l = new CaptureQuickToolsLocalized(Strings.For<CaptureQuickTools>());
+        var l = new CaptureDeckActionsLocalized(Strings.For<CaptureDeckActions>());
         var chip = new CaptureChipLocalized(Strings.For<CaptureChip>());
         var actions = new CaptureDeckActions(rig.Capture, rig.Notches, l, chip).Actions.ToList();
         Assert.Equal(["capture.area", "capture.window", "capture.screen", "capture.record", "capture.text", "capture.colour"], actions.Select(a => a.Id));
-        var quick = new CaptureQuickTools(rig.Capture, l, chip).Tools.Select(t => t.Id).ToHashSet();
-        Assert.All(actions.Where(a => a.IsAvailable), a => Assert.Contains(a.Id, quick));
+        // Each has the button its quick tool had (the quick tools' ids were these actions').
+        var key = new Notcho.Deck.DeckKey { Id = "k", ActionId = "capture.area" };
+        Assert.Equal(["rectangle.dashed", "macwindow", "display", "record.circle", "text.viewfinder", "eyedropper"], actions.Select(a => a.Button(key)?.Symbol));
         // Every one is taken on the way up, as Capture's key always took it.
         Assert.All(actions, a => Assert.Equal(DeckPressStyle.TapOnUp, a.PressStyle(new Notcho.Deck.DeckKey { Id = "k", ActionId = a.Id })));
 
@@ -205,13 +206,13 @@ public sealed class CaptureAiToolsTests : IDisposable
     }
 
     [Fact]
-    public async Task AScreenshotKey_TakesItAsTheQuickToolDoes()
+    public async Task AScreenshotKey_TakesIt_ThePanelFoldedAway()
     {
         var rig = new Rig(this.folder);
-        var actions = new CaptureDeckActions(rig.Capture, rig.Notches, new CaptureQuickToolsLocalized(Strings.For<CaptureQuickTools>()), new CaptureChipLocalized(Strings.For<CaptureChip>())).Actions;
+        var actions = new CaptureDeckActions(rig.Capture, rig.Notches, new CaptureDeckActionsLocalized(Strings.For<CaptureDeckActions>()), new CaptureChipLocalized(Strings.For<CaptureChip>())).Actions;
         var screen = actions.Single(a => a.Id == "capture.screen");
         await screen.Run(new Notcho.Deck.DeckKey { Id = "k", ActionId = screen.Id }, TestContext.Current.CancellationToken);
-        // The capture goes on after the press, as the quick tool's does.
+        // The capture goes on after the press.
         for (var i = 0; i < 100 && rig.Capture.Recent.Count == 0; i++)
             await Task.Delay(20, TestContext.Current.CancellationToken);
         Assert.Equal(1, rig.Notches.Folded);
