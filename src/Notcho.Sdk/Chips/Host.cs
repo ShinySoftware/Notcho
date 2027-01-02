@@ -45,6 +45,15 @@ public interface INotches
 
     /// <summary>Opens Settings, on a page when one is given.</summary>
     void OpenSettings(string? page = null);
+
+    /// <summary>
+    /// Everywhere files dragged over the notch can go (the tray, the Converter, sharing them), in their order, for a feature
+    /// that hands files on without a drag (quick edits); a target whose tab isn't here is left out.
+    /// </summary>
+    IReadOnlyList<IFileDropTarget> DropTargets => [];
+
+    /// <summary>Hands files to one of <see cref="DropTargets"/> as a drop on it would, the primary display's notch showing them.</summary>
+    void Drop(IFileDropTarget target, IReadOnlyList<string> paths) { }
 }
 
 /// <summary>How the notch itself behaves, from Settings ▸ Notch, for the chips whose parts follow it (Media's buttons).</summary>

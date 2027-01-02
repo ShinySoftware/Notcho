@@ -78,6 +78,7 @@
         <ProjectReference Include="../Chips/Notcho.Chips.Sides/Notcho.Chips.Sides.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.WindowSets/Notcho.Chips.WindowSets.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Hover/Notcho.Chips.Hover.csproj" />
+        <ProjectReference Include="../Chips/Notcho.Chips.QuickEdits/Notcho.Chips.QuickEdits.csproj" />
         <ProjectReference Include="../Chips/Notcho.Chips.Snap/Notcho.Chips.Snap.csproj" />
     </ItemGroup>
 </Project>

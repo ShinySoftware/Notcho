@@ -31,4 +31,7 @@
   <data name="Milliseconds" xml:space="preserve">
     <value>ms</value>
   </data>
+  <data name="Folders" xml:space="preserve">
+    <value>Soltar en cualquier carpeta</value>
+  </data>
 </root>

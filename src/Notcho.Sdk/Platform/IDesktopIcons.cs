@@ -26,7 +26,7 @@ public sealed record DockWindow(string Title, bool IsMinimized)
 /// <summary>
 /// The system's own icons on the desktop, found through Accessibility (a Mac's alone: <c>MacDesktopIcons</c>): the menu
 /// bar's battery, sound, clock, Wi-Fi and Now Playing, and the Dock's apps, with an app's windows and a way to bring one
-/// forward or to hand it files. Windows' taskbar shows an app's windows itself and Linux's docks are the desktop's own, so
+/// forward or to hand it files; and the folder a Finder window under the pointer shows. Windows' taskbar shows an app's windows itself and Linux's docks are the desktop's own, so
 /// neither has one (Reasons in AGENTS.md).
 /// </summary>
 public interface IDesktopIcons
@@ -51,4 +51,10 @@ public interface IDesktopIcons
 
     /// <summary>Opens files with the app, as a drop on its icon does.</summary>
     void OpenFiles(DockIcon icon, IReadOnlyList<string> paths);
+
+    /// <summary>
+    /// The folder a file manager's window under the pointer shows (the Desktop's, over the desktop itself); null over
+    /// anything else. Asked only as a drag rests, as it may ask the file manager.
+    /// </summary>
+    string? FolderAt(Point pointer) => null;
 }

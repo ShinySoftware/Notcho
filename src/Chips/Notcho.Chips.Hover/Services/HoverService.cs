@@ -21,7 +21,7 @@ namespace Notcho.Services;
 /// 60 ms near one, and the icons are read again at most every two seconds, and only near an edge. Nothing while presentation
 /// mode is on.
 /// </remarks>
-public sealed class HoverService : IChipLifecycle
+public sealed partial class HoverService : IChipLifecycle
 {
     static readonly TimeSpan Far = TimeSpan.FromMilliseconds(250);
     static readonly TimeSpan Near = TimeSpan.FromMilliseconds(60);
@@ -56,6 +56,8 @@ public sealed class HoverService : IChipLifecycle
     (string Key, SideRest Wait)? resting;
     /// <summary>What's shown: the icon's frame, the window's frame, and the Dock icon when it's an app's windows.</summary>
     (Rect Icon, Rect Frame, DockIcon? App)? shown;
+    /// <summary>The folders window while it's up: the folder shown and its rows.</summary>
+    (string Folder, IReadOnlyList<FolderRow> Rows)? folders;
     DateTimeOffset? leftAt;
     Window? window;
     ContentPage? page;
@@ -124,8 +126,8 @@ public sealed class HoverService : IChipLifecycle
 
     void Follow()
     {
-        var on = this.started && (this.settings.HoverMenuBar || this.settings.HoverDock);
-        this.WatchDrags(on && this.settings.HoverDock);
+        var on = this.started && (this.settings.HoverMenuBar || this.settings.HoverDock || this.settings.HoverFolders);
+        this.WatchDrags(on && (this.settings.HoverDock || this.settings.HoverFolders));
         if (!on)
         {
             this.timer?.Stop();
@@ -160,6 +162,10 @@ public sealed class HoverService : IChipLifecycle
         }
         var pointer = this.windows.PointerPosition;
         var displays = this.windows.Displays().Select(d => d.Frame).ToList();
+        var nowAt = this.time.GetUtcNow();
+        // Files carried and held still over a folder's window, anywhere on the screen.
+        if (this.settings.HoverFolders && this.LookForFolders(head, pointer, displays, nowAt))
+            return;
         var near = HoverRules.NearAnEdge(displays, pointer) || this.shown != null;
         this.timer!.Interval = near ? Near : Far;
         if (!near)
@@ -167,7 +173,7 @@ public sealed class HoverService : IChipLifecycle
             this.resting = null;
             return;
         }
-        var now = this.time.GetUtcNow();
+        var now = nowAt;
         if (now - this.iconsAt >= IconsFor)
         {
             this.iconsAt = now;
@@ -402,16 +408,24 @@ public sealed class HoverService : IChipLifecycle
         if (this.shown == null)
             return;
         this.shown = null;
+        this.folders = null;
         this.leftAt = null;
         // The pointer has to leave the icon before it opens again.
         this.resting?.Wait.Disarm();
         this.Place();
     }
 
-    /// <summary>Files let go on an app's windows are opened with the app, as a drop on its icon would.</summary>
+    /// <summary>Files let go on an app's windows are opened with the app, as a drop on its icon would; on the folders, put there.</summary>
     void Dropped(FileDropEventArgs e)
     {
-        if (this.window == null || e.Window != this.window || this.shown is not { App: { } app } || this.icons == null)
+        if (this.window == null || e.Window != this.window)
+            return;
+        if (this.folders != null)
+        {
+            this.DroppedOnFolders(e);
+            return;
+        }
+        if (this.shown is not { App: { } app } || this.icons == null)
             return;
         var paths = e.Files.Select(f => f.FullPath).OfType<string>().ToList();
         if (paths.Count == 0)

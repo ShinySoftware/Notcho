@@ -77,4 +77,22 @@
     <value>Let go here to open with {0}</value>
     <comment>{0} is the app</comment>
   </data>
+  <data name="DropIntoFormat" xml:space="preserve">
+    <value>Drop into {0}</value>
+    <comment>{0} is the folder</comment>
+  </data>
+  <data name="Here" xml:space="preserve">
+    <value>Here</value>
+  </data>
+  <data name="LastFormat" xml:space="preserve">
+    <value>Last time: {0}</value>
+    <comment>{0} is the folder this kind of file went to last</comment>
+  </data>
+  <data name="NewFolder" xml:space="preserve">
+    <value>In a new folder</value>
+  </data>
+  <data name="UntitledFolder" xml:space="preserve">
+    <value>untitled folder</value>
+    <comment>the name of a folder made for a drop</comment>
+  </data>
 </root>

@@ -6,7 +6,7 @@ using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 
 namespace Notcho.Pages;
 
-/// <summary>Settings ▸ Menu bar and Dock: the readings over the menu bar's icons, a Dock app's windows, and how long a rest is.</summary>
+/// <summary>Settings ▸ Menu bar, Dock and folders: the readings over the menu bar's icons, a Dock app's windows, dropping into any folder, and how long a rest is.</summary>
 sealed class HoverPage(HoverSettings settings, HoverService hover, Notcho.Pages.HoverPageLocalized l) : ChipSettingsPage
 {
     public const string PageId = "Hover";
@@ -28,6 +28,7 @@ sealed class HoverPage(HoverSettings settings, HoverService hover, Notcho.Pages.
             top.Cells.Add(Button(l.Allow, hover.RequestTrust));
         top.Cells.Add(Switch(l.MenuBar, "menubar.rectangle", Ui.Blue, settings.HoverMenuBar, on => settings.HoverMenuBar = on));
         top.Cells.Add(Switch(l.Dock, "dock.rectangle", Ui.Blue, settings.HoverDock, on => settings.HoverDock = on));
+        top.Cells.Add(Switch(l.Folders, "folder", Ui.Blue, settings.HoverFolders, on => settings.HoverFolders = on));
         top.Cells.Add(StepperCell(l.Rest, "timer", Ui.Blue, settings.HoverRest, 200, 2000, 100, l.Milliseconds, v => settings.HoverRest = v));
         sections.Add(top);
     }

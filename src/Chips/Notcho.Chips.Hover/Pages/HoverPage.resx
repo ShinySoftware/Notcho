@@ -32,4 +32,7 @@
     <value>ms</value>
     <comment>milliseconds</comment>
   </data>
+  <data name="Folders" xml:space="preserve">
+    <value>Drop into any folder</value>
+  </data>
 </root>

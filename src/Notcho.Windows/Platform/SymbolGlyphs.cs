@@ -263,6 +263,8 @@ static class SymbolGlyphs
         ["menubar.dock.rectangle"] = "\uE90E",
         ["menubar.rectangle"] = "\uE700",
         ["wifi"] = "\uE701",
+        ["wand.and.stars"] = "\uE771",
+        ["folder.badge.plus"] = "\uE8F4",
         ["rectangle.lefthalf.inset.filled"] = "\uE90C",
         ["rectangle.split.2x1"] = "\uE80A",
         ["lock.open.fill"] = "\uE785",

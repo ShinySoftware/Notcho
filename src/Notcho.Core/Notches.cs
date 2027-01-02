@@ -140,6 +140,23 @@ public sealed class Notches : INotches
         this.Main?.OpenPinned(tab);
     }
 
+    /// <summary>Every drop target whose tab (if it takes drops on one) this head has.</summary>
+    public IReadOnlyList<IFileDropTarget> DropTargets
+    {
+        get
+        {
+            var tabs = this.AvailableTabs;
+            return this.chips.DropTargets().Where(t => t.TakesDropsOn == null || tabs.Any(a => a.Id == t.TakesDropsOn)).ToList();
+        }
+    }
+
+    /// <summary>Files handed to a target as a drop on the primary display's notch would be.</summary>
+    public void Drop(IFileDropTarget target, IReadOnlyList<string> paths)
+    {
+        if (this.Main is { } main)
+            target.Drop(paths, main);
+    }
+
     /// <summary>Opens All tabs on the primary display's notch (or the first), or folds it away if it's open there: the shortcut's.</summary>
     public void ToggleMenu()
     {

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Retouches rapides</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>retouches, fichier, finder, explorateur, convertir, partager, texte, sélection</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Une touche qui propose ce que Notcho peut faire des fichiers choisis.</value>
+  </data>
+  <data name="FooterFormat" xml:space="preserve">
+    <value>Choisissez des fichiers dans {0} et appuyez sur la touche : ce que Notcho peut en faire apparaît au pointeur, du plateau et du convertisseur au partage ou au texte d’une image copié. La première fois, le système demande si Notcho peut interroger {0}.</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>Touche</value>
+  </data>
+  <data name="TryIt" xml:space="preserve">
+    <value>Essayer sur la sélection</value>
+  </data>
+</root>

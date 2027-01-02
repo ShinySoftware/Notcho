@@ -70,4 +70,19 @@
   <data name="DropToOpenFormat" xml:space="preserve">
     <value>Lâchez ici pour ouvrir avec {0}</value>
   </data>
+  <data name="DropIntoFormat" xml:space="preserve">
+    <value>Déposer dans {0}</value>
+  </data>
+  <data name="Here" xml:space="preserve">
+    <value>Ici</value>
+  </data>
+  <data name="LastFormat" xml:space="preserve">
+    <value>La dernière fois : {0}</value>
+  </data>
+  <data name="NewFolder" xml:space="preserve">
+    <value>Dans un nouveau dossier</value>
+  </data>
+  <data name="UntitledFolder" xml:space="preserve">
+    <value>dossier sans titre</value>
+  </data>
 </root>

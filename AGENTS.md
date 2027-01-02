@@ -188,8 +188,10 @@ here is a gap nobody wrote down: add it.
 - **Side notches under Wayland** (`ISideWindows`): Reason, with the other overlays. On X11 they're `LinuxSideWindows`.
 - **Snap on Linux** (`IWindowSnapper`): Gap on X11, Reason under Wayland.
 - **Window sets and joined windows under Wayland** (`IAppWindows`): Reason, as Snap's. On X11 they're `LinuxAppWindows`.
-- **Dropping into any folder and quick edits on a file** (the side notches plan's Beyond the edges): Gap, on the heads the
-  plan gives each. Not built yet.
+- **Dropping into any folder on Windows** (`IDesktopIcons.FolderAt`, `IFileDrag`): Gap. It needs another app's drag seen
+  in progress (no `IFileDrag` there yet) and Explorer's folder under the pointer (the shell's windows, as quick edits reads
+  their selection). **On Linux**: Reason. No file manager there says what's under the pointer.
+- **Quick edits on Linux** (`IFileSelection`): Reason. No file manager there says what's picked in it.
 - **Readings over the menu bar's icons and a Dock app's windows on Windows and Linux** (`IDesktopIcons`): Reason. They're
   the Mac's menu bar and Dock: Windows' taskbar shows an app's windows itself, and Linux's docks are the desktop's own.
 - **Decorations falling and celebrations on Linux** (`CanFall`, `CanCelebrate`): Reason. Without a compositor every piece
@@ -316,11 +318,12 @@ here is a gap nobody wrote down: add it.
   (`CaptureLandedKept`, paths, `LocalKeys`), then by the computer's day, at most 80. A row opens its file; keep, copy, show
   and the Trash (a second press, never a kept file, `ProtectedPlaces` asked, only where `CanTrash`, never deleted).
 
-## Menu bar and Dock (resting on the system's icons)
+## Menu bar, Dock and folders (resting on the system's icons)
 
-- Chip `hover` (no tab), Settings page `Hover` (group Screen, `ShowsInPanel`: Menu bar and Dock), `Usage` `hover.reading`
-  (the kind), `hover.dock` (the count, `from`: rest, drag), `hover.bring`, `hover.drop`; never an app, a title or a file.
-  `HoverMenuBar` and `HoverDock` are off to start with.
+- Chip `hover` (no tab), Settings page `Hover` (group Screen, `ShowsInPanel`: Menu bar, Dock and folders), `Usage`
+  `hover.reading` (the kind), `hover.dock` (the count, `from`: rest, drag), `hover.bring`, `hover.drop`, `hover.folders`,
+  `hover.folders.drop` (counts moved and copied, the row's kind), `hover.folders.failed`; never an app, a title, a folder
+  or a file. `HoverMenuBar`, `HoverDock` and `HoverFolders` are off to start with; `HoverFolderLast` is a `MachineKey`.
 - **The head's part is `IDesktopIcons`** (SDK; `MacDesktopIcons` only, through Accessibility, as Snap is): Control Center's
   status items by their identifiers (`HoverRules.MenuBarKind`: only `com.apple.menuextra.*`), the Dock's application items
   (title, app, running), an app's `AXWindows` (minimised ones too), `AXRaise`, and files opened with the app through the
@@ -333,6 +336,31 @@ here is a gap nobody wrote down: add it.
   files let go on it opened with the app. It stays while the pointer is on the icon, the window or between them
   (`HoverRules.Keeps`) and folds 300 ms after. Nothing while presentation mode is on. The arithmetic is `HoverRules`
   (tested), the words `HoverReadingTests`.
+- **Dropping into any folder** (`HoverService.Folders.cs`): files carried and held still (`HoverRest`) over a Finder window
+  or the desktop ask the head for its folder once (`IDesktopIcons.FolderAt`: the element under the pointer through
+  Accessibility, its window matched by frame among the Finder's windows and their targets through Apple events), and the
+  folders window opens beside the pointer: Here, where this kind of file went last (`HoverFolderLast`, by extension), the
+  folders inside by name (hidden ones left out, at most `FolderDrop.MostInside`) and a new folder. Held still on one while
+  still dragging opens its folders; let go on a row and the files go there (the row by the drop's place in the window),
+  moved on the same disk and copied to another, never over a file that's there (`FolderDrop.Target`, a number after the
+  name), never a folder into itself. It goes once the drag ends. No typing to find a folder: the window never takes the
+  keyboard, and during a drag the keys are the app's under it. The rules are `FolderDrop` (tested).
+
+## Quick edits (what Notcho can do to the files picked)
+
+- Chip `quickedits` (no tab), Settings page `QuickEdits` (group Tools, `ShowsInPanel`: what it does, its key through
+  `KeysRow`, and Try it), deck action `quickedits.offer` (a key is a binding of it, none to start with), `Usage`
+  `quickedits.offer` (`from`, counts) and `quickedits.do` (the offer's id); never a file.
+- **What's picked** is the head's `IFileSelection` (SDK): `MacFileSelection` (the Finder's selection through Apple events,
+  only while the Finder is in front; Automation, asked the first time) and `WindowsFileSelection` (the shell's windows
+  through source-generated COM: the one whose browser is the foreground window, or the desktop's view, its selection as
+  shell items and their paths). None on Linux.
+- **What's offered** knows no chip: every drop target the notch offers a drag (`INotches.DropTargets`, Core's `Notches`:
+  the tray, the Converter, sharing, presenting, Episode, the Assistant, In use, trusting an app) that `Offers` the paths,
+  handed them by `INotches.Drop` as a drop on the primary display's notch would be, and a picture's text copied where
+  `IScreenCapture.ReadsFileText`. A new thing to do to files is a drop target, and is offered here with nothing more. The
+  little window is the side notches' (`ISideWindows`) at the pointer, which never takes the keyboard, folding once the
+  pointer has left it or if it's never reached. The rules are `QuickEditRules` (tested).
 
 ## Window sets
 

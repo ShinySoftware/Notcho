@@ -207,14 +207,20 @@ app's icon and let go on its window are opened with the app, rather than each wi
 `HoverRulesTests`, `HoverReadingTests`. Untried on a screen: whether Control Center's identifiers are the same on every
 macOS from 14, and whether the Dock's icon frames move while it magnifies.
 
-**Not built yet, each its own piece**, in the order the plan gives:
-
-- **Drop into any folder**: the file manager's window and folder under the pointer (a Mac's Finder through Accessibility,
-  Explorer through UI Automation), a drag seen in progress (`IFileDrag`, a Mac's only), and a window of folders at the
-  pointer that takes the drop.
-- **Quick edits on a file**: the file picked in the Finder or Explorer (a Mac's Apple events need the Automation
-  permission; Explorer's selection is Shell COM, source-generated), and an SDK interface each for the Converter, Capture's
-  GIF maker, Scan's text and the documents, so the offer knows no chip.
+**Dropping into any folder and quick edits are built**, so every piece of Beyond the edges is (AGENTS.md's **Menu bar,
+Dock and folders** and **Quick edits**). Dropping into any folder is the Hover chip's (a rest too): files carried and held
+still over a Finder window or the desktop open its folders beside the pointer (`IDesktopIcons.FolderAt`, the element under
+the pointer through Accessibility and the Finder's windows' targets through Apple events), held still on one opens its
+folders, and let go on a row they're moved or copied there, never over a file. Quick edits is a chip of its own: a key
+with files picked in the Finder or Explorer (`IFileSelection`: Apple events, and the shell's windows through generated COM)
+offers at the pointer every drop target that wants them (`INotches.DropTargets`, so the Converter, the tray, sharing,
+presenting, the Assistant and the rest, with nothing known of them) and a picture's text copied. Decided: quick edits are
+what Notcho already does to a dropped file, rather than new editors (crop, trim, sign, a password): a new thing to do to a
+file is a drop target, and is offered in both places; the results go where that feature puts them, not always beside the
+file. Neither window takes the keyboard, so there's no typing to find a folder at any depth. Windows has no drop into any
+folder yet (a Gap: it needs a drag seen in progress, and no `IFileDrag` there yet); Linux has neither (a Reason: no file
+manager there says what's picked or what's under the pointer). Tested: `FolderDropTests`, `QuickEditRulesTests`. Untried:
+all of it on a screen, the Finder's Automation prompt, and Explorer's selection with Windows 11's tabs.
 
 **Phase 5 is built**: the sides and the plate on Linux under X11 (XWayland included, the default), `LinuxSideWindows` and
 `LinuxPlateWindows`, registered only there, over `X11Desktop` (the pointer and its buttons, full screen from EWMH's active

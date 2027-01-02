@@ -12,7 +12,7 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Notcho reads what Music and Spotify are playing and controls playback from the notch, can turn on light or dark mode for a presentation, and asks Finder to empty the Trash when you clean it from the Tidy tab.</string>
+    <string>Notcho reads what Music and Spotify are playing and controls playback from the notch, can turn on light or dark mode for a presentation, asks Finder to empty the Trash when you clean it from the Tidy tab, and asks Finder which files you picked when you want to do something to them.</string>
     <key>NSLocationUsageDescription</key>
     <string>Notcho shows the weather where you are.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
