@@ -233,13 +233,15 @@ sealed class MediaDeckActions : IDeckActionSource
 
     readonly INowPlayingService media;
     readonly MediaDeckActionsLocalized l;
+    readonly IKeyboardLight? keyboard;
     readonly IReadOnlyList<DeckAction> actions;
     readonly IReadOnlyList<DeckDialAction> dials;
 
-    public MediaDeckActions(INowPlayingService media, MediaDeckActionsLocalized l)
+    public MediaDeckActions(INowPlayingService media, MediaDeckActionsLocalized l, IEnumerable<IKeyboardLight> keyboards)
     {
         this.media = media;
         this.l = l;
+        this.keyboard = keyboards.FirstOrDefault(k => k.IsSupported);
         this.actions = this.BuildActions().ToList();
         this.dials = this.BuildDials().ToList();
         media.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
@@ -293,7 +295,24 @@ sealed class MediaDeckActions : IDeckActionSource
             IsActive = () => media.Current?.IsPlaying == true,
             DefaultPressActionId = "media.playpause"
         };
+
+        // The keyboard's own light, where the head can read and set it. Its id is saved in deck layouts and on the
+        // trackpad's edges: never renamed.
+        var keyboard = this.keyboard;
+        yield return new DeckDialAction
+        {
+            Id = KeyLightId, Name = this.l.KeyboardLight, Look = Look("lightbulb"),
+            Available = () => keyboard != null,
+            Minimum = () => 0, Maximum = () => 100, DefaultStep = 5,
+            Value = () => keyboard?.Level is { } level ? Math.Round(level * 100) : null,
+            Format = v => $"{v:0}%",
+            Set = v => Done(() => keyboard?.SetLevel(v / 100)),
+            DefaultPressActionId = Notcho.Deck.DeckActionIds.None
+        };
     }
+
+    /// <summary>The keyboard light's dial.</summary>
+    public const string KeyLightId = "media.keylight";
 }
 
 /// <summary>The plate's strings for the player's buttons.</summary>

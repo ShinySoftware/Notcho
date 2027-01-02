@@ -15,13 +15,18 @@ sealed class SnapDeckActions : IDeckActionSource
     readonly SnapService snap;
     readonly SnapDeckActionsLocalized l;
     readonly SnapNamesLocalized names;
+    readonly IAppSwitcher? switcher;
     readonly IReadOnlyList<DeckAction> actions;
 
-    public SnapDeckActions(SnapService snap, SnapDeckActionsLocalized l, SnapNamesLocalized names)
+    /// <summary>Back to the app that was in front before this one.</summary>
+    public const string LastAppId = "snap.lastapp";
+
+    public SnapDeckActions(SnapService snap, SnapDeckActionsLocalized l, SnapNamesLocalized names, IEnumerable<IAppSwitcher> switchers)
     {
         this.snap = snap;
         this.l = l;
         this.names = names;
+        this.switcher = switchers.FirstOrDefault(s => s.IsSupported);
         this.actions = this.Build().ToList();
     }
 
@@ -50,6 +55,14 @@ sealed class SnapDeckActions : IDeckActionSource
             Pressable = _ => this.snap.KeysOn,
             Run = (k, _) => Done(() => this.snap.Snap(LayoutOf(k))),
             Describe = k => SnapNames.Of(LayoutOf(k), this.names)
+        };
+        var switcher = this.switcher;
+        yield return new DeckAction
+        {
+            Id = LastAppId, Name = this.l.LastApp, Group = this.l.Snap, Look = Look("arrow-left", null, Blue),
+            Available = () => switcher != null,
+            Run = (_, _) => Done(() => switcher?.SwitchBack()),
+            Describe = _ => this.l.LastApp
         };
     }
 

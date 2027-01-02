@@ -15,4 +15,7 @@
   <data name="Layout" xml:space="preserve">
     <value>Layout</value>
   </data>
+  <data name="LastApp" xml:space="preserve">
+    <value>Back to the last app</value>
+  </data>
 </root>

@@ -34,6 +34,7 @@ public sealed class TranslationChip : NotchoChip
         });
         chip.SettingsPage<TranslationPage>();
         chip.Notch<TranslationNotch>();
+        chip.DeckActions<RewriteDeckActions>();
     }
 }
 

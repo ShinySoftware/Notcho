@@ -40,4 +40,7 @@
     <value>Nothing playing</value>
     <comment>A dial's value text.</comment>
   </data>
+  <data name="KeyboardLight" xml:space="preserve">
+    <value>Keyboard light</value>
+  </data>
 </root>

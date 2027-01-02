@@ -381,9 +381,13 @@ adds a key setting without a mapping. Settings sync carries none of it: keys are
    hybrid pad's several reports together into one frame), a contact the pad isn't confident of handed on palm sized.
    Tap to click is Windows' `PrecisionTouchPad\TapsEnabled`; the fine modifier Shift Alt, the gate Control (Windows
    keeps Fn to the keyboard); the pointer held by putting it back each report, never `ClipCursor`.
-8. **New actions** that make gestures worth having, each its own small piece: rewrite the selection with the
-   Assistant's service (`IAiChat`, the Mac's own model included: concise, or professional), the keyboard's light
-   (`media.keylight`, a dial, where the Mac has one), Night Shift, the last app, the next display (a Snap action).
+8. **New actions** that make gestures worth having. Done (AGENTS.md's **Actions for gestures** has the rules):
+   `translation.rewrite` (concise or professional, the selection read through accessibility and pasted over, in the
+   Translation chip, as Quick edits is built on the side notches' windows), `media.keylight` (the Mac's and Linux's),
+   `display.nightshift` (the Mac's), `snap.lastapp` (the Mac's), and the next display, which Snap already had
+   (`snap.layout` with `NextDisplay`). Windows has none of the first four but the rewrite's writing half: each is a line
+   in **Where a head goes without**. CoreBrightness's classes were read on macOS 27.3 (one keyboard light, Night Shift
+   supported); nothing was set, and none of them was pressed on a screen.
 
 ## Open questions
 

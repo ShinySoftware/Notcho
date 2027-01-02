@@ -536,7 +536,7 @@ public sealed class SnapTests
         // The shortcuts are bindings, watched by Notcho's presses, carried over as a first start carries them.
         var rig = await PressRig.Make([], stored, [new SnapPressMigration(settings)], keys, start: false);
         var service = new SnapService([snapper], settings, NullLogger<SnapService>.Instance, rig.Presses);
-        var actions = new SnapDeckActions(service, new SnapDeckActionsLocalized(Strings.For<SnapDeckActions>()), new SnapNamesLocalized(Strings.For<SnapNames>()));
+        var actions = new SnapDeckActions(service, new SnapDeckActionsLocalized(Strings.For<SnapDeckActions>()), new SnapNamesLocalized(Strings.For<SnapNames>()), []);
         rig.Host.Sources.Add(actions);
         keys.Alias = owner => owner.StartsWith("Snap.", StringComparison.Ordinal) && rig.Presses.KeysFor(SnapService.LayoutId, SnapService.LayoutParameter, owner["Snap.".Length..]).FirstOrDefault() is { } b
             ? Presses.OwnerOf(b.Id)

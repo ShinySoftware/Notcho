@@ -31,4 +31,7 @@
   <data name="NothingPlaying" xml:space="preserve">
     <value>Aucune lecture</value>
   </data>
+  <data name="KeyboardLight" xml:space="preserve">
+    <value>Éclairage du clavier</value>
+  </data>
 </root>

@@ -252,6 +252,15 @@ here is a gap nobody wrote down: add it.
 - **Typing in the panel under Wayland** (`CanTypeInPanel`): Reason. Wayland gives an app no way to hand the keyboard back
   to the one it took it from, so there Settings' pages with boxes open in the Settings window (`SettingsPage`) and the
   panel's search, Tasks, the poll editor and the rest ask in the quick entry popup. X11 (XWayland, the default) has it.
+- **The keyboard's light on Windows** (`IKeyboardLight`, the `media.keylight` dial): Reason. Windows has no API for it;
+  each maker's keyboard has a tool of its own.
+- **Night Shift on Windows and Linux** (`INightShift`, `display.nightshift`): Reason on Windows, whose Night light has no
+  setting an app may change (as Focus); Gap on Linux, where GNOME's and KDE's night lights each have a setting of their own.
+- **Back to the last app on Windows and Linux** (`IAppSwitcher`, `snap.lastapp`): Reason on Windows, which brings another
+  app forward only for the one in front or the one given the last input, which a phone's key or a slide never is (never
+  rounded); Gap on Linux under X11 (EWMH's `_NET_ACTIVE_WINDOW`, as a pager asks), Reason under Wayland.
+- **Rewriting the selection on Windows and Linux** (`ISelectedText`, `translation.rewrite`): Gap. UI Automation's
+  TextPattern and AT-SPI's Text both give the selection; only the Mac's is built.
 - **Magic Mouse gestures on Windows** (`ITouchSource.ReadsMagicMouse`): Reason. Windows' Magic Mouse driver hands an
   app scrolls, never the fingers on its back.
 - **Trackpad gestures on Linux** (`ITouchSource`): Reason. Under Wayland no app is given a touchpad's fingers (libinput
@@ -861,6 +870,24 @@ here is a gap nobody wrote down: add it.
   only while the slide lasts, never past `Longest`), and its corners never wait for Tap to click off, as its back
   doesn't tap a click.
   `TouchSection` lists each edge and corner, each set beneath it (a dial, or an action each way; a corner's action).
+
+## Actions for gestures (the keyboard's light, Night Shift, the last app, rewriting)
+
+- **Each over a platform service of its own**, taken as `IEnumerable<>` and offered only where the head has one: the
+  keyboard's light is the Media chip's dial `media.keylight` (`IKeyboardLight`: `MacKeyboardLight`, CoreBrightness's
+  `KeyboardBrightnessClient`, turning its automatic dimming off as the keys do; `LinuxKeyboardLight`, UPower's
+  `KbdBacklight`), Night Shift the Display chip's `display.nightshift` (`INightShift`: `MacNightShift`, CoreBrightness's
+  `CBBlueLightClient`, lit while it's on), back to the last app Snap's `snap.lastapp` (`IAppSwitcher`: `MacAppSwitcher`,
+  the workspace's activation news with Notcho never counted, and `NSRunningApplication.activate`, never a posted ⌘Tab),
+  and the next display is Snap's own `snap.layout` with `NextDisplay`. CoreBrightness is private, looked up by name at
+  run time: where a class isn't there, the action isn't offered.
+- **Rewriting the selection** (`translation.rewrite`, the Translation chip's, a `style` of `Concise` or `Professional`,
+  stored by name) reads what's picked through the system's accessibility (`ISelectedText`: `MacSelectedText`, the focused
+  control's `AXSelectedText`, never a secure field, nothing while Secure Keyboard Entry is on), never by copying it, sends
+  it to the Assistant's service (`IAiChat`) with `RewriteRules` (tested: the text is never a request, the answer read as
+  the text alone, ending as the original did, at most `MostText`), and pastes the answer over it through `ITextInserter`
+  with the clipboard put back, only while the same text is still picked; else the answer is left on the clipboard. Only
+  from a press. Nothing picked or written goes into `Usage` (`translation.rewrite`, timed, with the style) or the log.
 
 ## Quick buttons
 
