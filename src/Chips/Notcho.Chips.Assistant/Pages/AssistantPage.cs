@@ -36,7 +36,6 @@ sealed class AssistantPage : ChipSettingsPage
     readonly ScreenTools? screen;
     /// <summary>What the screen's tools need the system to allow, asked for in their section.</summary>
     readonly IReadOnlyList<IChipPermission> screenPermissions;
-    readonly ScreenDrivePermission drivePermission;
     readonly AssistantPageLocalized l;
     readonly ILauncher launcher;
     /// <summary>The person's own instructions and saved prompts.</summary>
@@ -58,6 +57,8 @@ sealed class AssistantPage : ChipSettingsPage
     // The service's form: what's typed in it is saved by Save, Return or Done, never as it's typed.
     static readonly SettingsForm form = new();
 
+    readonly Notcho.Services.Deck.IPressBindings presses;
+
     public AssistantPage(
         AssistantSettings settings,
         AiClients clients,
@@ -73,12 +74,13 @@ sealed class AssistantPage : ChipSettingsPage
         ScreenControlsPermission controlsPermission,
         AssistantPageLocalized l,
         AssistantPromptsSections prompts,
-        ScreenDrivePermission drivePermission,
         AssistantCostsSection costs,
-        ILauncher launcher)
+        ILauncher launcher,
+        Notcho.Services.Deck.IPressBindings presses)
     {
         this.launcher = launcher;
         this.costs = costs;
+        this.presses = presses;
         this.prompts = prompts;
         this.screen = sources.OfType<ScreenTools>().FirstOrDefault(s => s.IsSupported);
         this.screenPermissions = [seePermission, controlsPermission];
@@ -86,7 +88,6 @@ sealed class AssistantPage : ChipSettingsPage
         this.speech = speech;
         this.speechPlace = speechPlace;
         this.voice = voice;
-        this.drivePermission = drivePermission;
         this.settings = settings;
         this.clients = clients;
         this.copilot = copilot;
@@ -411,14 +412,7 @@ sealed class AssistantPage : ChipSettingsPage
                 this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), this.page.RebuildPage);
             }));
         }
-        var mac = OperatingSystem.IsMacOS();
-        var current = this.voice.Binding;
-        var chips = this.voice.Bindings.Select(b => Chip(b.DisplayName(mac), () =>
-        {
-            this.settings.AssistantVoiceKey = b.Name;
-            this.page.RebuildPage();
-        }, b == current, Ui.Purple));
-        section.Cells.Add(Captioned(this.l.VoiceKey, ChipRows(chips)));
+        section.Cells.Add(KeysRow.Picker(this.presses, this.l.VoiceKey, AssistantVoiceDeckActions.TalkId, this.page.RebuildPage, tint: Ui.Purple));
         section.Cells.Add(Switch(this.l.VoiceSpeaks, "speaker.wave.2.fill", Ui.Blue, this.settings.AssistantVoiceSpeaks, value => this.settings.AssistantVoiceSpeaks = value));
         // One choice for everything that listens and everything that speaks, kept with the engine: shown here, picked there.
         if (this.speech.CanPickInput)
@@ -842,30 +836,14 @@ sealed class AssistantPage : ChipSettingsPage
                 this.SetWrite(screen.Id, value);
                 this.page.RebuildPage();
             });
-        if (on && acting && screen.CanDrive)
-        {
-            var drive = Switch(this.l.ScreenDrive, "cursorarrow.click", Ui.Orange, this.settings.AssistantScreenDrive, value =>
-            {
-                this.settings.AssistantScreenDrive = value;
-                // Turned on where the system hasn't allowed it yet, its own ask comes with it.
-                if (value && this.drivePermission.IsSupported && !this.drivePermission.IsAuthorized)
-                    _ = this.drivePermission.RequestAsync();
-                this.page.RebuildPage();
-            });
-            drive.Description = this.l.ScreenDriveNote;
-            section.Cells.Add(drive);
-        }
             changes.Description = this.l.ScreenActNote;
             section.Cells.Add(changes);
         }
         sections.Add(section);
         if (on && this.ToolsSection(screen, this.l.ScreenToolsTitle, writing: acting, notes: null) is { } tools)
             sections.Add(tools);
-        IReadOnlyList<IChipPermission> permissions = acting && this.settings.AssistantScreenDrive && screen.CanDrive
-            ? [.. this.screenPermissions, this.drivePermission]
-            : this.screenPermissions;
-        if (on && permissions.Any(p => p.IsSupported))
-            sections.Add(PermissionsSection(permissions, this.l.ScreenPermissionsFooter, () => this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(2), this.page.RebuildPage)));
+        if (on && this.screenPermissions.Any(p => p.IsSupported))
+            sections.Add(PermissionsSection(this.screenPermissions, this.l.ScreenPermissionsFooter, () => this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(2), this.page.RebuildPage)));
         if (on)
             sections.Add(this.ScreenWorkSection(screen));
         if (on)

@@ -19,12 +19,12 @@ namespace Notcho.Services;
 /// </remarks>
 public sealed class OnAirService : IChipLifecycle, ILowerThird
 {
-    public const string LowerThirdKeyOwner = "OnAir.LowerThird";
-    public const string BrbKeyOwner = "OnAir.Brb";
+    /// <summary>The cards' actions, which their keys press: saved in deck layouts and bindings, never renamed.</summary>
+    public const string LowerThirdId = "onair.lowerthird";
+    public const string BrbId = "onair.brb";
 
     readonly OnAirSettings settings;
     readonly IDesktopWidgetWindows? platform;
-    readonly IGlobalKey? keys;
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
     readonly OnAirServiceLocalized l;
@@ -36,12 +36,11 @@ public sealed class OnAirService : IChipLifecycle, ILowerThird
     IDispatcherTimer? ticker;
 
     /// <param name="bubbles">The camera bubble (the Mirror's), offered on the tab beside the cards; none without one.</param>
-    public OnAirService(OnAirSettings settings, IEnumerable<IDesktopWidgetWindows> platforms, IEnumerable<IGlobalKey> keys, IDispatcher dispatcher, Notcho.Services.OnAirServiceLocalized l, TimeProvider? time = null, IEnumerable<ICameraBubble>? bubbles = null)
+    public OnAirService(OnAirSettings settings, IEnumerable<IDesktopWidgetWindows> platforms, IDispatcher dispatcher, Notcho.Services.OnAirServiceLocalized l, TimeProvider? time = null, IEnumerable<ICameraBubble>? bubbles = null)
     {
         this.Bubble = bubbles?.FirstOrDefault(b => b.IsSupported);
         this.settings = settings;
         this.platform = platforms.FirstOrDefault();
-        this.keys = keys.FirstOrDefault();
         this.dispatcher = dispatcher;
         this.l = l;
         this.time = time ?? TimeProvider.System;
@@ -49,13 +48,6 @@ public sealed class OnAirService : IChipLifecycle, ILowerThird
 
     /// <summary>This computer can float the cards over its apps.</summary>
     public bool IsSupported => this.platform != null;
-
-    /// <summary>The head can watch a shortcut in other apps.</summary>
-    public bool CanWatchKeys => this.keys is { CanWatchShortcuts: true };
-
-    /// <summary>A shortcut another feature watches, so Settings doesn't offer it to <paramref name="owner"/>.</summary>
-    public bool KeyTaken(string shortcut, string owner)
-        => this.keys?.Watched.Any(w => w.Key != owner && KeyShortcuts.Normalise(w.Value) == KeyShortcuts.Normalise(shortcut)) == true;
 
     /// <summary>The camera bubble, for the tab; null where there's none.</summary>
     public ICameraBubble? Bubble { get; }
@@ -76,17 +68,12 @@ public sealed class OnAirService : IChipLifecycle, ILowerThird
         this.Bubble?.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
         if (this.platform == null)
             return Task.CompletedTask;
-        if (this.keys != null)
-            this.keys.Changed += this.OnKey;
         this.settings.Changed += (_, name) => this.dispatcher.Dispatch(() => this.OnSetting(name));
-        this.WatchKeys();
         return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken ct)
     {
-        this.keys?.Stop(LowerThirdKeyOwner);
-        this.keys?.Stop(BrbKeyOwner);
         this.dispatcher.Dispatch(() =>
         {
             this.HideLowerThird();
@@ -97,8 +84,6 @@ public sealed class OnAirService : IChipLifecycle, ILowerThird
 
     void OnSetting(string name)
     {
-        if (name is nameof(OnAirSettings.OnAirLowerThirdKey) or nameof(OnAirSettings.OnAirBrbKey))
-            this.WatchKeys();
         // What a card shows changed while it's up: it's made again, as it's sized to its words.
         if (name is nameof(OnAirSettings.OnAirName) or nameof(OnAirSettings.OnAirTitle) or nameof(OnAirSettings.OnAirSide) or nameof(OnAirSettings.OnAirColour) && this.LowerThirdShown)
         {
@@ -114,32 +99,6 @@ public sealed class OnAirService : IChipLifecycle, ILowerThird
         // What the tab shows of them.
         if (name is nameof(OnAirSettings.OnAirName) or nameof(OnAirSettings.OnAirTitle) or nameof(OnAirSettings.OnAirColour) or nameof(OnAirSettings.OnAirBrbMessage) or nameof(OnAirSettings.OnAirBrbMinutes))
             this.Changed?.Invoke(this, EventArgs.Empty);
-    }
-
-    void WatchKeys()
-    {
-        if (this.keys is not { CanWatchShortcuts: true } global)
-            return;
-        Watch(global, LowerThirdKeyOwner, this.settings.OnAirLowerThirdKey);
-        Watch(global, BrbKeyOwner, this.settings.OnAirBrbKey);
-    }
-
-    static void Watch(IGlobalKey global, string owner, string key)
-    {
-        if (KeyShortcuts.Normalise(key) is { } shortcut)
-            global.Watch(owner, shortcut);
-        else
-            global.Stop(owner);
-    }
-
-    void OnKey(object? sender, GlobalKeyEventArgs e)
-    {
-        if (e.Event != GlobalKeyEvent.Down)
-            return;
-        if (e.Owner == LowerThirdKeyOwner)
-            this.dispatcher.Dispatch(this.ToggleLowerThird);
-        else if (e.Owner == BrbKeyOwner)
-            this.dispatcher.Dispatch(() => this.ToggleBrb(null));
     }
 
     public void ToggleLowerThird()

@@ -190,11 +190,13 @@ public sealed class CaptureAiToolsTests : IDisposable
         var l = new CaptureQuickToolsLocalized(Strings.For<CaptureQuickTools>());
         var chip = new CaptureChipLocalized(Strings.For<CaptureChip>());
         var actions = new CaptureDeckActions(rig.Capture, rig.Notches, l, chip).Actions.ToList();
-        Assert.Equal(["capture.area", "capture.window", "capture.screen"], actions.Select(a => a.Id));
+        Assert.Equal(["capture.area", "capture.window", "capture.screen", "capture.record", "capture.text", "capture.colour"], actions.Select(a => a.Id));
         var quick = new CaptureQuickTools(rig.Capture, l, chip).Tools.Select(t => t.Id).ToHashSet();
-        Assert.All(actions, a => Assert.Contains(a.Id, quick));
+        Assert.All(actions.Where(a => a.IsAvailable), a => Assert.Contains(a.Id, quick));
+        // Every one is taken on the way up, as Capture's key always took it.
+        Assert.All(actions, a => Assert.Equal(DeckPressStyle.TapOnUp, a.PressStyle(new Notcho.Deck.DeckKey { Id = "k", ActionId = a.Id })));
 
-        Assert.All(actions, a =>
+        Assert.All(actions.Where(a => a.Id is "capture.area" or "capture.window" or "capture.screen"), a =>
         {
             Assert.False(DeckAiRules.IsListed(a));
             Assert.Equal(DeckAiRefusal.OwnTool, DeckAiRules.Refusal(a, isOn: false));

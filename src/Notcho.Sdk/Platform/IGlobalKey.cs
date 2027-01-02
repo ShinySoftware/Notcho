@@ -47,6 +47,13 @@ public interface IGlobalKey
     bool CanWatchShortcuts => false;
 
     /// <summary>
+    /// What an owner's key does, in the person's words, for a head that shows it (the desktop's shortcuts dialog under
+    /// Wayland): said before <see cref="Watch"/> by an owner whose name means nothing to a person (a binding's
+    /// <c>Press.b-3</c>). Nothing elsewhere.
+    /// </summary>
+    void Describe(string owner, string description) { }
+
+    /// <summary>
     /// The desktop binds the keys itself rather than Notcho seeing them (Linux under Wayland, through the portal's
     /// GlobalShortcuts): the key Notcho asks for is only a suggestion, the desktop shows its own dialog to confirm it or pick
     /// another, and it's changed in the desktop's settings from then on. Esc and other keys pressed while one is held

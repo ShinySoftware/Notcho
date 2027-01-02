@@ -22,8 +22,11 @@ sealed class DrawPage : ChipSettingsPage
 
     readonly DrawSettings settings;
 
-    public DrawPage(DrawService draw, DrawSettings settings, DrawPageLocalized l)
+    readonly Notcho.Services.Deck.IPressBindings presses;
+
+    public DrawPage(DrawService draw, DrawSettings settings, DrawPageLocalized l, Notcho.Services.Deck.IPressBindings presses)
     {
+        this.presses = presses;
         this.draw = draw;
         this.settings = settings;
         this.l = l;
@@ -225,20 +228,13 @@ sealed class DrawPage : ChipSettingsPage
         return section;
     }
 
-    /// <summary>An owner's key: None, then every key the head offers that nobody else has.</summary>
+    /// <summary>An owner's key, from the one store of bindings: None, then every key the head offers that nobody else has.</summary>
     void AddKey(TableSection section, string owner)
     {
-        var mac = OperatingSystem.IsMacOS();
-        var current = KeyBinding.Find(this.draw.KeyFor(owner));
-        var taken = this.draw.TakenFrom(owner);
-        var chips = this.draw.Bindings
-            .Where(b => b == current || !taken.Contains(b.Name))
-            .Select(b => Chip(b.DisplayName(mac), () => this.Changed(() => this.draw.SetKey(owner, b.Name)), b == current, Ui.Blue))
-            .Prepend(Chip(this.l.KeyOff, () => this.Changed(() => this.draw.SetKey(owner, "")), current == null, Ui.Blue))
-            .ToList();
-        section.Cells.Add(Captioned(this.l.Key, ChipRows(chips)));
-        if (current != null && taken.Contains(current.Name))
-            section.Cells.Add(new LabelCell { Title = this.l.TakenFormat(current.DisplayName(mac)), IconSource = Ui.SymbolSource("exclamationmark.triangle.fill", 16, Ui.Orange), IsSelectable = false });
+        var (action, parameter, value) = owner == DrawService.ClearOwner
+            ? (DrawActions.ClearId, (string?)null, (string?)null)
+            : (DrawActions.ToolId, DrawActions.ToolParameter, owner[(DrawService.KeyOwner("").Length)..]);
+        section.Cells.Add(KeysRow.Picker(this.presses, this.l.Key, action, () => this.page.RebuildPage(), parameter: parameter, value: value));
     }
 
     /// <summary>A change that adds, removes or reshapes cells: the page is built again after it.</summary>

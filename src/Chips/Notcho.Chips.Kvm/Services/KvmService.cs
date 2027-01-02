@@ -4,6 +4,8 @@ using Microsoft.Extensions.Logging;
 using Notcho.Deck;
 using Notcho.Platform;
 
+using Notcho.Services.Deck;
+
 namespace Notcho.Services;
 
 /// <summary>
@@ -49,6 +51,12 @@ public sealed class KvmService : IChipLifecycle, IDisposable
     /// <summary>This computer's displays: the snapper's, or the head's layout where it has no snapper (Linux).</summary>
     readonly Func<IReadOnlyList<SnapDisplay>>? displays;
     readonly IGlobalKey? keys;
+    /// <summary>
+    /// Where its shortcuts are: bindings of <c>kvm.home</c>, <c>kvm.next</c> and <c>kvm.lock</c>, which it catches itself
+    /// (<see cref="DeckAction.CatchesOwnKeys"/>): in the capture's handler while it drives, so they work whatever the other
+    /// computer is doing, and Next and Lock through its own watch at home.
+    /// </summary>
+    readonly IPressBindings? presses;
     readonly IDispatcher dispatcher;
     readonly GuideMarks? guide;
     readonly ClipboardService clipboard;
@@ -93,8 +101,10 @@ public sealed class KvmService : IChipLifecycle, IDisposable
         IEnumerable<IFileDrag> drags,
         IEnumerable<IComputerFiles> files,
         ILogger<KvmService> logger,
-        GuideMarks? guide = null)
+        GuideMarks? guide = null,
+        IPressBindings? presses = null)
     {
+        this.presses = presses;
         this.clipboard = clipboard;
         this.drag = drags.FirstOrDefault();
         this.files = files.FirstOrDefault();
@@ -223,13 +233,16 @@ public sealed class KvmService : IChipLifecycle, IDisposable
         if (!this.IsSupported)
             return Task.CompletedTask;
         this.ReadKeys();
-        this.settings.Changed += (_, key) =>
+        this.settings.Changed += (_, _) => this.Refresh();
+        if (this.presses != null)
         {
-            this.ReadKeys();
-            if (key is nameof(KvmSettings.KvmNextKey) or nameof(KvmSettings.KvmLockKey))
+            this.presses.Changed += (_, _) =>
+            {
+                this.ReadKeys();
                 this.WatchKeys();
-            this.Refresh();
-        };
+                this.Refresh();
+            };
+        }
         this.pairing.Changed += (_, _) =>
         {
             this.AskForScreens();
@@ -281,10 +294,13 @@ public sealed class KvmService : IChipLifecycle, IDisposable
 
     void ReadKeys()
     {
-        this.homeKey = this.settings.KvmHomeKey;
-        this.nextKey = this.settings.KvmNextKey;
-        this.lockKey = this.settings.KvmLockKey;
+        this.homeKey = this.KeyOf(KvmActions.Home);
+        this.nextKey = this.KeyOf(KvmActions.Next);
+        this.lockKey = this.KeyOf(KvmActions.Lock);
     }
+
+    /// <summary>An action's first shortcut that's on, or empty for none.</summary>
+    string KeyOf(string actionId) => this.presses?.KeysFor(actionId).FirstOrDefault(b => b.On && b.Trigger == PressTriggers.Shortcut)?.Place ?? "";
 
     /// <summary>Next and Lock watched at home too, where the capture isn't running to catch them.</summary>
     void WatchKeys()

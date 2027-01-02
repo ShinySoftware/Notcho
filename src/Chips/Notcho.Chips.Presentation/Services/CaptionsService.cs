@@ -29,8 +29,6 @@ namespace Notcho.Services;
 [Singleton(AsSelf = true)]
 sealed class CaptionsService : IVoiceInput
 {
-    /// <summary>Captions' name for their shortcut with <see cref="IGlobalKey"/>: Presentation's, as one of its keys.</summary>
-    public const string KeyOwner = "Presentation.Captions";
 
     /// <summary>Get started's step, done once captions first show a phrase (stored: never renamed).</summary>
     public const string ShownStep = "presentation.captions";

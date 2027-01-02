@@ -42,8 +42,6 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
     readonly NotchoPlate plate;
     readonly ChipRegistry chips;
     readonly ILauncher launcher;
-    /// <summary>The keys Notcho can watch from other apps, for the menu's shortcut; null on a head without them.</summary>
-    readonly IGlobalKey? globalKey;
     /// <summary>The release the Update section was built for, so only a different one builds the page again.</summary>
     string? shownUpdate;
     /// <summary>What an automatic update was waiting on when the page was built, so a change says so.</summary>
@@ -63,7 +61,6 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
         this.plate = services.GetRequiredService<NotchoPlate>();
         this.chips = services.GetRequiredService<ChipRegistry>();
         this.launcher = services.GetRequiredService<ILauncher>();
-        this.globalKey = services.GetServices<IGlobalKey>().FirstOrDefault();
     }
 
     /// <summary>The page to show for one of Notcho's ids: General for About, which is part of General now, and for one that isn't a page.</summary>
@@ -315,19 +312,9 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
         var menu = Switch(this.l.MenuButton, "square.grid.3x3", Ui.Yellow, settings.NotchMenuButton, v => settings.NotchMenuButton = v);
         menu.Description = this.l.MenuButtonNote;
         section.Cells.Add(menu);
-        if (this.globalKey is { CanWatchShortcuts: true } keys)
-        {
-            var mac = OperatingSystem.IsMacOS();
-            List<(string Value, string Text)> choices = [("", this.l.MenuKeyNone)];
-            choices.AddRange(AppSettings.NotchMenuKeyChoices.Select(k => (k, KeyShortcuts.Parse(k) is { } shortcut ? KeyShortcuts.Label(shortcut, mac) : k)));
-            section.Cells.Add(ChoiceCell(this.l.MenuKey, "keyboard", Ui.Purple, choices, settings.NotchMenuKey, value =>
-            {
-                settings.NotchMenuKey = value;
-                // The system has to let Notcho see keys pressed in other apps first.
-                if (value != "" && !keys.IsTrusted)
-                    keys.RequestTrust();
-            }));
-        }
+        // The shortcut is a binding of notch.menu, as every key is, kept in the one store.
+        if (this.services.GetService<Presses>() is { HasShortcuts: true } presses)
+            section.Cells.Add(KeysRow.Picker(presses, this.l.MenuKey, CoreDeckActions.MenuId, this.host.RebuildPage, held: false, shortcuts: AppSettings.NotchMenuKeyChoices, tint: Ui.Purple));
         section.Cells.Add(Switch(this.l.NotchSounds, "speaker.wave.2.fill", Ui.Purple, settings.NotchSounds, v => settings.NotchSounds = v));
         section.Cells.Add(Switch(this.l.ShowNewSong, "music.note", Ui.Red, settings.ShowTrackChanges, v => settings.ShowTrackChanges = v));
         section.Cells.Add(Switch(this.l.ShowVolumeChanges, "speaker.wave.2.fill", Ui.Pink, settings.ShowVolumeHud, v => settings.ShowVolumeHud = v));

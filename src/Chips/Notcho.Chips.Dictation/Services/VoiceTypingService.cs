@@ -53,14 +53,14 @@ public sealed class VoiceTypingService : IVoiceInput
     static readonly TimeSpan PreviewEvery = TimeSpan.FromSeconds(1);
     /// <summary>Past this much audio, the words so far stop being worked out again: it would take too long each time.</summary>
     const int PreviewLongest = 16000 * 2 * 90;
-    /// <summary>Dictation's name for its key with <see cref="IGlobalKey"/>, which watches other chips' keys too.</summary>
-    public const string KeyOwner = "Dictation";
     /// <summary>A quarter of a second of 16 kHz, 16-bit audio: less isn't worth sending.</summary>
     const int ShortestAudio = 16000 * 2 / 4;
     /// <summary>Room for the first fifteen seconds of audio up front, so a short dictation never regrows its buffer.</summary>
     const int AudioStartsAt = 16000 * 2 * 15;
 
     readonly IGlobalKey? key;
+    /// <summary>Where Dictation's keys are: bindings of <see cref="TalkId"/>. Null in tests that don't need them.</summary>
+    readonly IPressBindings? presses;
     readonly ITextInserter? inserter;
     readonly SpeechToText speech;
     readonly VoiceInputs voiceInputs;
@@ -108,8 +108,10 @@ public sealed class VoiceTypingService : IVoiceInput
         ILogger<VoiceTypingService> logger,
         VoiceInputs voiceInputs,
         Notcho.Services.VoiceTypingServiceLocalized l,
-        GuideMarks? guide = null)
+        GuideMarks? guide = null,
+        IPressBindings? presses = null)
     {
+        this.presses = presses;
         this.voiceInputs = voiceInputs;
         this.guide = guide;
         this.key = keys.FirstOrDefault();
@@ -122,6 +124,9 @@ public sealed class VoiceTypingService : IVoiceInput
         this.l = l;
     }
 
+    /// <summary>Dictation is turned on in Settings: its keys are watched.</summary>
+    public bool IsOn => this.settings.VoiceTypingOn;
+
     /// <summary>The platform can dictate into other apps.</summary>
     public bool IsSupported => this.key != null && this.inserter != null;
 
@@ -131,11 +136,11 @@ public sealed class VoiceTypingService : IVoiceInput
     /// <summary>Asks for what <see cref="IsTrusted"/> needs.</summary>
     public void RequestTrust() => this.key?.RequestTrust();
 
-    /// <summary>Watching for the key now (on, and allowed).</summary>
-    public bool IsWatching => this.key?.Watched.ContainsKey(KeyOwner) == true;
+    /// <summary>Dictation's held action, which its keys press.</summary>
+    public const string TalkId = "dictation.talk";
 
-    /// <summary>The keys the platform offers.</summary>
-    public IReadOnlyList<KeyBinding> Bindings => (this.key?.Bindings ?? []).Select(KeyBinding.Find).OfType<KeyBinding>().ToList();
+    /// <summary>One of <c>dictation.talk</c>'s keys is watched now (on, and allowed).</summary>
+    public bool IsWatching => this.presses?.KeysFor(TalkId).Any(b => this.presses.IsWatching(b.Id)) == true;
 
     /// <summary>
     /// The desktop binds the key, not Notcho (Linux under Wayland): the key picked is only a suggestion, confirmed or changed
@@ -144,10 +149,10 @@ public sealed class VoiceTypingService : IVoiceInput
     public bool DesktopBindsKey => this.key?.DesktopBindsKeys == true;
 
     /// <summary>The key the desktop has bound for Dictation, as it describes it, where <see cref="DesktopBindsKey"/>; null until it says.</summary>
-    public string? DesktopTrigger => this.key?.DesktopTrigger(KeyOwner);
+    public string? DesktopTrigger => this.presses?.KeysFor(TalkId).FirstOrDefault(b => b.On) is { } first ? this.presses.DesktopTrigger(first.Id) : null;
 
-    /// <summary>The key in use.</summary>
-    public KeyBinding Binding => KeyBinding.Resolve(this.settings.VoiceTypingKey, this.key?.Bindings ?? []);
+    /// <summary>The key held to dictate, as it's shown; null when none is bound.</summary>
+    public string? KeyLabel => this.presses?.FirstKeyLabel(TalkId, OperatingSystem.IsMacOS());
 
     public VoiceTypingState State { get; private set; }
 
@@ -251,21 +256,18 @@ public sealed class VoiceTypingService : IVoiceInput
 
     InsertMethod Method => Enum.TryParse<InsertMethod>(this.settings.VoiceTypingInsert, out var method) ? method : InsertMethod.Paste;
 
-    /// <summary>Watches for the key while Dictation is on, and follows Settings from then on.</summary>
+    /// <summary>
+    /// Follows Settings from now: turned off, a dictation going is called off; turned on, the microphone is asked for.
+    /// Its key is a binding of <c>dictation.talk</c>, watched by Notcho's presses while Dictation is on.
+    /// </summary>
     public void Start()
     {
         if (this.started || !this.IsSupported)
             return;
         this.started = true;
-        // Esc comes to every owner; the rest only for Dictation's own key.
-        this.key!.Changed += (_, e) =>
-        {
-            if (e.Owner == KeyOwner)
-                this.OnKey(e.Event);
-        };
         this.settings.Changed += (_, name) =>
         {
-            if (name is nameof(DictationSettings.VoiceTypingOn) or nameof(DictationSettings.VoiceTypingKey))
+            if (name is nameof(DictationSettings.VoiceTypingOn))
                 this.Follow();
             else if (name is nameof(DictationSettings.VoiceTypingDoubleTap))
                 this.gesture.DoubleTap = this.settings.VoiceTypingDoubleTap;
@@ -275,69 +277,17 @@ public sealed class VoiceTypingService : IVoiceInput
     }
 
     /// <summary>
-    /// Watching while on, on the key Settings has. Not allowed yet: asked again whenever Settings is opened on it
-    /// (<see cref="Follow"/> is public for that), as the system says nothing when Accessibility is turned on.
+    /// Watching while on. Not allowed yet: asked again whenever Settings is opened on it (public for that), as the system
+    /// says nothing when Accessibility is turned on.
     /// </summary>
     public void Follow()
     {
-        if (this.key == null)
-            return;
         if (!this.settings.VoiceTypingOn)
-        {
             this.Cancel();
-            this.key.Stop(KeyOwner);
-            this.Changed?.Invoke(this, EventArgs.Empty);
-            return;
-        }
-        var watching = this.key.Watch(KeyOwner, this.Binding.Name);
-        this.logger.LogInformation("Dictation on {Key}: {Watching}", this.Binding.Name, watching ? "watching" : "not allowed yet");
-        if (watching)
+        this.presses?.Follow();
+        if (this.settings.VoiceTypingOn && this.IsWatching)
             _ = this.speech.Audio.RequestAccess();
         this.Changed?.Invoke(this, EventArgs.Empty);
-    }
-
-    void OnKey(GlobalKeyEvent e)
-    {
-        this.logger.LogDebug("Dictation key {Event} while {State}", e, this.State);
-        var now = this.time.GetUtcNow();
-        switch (e)
-        {
-            case GlobalKeyEvent.Down:
-                this.Act(this.gesture.Down(now));
-                break;
-            case GlobalKeyEvent.Up:
-                this.Act(this.gesture.Up(now));
-                break;
-            case GlobalKeyEvent.Escape when this.State == VoiceTypingState.Listening:
-                this.gesture.Reset();
-                this.Cancel();
-                break;
-            // ⌥ held for ⌥E, Ctrl for Ctrl+C: a shortcut, not dictation.
-            case GlobalKeyEvent.OtherKey when this.State == VoiceTypingState.Listening && !this.gesture.IsHandsFree:
-                this.gesture.Reset();
-                this.Cancel();
-                break;
-        }
-    }
-
-    void Act(PushToTalkAction action)
-    {
-        switch (action)
-        {
-            case PushToTalkAction.Start:
-                _ = this.BeginAsync();
-                break;
-            case PushToTalkAction.Finish:
-                _ = this.FinishAsync();
-                break;
-            case PushToTalkAction.Cancel:
-                this.Cancel();
-                break;
-            case PushToTalkAction.HandsFree:
-                // The second tap: listen until the next press, from now.
-                _ = this.BeginAsync();
-                break;
-        }
     }
 
     async Task BeginAsync()

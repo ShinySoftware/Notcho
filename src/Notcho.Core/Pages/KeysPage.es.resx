@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Teclas y gestos</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>teclas, atajos, teclado, pulsar, mantener</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Todas las teclas y atajos que hacen algo en Notcho, desde cualquier app, en una sola lista.</value>
+  </data>
+  <data name="AccessTitle" xml:space="preserve">
+    <value>Acceso</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Las teclas necesitan Accesibilidad</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Notcho solo ve las teclas pulsadas en otras apps cuando el sistema lo permite.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Permitir…</value>
+  </data>
+  <data name="KeysTitle" xml:space="preserve">
+    <value>Teclas y atajos</value>
+  </data>
+  <data name="KeysFooter" xml:space="preserve">
+    <value>Cada uno funciona desde cualquier app. La página de cada función también muestra y cambia sus teclas.</value>
+  </data>
+  <data name="NoKeys" xml:space="preserve">
+    <value>Aún no hay teclas</value>
+  </data>
+  <data name="NotHere" xml:space="preserve">
+    <value>No está en este ordenador</value>
+  </data>
+  <data name="TurnedOff" xml:space="preserve">
+    <value>Desactivada</value>
+  </data>
+  <data name="WaitsForFeatureFormat" xml:space="preserve">
+    <value>{0}: no está activado</value>
+  </data>
+  <data name="TakenElsewhere" xml:space="preserve">
+    <value>Otra función tiene esta tecla</value>
+  </data>
+  <data name="WaitsForAccess" xml:space="preserve">
+    <value>Esperando Accesibilidad</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Activada</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="HeldKey" xml:space="preserve">
+    <value>Mantenida sola</value>
+  </data>
+  <data name="Hold" xml:space="preserve">
+    <value>Atajo con</value>
+  </data>
+  <data name="ShortcutKey" xml:space="preserve">
+    <value>Y la tecla</value>
+  </data>
+  <data name="AddTitle" xml:space="preserve">
+    <value>Añadir una tecla</value>
+  </data>
+  <data name="AddFooter" xml:space="preserve">
+    <value>Todo lo que hace Notcho puede tener una tecla: elige qué hace y luego la tecla.</value>
+  </data>
+  <data name="AddKey" xml:space="preserve">
+    <value>Añadir una tecla…</value>
+  </data>
+  <data name="Group" xml:space="preserve">
+    <value>Función</value>
+  </data>
+  <data name="Action" xml:space="preserve">
+    <value>Hace</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+</root>

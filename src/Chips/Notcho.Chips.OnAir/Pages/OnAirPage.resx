@@ -116,8 +116,4 @@
     <value>Show or hide each card from any app.</value>
     <comment>Footer</comment>
   </data>
-  <data name="NoKey" xml:space="preserve">
-    <value>None</value>
-    <comment>No shortcut</comment>
-  </data>
 </root>

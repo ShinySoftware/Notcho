@@ -99,6 +99,7 @@ public sealed class PresentationChip : NotchoChip
         chip.Notch<CaptionsNotch>();
         chip.Services.AddSingleton<CaptionsLifecycle>();
         chip.Lifecycle<CaptionsLifecycle>();
+        chip.PressMigration<CaptionsPressMigration>();
     }
 }
 

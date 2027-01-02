@@ -55,7 +55,7 @@ public sealed class DictationChip : NotchoChip
             .DoItSettings<DictationChipLocalized>(l => l.GuideChooseEngine, DictationPage.PageId));
         chip.GuideStep(DictationGuide.Dictated, GuideGoals.Dictation, s => s
             .Order(3)
-            .Title<DictationChipLocalized>((l, sp) => l.GuideFirstFormat(sp.GetRequiredService<VoiceTypingService>().Binding.DisplayName(OperatingSystem.IsMacOS())))
+            .Title<DictationChipLocalized>((l, sp) => l.GuideFirstFormat(sp.GetRequiredService<VoiceTypingService>().KeyLabel ?? KeyBinding.Default(OperatingSystem.IsMacOS()).DisplayName(OperatingSystem.IsMacOS())))
             .Detail<DictationChipLocalized>(l => l.GuideFirstDetail)
             .AvailableWhen(Dictates));
         chip.SettingsPage<DictationPage>();
@@ -63,6 +63,7 @@ public sealed class DictationChip : NotchoChip
         chip.Services.AddSingleton<ISpeechSettingsHome, DictationSpeechHome>();
         chip.Item<DictationItem>();
         chip.DeckActions<DictationDeckActions>();
+        chip.PressMigration<DictationPressMigration>();
         chip.QuickTools<DictationQuickTools>();
         chip.Services.AddSingleton<DictationStart>();
         chip.Lifecycle<DictationStart>();

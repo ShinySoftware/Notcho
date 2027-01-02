@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shiny;
 #if DEBUG
 using Microsoft.Extensions.Logging;

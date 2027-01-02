@@ -216,6 +216,27 @@ public sealed class AppSettings : ChipSettings, INotchSettings
     /// <summary>What the closed notch showed by default before 6.0.1.</summary>
     public static readonly IReadOnlyList<string> PeekItemsBefore601 = ["Music", "Weather", "VoiceRecording", "ScreenRecording", "Teleprompter"];
 
+    /// <summary>
+    /// Every way to press an action that isn't a Deck key (<see cref="Notcho.Services.Deck.PressBinding"/>): keys and
+    /// shortcuts, and later quick buttons and gestures, a line of JSON each. Fits this computer's keyboard and trackpad:
+    /// backed up, never synced.
+    /// </summary>
+    public string[] Bindings
+    {
+        get => this.List(nameof(this.Bindings)) ?? [];
+        set => this.Set(nameof(this.Bindings), value);
+    }
+
+    /// <summary>
+    /// Whether every chip's key settings have been carried over to <see cref="Bindings"/> (<c>PressesMigration</c>). Backed up
+    /// with them, so a backup from before them, restored, is carried over again.
+    /// </summary>
+    public bool PressesMoved
+    {
+        get => this.Bool(nameof(this.PressesMoved), false);
+        set => this.Set(nameof(this.PressesMoved), value, notify: false);
+    }
+
     /// <summary>Whether <see cref="SettlePeekItems"/> has run here. This computer's own: never backed up or synced.</summary>
     public bool PeekItemsSettled
     {
@@ -733,7 +754,7 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         nameof(UseHardwareNotch), nameof(NotchLeftWidth), nameof(NotchRightWidth), nameof(NotchWidthsLocked), nameof(NotchExtraHeight),
         nameof(NotchDisplays), nameof(NotchPositionLocked), nameof(NotchPositions), nameof(PanelHeights), nameof(StandInCameraHeight),
         nameof(StandInMinWidth), nameof(DesktopWidgets), nameof(WidgetsOnTop), nameof(PlatePosition), nameof(PlateEdge), nameof(PlateWindowMode), nameof(PlateSize),
-        nameof(SettingsSyncOff)
+        nameof(SettingsSyncOff), nameof(Bindings), nameof(PressesMoved)
     ];
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;

@@ -44,8 +44,10 @@ sealed class SnapDeckActions : IDeckActionSource
         };
         yield return new DeckAction
         {
-            Id = "snap.layout", Name = this.l.SnapWindow, Group = this.l.Snap, Look = Look("expand", null, Blue), Parameters = [layout],
+            Id = SnapService.LayoutId, Name = this.l.SnapWindow, Group = this.l.Snap, Look = Look("expand", null, Blue), Parameters = [layout],
             Available = () => this.snap.IsSupported,
+            // Its shortcuts are watched only while they're turned on in Settings ▸ Snap, as they always were.
+            Pressable = _ => this.snap.KeysOn,
             Run = (k, _) => Done(() => this.snap.Snap(LayoutOf(k))),
             Describe = k => SnapNames.Of(LayoutOf(k), this.names)
         };
@@ -53,5 +55,26 @@ sealed class SnapDeckActions : IDeckActionSource
 
     /// <summary>The key's layout, or the left half for one it can't read.</summary>
     static SnapLayout LayoutOf(Deck.DeckKey key)
-        => Enum.TryParse<SnapLayout>(key.Parameter("layout"), out var layout) ? layout : SnapLayout.LeftHalf;
+        => Enum.TryParse<SnapLayout>(key.Parameter(SnapService.LayoutParameter), out var layout) ? layout : SnapLayout.LeftHalf;
+}
+
+/// <summary>
+/// Every layout's shortcut (<see cref="SnapSettings.SnapKeys"/>, each layout's default where it has no line) as a binding
+/// of <c>snap.layout</c>, whether or not they were turned on: the switch stays Snap's (<see cref="SnapSettings.SnapKeysOn"/>),
+/// and turning it on finds them there as before. What's left says none, so an older Notcho reading a backup has none either.
+/// </summary>
+sealed class SnapPressMigration(SnapSettings settings) : IPressMigration
+{
+    public string ChipId => "snap";
+
+    public IReadOnlyList<string> Settings => [nameof(SnapSettings.SnapKeys)];
+
+    public IEnumerable<MovedBinding> Move(PressKeysHere here)
+    {
+        var shortcuts = settings.Shortcuts;
+        settings.SnapKeys = [.. SnapGeometry.All.Select(l => $"{l}=")];
+        return here.Shortcuts
+            ? SnapGeometry.All.Where(l => shortcuts[l] != null).Select(l => SnapService.Moved(l, shortcuts[l]!)).ToList()
+            : [];
+    }
 }

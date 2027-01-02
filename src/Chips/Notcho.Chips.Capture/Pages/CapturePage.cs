@@ -1,6 +1,7 @@
 using Notcho.Chips;
 using Notcho.Platform;
 using Notcho.Services;
+using Notcho.Services.Deck;
 using Notcho.Views;
 using static Notcho.Chips.SettingsKit;
 using LabelCell = Shiny.Maui.Controls.Cells.LabelCell;
@@ -47,7 +48,7 @@ sealed class CapturePage : ChipSettingsPage
         if (this.keys.IsSupported)
         {
             // Accessibility may have been allowed since: watch for the key now if so.
-            this.keys.Follow();
+            this.keys.Presses.Follow();
             sections.Add(this.KeySection());
         }
         if (this.capture.CanFreeze)
@@ -92,69 +93,56 @@ sealed class CapturePage : ChipSettingsPage
         _ => this.l.FormatHex
     };
 
+    /// <summary>
+    /// The key, from the one store of bindings (<see cref="KeysRow"/>): any of Capture's actions' keys, and what it
+    /// takes. Watched by Notcho's presses; Accessibility asked for where it isn't allowed yet.
+    /// </summary>
     TableSection KeySection()
     {
         var section = Section(this.l.KeyTitle, this.l.KeyFooter);
-        var mac = OperatingSystem.IsMacOS();
+        var presses = this.keys.Presses;
         var current = this.keys.Binding;
-        if (current != null && !this.keys.IsTrusted)
+        if (current != null && !presses.IsTrusted)
         {
             section.Cells.Add(new LabelCell { Title = this.l.NeedsAccessTitle, Description = this.l.NeedsAccess, IconSource = Ui.SymbolSource("lock.fill", 16, Ui.Orange), IsSelectable = false });
             section.Cells.Add(Button(this.l.AllowAccess, () =>
             {
-                this.keys.RequestTrust();
+                presses.RequestTrust();
                 this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(3), () => this.page.RebuildPage());
             }));
         }
-        else if (current != null && this.keys.IsTaken)
+        else if (current != null && presses.IsWatching(current.Id))
         {
-            section.Cells.Add(new LabelCell { Title = this.l.TakenFormat(current.DisplayName(mac)), IconSource = Ui.SymbolSource("exclamationmark.triangle.fill", 16, Ui.Orange), IsSelectable = false });
-        }
-        else if (current != null && this.keys.IsWatching)
-        {
-            section.Cells.Add(new LabelCell { Title = this.l.ReadyFormat(current.DisplayName(mac)), IconSource = Ui.SymbolSource("checkmark.circle.fill", 16, Ui.Green), IsSelectable = false });
+            section.Cells.Add(new LabelCell { Title = this.l.ReadyFormat(current.Label(OperatingSystem.IsMacOS())), IconSource = Ui.SymbolSource("checkmark.circle.fill", 16, Ui.Green), IsSelectable = false });
         }
 
-        // Another owner's key (Dictation's) isn't offered; the one chosen stays, so it's seen chosen.
-        var taken = this.keys.Taken;
-        var offered = this.keys.Bindings.Where(b => b == current || !taken.Contains(b.Name));
-        var chips = offered
-            .Select(b => Chip(b.DisplayName(mac), () => this.Pick(b.Name), b == current, Ui.Blue))
-            .Prepend(Chip(this.l.KeyOff, () => this.Pick(""), current == null, Ui.Blue))
-            .ToList();
-        section.Cells.Add(Captioned(this.l.Key, ChipRows(chips)));
+        // The key's chips are for whatever it takes now (an area screenshot for a new one).
+        section.Cells.Add(KeysRow.Picker(presses, this.l.Key, current?.ActionId ?? CaptureActions.Area, () => this.page.RebuildPage(), tint: Ui.Blue));
 
         var actions = this.keys.Actions;
         if (current != null && actions.Count > 1)
         {
-            var action = this.keys.Action;
             var choices = actions
-                .Select(a => Chip(this.Name(a), () => this.Take(a), a == action, Ui.Blue))
+                .Select(a => Chip(this.Name(a), () => this.Take(a), a == current.ActionId, Ui.Blue))
                 .ToList();
             section.Cells.Add(Captioned(this.l.Takes, ChipRows(choices)));
         }
         return section;
     }
 
-    void Pick(string binding)
+    void Take(string action)
     {
-        this.settings.ScreenshotKey = binding;
+        this.keys.Take(action);
         this.page.RebuildPage();
     }
 
-    void Take(CaptureKeyAction action)
+    string Name(string action) => action switch
     {
-        this.settings.ScreenshotKeyAction = action.ToString();
-        this.page.RebuildPage();
-    }
-
-    string Name(CaptureKeyAction action) => action switch
-    {
-        CaptureKeyAction.Window => this.l.ActionWindow,
-        CaptureKeyAction.Screen => this.l.ActionScreen,
-        CaptureKeyAction.Record => this.l.ActionRecord,
-        CaptureKeyAction.Text => this.l.ActionText,
-        CaptureKeyAction.Colour => this.l.ActionColour,
+        CaptureActions.Window => this.l.ActionWindow,
+        CaptureActions.Screen => this.l.ActionScreen,
+        CaptureActions.Record => this.l.ActionRecord,
+        CaptureActions.Text => this.l.ActionText,
+        CaptureActions.Colour => this.l.ActionColour,
         _ => this.l.ActionArea
     };
 }

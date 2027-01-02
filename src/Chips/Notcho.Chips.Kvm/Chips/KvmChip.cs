@@ -1,4 +1,5 @@
 using Notcho.Views;
+using Notcho.Platform;
 using Notcho.Pages;
 using Notcho.Services;
 using Notcho.Services.Deck;
@@ -32,6 +33,7 @@ public sealed class KvmChip : NotchoChip
         chip.Item<KvmItem>();
         chip.Notch<KvmNotch>();
         chip.DeckActions<KvmDeckActions>();
+        chip.PressMigration<KvmPressMigration>();
         chip.Lifecycle<KvmService>();
         chip.GuideStep(KvmGuide.TurnedOn, GuideGoals.Computers, s => s
             .Setup()
@@ -178,22 +180,25 @@ sealed class KvmDeckActions : IDeckActionSource
         [
             new DeckAction
             {
-                Id = "kvm.home", Name = l.Home, Group = l.KeyboardAndMouse, Look = Look("home"),
+                Id = KvmActions.Home, Name = l.Home, Group = l.KeyboardAndMouse, Look = Look("home"),
                 Available = () => kvm.CanDrive,
+                CatchesOwnKeys = true,
                 Run = (_, _) => Done(kvm.GoHome),
                 Describe = _ => l.Home
             },
             new DeckAction
             {
-                Id = "kvm.next", Name = l.Next, Group = l.KeyboardAndMouse, Look = Look("arrow-right"),
+                Id = KvmActions.Next, Name = l.Next, Group = l.KeyboardAndMouse, Look = Look("arrow-right"),
                 Available = () => kvm.CanDrive,
+                CatchesOwnKeys = true,
                 Run = (_, _) => Done(kvm.GoNext),
                 Describe = _ => l.Next
             },
             new DeckAction
             {
-                Id = "kvm.lock", Name = l.KeepHere, Group = l.KeyboardAndMouse, Look = Look("lock", stateful: true),
+                Id = KvmActions.Lock, Name = l.KeepHere, Group = l.KeyboardAndMouse, Look = Look("lock", stateful: true),
                 Available = () => kvm.CanDrive,
+                CatchesOwnKeys = true,
                 Run = (_, _) => Done(kvm.ToggleLock),
                 State = _ => kvm.Locked ? new DeckActionState(true, l.Kept) : DeckActionState.Off,
                 Describe = _ => l.KeepHere
@@ -206,4 +211,37 @@ sealed class KvmDeckActions : IDeckActionSource
     public IEnumerable<DeckAction> Actions => this.actions;
 
     public event EventHandler? Changed;
+}
+
+/// <summary>The KVM's actions, saved in deck layouts and bindings: never renamed.</summary>
+public static class KvmActions
+{
+    public const string Home = "kvm.home";
+    public const string Next = "kvm.next";
+    public const string Lock = "kvm.lock";
+}
+
+/// <summary>
+/// The KVM's shortcuts (<see cref="KvmSettings.KvmHomeKey"/>, <see cref="KvmSettings.KvmNextKey"/>,
+/// <see cref="KvmSettings.KvmLockKey"/>, each with its default until one was picked or turned off) as bindings of its actions.
+/// </summary>
+sealed class KvmPressMigration(KvmSettings settings) : IPressMigration
+{
+    public string ChipId => "kvm";
+
+    public IReadOnlyList<string> Settings => [nameof(KvmSettings.KvmHomeKey), nameof(KvmSettings.KvmNextKey), nameof(KvmSettings.KvmLockKey)];
+
+    public IEnumerable<MovedBinding> Move(PressKeysHere here)
+    {
+        var keys = new[] { (settings.KvmHomeKey, KvmActions.Home), (settings.KvmNextKey, KvmActions.Next), (settings.KvmLockKey, KvmActions.Lock) };
+        settings.KvmHomeKey = "";
+        settings.KvmNextKey = "";
+        settings.KvmLockKey = "";
+        // Caught in the capture's handler, so a head without shortcuts in other apps still has them.
+        return keys
+            .Select(k => (Shortcut: KeyShortcuts.Normalise(k.Item1), Action: k.Item2))
+            .Where(k => k.Shortcut != null)
+            .Select(k => new MovedBinding(PressTriggers.Shortcut, k.Shortcut!, k.Action))
+            .ToList();
+    }
 }

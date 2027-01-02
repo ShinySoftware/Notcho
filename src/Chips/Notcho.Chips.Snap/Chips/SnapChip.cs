@@ -32,6 +32,7 @@ public sealed class SnapChip : NotchoChip
         });
         chip.SettingsPage<SnapPage>();
         chip.DeckActions<SnapDeckActions>();
+        chip.PressMigration<SnapPressMigration>();
         chip.Lifecycle<SnapService>();
     }
 }

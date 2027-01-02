@@ -30,7 +30,7 @@ public sealed class CaptureChip : NotchoChip
             .DoItOpens<CaptureChipLocalized>(l => l.GuideOpenCapture, "Capture"));
         // The screenshot key, from any app: its page only where the head can watch a key.
         chip.SettingsPage<CapturePage>();
-        chip.Lifecycle<CaptureKeyService>();
+        chip.PressMigration<CapturePressMigration>();
         chip.Tab((sp, host) => new CaptureTab(sp.GetRequiredService<CaptureService>(), host.FoldAway, host.OpenTab, sp.GetRequiredService<CaptureTabLocalized>()), t =>
         {
             t.Id = "Capture";

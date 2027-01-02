@@ -106,9 +106,6 @@
   <data name="LockKey" xml:space="preserve">
     <value>Le garder ici</value>
   </data>
-  <data name="KeyOff" xml:space="preserve">
-    <value>Désactivé</value>
-  </data>
   <data name="CarriedTitle" xml:space="preserve">
     <value>Passe avec le pointeur</value>
   </data>

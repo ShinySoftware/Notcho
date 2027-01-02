@@ -406,7 +406,7 @@ public static class DevFlowActions
             var d = Services.GetRequiredService<Services.VoiceTypingService>();
             var speech = Services.GetRequiredService<Services.SpeechToText>();
             var settings = Services.GetRequiredService<Services.DictationSettings>();
-            return $"on {settings.VoiceTypingOn} | watching {d.IsWatching} | trusted {d.IsTrusted} | key {d.Binding.Name} | engine {speech.Engine} (needs model {speech.NeedsModel}) | state {d.State} {d.Message} | recent: {String.Join(" / ", d.Recent.Take(3))}";
+            return $"on {settings.VoiceTypingOn} | watching {d.IsWatching} | trusted {d.IsTrusted} | key {d.KeyLabel ?? "none"} | engine {speech.Engine} (needs model {speech.NeedsModel}) | state {d.State} {d.Message} | recent: {String.Join(" / ", d.Recent.Take(3))}";
         });
 
     [DevFlowAction("dictation-toggle", Description = "Starts hands-free dictation, or types what was said if it's listening, as the Deck's Dictate key does")]
@@ -434,7 +434,7 @@ public static class DevFlowActions
     [DevFlowAction("dictation-key", Description = "Sets Dictation's key by its name (a key held on its own, or a shortcut such as Control+Option+D), as Settings ▸ Dictation's list does")]
     public static async Task<string> DictationKey(string key)
     {
-        await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Services.GetRequiredService<Services.DictationSettings>().VoiceTypingKey = key);
+        await Services.GetRequiredService<IDispatcher>().DispatchAsync(() => Chips.KeysRow.Pick(Services.GetRequiredService<Notcho.Services.Deck.IPressBindings>(), Notcho.Services.VoiceTypingService.TalkId, null, null, key));
         await Task.Delay(1500);
         return await DictationState();
     }
@@ -687,81 +687,6 @@ public static class DevFlowActions
                 await Task.Delay(step.Wait);
         }
         return String.Join(" | ", said);
-    }
-
-    [DevFlowAction("assistant-screen-drive", Description = "Reads a Drive batch as screen_act does with the mouse and keyboard on (click 812,340 \"Send\", drag, hover, key cmd+b, write \"hi\") against the last assistant-screen-look, and dry-runs it: each place is shown with a ring and each key as Draw shows keys, with the app under each place and the control that has the keyboard. Never posts a click or a key")]
-    public static async Task<string> AssistantScreenDrive([Description("The steps, one a line")] string steps, [Description("A picture from assistant-screen-look's display to map places by")] string path = "")
-    {
-        var feed = Services.GetServices<Notcho.Platform.IScreenFeed>().FirstOrDefault();
-        var reader = Services.GetServices<Notcho.Platform.IScreenElements>().FirstOrDefault();
-        var drawing = Services.GetServices<Notcho.Platform.IScreenDrawing>().FirstOrDefault();
-        if (feed == null)
-            return "no screen feed on this head";
-        var (parsed, problem) = Notcho.Screen.ScreenSteps.Parse(steps.Split('\n'), new Notcho.Screen.ScreenStepRules(true, OperatingSystem.IsMacOS()));
-        if (problem != null)
-            return problem;
-        var frame = await feed.LookAsync([], CancellationToken.None);
-        if (path.Length > 0)
-            await File.WriteAllBytesAsync(path, frame.Jpeg);
-        var said = new List<string>();
-        foreach (var step in parsed)
-        {
-            var line = step.Line;
-            if (step.At is { } pixel)
-            {
-                var at = Notcho.Platform.ScreenMap.ToDesktop(frame, pixel.X, pixel.Y);
-                drawing?.PointAt(Notcho.Platform.DrawTool.Laser, new Notcho.Platform.DrawStyle(Colors.Purple, 12), at);
-                line += $" -> {at.X:0},{at.Y:0} over {reader?.AppAt(at)?.App ?? "?"}";
-            }
-            if (step.Combo is { } combo)
-            {
-                drawing?.ShowKeys(combo.Format(OperatingSystem.IsMacOS()));
-                var focus = reader == null ? null : await Task.Run(reader.Focused);
-                line += $" -> {combo.Format(OperatingSystem.IsMacOS())} into {focus?.App ?? "?"} {focus?.Role} '{focus?.Label}'{(focus?.Secure == true ? " (password: refused)" : "")}";
-            }
-            said.Add(line);
-            await Task.Delay(700);
-        }
-        drawing?.PointAt(null, Notcho.Platform.DrawStyle.Default, default);
-        return $"dry run, nothing posted | {frame.Width}x{frame.Height} of {frame.Display.Id} | " + String.Join(" | ", said);
-    }
-
-    [DevFlowAction("assistant-screen-bench", Description = "Times a request for the Assistant's Screen through the service answering now, with its screen tools (and Claude's computer actions where that service takes them) and dry run forced on, so nothing is clicked or typed: the time, each round with the model and the tools it called. Calls the real service, so it costs what a message costs")]
-    public static async Task<string> AssistantScreenBench([Description("What to ask, such as: make the second column bold")] string request, [Description("How many times")] int runs = 1)
-    {
-        var settings = Services.GetRequiredService<Services.AssistantSettings>();
-        var tools = Services.GetServices<Chips.IAiToolSource>().FirstOrDefault(t => t.Id == "screen");
-        if (tools == null)
-            return "no screen tools on this head";
-        var dryRun = settings.AssistantScreenDryRun;
-        settings.AssistantScreenDryRun = true;
-        try
-        {
-            var provider = Services.GetRequiredService<Shiny.AiConversation.IChatClientProvider>();
-            var given = tools.GetTools(write: true).ToList();
-            var said = new List<string> { $"{settings.CurrentProvider()?.Name} {settings.CurrentProvider()?.Model} | tools {String.Join(", ", given.Select(t => t.Name))}" };
-            for (var run = 0; run < Math.Clamp(runs, 1, 5); run++)
-            {
-                var calls = new List<string>();
-                using var client = new Microsoft.Extensions.AI.FunctionInvokingChatClient(await provider.GetChatClient())
-                {
-                    FunctionInvoker = async (context, ct) =>
-                    {
-                        calls.Add(context.Function.Name + (context.Arguments.TryGetValue(Notcho.Screen.ComputerUseSteps.ActionArgument, out var action) ? $":{action}" : ""));
-                        return await context.Function.InvokeAsync(context.Arguments, ct);
-                    }
-                };
-                var clock = System.Diagnostics.Stopwatch.StartNew();
-                var options = new Microsoft.Extensions.AI.ChatOptions { Tools = [.. given], Instructions = tools.Instructions };
-                var reply = await client.GetResponseAsync([new Microsoft.Extensions.AI.ChatMessage(Microsoft.Extensions.AI.ChatRole.User, request)], options);
-                said.Add($"run {run + 1}: {clock.Elapsed.TotalSeconds:0.0} s, {reply.Messages.Count} messages, {calls.Count} calls ({String.Join(", ", calls)}), {reply.Usage?.InputTokenCount} in / {reply.Usage?.OutputTokenCount} out");
-            }
-            return String.Join(" | ", said);
-        }
-        finally
-        {
-            settings.AssistantScreenDryRun = dryRun;
-        }
     }
 
     [DevFlowAction("lights-samples", Description = "Adds made-up lights in three rooms (with a scene each) to the Lights chip for this session, never saved, to see the phone's Lights page and the light keys without real lights; returns the lights and their states")]

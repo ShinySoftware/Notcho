@@ -1,6 +1,7 @@
 using System.Globalization;
 using Notcho.Deck;
 using Notcho.Pages;
+using Notcho.Platform;
 using Notcho.Services;
 using Notcho.Services.Deck;
 using Notcho.Views;
@@ -26,6 +27,7 @@ public sealed class OnAirChip : NotchoChip
         chip.Services.AddSingleton<ILowerThird>(sp => sp.GetRequiredService<OnAirService>());
         chip.SettingsPage<OnAirPage>();
         chip.DeckActions<OnAirDeckActions>();
+        chip.PressMigration<OnAirPressMigration>();
         chip.QuickTools<OnAirQuickTools>();
         chip.Tab((sp, host) => new OnAirTab(sp.GetRequiredService<OnAirService>(), sp.GetRequiredService<OnAirSettings>(), host, sp.GetRequiredService<OnAirTabLocalized>()), t =>
         {
@@ -56,7 +58,7 @@ sealed class OnAirDeckActions : IDeckActionSource
         [
             new DeckAction
             {
-                Id = "onair.lowerthird", Name = l.LowerThird, Group = l.OnAir, Look = DeckKit.Look("subtitles", "subtitles", "#FF375F", stateful: true),
+                Id = OnAirService.LowerThirdId, Name = l.LowerThird, Group = l.OnAir, Look = DeckKit.Look("subtitles", "subtitles", "#FF375F", stateful: true),
                 Available = () => onAir.IsSupported,
                 Run = (_, _) => DeckKit.Done(onAir.ToggleLowerThird),
                 State = _ => new DeckActionState(onAir.LowerThirdShown),
@@ -64,7 +66,7 @@ sealed class OnAirDeckActions : IDeckActionSource
             },
             new DeckAction
             {
-                Id = "onair.brb", Name = l.BeRightBack, Group = l.OnAir, Look = DeckKit.Look("coffee", "coffee", "#FF9F0A", stateful: true),
+                Id = OnAirService.BrbId, Name = l.BeRightBack, Group = l.OnAir, Look = DeckKit.Look("coffee", "coffee", "#FF9F0A", stateful: true),
                 Parameters = [minutes],
                 Available = () => onAir.IsSupported,
                 Run = (k, _) => DeckKit.Done(() => onAir.ToggleBrb(MinutesOf(k))),
@@ -119,4 +121,26 @@ sealed class OnAirQuickTools : IQuickToolSource
             new QuickTool("onair.brb", this.l.BeRightBack, "cup.and.saucer.fill", Ui.Orange, _ => this.onAir.ToggleBrb(null)) { IsOn = this.onAir.BrbShown }
         ]
         : [];
+}
+
+/// <summary>The cards' shortcuts (<see cref="OnAirSettings.OnAirLowerThirdKey"/>, <see cref="OnAirSettings.OnAirBrbKey"/>, none to start with) as bindings of their actions.</summary>
+sealed class OnAirPressMigration(OnAirSettings settings) : IPressMigration
+{
+    public string ChipId => "onair";
+
+    public IReadOnlyList<string> Settings => [nameof(OnAirSettings.OnAirLowerThirdKey), nameof(OnAirSettings.OnAirBrbKey)];
+
+    public IEnumerable<MovedBinding> Move(PressKeysHere here)
+    {
+        var lower = KeyShortcuts.Normalise(settings.OnAirLowerThirdKey);
+        var brb = KeyShortcuts.Normalise(settings.OnAirBrbKey);
+        settings.OnAirLowerThirdKey = "";
+        settings.OnAirBrbKey = "";
+        if (!here.Shortcuts)
+            return [];
+        return new[] { (lower, OnAirService.LowerThirdId), (brb, OnAirService.BrbId) }
+            .Where(k => k.Item1 != null)
+            .Select(k => MovedBinding.ForKey(k.Item1!, k.Item2))
+            .ToList();
+    }
 }

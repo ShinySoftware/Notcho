@@ -43,3 +43,25 @@ sealed class AssistantVoiceDeckActions : IDeckActionSource
 
     public event EventHandler? Changed;
 }
+
+/// <summary>
+/// The Assistant's key (<see cref="AssistantSettings.AssistantVoiceKey"/>, the head's default when none was picked, as it
+/// was watched) as a binding of <c>assistant.talk</c> that taps on the way down, as the key always did.
+/// </summary>
+sealed class AssistantPressMigration(AssistantSettings settings) : IPressMigration
+{
+    public string ChipId => "assistant";
+
+    public IReadOnlyList<string> Settings => [nameof(AssistantSettings.AssistantVoiceKey)];
+
+    public IEnumerable<MovedBinding> Move(PressKeysHere here)
+    {
+        var stored = settings.AssistantVoiceKey;
+        settings.AssistantVoiceKey = "";
+        // Its default is the head's first key, which Dictation has too: the key it was watched on, only while it was on.
+        var key = here.Keys.Count > 0 ? KeyBinding.Resolve(stored, here.Keys).Name : KeyBinding.Find(stored)?.Name;
+        if (stored.Length == 0 && !settings.AssistantVoiceOn)
+            key = null;
+        return key == null ? [] : [MovedBinding.ForKey(key, AssistantVoiceDeckActions.TalkId, new Dictionary<string, string> { [PressRules.StyleParameter] = nameof(DeckPressStyle.Tap) })];
+    }
+}

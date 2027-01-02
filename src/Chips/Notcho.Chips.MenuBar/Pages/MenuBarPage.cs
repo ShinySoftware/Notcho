@@ -1,6 +1,7 @@
 using Notcho.Chips;
 using Notcho.Platform;
 using Notcho.Services;
+using Notcho.Services.Deck;
 using Notcho.Views;
 using static Notcho.Chips.SettingsKit;
 using LabelCell = Shiny.Maui.Controls.Cells.LabelCell;
@@ -20,11 +21,13 @@ sealed class MenuBarPage : ChipSettingsPage
     readonly MenuBarService menuBar;
     readonly MenuBarLookService look;
     readonly MenuBarSettings settings;
+    readonly IPressBindings presses;
     readonly MenuBarPageLocalized l;
     SettingsPageHost page = null!;
 
-    public MenuBarPage(MenuBarService menuBar, MenuBarLookService look, MenuBarSettings settings, MenuBarPageLocalized l)
+    public MenuBarPage(MenuBarService menuBar, MenuBarLookService look, MenuBarSettings settings, MenuBarPageLocalized l, IPressBindings presses)
     {
+        this.presses = presses;
         this.menuBar = menuBar;
         this.look = look;
         this.settings = settings;
@@ -100,27 +103,12 @@ sealed class MenuBarPage : ChipSettingsPage
         return section;
     }
 
+    /// <summary>The key that shows the hidden items, from the one store of bindings.</summary>
     TableSection KeySection()
     {
         var section = Section(this.l.KeyTitle, this.l.KeyFooter);
-        var mac = OperatingSystem.IsMacOS();
-        var current = KeyBinding.Find(this.settings.MenuBarKey);
-        var taken = this.menuBar.Taken;
-        var offered = this.menuBar.Bindings.Where(b => b == current || !taken.Contains(b.Name));
-        var chips = offered
-            .Select(b => Chip(b.DisplayName(mac), () => this.PickKey(b.Name), b == current, Ui.Blue))
-            .Prepend(Chip(this.l.KeyOff, () => this.PickKey(""), current == null, Ui.Blue))
-            .ToList();
-        section.Cells.Add(Captioned(this.l.Key, ChipRows(chips)));
-        if (current != null && taken.Contains(current.Name))
-            section.Cells.Add(new LabelCell { Title = this.l.TakenFormat(current.DisplayName(mac)), IconSource = Ui.SymbolSource("exclamationmark.triangle.fill", 16, Ui.Orange), IsSelectable = false });
+        section.Cells.Add(KeysRow.Picker(this.presses, this.l.Key, MenuBarService.ToggleId, () => this.page.RebuildPage()));
         return section;
-    }
-
-    void PickKey(string name)
-    {
-        this.settings.MenuBarKey = name;
-        this.page.RebuildPage();
     }
 
     TableSection LookSection()

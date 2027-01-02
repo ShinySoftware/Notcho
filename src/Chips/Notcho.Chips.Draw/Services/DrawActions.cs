@@ -56,6 +56,8 @@ public static class DrawActions
             }
         ],
         Available = () => draw.IsSupported,
+        // A tool that's off keeps its key, unwatched, so it types as it always did.
+        Pressable = key => draw.ToolsOn.Any(t => t.Id == ToolOf(key)),
         Run = (key, _) => Done(() => draw.Press(ToolOf(key))),
         PressStyle = key => draw.Find(ToolOf(key)) is { } tool ? DrawService.PressStyleOf(tool.Type) : DeckPressStyle.Tap,
         Toggles = key => draw.Find(ToolOf(key)) is { LeavesNothing: true, Toggles: true },
@@ -77,6 +79,7 @@ public static class DrawActions
         Group = words.Group,
         Look = Look("x-circle", null, Red),
         Available = () => draw.IsSupported,
+        Pressable = _ => draw.ClearOn,
         Run = (_, _) => Done(draw.Clear),
         // Esc takes away what's drawn once nothing is drawing, as it does from Clear's own key.
         Escape = _ => Done(draw.Escape),

@@ -51,6 +51,7 @@ public sealed class MinutesChip : NotchoChip
         chip.DeckActions<MinutesDeckActions>();
         chip.Services.AddSingleton<MinutesStart>();
         chip.Lifecycle<MinutesStart>();
+        chip.PressMigration<MinutesPressMigration>();
         // Minutes waiting for an AI service are written once one is set up, and a Whisper model downloaded lets the queue go on.
         chip.Services.AddSingleton<MinutesRefresh>();
         chip.Refresh<MinutesRefresh>(TimeSpan.FromMinutes(1));
@@ -167,7 +168,7 @@ sealed class MinutesDeckActions : IDeckActionSource
         [
             new DeckAction
             {
-                Id = "minutes.record", Name = l.RecordMeeting, Group = l.Minutes, Look = Look("microphone", "record", Red, stateful: true),
+                Id = MinutesService.RecordId, Name = l.RecordMeeting, Group = l.Minutes, Look = Look("microphone", "record", Red, stateful: true),
                 Available = () => minutes.IsSupported,
                 Run = (_, _) => minutes.ToggleAsync(),
                 State = _ => minutes.IsRecording ? new DeckActionState(true, minutes.ElapsedText) : DeckActionState.Off,
@@ -184,44 +185,28 @@ sealed class MinutesDeckActions : IDeckActionSource
 }
 
 /// <summary>
-/// Reads the meetings kept here at start (taking one that was recording when Notcho quit as stopped), watches the
-/// shortcut that starts and stops a recording, and finishes a recording under way as Notcho quits.
+/// Reads the meetings kept here at start (taking one that was recording when Notcho quit as stopped), and finishes a
+/// recording under way as Notcho quits. Its shortcut is a binding of <c>minutes.record</c>, watched by Notcho's presses.
 /// </summary>
 sealed class MinutesStart : IChipLifecycle
 {
     readonly MinutesService minutes;
-    readonly MinutesSettings settings;
-    readonly IGlobalKey? key;
     readonly ILogger logger;
 
-    public MinutesStart(MinutesService minutes, MinutesSettings settings, IEnumerable<IGlobalKey> keys, ILogger<MinutesStart> logger)
+    public MinutesStart(MinutesService minutes, ILogger<MinutesStart> logger)
     {
         this.minutes = minutes;
-        this.settings = settings;
-        this.key = keys.FirstOrDefault();
         this.logger = logger;
     }
-
-    /// <summary>The head can watch a shortcut in other apps.</summary>
-    public bool CanWatch => this.key is { CanWatchShortcuts: true };
 
     public Task StartAsync(CancellationToken ct)
     {
         this.minutes.Start();
-        if (this.key != null)
-            this.key.Changed += this.OnKey;
-        this.settings.Changed += (_, name) =>
-        {
-            if (name == nameof(MinutesSettings.MinutesKey))
-                this.Watch();
-        };
-        this.Watch();
         return Task.CompletedTask;
     }
 
     public async Task StopAsync(CancellationToken ct)
     {
-        this.key?.Stop(MinutesService.KeyOwner);
         try
         {
             await this.minutes.QuitAsync();
@@ -231,22 +216,20 @@ sealed class MinutesStart : IChipLifecycle
             this.logger.LogWarning(ex, "The meeting recording didn't finish as Notcho quit");
         }
     }
+}
 
-    void Watch()
-    {
-        if (this.key is not { CanWatchShortcuts: true } global || !this.minutes.IsSupported)
-            return;
-        if (KeyShortcuts.Normalise(this.settings.MinutesKey) is { } shortcut)
-            global.Watch(MinutesService.KeyOwner, shortcut);
-        else
-            global.Stop(MinutesService.KeyOwner);
-    }
+/// <summary>The shortcut that started and stopped a recording (<see cref="MinutesSettings.MinutesKey"/>, none to start with) as a binding of <c>minutes.record</c>.</summary>
+sealed class MinutesPressMigration(MinutesSettings settings) : IPressMigration
+{
+    public string ChipId => "minutes";
 
-    void OnKey(object? sender, GlobalKeyEventArgs e)
+    public IReadOnlyList<string> Settings => [nameof(MinutesSettings.MinutesKey)];
+
+    public IEnumerable<MovedBinding> Move(PressKeysHere here)
     {
-        if (e.Owner != MinutesService.KeyOwner || e.Event != GlobalKeyEvent.Down)
-            return;
-        _ = this.minutes.ToggleAsync();
+        var shortcut = KeyShortcuts.Normalise(settings.MinutesKey);
+        settings.MinutesKey = "";
+        return shortcut != null && here.Shortcuts ? [MovedBinding.ForKey(shortcut, MinutesService.RecordId)] : [];
     }
 }
 

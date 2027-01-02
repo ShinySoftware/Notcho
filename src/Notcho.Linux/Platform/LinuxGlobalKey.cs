@@ -19,14 +19,18 @@ sealed class LinuxGlobalKey : IGlobalKey, IDisposable
     static readonly LinuxGlobalKeyLocalized L = new(Strings.For<LinuxGlobalKey>());
 
     readonly IGlobalKey backend;
+    /// <summary>What each owner's key does, as its feature said (<see cref="Describe"/>), for the desktop's dialog.</summary>
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> descriptions = new();
 
     public LinuxGlobalKey(LinuxInputBackend kind, IDispatcher dispatcher, ILogger<LinuxGlobalKey> logger)
     {
         this.Backend = kind;
         this.backend = kind == LinuxInputBackend.X11
             ? new X11GlobalKeys(dispatcher, logger)
-            : new PortalGlobalKeys(dispatcher, logger, owner => L.ShortcutDescriptionFormat(owner));
+            : new PortalGlobalKeys(dispatcher, logger, owner => L.ShortcutDescriptionFormat(this.descriptions.TryGetValue(owner, out var said) ? said : owner));
     }
+
+    public void Describe(string owner, string description) => this.descriptions[owner] = description;
 
     /// <summary>The way keys are seen in this session.</summary>
     public LinuxInputBackend Backend { get; }

@@ -1,6 +1,9 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Notcho.Platform;
+using Notcho.Chips;
 using Notcho.Services;
+using Notcho.Services.Deck;
+using static Notcho.Core.Tests.DrawTests;
 
 namespace Notcho.Core.Tests;
 
@@ -270,22 +273,17 @@ public sealed class SnapTests
     }
 
     [Fact]
-    public void Taken_IsEveryOtherLayoutsShortcut_AndAnyAnotherFeatureWatches()
+    public async Task Taken_IsEveryOtherLayoutsShortcut_AndAnyAnotherFeatureWatches()
     {
-        var shortcuts = SnapGeometry.All.ToDictionary(l => l, l => (KeyStroke?)SnapSettings.DefaultShortcut(l));
-        var watched = new Dictionary<string, string>
-        {
-            ["Dictation"] = "RightOption",
-            ["Other"] = "option+control+x",
-            [SnapService.KeyOwner(SnapLayout.LeftHalf)] = "Control+Option+Left"
-        };
+        var (service, _, keys, _) = await Make();
+        keys.Watch("Other", "option+control+x");
 
-        var taken = SnapService.Taken(SnapLayout.LeftHalf, shortcuts, watched);
+        var taken = service.TakenFrom(SnapLayout.LeftHalf);
 
         Assert.Contains("Control+Option+Right", taken);
         Assert.Contains("Control+Option+X", taken);
         Assert.DoesNotContain("Control+Option+Left", taken);
-        Assert.DoesNotContain("RightOption", taken);
+        Assert.DoesNotContain("Control+Option+Command+X", taken);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -417,8 +415,8 @@ public sealed class SnapTests
         service.SetKeysOn(true);
 
         Assert.Equal(SnapGeometry.All.Count, keys.Watched.Count);
-        Assert.Equal("Control+Option+Left", keys.Watched["Snap.LeftHalf"]);
-        Assert.Equal("Control+Option+Delete", keys.Watched["Snap.Restore"]);
+        Assert.Equal("Control+Option+Left", keys.WatchedAs("Snap.LeftHalf"));
+        Assert.Equal("Control+Option+Delete", keys.WatchedAs("Snap.Restore"));
 
         service.SetKeysOn(false);
         Assert.Empty(keys.Watched);
@@ -432,7 +430,7 @@ public sealed class SnapTests
 
         service.SetKeysOn(true);
 
-        Assert.False(keys.Watched.ContainsKey(SnapService.KeyOwner(SnapLayout.Maximise)));
+        Assert.False(keys.Watches("Snap.Maximise"));
         Assert.Contains("Control+Option+Return", service.TakenFrom(SnapLayout.Maximise));
     }
 
@@ -460,9 +458,9 @@ public sealed class SnapTests
 
         service.SetModifiers(KeyStrokeModifiers.Control | KeyStrokeModifiers.Option | KeyStrokeModifiers.Command);
 
-        Assert.Equal("Control+Option+Command+Left", keys.Watched["Snap.LeftHalf"]);
+        Assert.Equal("Control+Option+Command+Left", keys.WatchedAs("Snap.LeftHalf"));
         Assert.Null(service.ShortcutFor(SnapLayout.Centre));
-        Assert.False(keys.Watched.ContainsKey("Snap.Centre"));
+        Assert.False(keys.Watches("Snap.Centre"));
         Assert.Equal(KeyStrokeModifiers.Control | KeyStrokeModifiers.Option | KeyStrokeModifiers.Command, service.Modifiers);
     }
 
@@ -530,11 +528,21 @@ public sealed class SnapTests
 
     static async Task<(SnapService Service, FakeSnapper Snapper, FakeKeys Keys, SnapSettings Settings)> Make()
     {
-        var settings = Settings();
+        var stored = new DrawTests.MemorySettings();
+        var settings = new SnapSettings();
+        settings.Bind(stored);
         var snapper = new FakeSnapper();
         var keys = new FakeKeys();
-        var service = new SnapService([snapper], [keys], settings, NullLogger<SnapService>.Instance);
+        // The shortcuts are bindings, watched by Notcho's presses, carried over as a first start carries them.
+        var rig = await PressRig.Make([], stored, [new SnapPressMigration(settings)], keys, start: false);
+        var service = new SnapService([snapper], settings, NullLogger<SnapService>.Instance, rig.Presses);
+        var actions = new SnapDeckActions(service, new SnapDeckActionsLocalized(Strings.For<SnapDeckActions>()), new SnapNamesLocalized(Strings.For<SnapNames>()));
+        rig.Host.Sources.Add(actions);
+        keys.Alias = owner => owner.StartsWith("Snap.", StringComparison.Ordinal) && rig.Presses.KeysFor(SnapService.LayoutId, SnapService.LayoutParameter, owner["Snap.".Length..]).FirstOrDefault() is { } b
+            ? Presses.OwnerOf(b.Id)
+            : owner;
         await service.StartAsync(CancellationToken.None);
+        await rig.Presses.StartAsync(CancellationToken.None);
         return (service, snapper, keys, settings);
     }
 
@@ -584,33 +592,5 @@ public sealed class SnapTests
         public void Drag(SnapWindow window, Point at) => this.Dragging?.Invoke(this, new SnapDrag(window, at));
 
         public void Drop(SnapWindow window, Point at) => this.Dropped?.Invoke(this, new SnapDrag(window, at));
-    }
-
-    /// <summary>Keys and shortcuts watched by owner, as the heads keep them, with key events raised by hand.</summary>
-    sealed class FakeKeys : IGlobalKey
-    {
-        readonly Dictionary<string, string> watched = [];
-
-        public IReadOnlyList<string> Bindings { get; } = ["RightOption", "F13"];
-
-        public bool IsTrusted => true;
-
-        public void RequestTrust() { }
-
-        public bool CanWatchShortcuts => true;
-
-        public bool Watch(string owner, string binding)
-        {
-            this.watched[owner] = binding;
-            return true;
-        }
-
-        public void Stop(string owner) => this.watched.Remove(owner);
-
-        public IReadOnlyDictionary<string, string> Watched => this.watched;
-
-        public event EventHandler<GlobalKeyEventArgs>? Changed;
-
-        public void Raise(string owner, GlobalKeyEvent e) => this.Changed?.Invoke(this, new GlobalKeyEventArgs(owner, e));
     }
 }

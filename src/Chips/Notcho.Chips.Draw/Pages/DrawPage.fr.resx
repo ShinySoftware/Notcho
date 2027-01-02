@@ -70,9 +70,6 @@
   <data name="ClearKey" xml:space="preserve">
     <value>Effacer</value>
   </data>
-  <data name="KeyOff" xml:space="preserve">
-    <value>Aucune</value>
-  </data>
   <data name="Taken" xml:space="preserve">
     <value>{0} est la touche d'une autre fonction : elle ne fait rien ici</value>
   </data>

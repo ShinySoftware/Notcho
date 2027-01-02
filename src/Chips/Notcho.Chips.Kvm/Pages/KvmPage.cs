@@ -29,8 +29,11 @@ sealed class KvmPage : ChipSettingsPage
     readonly IEnumerable<IChipPermission> permissions;
     readonly KvmPageLocalized l;
 
-    public KvmPage(KvmService kvm, KvmSettings settings, INotchoPairing pairing, IEnumerable<IChipPermission> permissions, KvmPageLocalized l)
+    readonly Notcho.Services.Deck.IPressBindings presses;
+
+    public KvmPage(KvmService kvm, KvmSettings settings, INotchoPairing pairing, IEnumerable<IChipPermission> permissions, KvmPageLocalized l, Notcho.Services.Deck.IPressBindings presses)
     {
+        this.presses = presses;
         this.kvm = kvm;
         this.settings = settings;
         this.pairing = pairing;
@@ -63,7 +66,7 @@ sealed class KvmPage : ChipSettingsPage
         sections.Add(this.ComputersSection(computers, page));
         sections.Add(this.CrossingSection());
         sections.Add(this.CarriedSection(page));
-        sections.Add(this.KeysSection());
+        sections.Add(this.KeysSection(page));
     }
 
     TableSection NoneSection(SettingsPageHost page)
@@ -158,23 +161,13 @@ sealed class KvmPage : ChipSettingsPage
         return section;
     }
 
-    TableSection KeysSection()
+    /// <summary>The three shortcuts, from the one store of bindings; the KVM catches them itself, so they're offered on every head.</summary>
+    TableSection KeysSection(SettingsPageHost page)
     {
-        var mac = OperatingSystem.IsMacOS();
         var section = Section(this.l.KeysTitle, this.l.KeysFooter);
-        section.Cells.Add(this.KeyCell(this.l.HomeKey, "house.fill", HomeChoices, this.settings.KvmHomeKey, mac, k => this.settings.KvmHomeKey = k));
-        section.Cells.Add(this.KeyCell(this.l.NextKey, "arrow.left.and.right", NextChoices, this.settings.KvmNextKey, mac, k => this.settings.KvmNextKey = k));
-        section.Cells.Add(this.KeyCell(this.l.LockKey, "lock.open.fill", LockChoices, this.settings.KvmLockKey, mac, k => this.settings.KvmLockKey = k));
+        section.Cells.Add(KeysRow.Picker(this.presses, this.l.HomeKey, KvmActions.Home, page.RebuildPage, held: false, shortcuts: HomeChoices, caughtByItself: true));
+        section.Cells.Add(KeysRow.Picker(this.presses, this.l.NextKey, KvmActions.Next, page.RebuildPage, held: false, shortcuts: NextChoices, caughtByItself: true));
+        section.Cells.Add(KeysRow.Picker(this.presses, this.l.LockKey, KvmActions.Lock, page.RebuildPage, held: false, shortcuts: LockChoices, caughtByItself: true));
         return section;
-    }
-
-    Shiny.Maui.Controls.Cells.CustomCell KeyCell(string title, string symbol, string[] offered, string current, bool mac, Action<string> picked)
-    {
-        var choices = offered
-            .Select(k => (k, KeyShortcuts.Parse(k) is { } s ? KeyShortcuts.Label(s, mac) : k))
-            .Append(("", this.l.KeyOff))
-            .ToList();
-        var value = choices.Any(c => c.Item1 == current) ? current : offered[0];
-        return ChoiceCell(title, symbol, Ui.Blue, choices, value, picked);
     }
 }

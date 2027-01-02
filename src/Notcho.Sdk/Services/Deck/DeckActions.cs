@@ -115,6 +115,18 @@ public sealed class DeckAction
     public bool IsHeld => this.Hold != null;
 
     /// <summary>
+    /// Whether a trigger bound to this key is watched now, beyond the action being available: a Draw tool that's off keeps
+    /// its key, unwatched, so the key types as it always did.
+    /// </summary>
+    public Func<DeckKey, bool> Pressable { get; init; } = _ => true;
+
+    /// <summary>
+    /// Its keys are caught by its own feature rather than watched by <c>Presses</c>, which reads them from
+    /// <see cref="IPressBindings"/>: the KVM's, which must work while it drives another computer.
+    /// </summary>
+    public bool CatchesOwnKeys { get; init; }
+
+    /// <summary>
     /// The key's state now. Read for every action, stateful or not: <see cref="DeckActionState.IsActive"/> counts only for
     /// a stateful look, but the label and value show on any key.
     /// </summary>

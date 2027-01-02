@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Keys and gestures</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>keys, shortcuts, keyboard, hotkeys, press, hold, bindings</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Every key and shortcut that does something in Notcho, from any app, in one list.</value>
+  </data>
+  <data name="AccessTitle" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Keys need Accessibility</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Notcho sees keys pressed in other apps only once the system allows it.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Allow…</value>
+  </data>
+  <data name="KeysTitle" xml:space="preserve">
+    <value>Keys and shortcuts</value>
+  </data>
+  <data name="KeysFooter" xml:space="preserve">
+    <value>Each works from any app. A feature's own page shows and changes its keys too.</value>
+  </data>
+  <data name="NoKeys" xml:space="preserve">
+    <value>No keys yet</value>
+  </data>
+  <data name="NotHere" xml:space="preserve">
+    <value>Not on this computer</value>
+  </data>
+  <data name="TurnedOff" xml:space="preserve">
+    <value>Turned off</value>
+  </data>
+  <data name="WaitsForFeatureFormat" xml:space="preserve">
+    <value>{0}: not turned on</value>
+  </data>
+  <data name="TakenElsewhere" xml:space="preserve">
+    <value>Another feature has this key</value>
+  </data>
+  <data name="WaitsForAccess" xml:space="preserve">
+    <value>Waiting for Accessibility</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="HeldKey" xml:space="preserve">
+    <value>Held on its own</value>
+  </data>
+  <data name="Hold" xml:space="preserve">
+    <value>Shortcut with</value>
+  </data>
+  <data name="ShortcutKey" xml:space="preserve">
+    <value>And the key</value>
+  </data>
+  <data name="AddTitle" xml:space="preserve">
+    <value>Add a key</value>
+  </data>
+  <data name="AddFooter" xml:space="preserve">
+    <value>Anything Notcho does can have a key: pick what it does, then the key.</value>
+  </data>
+  <data name="AddKey" xml:space="preserve">
+    <value>Add a key…</value>
+  </data>
+  <data name="Group" xml:space="preserve">
+    <value>Feature</value>
+  </data>
+  <data name="Action" xml:space="preserve">
+    <value>Does</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+</root>

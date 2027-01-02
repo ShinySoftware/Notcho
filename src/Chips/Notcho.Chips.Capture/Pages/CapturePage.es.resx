@@ -19,9 +19,6 @@
   <data name="Key" xml:space="preserve">
     <value>Tecla</value>
   </data>
-  <data name="KeyOff" xml:space="preserve">
-    <value>Desactivada</value>
-  </data>
   <data name="Takes" xml:space="preserve">
     <value>Qué captura</value>
   </data>
@@ -48,9 +45,6 @@
   </data>
   <data name="ReadyFormat" xml:space="preserve">
     <value>Pulsa {0} en cualquier app para capturar</value>
-  </data>
-  <data name="TakenFormat" xml:space="preserve">
-    <value>{0} es la tecla del Dictado: elige otra</value>
   </data>
   <data name="ActionText" xml:space="preserve">
     <value>Texto de un área</value>

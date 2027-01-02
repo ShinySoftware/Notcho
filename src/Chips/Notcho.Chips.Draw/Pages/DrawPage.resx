@@ -92,10 +92,6 @@
     <value>Clear</value>
     <comment>Key caption</comment>
   </data>
-  <data name="KeyOff" xml:space="preserve">
-    <value>None</value>
-    <comment>No key chosen</comment>
-  </data>
   <data name="Taken" xml:space="preserve">
     <value>{0} is another feature's key: nothing happens with it here</value>
     <comment>{0} is a key name like Right ⌥</comment>

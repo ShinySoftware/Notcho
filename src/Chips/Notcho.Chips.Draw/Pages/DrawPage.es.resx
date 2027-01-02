@@ -70,9 +70,6 @@
   <data name="ClearKey" xml:space="preserve">
     <value>Borrar</value>
   </data>
-  <data name="KeyOff" xml:space="preserve">
-    <value>Ninguna</value>
-  </data>
   <data name="Taken" xml:space="preserve">
     <value>{0} es la tecla de otra función: aquí no hace nada</value>
   </data>

@@ -33,8 +33,10 @@ sealed class DictationDeckActions : IDeckActionSource
     {
         yield return new DeckAction
         {
-            Id = "dictation.talk", Name = this.l.DictationTalk, Group = this.l.GroupDictation, Look = Look("microphone", "microphone", Red, stateful: true),
+            Id = VoiceTypingService.TalkId, Name = this.l.DictationTalk, Group = this.l.GroupDictation, Look = Look("microphone", "microphone", Red, stateful: true),
             Available = () => this.dictation.IsSupported,
+            // Its keys are watched only while Dictation is on, as its key always was.
+            Pressable = _ => this.dictation.IsOn,
             PressStyle = _ => DeckPressStyle.Hold,
             Hold = (_, ct) => this.dictation.HoldAsync(ct),
             Run = (_, _) => this.dictation.TapAsync(),
@@ -58,5 +60,27 @@ sealed class DictationDeckActions : IDeckActionSource
             Describe = _ => this.l.PasteLast
         };
 
+    }
+}
+
+/// <summary>
+/// Dictation's key (<see cref="DictationSettings.VoiceTypingKey"/>, the head's default when none was picked, as it was
+/// watched) as a binding of <c>dictation.talk</c>.
+/// </summary>
+sealed class DictationPressMigration(DictationSettings settings) : IPressMigration
+{
+    public string ChipId => "dictation";
+
+    /// <summary>First: the Assistant's key starts as the same one, and the key is Dictation's where both had it.</summary>
+    public int Order => 0;
+
+    public IReadOnlyList<string> Settings => [nameof(DictationSettings.VoiceTypingKey)];
+
+    public IEnumerable<MovedBinding> Move(PressKeysHere here)
+    {
+        var stored = settings.VoiceTypingKey;
+        settings.VoiceTypingKey = "";
+        var key = here.Keys.Count > 0 ? KeyBinding.Resolve(stored, here.Keys).Name : KeyBinding.Find(stored)?.Name;
+        return key == null ? [] : [MovedBinding.ForKey(key, VoiceTypingService.TalkId)];
     }
 }

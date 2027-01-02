@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Touches et gestes</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>touches, raccourcis, clavier, appuyer, maintenir</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Toutes les touches et tous les raccourcis qui font quelque chose dans Notcho, depuis n'importe quelle app, dans une seule liste.</value>
+  </data>
+  <data name="AccessTitle" xml:space="preserve">
+    <value>Accès</value>
+  </data>
+  <data name="NeedsAccessTitle" xml:space="preserve">
+    <value>Les touches ont besoin de l'accessibilité</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Notcho ne voit les touches pressées dans d'autres apps qu'une fois que le système l'autorise.</value>
+  </data>
+  <data name="AllowAccess" xml:space="preserve">
+    <value>Autoriser…</value>
+  </data>
+  <data name="KeysTitle" xml:space="preserve">
+    <value>Touches et raccourcis</value>
+  </data>
+  <data name="KeysFooter" xml:space="preserve">
+    <value>Chacun marche depuis n'importe quelle app. La page d'une fonction montre et change aussi ses touches.</value>
+  </data>
+  <data name="NoKeys" xml:space="preserve">
+    <value>Pas encore de touches</value>
+  </data>
+  <data name="NotHere" xml:space="preserve">
+    <value>Pas sur cet ordinateur</value>
+  </data>
+  <data name="TurnedOff" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="WaitsForFeatureFormat" xml:space="preserve">
+    <value>{0} : pas activé</value>
+  </data>
+  <data name="TakenElsewhere" xml:space="preserve">
+    <value>Une autre fonction a cette touche</value>
+  </data>
+  <data name="WaitsForAccess" xml:space="preserve">
+    <value>En attente de l'accessibilité</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Activé</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="HeldKey" xml:space="preserve">
+    <value>Maintenue seule</value>
+  </data>
+  <data name="Hold" xml:space="preserve">
+    <value>Raccourci avec</value>
+  </data>
+  <data name="ShortcutKey" xml:space="preserve">
+    <value>Et la touche</value>
+  </data>
+  <data name="AddTitle" xml:space="preserve">
+    <value>Ajouter une touche</value>
+  </data>
+  <data name="AddFooter" xml:space="preserve">
+    <value>Tout ce que fait Notcho peut avoir une touche : choisissez ce qu'elle fait, puis la touche.</value>
+  </data>
+  <data name="AddKey" xml:space="preserve">
+    <value>Ajouter une touche…</value>
+  </data>
+  <data name="Group" xml:space="preserve">
+    <value>Fonction</value>
+  </data>
+  <data name="Action" xml:space="preserve">
+    <value>Fait</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+</root>

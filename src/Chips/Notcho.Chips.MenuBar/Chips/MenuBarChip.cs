@@ -36,6 +36,7 @@ public sealed class MenuBarChip : NotchoChip
         chip.Lifecycle<MenuBarService>();
         chip.Lifecycle<MenuBarLookService>();
         chip.DeckActions<MenuBarDeckActions>();
+        chip.PressMigration<MenuBarPressMigration>();
     }
 }
 
@@ -66,8 +67,12 @@ sealed class MenuBarDeckActions : IDeckActionSource
     {
         yield return new DeckAction
         {
-            Id = "menubar.toggle", Name = this.l.ShowHiddenKey, Group = this.l.MenuBar, Look = Look("eye", "eye", Blue, stateful: true),
+            Id = MenuBarService.ToggleId, Name = this.l.ShowHiddenKey, Group = this.l.MenuBar, Look = Look("eye", "eye", Blue, stateful: true),
             Run = (_, _) => Done(this.menuBar.Toggle),
+            // A key takes it on its way up, with nothing pressed between (so right ⌘ held for ⌘C shows nothing), and only
+            // while the items are hidden, as the menu bar's key always did.
+            PressStyle = _ => DeckPressStyle.TapOnUp,
+            Pressable = _ => this.menuBar.IsEnabledInSettings,
             State = _ => new DeckActionState(this.menuBar.Reveal != MenuBarReveal.None, null),
             Describe = _ => this.l.MenuBar
         };
@@ -78,5 +83,20 @@ sealed class MenuBarDeckActions : IDeckActionSource
             State = _ => new DeckActionState(this.menuBar.Reveal == MenuBarReveal.All, null),
             Describe = _ => this.l.MenuBar
         };
+    }
+}
+
+/// <summary>The menu bar's key (<see cref="MenuBarSettings.MenuBarKey"/>, off unless one was picked) as a binding of <c>menubar.toggle</c>.</summary>
+sealed class MenuBarPressMigration(MenuBarSettings settings) : IPressMigration
+{
+    public string ChipId => "menubar";
+
+    public IReadOnlyList<string> Settings => [nameof(MenuBarSettings.MenuBarKey)];
+
+    public IEnumerable<MovedBinding> Move(PressKeysHere here)
+    {
+        var key = KeyBinding.Find(settings.MenuBarKey);
+        settings.MenuBarKey = "";
+        return key != null && here.Keys.Contains(key.Name) ? [MovedBinding.ForKey(key.Name, MenuBarService.ToggleId)] : [];
     }
 }

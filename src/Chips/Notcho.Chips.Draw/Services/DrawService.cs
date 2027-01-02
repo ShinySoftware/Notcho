@@ -55,13 +55,8 @@ public sealed class DrawService : IChipLifecycle
     readonly IDispatcher dispatcher;
     readonly ILogger logger;
     readonly TimeProvider time;
-    /// <summary>The owners watched now, so a tool turned off or removed has its key let go.</summary>
-    readonly HashSet<string> watching = [];
-    /// <summary>Each watched key's presses, by its owner: what it holds, and how it was last pressed.</summary>
-    readonly Dictionary<string, DeckPress> presses = [];
-    /// <summary>The actions the keys press: the Deck's own, without the words it lists them with.</summary>
-    readonly DeckAction toolAction;
-    readonly DeckAction clearAction;
+    /// <summary>Where the tools' keys are: bindings of <c>draw.tool</c> (with the tool) and <c>draw.clear</c>, watched by Notcho's presses.</summary>
+    readonly IPressBindings? presses;
     /// <summary>The magnifier's zoom and lens as scrolled over it while it shows, kept on the tool once it stops.</summary>
     (string Id, DrawStyle Style)? scrolled;
     /// <summary>The pill's text as shortcuts come, counting one pressed again.</summary>
@@ -76,8 +71,9 @@ public sealed class DrawService : IChipLifecycle
     /// <summary>Tells Get started when the person has done one of its steps.</summary>
     readonly GuideMarks? guide;
 
-    public DrawService(IEnumerable<IScreenDrawing> drawings, IEnumerable<IGlobalKey> keys, IEnumerable<IScreenCapture> captures, DrawSettings settings, IDispatcher dispatcher, ILogger<DrawService> logger, TimeProvider? time = null, GuideMarks? guide = null, IEnumerable<ICelebrationPlayer>? celebrations = null, IEnumerable<IDrawTextAsk>? texts = null)
+    public DrawService(IEnumerable<IScreenDrawing> drawings, IEnumerable<IGlobalKey> keys, IEnumerable<IScreenCapture> captures, DrawSettings settings, IDispatcher dispatcher, ILogger<DrawService> logger, TimeProvider? time = null, GuideMarks? guide = null, IEnumerable<ICelebrationPlayer>? celebrations = null, IEnumerable<IDrawTextAsk>? texts = null, IPressBindings? presses = null)
     {
+        this.presses = presses;
         this.texts = texts?.FirstOrDefault();
         this.guide = guide;
         this.celebrations = celebrations?.FirstOrDefault(c => c.CanPlay);
@@ -89,8 +85,6 @@ public sealed class DrawService : IChipLifecycle
         this.dispatcher = dispatcher;
         this.logger = logger;
         this.time = time ?? TimeProvider.System;
-        this.toolAction = DrawActions.Tool(this, DrawActionWords.None);
-        this.clearAction = DrawActions.Clear(this, DrawActionWords.None);
     }
 
     /// <summary>
@@ -160,7 +154,8 @@ public sealed class DrawService : IChipLifecycle
         this.drawing.Drawn += (_, _) => this.dispatcher.Dispatch(this.OnDrawn);
         this.drawing.StopRequested += (_, _) => this.dispatcher.Dispatch(this.Stop);
         this.drawing.Restyled += (_, style) => this.dispatcher.Dispatch(() => this.OnRestyled(style));
-        this.key?.Changed += (_, e) => this.OnKey(e);
+        if (this.presses != null)
+            this.presses.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
         this.key?.Typed += (_, stroke) => this.OnTyped(stroke);
         this.settings.Changed += (_, name) => this.SettingChanged(name);
         this.MoveCelebrations();
@@ -173,9 +168,6 @@ public sealed class DrawService : IChipLifecycle
         // A zoom scrolled to is kept, as it is when the tool stops.
         if (this.Active is { } id)
             this.End(id);
-        foreach (var owner in this.watching)
-            this.key?.Stop(owner);
-        this.watching.Clear();
         this.key?.StopAll(InputOwner);
         this.IsShowingKeys = false;
         this.drawing?.ShowInput(false);
@@ -419,7 +411,7 @@ public sealed class DrawService : IChipLifecycle
         foreach (var (kind, key) in this.celebrations.GiveUpKeys())
         {
             var tool = this.Add(kind.Tool());
-            this.Update(tool.Id, t => t with { Key = key });
+            this.SetKey(KeyOwner(tool.Id), key);
         }
         this.settings.DrawCelebrationsMoved = true;
     }
@@ -533,11 +525,8 @@ public sealed class DrawService : IChipLifecycle
     // Keys
     // ---------------------------------------------------------------------------------------------
 
-    /// <summary>Every owner Draw has: each tool's, and Clear's.</summary>
-    IEnumerable<string> Owners => this.Tools.Select(t => KeyOwner(t.Id)).Append(ClearOwner);
-
     /// <summary>The head can watch keys in other apps.</summary>
-    public bool HasKeys => this.key != null;
+    public bool HasKeys => this.presses?.HasKeys == true;
 
     /// <summary>The system lets Notcho see keys pressed in other apps (Accessibility on a Mac).</summary>
     public bool IsTrusted => this.key?.IsTrusted == true;
@@ -545,114 +534,61 @@ public sealed class DrawService : IChipLifecycle
     public void RequestTrust() => this.key?.RequestTrust();
 
     /// <summary>The keys the head offers.</summary>
-    public IReadOnlyList<KeyBinding> Bindings => (this.key?.Bindings ?? []).Select(KeyBinding.Find).OfType<KeyBinding>().ToList();
+    public IReadOnlyList<KeyBinding> Bindings => (this.presses?.KeysHere ?? []).Select(KeyBinding.Find).OfType<KeyBinding>().ToList();
+
+    /// <summary>The binding of an owner's key (a tool's, by <see cref="KeyOwner"/>, or Clear's), or null for none.</summary>
+    PressBinding? BindingOf(string owner) => owner == ClearOwner
+        ? this.presses?.KeysFor(DrawActions.ClearId).FirstOrDefault()
+        : owner.StartsWith(OwnerPrefix, StringComparison.Ordinal)
+            ? this.presses?.KeysFor(DrawActions.ToolId, DrawActions.ToolParameter, owner[OwnerPrefix.Length..]).FirstOrDefault()
+            : null;
 
     /// <summary>The key an owner has (a tool's, or Clear's), or empty.</summary>
-    public string KeyFor(string owner) => owner == ClearOwner
-        ? this.settings.DrawClearKey
-        : this.Tools.FirstOrDefault(t => KeyOwner(t.Id) == owner)?.Key ?? "";
+    public string KeyFor(string owner) => this.BindingOf(owner)?.Place ?? "";
 
-    /// <summary>Gives an owner a key (a <see cref="KeyBinding"/> name), or none with an empty one.</summary>
+    /// <summary>Gives an owner a key (a <see cref="KeyBinding"/> name), or none with an empty one: a binding of its action.</summary>
     public void SetKey(string owner, string binding)
     {
-        if (owner == ClearOwner)
-            this.settings.DrawClearKey = binding;
-        else if (owner.StartsWith(OwnerPrefix, StringComparison.Ordinal))
-            this.Update(owner[OwnerPrefix.Length..], t => t with { Key = binding });
+        if (this.presses == null)
+            return;
+        var current = this.BindingOf(owner);
+        if (binding.Length == 0)
+        {
+            if (current != null)
+                this.presses.Remove(current.Id);
+            return;
+        }
+        if (current != null)
+        {
+            this.presses.Update(current.Id, b => b with { Trigger = PressTriggers.KindOf(binding), Place = binding });
+            return;
+        }
+        var moved = owner == ClearOwner ? MovedBinding.ForKey(binding, DrawActions.ClearId) : ForTool(owner[OwnerPrefix.Length..], binding);
+        this.presses.Add(moved);
     }
 
+    /// <summary>A tool's key as a binding of <c>draw.tool</c> with that tool.</summary>
+    internal static MovedBinding ForTool(string toolId, string key)
+        => MovedBinding.ForKey(key, DrawActions.ToolId, new Dictionary<string, string> { [DrawActions.ToolParameter] = toolId });
+
     /// <summary>
-    /// The keys an owner can't have: another of Draw's own (on or off, so turning a tool back on never finds its key gone),
-    /// and any another feature watches now (Dictation's, Capture's, the Menu Bar's).
+    /// The keys an owner can't have: every other binding's (Draw's own on or off, so turning a tool back on never finds
+    /// its key gone), and any another feature watches itself.
     /// </summary>
-    public IReadOnlySet<string> TakenFrom(string owner)
-    {
-        var mine = this.Owners.Where(o => o != owner).Select(this.KeyFor);
-        var others = (this.key?.Watched ?? new Dictionary<string, string>()).Where(w => !w.Key.StartsWith(OwnerPrefix, StringComparison.Ordinal)).Select(w => w.Value);
-        return mine.Concat(others).Where(k => k.Length > 0).ToHashSet();
-    }
+    public IReadOnlySet<string> TakenFrom(string owner) => this.presses?.TakenKeys(this.BindingOf(owner)?.Id) ?? new HashSet<string>();
 
-    bool IsOn(string owner) => owner == ClearOwner ? this.ClearOn : this.ToolsOn.Any(t => KeyOwner(t.Id) == owner);
-
-    /// <summary>The key an owner's setting names, if the head offers it.</summary>
-    string? Binding(string owner)
-    {
-        var found = KeyBinding.Find(this.KeyFor(owner));
-        return found != null && this.key?.Bindings.Contains(found.Name) == true ? found.Name : null;
-    }
+    /// <summary>An owner's key is watched now.</summary>
+    public bool IsWatching(string owner) => this.BindingOf(owner) is { } binding && this.presses?.IsWatching(binding.Id) == true;
 
     /// <summary>
-    /// The key of each owner that's on watched as Settings has it, and any other let go (a tool off or removed keeps its key
-    /// in Settings for when it's back), and showing keys and clicks as Settings has it. Public so Settings can try again
-    /// once Accessibility may have been allowed.
+    /// Showing keys and clicks as Settings has it, and the tools' keys watched again (a tool turned on or off). Public so
+    /// Settings can try again once Accessibility may have been allowed.
     /// </summary>
     public void FollowKeys()
     {
         this.FollowInput();
-        if (this.key == null || !this.started)
-            return;
-        var wanted = this.Owners
-            .Where(this.IsOn)
-            .Select(o => (Owner: o, Binding: this.Binding(o)))
-            .Where(o => o.Binding != null)
-            .ToDictionary(o => o.Owner, o => o.Binding!);
-        foreach (var owner in this.watching.Where(o => !wanted.ContainsKey(o)).ToList())
-        {
-            this.key.Stop(owner);
-            this.watching.Remove(owner);
-        }
-        foreach (var (owner, binding) in wanted)
-        {
-            if (this.key.Watch(owner, binding))
-                this.watching.Add(owner);
-            else
-                this.logger.LogInformation("Draw: {Owner}'s key isn't allowed yet", owner);
-        }
-    }
-
-    void OnKey(GlobalKeyEventArgs e)
-    {
-        if (!this.watching.Contains(e.Owner))
-            return;
-        var press = this.PressOf(e.Owner);
-        switch (e.Event)
-        {
-            case GlobalKeyEvent.Down:
-                _ = press.DownAsync();
-                break;
-            case GlobalKeyEvent.Up:
-                _ = press.UpAsync();
-                break;
-            case GlobalKeyEvent.OtherKey:
-                _ = press.OtherKeyAsync();
-                break;
-            // Esc goes to every owner watching: only the first of Draw's hears it. The overlay hears it too while drawing, and
-            // may have stopped already: the same press doesn't clear as well. Every key's own hold is called off.
-            case GlobalKeyEvent.Escape:
-                if (e.Owner == this.FirstWatched())
-                    this.Escape();
-                _ = press.CallOffAsync();
-                break;
-        }
-    }
-
-    /// <summary>An owner's presses: Clear's of <c>draw.clear</c>, a tool's of <c>draw.tool</c> with that tool.</summary>
-    DeckPress PressOf(string owner)
-    {
-        if (!this.presses.TryGetValue(owner, out var press))
-        {
-            press = owner == ClearOwner
-                ? new DeckPress(this.clearAction, DrawActions.ClearKey, this.time, this.logger)
-                : new DeckPress(this.toolAction, DrawActions.KeyFor(owner[OwnerPrefix.Length..]), this.time, this.logger);
-            this.presses[owner] = press;
-        }
-        return press;
-    }
-
-    string? FirstWatched()
-    {
-        var watched = this.key?.Watched ?? new Dictionary<string, string>();
-        return this.Owners.FirstOrDefault(watched.ContainsKey);
+        if (this.started)
+            this.presses?.Follow();
     }
 }
 

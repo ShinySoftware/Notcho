@@ -127,9 +127,6 @@
   <data name="KeyFooter" xml:space="preserve">
     <value>Turns captions on and off from any app.</value>
   </data>
-  <data name="NoKey" xml:space="preserve">
-    <value>None</value>
-  </data>
   <data name="Key" xml:space="preserve">
     <value>Captions on and off</value>
   </data>

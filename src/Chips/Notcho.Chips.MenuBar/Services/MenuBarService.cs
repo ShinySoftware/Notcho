@@ -3,6 +3,8 @@ using Shiny;
 using Notcho.Chips;
 using Notcho.Platform;
 
+using Notcho.Services.Deck;
+
 namespace Notcho.Services;
 
 /// <summary>
@@ -16,23 +18,26 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
     /// <summary>The tab's id, and Settings' page.</summary>
     public const string TabId = "MenuBar";
     /// <summary>Menu Bar's name for its key with <see cref="IGlobalKey"/>.</summary>
-    public const string KeyOwner = "MenuBar";
+    /// <summary>Showing the hidden items and hiding them again: the action its key presses. Never renamed.</summary>
+    public const string ToggleId = "menubar.toggle";
     /// <summary>How long the items take to be laid out once the dividers move: then they're listed with their pictures.</summary>
     static readonly TimeSpan SettleTime = TimeSpan.FromMilliseconds(700);
     static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(1);
 
     readonly IMenuBarExtras? bar;
     readonly IGlobalKey? key;
+    /// <summary>Where its key is: a binding of <see cref="ToggleId"/>, watched by Notcho's presses.</summary>
+    readonly IPressBindings? presses;
     readonly MenuBarSettings settings;
     readonly INotches notches;
     readonly ILogger logger;
     readonly IDispatcherTimer rehide;
     DateTimeOffset hideAt = DateTimeOffset.MaxValue;
     bool started;
-    bool tapping;
 
-    public MenuBarService(IEnumerable<IMenuBarExtras> bars, IEnumerable<IGlobalKey> keys, MenuBarSettings settings, INotches notches, IDispatcher dispatcher, ILogger<MenuBarService> logger)
+    public MenuBarService(IEnumerable<IMenuBarExtras> bars, IEnumerable<IGlobalKey> keys, MenuBarSettings settings, INotches notches, IDispatcher dispatcher, ILogger<MenuBarService> logger, IPressBindings? presses = null)
     {
+        this.presses = presses;
         // Ticks on the main thread while shown items wait to hide again.
         this.rehide = dispatcher.CreateTimer();
         this.rehide.Interval = CheckEvery;
@@ -79,7 +84,6 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
             else
                 this.notches.OpenPinned(TabId);
         };
-        this.key?.Changed += (_, e) => this.OnKey(e);
         this.settings.Changed += (_, name) => this.SettingChanged(name);
         this.ApplySpacing();
         this.Follow();
@@ -88,7 +92,6 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
 
     public Task StopAsync(CancellationToken ct)
     {
-        this.key?.Stop(KeyOwner);
         this.rehide.Stop();
         // Quitting with items hidden would leave them hidden until Notcho runs again: the dividers go with it.
         this.bar?.SetEnabled(false, false);
@@ -104,8 +107,8 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
         {
             case nameof(MenuBarSettings.MenuBarEnabled):
             case nameof(MenuBarSettings.MenuBarShowArrow):
-            case nameof(MenuBarSettings.MenuBarKey):
                 this.Follow();
+                this.presses?.Follow();
                 break;
             case nameof(MenuBarSettings.MenuBarSpacing):
                 this.ApplySpacing();
@@ -121,7 +124,6 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
     {
         if (this.bar == null || !this.started)
             return;
-        this.FollowKey();
         var wanted = this.settings.MenuBarEnabled && this.bar.IsTrusted;
         if (!wanted)
         {
@@ -236,58 +238,9 @@ public sealed class MenuBarService : IChipLifecycle, IRefreshable
             this.bar.Spacing = wanted;
     }
 
+    /// <summary>The items are to be hidden, as Settings says: the key is watched only then.</summary>
+    public bool IsEnabledInSettings => this.settings.MenuBarEnabled;
+
     /// <summary>The head can watch a key in other apps.</summary>
     public bool HasKey => this.key != null;
-
-    /// <summary>The keys the head offers.</summary>
-    public IReadOnlyList<KeyBinding> Bindings => (this.key?.Bindings ?? []).Select(KeyBinding.Find).OfType<KeyBinding>().ToList();
-
-    /// <summary>The keys other owners (Dictation, Capture) watch now: left to them.</summary>
-    public IReadOnlySet<string> Taken => (this.key?.Watched ?? new Dictionary<string, string>())
-        .Where(w => w.Key != KeyOwner)
-        .Select(w => w.Value)
-        .ToHashSet();
-
-    KeyBinding? Binding
-    {
-        get
-        {
-            var found = KeyBinding.Find(this.settings.MenuBarKey);
-            return found != null && this.key?.Bindings.Contains(found.Name) == true ? found : null;
-        }
-    }
-
-    void FollowKey()
-    {
-        if (this.key == null)
-            return;
-        this.tapping = false;
-        if (this.Binding is not { } binding || !this.settings.MenuBarEnabled)
-        {
-            this.key.Stop(KeyOwner);
-            return;
-        }
-        this.key.Watch(KeyOwner, binding.Name);
-    }
-
-    void OnKey(GlobalKeyEventArgs e)
-    {
-        if (e.Owner != KeyOwner)
-            return;
-        switch (e.Event)
-        {
-            case GlobalKeyEvent.Down:
-                this.tapping = true;
-                break;
-            case GlobalKeyEvent.Up when this.tapping:
-                this.tapping = false;
-                // Another chip has this key too: it's left to that one.
-                if (this.Binding is { } binding && !this.Taken.Contains(binding.Name))
-                    this.Toggle();
-                break;
-            default:
-                this.tapping = false;
-                break;
-        }
-    }
 }

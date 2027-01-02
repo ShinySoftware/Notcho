@@ -1,6 +1,7 @@
 using Notcho.Chips;
 using Notcho.Platform;
 using Notcho.Services;
+using Notcho.Services.Deck;
 using Notcho.Views;
 using static Notcho.Chips.SettingsKit;
 using ButtonCell = Shiny.Maui.Controls.Cells.ButtonCell;
@@ -31,10 +32,12 @@ sealed class DictationPage : ChipSettingsPage
     readonly SpeechSettingsSections speech;
     readonly IEnumerable<IDictationOverlay> overlays;
     readonly DictationPageLocalized l;
+    readonly IPressBindings presses;
     SettingsPageHost page = null!;
 
-    public DictationPage(DictationSettings settings, VoiceTypingService dictation, SpeechSettingsSections speech, IEnumerable<IDictationOverlay> overlays, Notcho.Pages.DictationPageLocalized l)
+    public DictationPage(DictationSettings settings, VoiceTypingService dictation, SpeechSettingsSections speech, IEnumerable<IDictationOverlay> overlays, Notcho.Pages.DictationPageLocalized l, IPressBindings presses)
     {
+        this.presses = presses;
         this.settings = settings;
         this.dictation = dictation;
         this.speech = speech;
@@ -97,7 +100,7 @@ sealed class DictationPage : ChipSettingsPage
         }
         else if (settings.VoiceTypingOn && dictation.IsWatching)
         {
-            section.Cells.Add(new LabelCell { Title = this.l.DictationReadyFormat(dictation.DesktopTrigger ?? dictation.Binding.DisplayName(OperatingSystem.IsMacOS())), IconSource = Ui.SymbolSource("checkmark.circle.fill", 16, Ui.Green), IsSelectable = false });
+            section.Cells.Add(new LabelCell { Title = this.l.DictationReadyFormat(dictation.DesktopTrigger ?? dictation.KeyLabel ?? ""), IconSource = Ui.SymbolSource("checkmark.circle.fill", 16, Ui.Green), IsSelectable = false });
         }
         return section;
     }
@@ -105,16 +108,7 @@ sealed class DictationPage : ChipSettingsPage
     TableSection DictationKeySection(DictationSettings settings, VoiceTypingService dictation)
     {
         var section = Section(this.l.DictationKeyTitle, this.l.DictationKeyFooter);
-        var mac = OperatingSystem.IsMacOS();
-        var current = dictation.Binding;
-        var chips = dictation.Bindings
-            .Select(b => Chip(b.DisplayName(mac), () =>
-            {
-                settings.VoiceTypingKey = b.Name;
-                this.page.RebuildPage();
-            }, b == current, Ui.Red))
-            .ToList();
-        section.Cells.Add(Captioned(this.l.DictationKey, ChipRows(chips)));
+        section.Cells.Add(KeysRow.Picker(this.presses, this.l.DictationKey, VoiceTypingService.TalkId, () => this.page.RebuildPage(), tint: Ui.Red));
         // Under Wayland the desktop binds the key: what's picked here is only what it's asked for first.
         if (dictation.DesktopBindsKey)
         {

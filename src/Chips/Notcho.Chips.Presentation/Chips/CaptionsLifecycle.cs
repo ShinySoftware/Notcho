@@ -5,44 +5,28 @@ using Notcho.Services;
 namespace Notcho.Chips;
 
 /// <summary>
-/// Live captions from launch: follows Settings and the slide show, watches the shortcut that turns captions on and off
-/// (Presentation's key <see cref="CaptionsService.KeyOwner"/>), and takes them down as Notcho quits.
+/// Live captions from launch: follows Settings and the slide show, and takes them down as Notcho quits. The shortcut that
+/// turns them on and off is a binding of <c>presentation.captions</c>, watched by Notcho's presses.
 /// </summary>
 sealed class CaptionsLifecycle : IChipLifecycle
 {
     readonly CaptionsService captions;
-    readonly DesktopSettings settings;
-    readonly IGlobalKey? key;
     readonly ILogger logger;
 
-    public CaptionsLifecycle(CaptionsService captions, DesktopSettings settings, IEnumerable<IGlobalKey> keys, ILogger<CaptionsLifecycle> logger)
+    public CaptionsLifecycle(CaptionsService captions, ILogger<CaptionsLifecycle> logger)
     {
         this.captions = captions;
-        this.settings = settings;
-        this.key = keys.FirstOrDefault();
         this.logger = logger;
     }
-
-    /// <summary>The head can watch a shortcut in other apps.</summary>
-    public bool CanWatch => this.key is { CanWatchShortcuts: true };
 
     public Task StartAsync(CancellationToken ct)
     {
         this.captions.Start();
-        if (this.key != null)
-            this.key.Changed += this.OnKey;
-        this.settings.Changed += (_, name) =>
-        {
-            if (name == nameof(DesktopSettings.CaptionsKey))
-                this.Watch();
-        };
-        this.Watch();
         return Task.CompletedTask;
     }
 
     public async Task StopAsync(CancellationToken ct)
     {
-        this.key?.Stop(CaptionsService.KeyOwner);
         try
         {
             await this.captions.TurnOffAsync();
@@ -52,21 +36,19 @@ sealed class CaptionsLifecycle : IChipLifecycle
             this.logger.LogDebug(ex, "Captions didn't stop as Notcho quit");
         }
     }
+}
 
-    void Watch()
-    {
-        if (this.key is not { CanWatchShortcuts: true } global || !this.captions.IsSupported)
-            return;
-        if (KeyShortcuts.Normalise(this.settings.CaptionsKey) is { } shortcut)
-            global.Watch(CaptionsService.KeyOwner, shortcut);
-        else
-            global.Stop(CaptionsService.KeyOwner);
-    }
+/// <summary>The shortcut that turned captions on and off (<see cref="DesktopSettings.CaptionsKey"/>, none to start with) as a binding of <c>presentation.captions</c>.</summary>
+sealed class CaptionsPressMigration(DesktopSettings settings) : Notcho.Services.Deck.IPressMigration
+{
+    public string ChipId => "presentation";
 
-    void OnKey(object? sender, GlobalKeyEventArgs e)
+    public IReadOnlyList<string> Settings => [nameof(DesktopSettings.CaptionsKey)];
+
+    public IEnumerable<Notcho.Services.Deck.MovedBinding> Move(Notcho.Services.Deck.PressKeysHere here)
     {
-        if (e.Owner != CaptionsService.KeyOwner || e.Event != GlobalKeyEvent.Down)
-            return;
-        _ = this.captions.ToggleAsync();
+        var shortcut = KeyShortcuts.Normalise(settings.CaptionsKey);
+        settings.CaptionsKey = "";
+        return shortcut != null && here.Shortcuts ? [Notcho.Services.Deck.MovedBinding.ForKey(shortcut, CaptionsQuickTools.ToolId)] : [];
     }
 }

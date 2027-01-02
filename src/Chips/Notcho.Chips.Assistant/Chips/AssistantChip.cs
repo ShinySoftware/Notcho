@@ -48,7 +48,6 @@ public sealed class AssistantChip : NotchoChip
         chip.AiTools<ScreenTools>();
         chip.Services.AddSingleton<ScreenSeePermission>();
         chip.Services.AddSingleton<ScreenControlsPermission>();
-        chip.Services.AddSingleton<ScreenDrivePermission>();
         chip.Services.AddSingleton<ScreenChecker>();
         chip.DeckActions<ScreenDeckActions>();
         chip.GuideStep(AssistantGuide.Screen, GuideGoals.Assistant, s => s
@@ -75,15 +74,6 @@ public sealed class AssistantChip : NotchoChip
             .Detail<AssistantChipLocalized>(l => l.GuideScreenActDetail)
             .AvailableWhen(sp => sp.GetServices<IAiToolSource>().OfType<ScreenTools>().Any(t => t.IsSupported && t.HasWriteTools))
             .DoItOpens<AssistantChipLocalized>(l => l.GuideOpenAssistant, TabId));
-        chip.GuideStep(AssistantGuide.ScreenDrive, GuideGoals.Assistant, s => s
-            .New("8.4")
-            .Setup()
-            .Order(7)
-            .Title<AssistantChipLocalized>(l => l.GuideScreenDrive)
-            .Detail<AssistantChipLocalized>(l => l.GuideScreenDriveDetail)
-            .AvailableWhen(sp => sp.GetServices<IAiToolSource>().OfType<ScreenTools>().Any(t => t.IsSupported && t.CanDrive))
-            .DoneWhen(sp => sp.GetRequiredService<AssistantSettings>().AssistantScreenDrive && sp.GetRequiredService<ScreenDrivePermission>().IsAuthorized)
-            .DoItSettings<AssistantChipLocalized>(l => l.GuideSetUpScreen, TabId));
         chip.GuideStep(AssistantGuide.Service, GuideGoals.Assistant, s => s
             .New("7.0")
             .Setup()
@@ -115,6 +105,7 @@ public sealed class AssistantChip : NotchoChip
         chip.Lifecycle<AssistantVoiceStart>();
         // assistant.talk: the voice's push to talk, held or tapped, for a Deck key and later any trigger.
         chip.DeckActions<AssistantVoiceDeckActions>();
+        chip.PressMigration<AssistantPressMigration>();
         chip.Tab<AssistantTab>(t =>
         {
             t.Id = TabId;

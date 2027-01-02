@@ -672,9 +672,6 @@
   <data name="MenuKey" xml:space="preserve">
     <value>Shortcut for the menu</value>
   </data>
-  <data name="MenuKeyNone" xml:space="preserve">
-    <value>None</value>
-  </data>
   <data name="InItsGroup" xml:space="preserve">
     <value>In its group</value>
   </data>

@@ -24,10 +24,6 @@
     <value>Key</value>
     <comment>Heading over the keys to choose from</comment>
   </data>
-  <data name="KeyOff" xml:space="preserve">
-    <value>Off</value>
-    <comment>Choice: no screenshot key</comment>
-  </data>
   <data name="Takes" xml:space="preserve">
     <value>What it takes</value>
     <comment>Heading over what a tap of the key captures</comment>
@@ -63,10 +59,6 @@
   <data name="ReadyFormat" xml:space="preserve">
     <value>Tap {0} in any app to capture</value>
     <comment>{0} is the key's name (Right ⌘, F13)</comment>
-  </data>
-  <data name="TakenFormat" xml:space="preserve">
-    <value>{0} is Dictation's key: pick another one</value>
-    <comment>{0} is the key's name (Right ⌥). Dictation is the push-to-talk feature, which keeps the key.</comment>
   </data>
   <data name="ActionText" xml:space="preserve">
     <value>Text from an area</value>

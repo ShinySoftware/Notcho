@@ -40,17 +40,17 @@ sealed class CaptionsSections
 
     readonly CaptionsService captions;
     readonly DesktopSettings settings;
-    readonly CaptionsLifecycle start;
+    readonly Notcho.Services.Deck.IPressBindings presses;
     readonly SpeechSettingsPlace speech;
     readonly CaptionsSectionsLocalized l;
     CaptionPreview? preview;
     SettingsPageHost? host;
 
-    public CaptionsSections(CaptionsService captions, DesktopSettings settings, CaptionsLifecycle start, SpeechSettingsPlace speech, CaptionsSectionsLocalized l)
+    public CaptionsSections(CaptionsService captions, DesktopSettings settings, Notcho.Services.Deck.IPressBindings presses, SpeechSettingsPlace speech, CaptionsSectionsLocalized l)
     {
         this.captions = captions;
         this.settings = settings;
-        this.start = start;
+        this.presses = presses;
         this.speech = speech;
         this.l = l;
     }
@@ -97,8 +97,8 @@ sealed class CaptionsSections
         sections.Add(this.TextSection());
         sections.Add(this.BackgroundSection(page));
         sections.Add(this.PlaceSection());
-        if (this.start.CanWatch)
-            sections.Add(this.KeySection());
+        if (this.presses.HasShortcuts)
+            sections.Add(this.KeySection(page));
     }
 
     /// <summary>The switch, what captions are doing now, and the preview.</summary>
@@ -204,15 +204,11 @@ sealed class CaptionsSections
         return section;
     }
 
-    /// <summary>A shortcut from any app, none to start with.</summary>
-    TableSection KeySection()
+    /// <summary>A shortcut from any app, none to start with, from the one store of bindings.</summary>
+    TableSection KeySection(SettingsPageHost page)
     {
         var section = Section(this.l.KeyTitle, this.l.KeyFooter);
-        List<(string Value, string Text)> choices = [("", this.l.NoKey)];
-        var mac = OperatingSystem.IsMacOS();
-        choices.AddRange(CaptionsLook.KeyChoices.Select(k => (k, KeyShortcuts.Parse(k) is { } shortcut ? KeyShortcuts.Label(shortcut, mac) : k)));
-        var current = this.settings.CaptionsKey;
-        section.Cells.Add(ChoiceCell(this.l.Key, "keyboard", Ui.Purple, choices, choices.Any(c => c.Value == current) ? current : "", value => this.settings.CaptionsKey = value));
+        section.Cells.Add(KeysRow.Picker(this.presses, this.l.Key, CaptionsQuickTools.ToolId, page.RebuildPage, held: false, shortcuts: CaptionsLook.KeyChoices, tint: Ui.Purple));
         return section;
     }
 }

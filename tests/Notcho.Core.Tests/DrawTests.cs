@@ -194,7 +194,7 @@ public sealed class DrawTests
 
         Assert.Equal("arrow-2", blue.Id);
         Assert.NotEqual(service.Find("arrow")!.Colour.ToArgbHex(), blue.Colour.ToArgbHex());
-        Assert.Equal("F14", keys.Watched[DrawService.KeyOwner(blue.Id)]);
+        Assert.Equal("F14", keys.WatchedAs(DrawService.KeyOwner(blue.Id)));
         Assert.Equal("Arrow 2", service.NameOf(blue, k => k.ToString()));
         Assert.Equal("Arrow", service.NameOf(service.Find("arrow")!, k => k.ToString()));
 
@@ -207,7 +207,8 @@ public sealed class DrawTests
     public async Task UntilCleared_KeepsWhatsDrawn_UntilTheClearKey()
     {
         var (service, drawing, keys, _) = await Make();
-        service.Update("circle", t => t with { Keep = DrawKeep.UntilCleared, Key = "F14" });
+        service.Update("circle", t => t with { Keep = DrawKeep.UntilCleared });
+        service.SetKey("Draw.circle", "F14");
         service.SetKey(DrawService.ClearOwner, "F15");
 
         keys.Raise("Draw.circle", GlobalKeyEvent.Down);
@@ -226,7 +227,8 @@ public sealed class DrawTests
     public async Task AToolKeptUntilCleared_StaysWhenAToolKeptUntilReleasedIsLetGo()
     {
         var (service, drawing, keys, _) = await Make();
-        service.Update("arrow", t => t with { Keep = DrawKeep.UntilCleared, Key = "F13" });
+        service.Update("arrow", t => t with { Keep = DrawKeep.UntilCleared });
+        service.SetKey("Draw.arrow", "F13");
         service.SetKey("Draw.circle", "F14");
 
         keys.Raise("Draw.arrow", GlobalKeyEvent.Down);
@@ -293,7 +295,8 @@ public sealed class DrawTests
     {
         var clock = new Clock();
         var (service, drawing, keys, _) = await Make(clock);
-        service.Update("arrow", t => t with { Keep = DrawKeep.UntilCleared, Key = "F13" });
+        service.Update("arrow", t => t with { Keep = DrawKeep.UntilCleared });
+        service.SetKey("Draw.arrow", "F13");
         service.SetKey(DrawService.ClearOwner, "F14");
         service.Start("arrow");
         drawing.FinishShape();
@@ -314,7 +317,8 @@ public sealed class DrawTests
     {
         var clock = new Clock();
         var (service, drawing, keys, _) = await Make(clock);
-        service.Update("arrow", t => t with { Keep = DrawKeep.UntilCleared, Key = "F13" });
+        service.Update("arrow", t => t with { Keep = DrawKeep.UntilCleared });
+        service.SetKey("Draw.arrow", "F13");
         service.Start("arrow");
         drawing.FinishShape();
 
@@ -350,10 +354,10 @@ public sealed class DrawTests
 
         Assert.Null(service.Active);
         Assert.False(drawing.Drawing);
-        Assert.False(keys.Watched.ContainsKey("Draw.circle"));
+        Assert.False(keys.Watches("Draw.circle"));
         Assert.Equal("F14", service.KeyFor("Draw.circle"));
         service.Update("circle", t => t with { On = true });
-        Assert.Equal("F14", keys.Watched["Draw.circle"]);
+        Assert.Equal("F14", keys.WatchedAs("Draw.circle"));
     }
 
     [Fact]
@@ -368,7 +372,7 @@ public sealed class DrawTests
 
         Assert.Null(service.Find(second.Id));
         Assert.NotNull(service.Find("rectangle"));
-        Assert.False(keys.Watched.ContainsKey(DrawService.KeyOwner(second.Id)));
+        Assert.False(keys.Watches(DrawService.KeyOwner(second.Id)));
     }
 
     [Fact]
@@ -380,7 +384,7 @@ public sealed class DrawTests
 
         keys.Raise(DrawService.ClearOwner, GlobalKeyEvent.Down);
 
-        Assert.False(keys.Watched.ContainsKey(DrawService.ClearOwner));
+        Assert.False(keys.Watches(DrawService.ClearOwner));
         Assert.Equal(0, drawing.Clears);
     }
 
@@ -400,7 +404,7 @@ public sealed class DrawTests
     }
 
     [Fact]
-    public async Task Stopping_LetsGoTheKeysAndWhatsDrawn()
+    public async Task Stopping_LetsGoWhatsDrawn_AndTheKeysAreLeftToNotchosPresses()
     {
         var (service, drawing, keys, _) = await Make();
         service.SetKey("Draw.arrow", "F13");
@@ -408,7 +412,8 @@ public sealed class DrawTests
 
         await service.StopAsync(CancellationToken.None);
 
-        Assert.Empty(keys.Watched);
+        // The key is a binding: Notcho's presses let it go as they stop, not Draw.
+        Assert.True(keys.Watches("Draw.arrow"));
         Assert.False(drawing.Drawing);
         Assert.Equal(1, drawing.Clears);
     }
@@ -826,7 +831,7 @@ public sealed class DrawTests
         service.Start(magnifier.Id);
         drawing.Scroll(4, 200);
 
-        service.Update(magnifier.Id, t => t with { Key = "F15" });
+        service.SetKey(DrawService.KeyOwner(magnifier.Id), "F15");
 
         Assert.Equal(4, drawing.Style!.Width);
         Assert.Equal(200, drawing.Style.Lens);
@@ -914,9 +919,9 @@ public sealed class DrawTests
         var player = new FakePlayer(true, (DecorCelebrationKind.Confetti, "F13"), (DecorCelebrationKind.Nachos, "F14"));
         var (service, _, _, settings) = await Make(stored: stored, player: player);
         var confetti = Assert.Single(service.Tools, t => t.Type == DrawTool.Confetti);
-        Assert.Equal("F13", confetti.Key);
+        Assert.Equal("F13", service.KeyFor(DrawService.KeyOwner(confetti.Id)));
         Assert.True(confetti.On);
-        Assert.Equal("F14", Assert.Single(service.Tools, t => t.Type == DrawTool.Nachos).Key);
+        Assert.Equal("F14", service.KeyFor(DrawService.KeyOwner(Assert.Single(service.Tools, t => t.Type == DrawTool.Nachos).Id)));
         Assert.DoesNotContain(service.Tools, t => t.Type == DrawTool.Fireworks);
         Assert.True(settings.DrawCelebrationsMoved);
 
@@ -1370,9 +1375,25 @@ public sealed class DrawTests
         var keys = new FakeKeys();
         IScreenCapture[] captures = capture == null ? [] : [capture];
         ICelebrationPlayer[] players = player == null ? [] : [player];
-        var service = new DrawService([drawing], [keys], captures, settings, new Inline(), NullLogger<DrawService>.Instance, time, celebrations: players, texts: ask == null ? [] : [ask]);
+        // Draw's keys are bindings, watched by Notcho's presses: a real one, over the same store.
+        var rig = await PressRig.Make([], stored, [], keys, start: false, time: time ?? TimeProvider.System);
+        var service = new DrawService([drawing], [keys], captures, settings, new Inline(), NullLogger<DrawService>.Instance, time, celebrations: players, texts: ask == null ? [] : [ask], presses: rig.Presses);
+        rig.Source.More.Add(() => DrawActions.Tool(service, DrawActionWords.None));
+        rig.Source.More.Add(() => DrawActions.Clear(service, DrawActionWords.None));
+        service.Changed += (_, _) => rig.Source.Raise();
+        keys.Alias = owner => AliasOf(rig.Presses, owner);
         await service.StartAsync(CancellationToken.None);
+        await rig.Presses.StartAsync(CancellationToken.None);
         return (service, drawing, keys, settings);
+    }
+
+    /// <summary>A Draw owner's binding's owner with the head: a tool's of <c>draw.tool</c> with it, Clear's of <c>draw.clear</c>.</summary>
+    static string AliasOf(IPressBindings presses, string owner)
+    {
+        var binding = owner == DrawService.ClearOwner
+            ? presses.KeysFor(DrawActions.ClearId).FirstOrDefault()
+            : owner.StartsWith("Draw.", StringComparison.Ordinal) ? presses.KeysFor(DrawActions.ToolId, DrawActions.ToolParameter, owner["Draw.".Length..]).FirstOrDefault() : null;
+        return binding == null ? owner : Presses.OwnerOf(binding.Id);
     }
 
     /// <summary>Plays celebrations as the decorations would, keeping what it played and the keys it had before.</summary>
@@ -1512,9 +1533,21 @@ public sealed class DrawTests
         public Task<ICaptureRecording> RecordAsync(CaptureTarget target, CaptureSettings settings, string path, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
-    sealed class FakeKeys : IGlobalKey
+    internal sealed class FakeKeys : IGlobalKey
     {
         readonly Dictionary<string, string> watched = [];
+
+        /// <summary>
+        /// The owner the head is told for a feature's own name of a key (a Draw tool's <c>Draw.arrow</c> is its binding's
+        /// <c>Press.b-1</c>), so a test presses and asks by the names it always had.
+        /// </summary>
+        public Func<string, string>? Alias { get; set; }
+
+        /// <summary>A key is watched, by the feature's own name of it.</summary>
+        public bool Watches(string owner) => this.watched.ContainsKey(this.Alias?.Invoke(owner) ?? owner);
+
+        /// <summary>The key watched, by the feature's own name of it.</summary>
+        public string WatchedAs(string owner) => this.watched[this.Alias?.Invoke(owner) ?? owner];
 
         /// <summary>Whether every key can be handed on (on a Mac, Accessibility allowed).</summary>
         public bool CanWatchAll { get; set; } = true;
@@ -1543,6 +1576,8 @@ public sealed class DrawTests
 
         public IReadOnlyList<string> Bindings { get; } = ["RightOption", "RightCommand", "F13", "F14", "F15"];
 
+        public bool CanWatchShortcuts { get; set; } = true;
+
         public bool IsTrusted => true;
 
         public void RequestTrust() { }
@@ -1559,7 +1594,7 @@ public sealed class DrawTests
 
         public event EventHandler<GlobalKeyEventArgs>? Changed;
 
-        public void Raise(string owner, GlobalKeyEvent e) => this.Changed?.Invoke(this, new GlobalKeyEventArgs(owner, e));
+        public void Raise(string owner, GlobalKeyEvent e) => this.Changed?.Invoke(this, new GlobalKeyEventArgs(this.Alias?.Invoke(owner) ?? owner, e));
 
         /// <summary>Esc, as the heads send it: to every owner watching.</summary>
         public void Escape()

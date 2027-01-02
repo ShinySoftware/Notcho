@@ -129,11 +129,11 @@ sealed class DrawTab : VerticalStackLayout
     /// <summary>A tile: a symbol over a name, and the owner's key beneath (blank when it has none, so the tiles line up).</summary>
     Border Tile(string id, string symbolName, string text, string? owner, Color background, Color ink, Color symbolColour, Color keyColour)
     {
-        var binding = owner == null ? null : KeyBinding.Find(this.draw.KeyFor(owner));
+        var bound = owner == null ? "" : this.draw.KeyFor(owner);
         var name = Ui.Label(text, 12, bold: true, color: ink).Centered();
         name.LineBreakMode = LineBreakMode.TailTruncation;
         name.MaxLines = 1;
-        var key = Ui.Label(binding?.DisplayName(OperatingSystem.IsMacOS()) ?? " ", 10, color: keyColour).Centered();
+        var key = Ui.Label(bound.Length > 0 ? KeysRow.Label(bound) : " ", 10, color: keyColour).Centered();
         var symbol = Ui.Symbol(symbolName, 22, symbolColour);
         symbol.HorizontalOptions = LayoutOptions.Center;
         var tile = new Border

@@ -46,12 +46,6 @@
   <data name="Key" xml:space="preserve">
     <value>Tecla</value>
   </data>
-  <data name="KeyOff" xml:space="preserve">
-    <value>Desactivada</value>
-  </data>
-  <data name="Taken" xml:space="preserve">
-    <value>{0} es la tecla de otra función: aquí no hace nada</value>
-  </data>
   <data name="SpacingTitle" xml:space="preserve">
     <value>Espaciado</value>
   </data>

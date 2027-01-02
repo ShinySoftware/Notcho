@@ -92,9 +92,10 @@ sealed class FeedbackLifecycle(GlintClient glint) : IChipLifecycle
 }
 
 /// <summary>
-/// Usage that no one feature says itself: a global key used (by its owner, <c>key/Dictation</c>, <c>key/Draw.pen</c>) and a
-/// Get started step done (<c>guide/&lt;step id&gt;</c>). A key counts once it comes up without another key pressed while it
-/// was held, so a shortcut typed with it (⌥E) isn't counted as the feature.
+/// Usage that no one feature says itself: a global key a feature watches itself used (by its owner, <c>key/Kvm.Next</c>) and
+/// a Get started step done (<c>guide/&lt;step id&gt;</c>). A key counts once it comes up without another key pressed while it
+/// was held, so a shortcut typed with it (⌥E) isn't counted as the feature. A binding's key (<c>Press.b-3</c>) is counted by
+/// Notcho's presses as its action (<c>deck/&lt;action id&gt;</c>, from <c>key</c>), never here.
 /// </summary>
 sealed class UsageWatch(IEnumerable<IGlobalKey> keys, GuideMarks marks) : IChipLifecycle
 {
@@ -124,7 +125,7 @@ sealed class UsageWatch(IEnumerable<IGlobalKey> keys, GuideMarks marks) : IChipL
             this.held.Add(e.Owner);
         else if (e.Event == GlobalKeyEvent.OtherKey)
             this.held.Remove(e.Owner);
-        else if (e.Event == GlobalKeyEvent.Up && this.held.Remove(e.Owner))
+        else if (e.Event == GlobalKeyEvent.Up && this.held.Remove(e.Owner) && !e.Owner.StartsWith(Notcho.Services.Deck.PressBinding.OwnerPrefix, StringComparison.Ordinal))
             Usage.Action($"key/{e.Owner}");
     }
 

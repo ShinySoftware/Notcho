@@ -74,7 +74,8 @@ public readonly record struct PressHow(DeckPressStyle Style, bool Toggles = fals
     /// </summary>
     public static PressHow Of(DeckAction action, DeckKey key)
     {
-        var style = action.PressStyle(key);
+        // A trigger may say how it's pressed itself (a key carried over that always pressed its action on the way down).
+        var style = Enum.TryParse<DeckPressStyle>(key.Parameter(PressRules.StyleParameter), true, out var own) && Enum.IsDefined(own) ? own : action.PressStyle(key);
         return new(action.IsHeld || style is DeckPressStyle.Tap or DeckPressStyle.TapOnUp ? style : DeckPressStyle.Tap, action.Toggles(key));
     }
 }
@@ -89,6 +90,12 @@ public readonly record struct PressHow(DeckPressStyle Style, bool Toggles = fals
 /// </summary>
 public sealed class PressRules
 {
+    /// <summary>
+    /// A binding's or a key's own press style, by its name in <see cref="DeckPressStyle"/> (<c>tap</c>): over the action's,
+    /// so a key that pressed its action on the way down before it could be held still does.
+    /// </summary>
+    public const string StyleParameter = "press";
+
     /// <summary>A <see cref="DeckPressStyle.Hold"/> press let go sooner than this was a tap: push to talk's, as Dictation's key always had.</summary>
     public static readonly TimeSpan TapTime = TimeSpan.FromMilliseconds(250);
 

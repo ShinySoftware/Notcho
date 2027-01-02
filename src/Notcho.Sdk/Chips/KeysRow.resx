@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="None" xml:space="preserve">
+    <value>None</value>
+    <comment>No key for the action</comment>
+  </data>
+  <data name="Also" xml:space="preserve">
+    <value>Also {0}</value>
+    <comment>More keys bound for the same action, listed</comment>
+  </data>
+  <data name="Elsewhere" xml:space="preserve">
+    <value>Any other shortcut, and keys for anything Notcho does, are in Settings ▸ Notcho settings ▸ Keys and gestures.</value>
+    <comment>Under a feature's key chips: where every key is set</comment>
+  </data>
+</root>

@@ -106,9 +106,6 @@
   <data name="LockKey" xml:space="preserve">
     <value>Keep it here</value>
   </data>
-  <data name="KeyOff" xml:space="preserve">
-    <value>Off</value>
-  </data>
   <data name="CarriedTitle" xml:space="preserve">
     <value>Goes across with the pointer</value>
   </data>

@@ -129,7 +129,8 @@ public sealed class MinutesService
     public const string RecordedStep = "minutes.recorded";
 
     /// <summary>The shortcut's owner with <see cref="IGlobalKey"/>.</summary>
-    public const string KeyOwner = "Minutes";
+    /// <summary>Starting and stopping a recording: the action its keys press, only ever the person's. Never renamed.</summary>
+    public const string RecordId = "minutes.record";
 
     /// <summary>Anything about the meetings changed but how far the one under way has got: the tab is built again.</summary>
     public event EventHandler? Changed;

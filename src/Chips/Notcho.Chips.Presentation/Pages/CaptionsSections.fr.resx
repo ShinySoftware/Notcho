@@ -127,9 +127,6 @@
   <data name="KeyFooter" xml:space="preserve">
     <value>Active et désactive les sous-titres depuis n’importe quelle app.</value>
   </data>
-  <data name="NoKey" xml:space="preserve">
-    <value>Aucun</value>
-  </data>
   <data name="Key" xml:space="preserve">
     <value>Activer ou désactiver</value>
   </data>

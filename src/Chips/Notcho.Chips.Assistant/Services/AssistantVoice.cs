@@ -1,3 +1,4 @@
+using Notcho.Services.Deck;
 using Microsoft.Extensions.Logging;
 using Notcho.Chips;
 using Notcho.Platform;
@@ -10,7 +11,7 @@ using Shiny.Speech;
 namespace Notcho.Services;
 
 /// <summary>
-/// Talking to the Assistant: a key pressed anywhere (its own <see cref="IGlobalKey"/> owner, <see cref="KeyOwner"/>)
+/// Talking to the Assistant: a key pressed anywhere (a binding of <c>assistant.talk</c>, watched by Notcho's presses)
 /// opens the notch on the Assistant and listens, puts what's said into the open conversation (a new one when the list
 /// shows), and reads the reply aloud while it shows in the tab. Shiny.AiConversation.Voice's conversation does the
 /// listening, the turn and the speaking; this keeps it on the conversation the tab has open.
@@ -27,10 +28,10 @@ namespace Notcho.Services;
 [Singleton(AsSelf = true)]
 public sealed class AssistantVoice : IVoiceInput
 {
-    /// <summary>The Assistant's name for its key with <see cref="IGlobalKey"/>.</summary>
-    public const string KeyOwner = "Assistant";
 
     readonly IGlobalKey? key;
+    /// <summary>Where its keys are: bindings of <c>assistant.talk</c>.</summary>
+    readonly IPressBindings? presses;
     readonly AssistantService assistant;
     readonly AssistantSettings settings;
     readonly AiClients clients;
@@ -67,8 +68,10 @@ public sealed class AssistantVoice : IVoiceInput
         IDispatcher dispatcher,
         TimeProvider time,
         ILoggerFactory logging,
-        GuideMarks? guide = null)
+        GuideMarks? guide = null,
+        IPressBindings? presses = null)
     {
+        this.presses = presses;
         this.guide = guide;
         this.key = keys.FirstOrDefault();
         this.assistant = assistant;
@@ -102,13 +105,8 @@ public sealed class AssistantVoice : IVoiceInput
 
     public void RequestTrust() => this.key?.RequestTrust();
 
-    /// <summary>Watching for the key now (on, and allowed).</summary>
-    public bool IsWatching => this.key?.Watched.ContainsKey(KeyOwner) == true;
-
-    /// <summary>The keys that can be pressed to talk: those no other feature is watching.</summary>
-    public IReadOnlyList<KeyBinding> Bindings => (this.key?.Bindings ?? []).Select(KeyBinding.Find).OfType<KeyBinding>().ToList();
-
-    public KeyBinding Binding => KeyBinding.Resolve(this.settings.AssistantVoiceKey, this.key?.Bindings ?? []);
+    /// <summary>One of <c>assistant.talk</c>'s keys is watched now (on, and allowed).</summary>
+    public bool IsWatching => this.presses?.KeysFor(AssistantVoiceDeckActions.TalkId).Any(b => this.presses.IsWatching(b.Id)) == true;
 
     public VoiceState State => this.voice.State;
 
@@ -124,18 +122,17 @@ public sealed class AssistantVoice : IVoiceInput
         if (this.started || !this.IsSupported)
             return;
         this.started = true;
+        // Esc stops a reply being read, whichever key was pressed last; the key itself is a binding of assistant.talk.
         this.key!.Changed += (_, e) =>
         {
-            if (e.Owner == KeyOwner && e.Event == GlobalKeyEvent.Down)
-                _ = this.TalkAsync();
-            else if (e.Event == GlobalKeyEvent.Escape && this.voice.State != VoiceState.Off)
+            if (e.Event == GlobalKeyEvent.Escape && this.voice.State != VoiceState.Off)
                 _ = this.voice.StopSpeaking();
         };
         this.settings.Changed += (_, name) =>
         {
             if (name is nameof(AssistantSettings.AssistantVoiceOn) && !this.settings.AssistantVoiceOn)
                 _ = this.DetachAsync();
-            if (name is nameof(AssistantSettings.AssistantVoiceOn) or nameof(AssistantSettings.AssistantVoiceKey))
+            if (name is nameof(AssistantSettings.AssistantVoiceOn))
                 this.Follow();
         };
         this.Follow();
@@ -145,18 +142,7 @@ public sealed class AssistantVoice : IVoiceInput
     /// Watching while on, on the key Settings has. Not allowed yet: asked again whenever Settings is opened on it, as the
     /// system says nothing when Accessibility is turned on.
     /// </summary>
-    public void Follow()
-    {
-        if (this.key == null)
-            return;
-        if (!this.settings.AssistantVoiceOn)
-        {
-            this.key.Stop(KeyOwner);
-            return;
-        }
-        var watching = this.key.Watch(KeyOwner, this.Binding.Name);
-        this.logger.LogInformation("Assistant voice on {Key}: {Watching}", this.Binding.Name, watching ? "watching" : "not allowed yet");
-    }
+    public void Follow() => this.presses?.Follow();
 
     /// <summary>
     /// The key, or the tab's microphone: the notch opens on the Assistant, the voice joins the open conversation (a new

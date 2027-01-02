@@ -134,6 +134,29 @@ A chip no longer watches a key. It declares its actions, and, where it wants a k
 binding** (`chip.SuggestBinding("dictation.talk", "Right Option")`), offered in Get started and on its own page,
 never bound by itself.
 
+**What was settled in phase 2** (built, tested in `PressesTests`, `DrawTests`, `SnapTests`):
+
+- The store is `AppSettings.Bindings` (in `NotSynced`, so backed up and never synced) and `PressesMoved`; the SDK's
+  `IPressBindings` and `PressBinding` are what chips see, Core's `Presses` the only watcher.
+- **No `SuggestBinding`**: what a chip offered to start with (Dictation's Right Option, the KVM's two, Snap's arrows)
+  is bound by its migration the first time, as its key was watched before without asking. A new chip's key starts
+  unbound and its page offers it (`KeysRow`).
+- **`Pressable`** on an action says whether a key may press it now (Dictation on, the menu bar's hiding on, Snap's keys
+  on, a Draw tool on): the binding stays, unwatched, as a switched-off feature's key did. **`CatchesOwnKeys`** (the KVM's
+  `kvm.next` and `kvm.lock`) keeps a binding out of `Presses`: `KvmService` reads the bindings and watches them itself,
+  as the capture's handler must catch them.
+- **A binding's own style**: `press=<DeckPressStyle>` in its parameters. The Assistant's carried-over key is `press=Tap`
+  (it was a press that listens until a pause); a key added after is held to talk.
+- The Assistant's default key is carried over only while its voice was on, as only then was it watched.
+- Actions added to be bound: `notch.menu` (Core's own `CoreDeckActions`), `capture.record`, `capture.text`,
+  `capture.colour` (Capture's key actions; `capture.record` only by a person, in `DeckAiRules.StartsOnlyByPerson`).
+  Capture's six are `TapOnUp`, as its key always took a press on the way up.
+- Left as they were: `Draw.ShowInput`, `Assistant.Screen`'s Esc, Decorations' celebration keys (already handed to
+  Draw's tools), Snap's drag key (a modifier held while dragging, not a press) and the side notches' two (another piece
+  of work, to be moved the same way).
+- The `IGlobalKey` owners a binding is watched as mean nothing to a person, so a head that shows them (the desktop's
+  dialog under Wayland) is told what each does (`IGlobalKey.Describe`).
+
 ## 3. Quick buttons: any Deck action
 
 The bar under every tab and the closed notch's left wing show bindings of the `button-bar` and `button-notch` kinds:
@@ -281,7 +304,7 @@ adds a key setting without a mapping. Settings sync carries none of it: keys are
 1. **Held presses.** Done. `DeckPressStyle`, `Hold`, `Escape`, `PressRules` (Draw's `PointerKey` moved over, tested),
    `DeckPress`, and the held actions: `dictation.talk`, `assistant.talk`, `draw.tool` (with `draw.clear`). Nothing
    changes for the person but four new actions in the Deck's list (see **1. Presses that are held** for what was settled).
-2. **Bindings and keys.** The store, `Presses`, `PressesMigration` and its tests, each chip's watch taken out, the Keys
+2. **Bindings and keys.** Done (see **What was settled in phase 2**). The store, `Presses`, `PressesMigration` and its tests, each chip's watch taken out, the Keys
    row on each feature's page, Settings ▸ Keys and gestures with Keys only. One release on its own: everyone's keys
    must work the morning after.
 3. **Quick buttons.** Any action on the bar and the notch, `IQuickToolSource` folded into actions, the shared key

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Shiny;
 using Notcho.Platform;
+using Notcho.Services.Deck;
 
 namespace Notcho.Services;
 
@@ -8,15 +9,18 @@ namespace Notcho.Services;
 /// Snapping windows: the window in front (or one dragged) moved to a layout on its display through the head's
 /// <see cref="IWindowSnapper"/>, from the tab's tiles, a deck key, each layout's shortcut, or letting go of a dragged window
 /// at a display's edge or corner. Each window's place before it was first snapped is remembered, for Restore. The
-/// shortcuts are owners of their own with <see cref="IGlobalKey"/> (<c>Snap.&lt;layout&gt;</c>), watched through its one
-/// tap or hook, and never one another feature has.
+/// shortcuts are bindings of <c>snap.layout</c> with each layout as its parameter, watched by Notcho's presses while
+/// they're turned on here (<see cref="SnapSettings.SnapKeysOn"/>), and never one another binding or feature has.
 /// </summary>
 [Singleton]
 public sealed class SnapService : IChipLifecycle
 {
     /// <summary>The tab's id, and Settings' page.</summary>
     public const string TabId = "Snap";
-    const string OwnerPrefix = "Snap.";
+    /// <summary>Snapping the window in front to a layout: the action its shortcuts press. Never renamed.</summary>
+    public const string LayoutId = "snap.layout";
+    /// <summary>The action's parameter naming the layout, by its <see cref="SnapLayout"/> name.</summary>
+    public const string LayoutParameter = "layout";
 
     /// <summary>The modifiers Settings offers for every shortcut at once.</summary>
     public static readonly IReadOnlyList<KeyStrokeModifiers> ModifierChoices =
@@ -28,26 +32,21 @@ public sealed class SnapService : IChipLifecycle
     ];
 
     readonly IWindowSnapper? snapper;
-    readonly IGlobalKey? key;
+    readonly IPressBindings? presses;
     readonly SnapSettings settings;
     readonly ILogger logger;
     readonly SnapMemory memory = new();
-    /// <summary>The owners watched now, so a shortcut turned off or changed has its key let go.</summary>
-    readonly HashSet<string> watching = [];
     /// <summary>The frame the preview shows now, so a drag that stays in one zone doesn't ask for it again and again.</summary>
     Rect? previewing;
     bool started;
 
-    public SnapService(IEnumerable<IWindowSnapper> snappers, IEnumerable<IGlobalKey> keys, SnapSettings settings, ILogger<SnapService> logger)
+    public SnapService(IEnumerable<IWindowSnapper> snappers, SnapSettings settings, ILogger<SnapService> logger, IPressBindings? presses = null)
     {
         this.snapper = snappers.FirstOrDefault();
-        this.key = keys.FirstOrDefault();
+        this.presses = presses;
         this.settings = settings;
         this.logger = logger;
     }
-
-    /// <summary>A layout's owner with <see cref="IGlobalKey"/>.</summary>
-    public static string KeyOwner(SnapLayout layout) => OwnerPrefix + layout;
 
     /// <summary>The head can move other apps' windows (macOS, Windows).</summary>
     public bool IsSupported => this.snapper != null;
@@ -66,7 +65,8 @@ public sealed class SnapService : IChipLifecycle
         if (this.started || this.snapper == null)
             return Task.CompletedTask;
         this.started = true;
-        this.key?.Changed += (_, e) => this.OnKey(e);
+        if (this.presses != null)
+            this.presses.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
         this.snapper.Dragging += (_, e) => this.OnDragging(e);
         this.snapper.Dropped += (_, e) => this.OnDropped(e);
         this.settings.Changed += (_, name) => this.SettingChanged(name);
@@ -76,9 +76,6 @@ public sealed class SnapService : IChipLifecycle
 
     public Task StopAsync(CancellationToken ct)
     {
-        foreach (var owner in this.watching)
-            this.key?.Stop(owner);
-        this.watching.Clear();
         this.snapper?.StopDrags();
         this.snapper?.Preview(null);
         this.IsFollowingDrags = false;
@@ -249,7 +246,7 @@ public sealed class SnapService : IChipLifecycle
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>The head can watch shortcuts in other apps.</summary>
-    public bool HasKeys => this.key?.CanWatchShortcuts == true;
+    public bool HasKeys => this.presses?.HasShortcuts == true;
 
     /// <summary>The shortcuts are turned on.</summary>
     public bool KeysOn => this.settings.SnapKeysOn;
@@ -257,85 +254,68 @@ public sealed class SnapService : IChipLifecycle
     public void SetKeysOn(bool on) => this.settings.SnapKeysOn = on;
 
     /// <summary>The system lets Notcho see keys pressed in other apps (Accessibility on a Mac).</summary>
-    public bool KeysTrusted => this.key?.IsTrusted == true;
+    public bool KeysTrusted => this.presses?.IsTrusted == true;
 
     /// <summary>The shortcuts are watched now: on, and allowed.</summary>
-    public bool IsWatchingKeys => this.watching.Count > 0;
+    public bool IsWatchingKeys => this.Bindings().Any(b => this.presses!.IsWatching(b.Id));
+
+    /// <summary>Every layout's binding, by its layout.</summary>
+    IEnumerable<PressBinding> Bindings() => this.presses?.All.Where(b => b.IsKey && b.ActionId == LayoutId) ?? [];
+
+    PressBinding? BindingFor(SnapLayout layout) => this.Bindings().FirstOrDefault(b => b.Parameter(LayoutParameter) == layout.ToString());
 
     /// <summary>A layout's shortcut, or null for none.</summary>
-    public KeyStroke? ShortcutFor(SnapLayout layout) => this.settings.Shortcuts[layout];
+    public KeyStroke? ShortcutFor(SnapLayout layout) => this.BindingFor(layout) is { } binding ? KeyShortcuts.Parse(binding.Place) : null;
 
     /// <summary>Gives a layout a shortcut, or none with null; it stays so across restarts.</summary>
     public void SetShortcut(SnapLayout layout, KeyStroke? shortcut)
     {
-        var all = this.settings.Shortcuts.ToDictionary(p => p.Key, p => p.Value);
-        all[layout] = shortcut;
-        this.settings.Shortcuts = all;
+        if (this.presses == null)
+            return;
+        var binding = this.BindingFor(layout);
+        if (shortcut == null && binding != null)
+            this.presses.Remove(binding.Id);
+        else if (shortcut != null && binding != null)
+            this.presses.Update(binding.Id, b => b with { Trigger = PressTriggers.Shortcut, Place = KeyShortcuts.Format(shortcut) });
+        else if (shortcut != null)
+            this.presses.Add(Moved(layout, shortcut));
     }
+
+    /// <summary>A layout's shortcut as a binding of <see cref="LayoutId"/>.</summary>
+    internal static MovedBinding Moved(SnapLayout layout, KeyStroke shortcut)
+        => new(PressTriggers.Shortcut, KeyShortcuts.Format(shortcut), LayoutId, new Dictionary<string, string> { [LayoutParameter] = layout.ToString() });
 
     /// <summary>The modifiers the shortcuts are pressed with: the first layout's that has one, or the default.</summary>
     public KeyStrokeModifiers Modifiers
-        => this.settings.Shortcuts.Values.OfType<KeyStroke>().Select(s => s.Modifiers).DefaultIfEmpty(SnapSettings.DefaultModifiers).First();
+        => SnapGeometry.All.Select(this.ShortcutFor).OfType<KeyStroke>().Select(s => s.Modifiers).DefaultIfEmpty(SnapSettings.DefaultModifiers).First();
 
     /// <summary>Every shortcut pressed with other modifiers from now, each keeping its key.</summary>
     public void SetModifiers(KeyStrokeModifiers modifiers)
-        => this.settings.Shortcuts = this.settings.Shortcuts.ToDictionary(p => p.Key, p => p.Value is { } s ? s with { Modifiers = modifiers } : null);
+    {
+        foreach (var binding in this.Bindings().ToList())
+        {
+            var shortcut = KeyShortcuts.Parse(binding.Place);
+            if (shortcut != null)
+                this.presses!.Update(binding.Id, b => b with { Place = KeyShortcuts.Format(shortcut with { Modifiers = modifiers }) });
+        }
+    }
 
     /// <summary>
-    /// The shortcuts a layout can't have, as bindings: another layout's, and any another feature watches now. Settings
+    /// The shortcuts a layout can't have, as bindings: another layout's, and any another binding or feature has. Settings
     /// offers only the rest.
     /// </summary>
     public IReadOnlySet<string> TakenFrom(SnapLayout layout)
-        => Taken(layout, this.settings.Shortcuts, this.key?.Watched ?? new Dictionary<string, string>());
-
-    /// <summary>The rule behind <see cref="TakenFrom"/>, given every layout's shortcut and what's watched now.</summary>
-    internal static IReadOnlySet<string> Taken(SnapLayout layout, IReadOnlyDictionary<SnapLayout, KeyStroke?> shortcuts, IReadOnlyDictionary<string, string> watched)
-    {
-        var mine = shortcuts.Where(p => p.Key != layout).Select(p => p.Value).OfType<KeyStroke>().Select(KeyShortcuts.Format);
-        return mine.Concat(Others(watched)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-    }
-
-    /// <summary>The shortcuts other features watch now, written the one way.</summary>
-    static IEnumerable<string> Others(IReadOnlyDictionary<string, string> watched)
-        => watched.Where(w => !w.Key.StartsWith(OwnerPrefix, StringComparison.Ordinal)).Select(w => KeyShortcuts.Normalise(w.Value)).OfType<string>();
+        => this.presses?.TakenKeys(this.BindingFor(layout)?.Id) ?? new HashSet<string>();
 
     /// <summary>
-    /// Each layout's shortcut watched while the shortcuts are on, as long as no other feature has it, and every other let
-    /// go. Public so Settings can try again once Accessibility may have been allowed.
+    /// Drags followed as Settings says, and the shortcuts watched again. Public so Settings can try again once
+    /// Accessibility may have been allowed.
     /// </summary>
     public void Follow()
     {
         this.FollowDrags();
-        if (this.key == null || !this.started)
-            return;
-        var others = Others(this.key.Watched).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        Dictionary<string, string> wanted = this.KeysOn && this.HasKeys
-            ? this.settings.Shortcuts
-                .Where(p => p.Value != null)
-                .Select(p => (Owner: KeyOwner(p.Key), Binding: KeyShortcuts.Format(p.Value!)))
-                .Where(p => !others.Contains(p.Binding))
-                .ToDictionary(p => p.Owner, p => p.Binding)
-            : [];
-        foreach (var owner in this.watching.Where(o => !wanted.ContainsKey(o)).ToList())
-        {
-            this.key.Stop(owner);
-            this.watching.Remove(owner);
-        }
-        foreach (var (owner, binding) in wanted)
-        {
-            if (this.key.Watch(owner, binding))
-                this.watching.Add(owner);
-            else
-                this.logger.LogInformation("Snap: {Owner}'s shortcut isn't allowed yet", owner);
-        }
-    }
-
-    void OnKey(GlobalKeyEventArgs e)
-    {
-        if (e.Event != GlobalKeyEvent.Down || !this.watching.Contains(e.Owner))
-            return;
-        if (Enum.TryParse<SnapLayout>(e.Owner[OwnerPrefix.Length..], out var layout))
-            this.Snap(layout);
+        if (this.started)
+            this.presses?.Follow();
     }
 
     void SettingChanged(string name)

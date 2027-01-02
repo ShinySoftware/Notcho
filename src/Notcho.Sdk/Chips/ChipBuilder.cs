@@ -166,6 +166,16 @@ public sealed class ChipBuilder
         return this;
     }
 
+    /// <summary>
+    /// The chip's part of carrying people's keys over to bindings, once (<see cref="Notcho.Services.Deck.IPressMigration"/>):
+    /// every setting that held a key, read by name and emptied.
+    /// </summary>
+    public ChipBuilder PressMigration<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>() where T : class, Notcho.Services.Deck.IPressMigration
+    {
+        this.Services.AddSingleton<Notcho.Services.Deck.IPressMigration, T>();
+        return this;
+    }
+
     /// <summary>Asked to refresh on the shared clock, whether or not its tab shows.</summary>
     public ChipBuilder Refresh<T>(TimeSpan every) where T : class, IRefreshable
     {

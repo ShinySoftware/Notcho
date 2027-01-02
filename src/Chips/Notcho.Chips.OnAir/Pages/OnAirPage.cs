@@ -8,7 +8,7 @@ using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 namespace Notcho.Pages;
 
 /// <summary>On air's page: what the lower third and the be-right-back card say (saved by Save), their look and shortcuts.</summary>
-sealed class OnAirPage(OnAirSettings settings, OnAirService onAir, Notcho.Pages.OnAirPageLocalized l) : ChipSettingsPage
+sealed class OnAirPage(OnAirSettings settings, Notcho.Services.Deck.IPressBindings presses, Notcho.Pages.OnAirPageLocalized l) : ChipSettingsPage
 {
     /// <summary>What's typed and not saved yet, kept as the page is built again.</summary>
     static readonly SettingsForm form = new();
@@ -29,7 +29,7 @@ sealed class OnAirPage(OnAirSettings settings, OnAirService onAir, Notcho.Pages.
         sections.Add(this.LowerThirdSection());
         sections.Add(this.BrbSection());
         sections.Add(this.LookSection());
-        if (onAir.CanWatchKeys)
+        if (presses.HasShortcuts)
             sections.Add(this.KeysSection());
     }
 
@@ -65,18 +65,8 @@ sealed class OnAirPage(OnAirSettings settings, OnAirService onAir, Notcho.Pages.
     TableSection KeysSection()
     {
         var section = Section(l.Keys, l.KeysFooter);
-        section.Cells.Add(this.KeyCell(l.LowerThird, OnAirSettings.LowerThirdKeyChoices, OnAirService.LowerThirdKeyOwner, settings.OnAirLowerThirdKey, v => settings.OnAirLowerThirdKey = v));
-        section.Cells.Add(this.KeyCell(l.BeRightBack, OnAirSettings.BrbKeyChoices, OnAirService.BrbKeyOwner, settings.OnAirBrbKey, v => settings.OnAirBrbKey = v));
+        section.Cells.Add(KeysRow.Picker(presses, l.LowerThird, OnAirService.LowerThirdId, this.page.RebuildPage, held: false, shortcuts: OnAirSettings.LowerThirdKeyChoices, tint: Ui.Purple));
+        section.Cells.Add(KeysRow.Picker(presses, l.BeRightBack, OnAirService.BrbId, this.page.RebuildPage, held: false, shortcuts: OnAirSettings.BrbKeyChoices, tint: Ui.Purple));
         return section;
-    }
-
-    Shiny.Maui.Controls.Cells.CustomCell KeyCell(string title, IReadOnlyList<string> offered, string owner, string current, Action<string> picked)
-    {
-        var mac = OperatingSystem.IsMacOS();
-        List<(string Value, string Text)> choices = [("", l.NoKey)];
-        choices.AddRange(offered
-            .Where(k => k == current || !onAir.KeyTaken(k, owner))
-            .Select(k => (k, KeyShortcuts.Parse(k) is { } shortcut ? KeyShortcuts.Label(shortcut, mac) : k)));
-        return ChoiceCell(title, "keyboard", Ui.Purple, choices, choices.Any(c => c.Value == current) ? current : "", picked);
     }
 }

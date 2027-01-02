@@ -72,7 +72,9 @@ public static partial class DeckAiRules
     {
         "mirror.bubble", "onair.lowerthird", "onair.brb", "lights.music",
         // Push to talk opens the microphone for the person: held, or tapped, it's theirs.
-        "dictation.talk", "assistant.talk"
+        "dictation.talk", "assistant.talk",
+        // A recording of the screen starts only with the person there to see what it takes.
+        "capture.record"
     };
 
     /// <summary>

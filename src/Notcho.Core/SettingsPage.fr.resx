@@ -643,9 +643,6 @@
   <data name="MenuKey" xml:space="preserve">
     <value>Raccourci du menu</value>
   </data>
-  <data name="MenuKeyNone" xml:space="preserve">
-    <value>Aucun</value>
-  </data>
   <data name="InItsGroup" xml:space="preserve">
     <value>Dans son groupe</value>
   </data>

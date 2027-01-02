@@ -88,7 +88,4 @@
   <data name="KeysFooter" xml:space="preserve">
     <value>Afficher ou masquer chaque carte depuis n'importe quelle app.</value>
   </data>
-  <data name="NoKey" xml:space="preserve">
-    <value>Aucun</value>
-  </data>
 </root>

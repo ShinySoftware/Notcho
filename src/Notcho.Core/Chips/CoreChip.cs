@@ -1,6 +1,7 @@
 using Shiny.Maui.Controls;
 using Notcho.Platform;
 using Notcho.Services;
+using Notcho.Services.Deck;
 using Notcho.Views;
 
 namespace Notcho.Chips;
@@ -29,8 +30,12 @@ public sealed class CoreChip : NotchoChip
         chip.NotchoFeature<SyncFeature>();
         chip.NotchoChannel<SyncChannel>();
         chip.Lifecycle<SettingsSync>(StartPhase.Late);
-        chip.Services.AddSingleton<MenuKeyWatch>();
-        chip.Lifecycle<MenuKeyWatch>(StartPhase.Late);
+        // Every key and shortcut binding watched in one place, the chips' own keys carried over to them once.
+        chip.Lifecycle<Presses>(StartPhase.Late);
+        chip.Services.AddSingleton<IPressBindings>(sp => sp.GetRequiredService<Presses>());
+        chip.DeckActions<CoreDeckActions>();
+        chip.PressMigration<CorePressMigration>();
+        chip.SettingsPage<Notcho.Pages.KeysPage>();
         // Any tab, and the plate's readings, for the side notches: only Notcho knows the tabs and the items.
         chip.SideShelves<CoreSideShelves>();
         chip.Item<MuteItem>();
@@ -110,51 +115,53 @@ public sealed class CoreChip : NotchoChip
 /// <summary>The strings of Notcho's own tours (CoreTours.resx).</summary>
 sealed class CoreTours;
 
-/// <summary>Watches the shortcut that opens All tabs from any app (<see cref="AppSettings.NotchMenuKey"/>), none to start with.</summary>
-sealed class MenuKeyWatch(AppSettings settings, IServiceProvider services, IEnumerable<IGlobalKey> keys) : IChipLifecycle
+/// <summary>
+/// The notch's own actions: <c>notch.menu</c>, the panel opened with the search ready to type, or folded away again, as the
+/// nacho does. Its id is saved in deck layouts and bindings: never renamed.
+/// </summary>
+sealed class CoreDeckActions : IDeckActionSource
 {
-    /// <summary>Whose key it is, among the keys watched (<see cref="IGlobalKey"/>).</summary>
-    const string KeyOwner = "Notch.Menu";
+    public const string MenuId = "notch.menu";
 
-    readonly IGlobalKey? key = keys.FirstOrDefault();
+    readonly IReadOnlyList<DeckAction> actions;
 
-    public Task StartAsync(CancellationToken ct)
+    public CoreDeckActions(IServiceProvider services, CoreDeckActionsLocalized l)
     {
-        if (this.key != null)
-            this.key.Changed += this.OnKey;
-        settings.Changed += (_, name) =>
-        {
-            if (name == nameof(AppSettings.NotchMenuKey))
-                this.Watch();
-        };
-        this.Watch();
-        return Task.CompletedTask;
+        this.actions =
+        [
+            new DeckAction
+            {
+                Id = MenuId, Name = l.Menu, Group = l.Group, Look = DeckKit.Look("home"),
+                // The notches are asked for only now: they're made after the chips.
+                Run = (_, _) => DeckKit.Done(() => services.GetRequiredService<Notches>().ToggleMenu()),
+                Describe = _ => l.MenuLabel
+            }
+        ];
     }
 
-    public Task StopAsync(CancellationToken ct)
-    {
-        this.key?.Stop(KeyOwner);
-        return Task.CompletedTask;
-    }
+    public int Order => 80;
 
-    void Watch()
-    {
-        if (this.key is not { CanWatchShortcuts: true } global)
-            return;
-        if (KeyShortcuts.Normalise(settings.NotchMenuKey) is { } shortcut)
-            global.Watch(KeyOwner, shortcut);
-        else
-            global.Stop(KeyOwner);
-    }
+    public IEnumerable<DeckAction> Actions => this.actions;
 
-    /// <summary>The notches are asked for only now: they're made after the chips.</summary>
-    void OnKey(object? sender, GlobalKeyEventArgs e)
+    public event EventHandler? Changed
     {
-        if (e.Owner == KeyOwner && e.Event == GlobalKeyEvent.Down)
-        {
-            Usage.Action("notch.menu", ("from", "key"));
-            services.GetRequiredService<Notches>().ToggleMenu();
-        }
+        add { }
+        remove { }
+    }
+}
+
+/// <summary>The shortcut that opened the panel's menu from any app (<see cref="AppSettings.NotchMenuKey"/>), as a binding of <c>notch.menu</c>.</summary>
+sealed class CorePressMigration(AppSettings settings) : IPressMigration
+{
+    public string ChipId => CoreChip.ChipId;
+
+    public IReadOnlyList<string> Settings => [nameof(AppSettings.NotchMenuKey)];
+
+    public IEnumerable<MovedBinding> Move(PressKeysHere here)
+    {
+        var shortcut = KeyShortcuts.Normalise(settings.NotchMenuKey);
+        settings.NotchMenuKey = "";
+        return shortcut == null ? [] : [MovedBinding.ForKey(shortcut, CoreDeckActions.MenuId)];
     }
 }
 

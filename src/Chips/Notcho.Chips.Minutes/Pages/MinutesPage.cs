@@ -2,6 +2,7 @@ using Notcho.Chips;
 using Notcho.Platform;
 using Notcho.Views;
 using Notcho.Services;
+using Notcho.Services.Deck;
 using static Notcho.Chips.SettingsKit;
 using TableSection = Shiny.Maui.Controls.Sections.TableSection;
 
@@ -16,15 +17,15 @@ sealed class MinutesPage : ChipSettingsPage
 {
     readonly MinutesService minutes;
     readonly MinutesSettings settings;
-    readonly MinutesStart start;
+    readonly IPressBindings presses;
     readonly IEnumerable<IChipPermission> permissions;
     readonly MinutesPageLocalized l;
 
-    public MinutesPage(MinutesService minutes, MinutesSettings settings, MinutesStart start, IEnumerable<IChipPermission> permissions, MinutesPageLocalized l)
+    public MinutesPage(MinutesService minutes, MinutesSettings settings, IPressBindings presses, IEnumerable<IChipPermission> permissions, MinutesPageLocalized l)
     {
         this.minutes = minutes;
         this.settings = settings;
-        this.start = start;
+        this.presses = presses;
         this.permissions = permissions;
         this.l = l;
     }
@@ -47,8 +48,8 @@ sealed class MinutesPage : ChipSettingsPage
 
         sections.Add(this.RecordingSection(page));
         sections.Add(this.AfterSection());
-        if (this.start.CanWatch)
-            sections.Add(this.KeySection());
+        if (this.presses.HasShortcuts)
+            sections.Add(this.KeySection(page));
     }
 
     /// <summary>What's recorded: the computer's sound with the microphone, and which microphone.</summary>
@@ -86,15 +87,11 @@ sealed class MinutesPage : ChipSettingsPage
         return section;
     }
 
-    /// <summary>A shortcut from any app, none to start with.</summary>
-    TableSection KeySection()
+    /// <summary>A shortcut from any app, none to start with, from the one store of bindings.</summary>
+    TableSection KeySection(SettingsPageHost page)
     {
         var section = Section(this.l.KeyTitle, this.l.KeyFooter);
-        List<(string Value, string Text)> choices = [("", this.l.NoKey)];
-        var mac = OperatingSystem.IsMacOS();
-        choices.AddRange(MinutesSettings.KeyChoices.Select(k => (k, KeyShortcuts.Parse(k) is { } shortcut ? KeyShortcuts.Label(shortcut, mac) : k)));
-        var current = this.settings.MinutesKey;
-        section.Cells.Add(ChoiceCell(this.l.Key, "keyboard", Ui.Purple, choices, choices.Any(c => c.Value == current) ? current : "", value => this.settings.MinutesKey = value));
+        section.Cells.Add(KeysRow.Picker(this.presses, this.l.Key, MinutesService.RecordId, page.RebuildPage, held: false, shortcuts: MinutesSettings.KeyChoices, tint: Ui.Purple));
         return section;
     }
 }
