@@ -157,14 +157,36 @@ public static class TaskRules
         {
             var day = DateOnly.FromDateTime(parsed);
             // A time alone is today's; a date without a year is this year's, or next year's once it's gone.
+            // The parser fills a missing year from the computer's own clock, so it's put on the given clock's year here.
             if (day.Year == 1)
                 day = DateOnly.FromDateTime(now);
-            else if (day < DateOnly.FromDateTime(now) && !HasYear(date))
-                day = day.AddYears(1);
+            else if (!HasYear(date))
+                day = InYearFrom(day.Month, day.Day, now);
             var at = read.At ?? (parsed.TimeOfDay == TimeSpan.Zero ? null : TimeOnly.FromTimeSpan(parsed.TimeOfDay));
             return (day, at);
         }
         return null;
+    }
+
+    /// <summary>
+    /// The day of this month and day in the year of <paramref name="now"/>, or the next year it comes in once it's gone
+    /// (a 29 February the next leap year's).
+    /// </summary>
+    static DateOnly InYearFrom(int month, int dayOfMonth, DateTime now)
+    {
+        var today = DateOnly.FromDateTime(now);
+        var year = now.Year;
+        while (month == 2 && dayOfMonth == 29 && !DateTime.IsLeapYear(year))
+            year++;
+        var day = new DateOnly(year, month, dayOfMonth);
+        while (day < today)
+        {
+            year++;
+            while (month == 2 && dayOfMonth == 29 && !DateTime.IsLeapYear(year))
+                year++;
+            day = new DateOnly(year, month, dayOfMonth);
+        }
+        return day;
     }
 
     static bool HasYear(string typed) => typed.Split(' ', '/', '-', '.').Any(p => p.Length == 4 && p.All(Char.IsAsciiDigit));
