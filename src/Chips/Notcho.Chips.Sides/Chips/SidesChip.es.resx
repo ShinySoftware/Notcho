@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Sides" xml:space="preserve">
+    <value>Laterales</value>
+  </data>
+  <data name="LeftSide" xml:space="preserve">
+    <value>Lateral izquierdo</value>
+  </data>
+  <data name="RightSide" xml:space="preserve">
+    <value>Lateral derecho</value>
+  </data>
+  <data name="GuideTitle" xml:space="preserve">
+    <value>Ten tus capturas junto a tu trabajo</value>
+  </data>
+  <data name="GuideDetail" xml:space="preserve">
+    <value>Activa un lateral en los ajustes y deja el puntero en el borde de la pantalla: tus capturas y grabaciones se deslizan sobre tus apps.</value>
+  </data>
+  <data name="GuideDoIt" xml:space="preserve">
+    <value>Configurar un lateral</value>
+  </data>
+</root>

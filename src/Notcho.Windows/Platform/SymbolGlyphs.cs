@@ -147,6 +147,11 @@ static class SymbolGlyphs
         ["xmark.app"] = "\uE74D",
         ["app"] = "\uE71D",
         ["arrow.up.arrow.down"] = "\uE8CB",
+        // The side notches: the edges (DockLeft, DockRight), the lip, and where along the edge it sits.
+        ["sidebar.left"] = "\uE90C",
+        ["sidebar.right"] = "\uE90D",
+        ["capsule.portrait.fill"] = "\uEA3B",
+        ["arrow.up.and.down"] = "\uE8CB",
 
         // Tasks
         ["checklist"] = "\uE9D5",

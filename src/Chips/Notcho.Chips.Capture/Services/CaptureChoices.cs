@@ -7,12 +7,22 @@ namespace Notcho.Services;
 public sealed class CaptureChoices : ChipSettings
 {
     /// <summary>Never backed up: what names things on this computer, what you've made rather than chosen, and bookkeeping.</summary>
-    static readonly HashSet<string> NotBackedUp = [nameof(CaptureDisplay), nameof(CaptureColours)];
+    static readonly HashSet<string> NotBackedUp = [nameof(CaptureDisplay), nameof(CaptureColours), nameof(CaptureLandedKept)];
 
     public override IReadOnlySet<string> LocalKeys => NotBackedUp;
 
     // The Capture tab's choices, as last left. Bookkeeping the tab writes itself: the tab hears of changes from
     // CaptureService, so none of them notify.
+
+    /// <summary>
+    /// The captures kept at the top of the side's Landed shelf, by path: files on this computer, so never backed up or
+    /// synced. One moved or deleted drops off by itself.
+    /// </summary>
+    public IReadOnlyList<string> CaptureLandedKept
+    {
+        get => this.List(nameof(this.CaptureLandedKept)) ?? [];
+        set => this.Set(nameof(this.CaptureLandedKept), value.Distinct().ToArray(), notify: false);
+    }
 
     /// <summary>Screenshot, Record or Text (<see cref="Platform.CaptureMode"/>), or Colour for the colour picker.</summary>
     public string CaptureMode

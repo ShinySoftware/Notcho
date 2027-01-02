@@ -38,7 +38,7 @@ things below.
 - **Opening**: a rest at the edge for a moment, half a second or a second (`SideNotchRest`); a shortcut (`IGlobalKey` owner
   `SideNotch.Left`, `SideNotch.Right`, none to start with); a tap of a key at the edge (the same tap rules as Draw's tools
   that play once: down and up with nothing between); a file dragged to the edge, which opens it at once for a drop; a
-  Deck key (`notch.side-left`, `notch.side-right`). Never by pushing against the edge alone with the mouse button held
+  Deck key (`sides.left`, `sides.right`: Deck ids are `<chip>.<action>`, and the chip is `sides`). Never by pushing against the edge alone with the mouse button held
   (that's a window being dragged to Snap's half).
 - **Closing**: once the pointer has left and nothing holds it, as the top panel does (`HoldsOpen`, typing, its pin); Esc;
   the shortcut again.
@@ -141,8 +141,67 @@ Each is its own piece, after the sides, and any can be left out:
    folder, quick edits, the menu bar's readings and the Dock's windows, each its own piece.
 5. **Linux under X11**, with the plate.
 
+## Where it's got to
+
+**Phase 1 is built** (chip `sides`, see AGENTS.md's **Side notches**): `SideEdge` and `SideRest` in the SDK with their
+tests, `ISideWindows` with `MacSideWindows` and `WindowsSideWindows`, `SideNotches` (the lips, the rest, the shortcuts, the
+Deck keys, Esc, folding away, presentation mode and full screen), `ISideShelf` and Capture's Landed shelf, Settings ▸ Sides
+and the Get started step `sides.opened`. Tested: the arithmetic and Landed's rules (`SideEdgeTests`, `SideRestTests`,
+`LandedTests`). Built: the Mac head, and the Windows head (build and a NativeAOT publish for win-arm64 in the VM). Not yet
+tried by hand on either: nothing here has been seen on a screen.
+
+**Decided on the way**, where the words above were open or didn't fit the code:
+
+- The sides are a chip of their own (`src/Chips/Notcho.Chips.Sides`), not Core's as the plate is: a chip gets its
+  Settings page listed, its Get started step and its Deck keys with nothing added to Core, and Core still knows no shelf.
+- The lip ignores the mouse, so it never takes a click meant for an app's scroll bar at the edge. It isn't dragged along
+  the edge: Settings puts it near the top, in the middle or near the bottom (`SideNotchPlaces`, per display, a fraction).
+  Dragging it can come with the looks, if it's missed.
+- A rest counts beside the lip's span (24 points past either end), not anywhere along the edge: a maximised window's
+  scroll bar lives at the right edge.
+- Which display's edge: the displays picked (`SideNotchDisplays`, as the notch's, the primary alone when none), each edge
+  turned on, where the display offers it. An edge half covered by another display keeps a side on its outer stretch.
+- The Dock hidden on a side could come out on any display, so that edge has no side anywhere (a Mac); a taskbar on a side
+  (Windows 10 only) takes that edge of its own display, or of every display when it hides.
+- A side opened and folded away at the edge waits for the pointer to leave before a rest opens it again, and a button
+  pressed at the edge does the same, so a window snapped there and let go doesn't open it.
+- Esc comes through `IGlobalKey.WatchAll` while a side is out, as the Assistant's Screen does, since the shortcuts are
+  none to start with; where keys can't be watched, the pointer leaving still folds it.
+- Landed reads the capture folder each time it opens. In a folder that holds other things (the Desktop, where a Mac puts
+  its screenshots, or the home folder, Documents, Downloads, Pictures), only files named as the system names captures (in
+  English, French, Spanish and German) are taken, with Notcho's own latest always.
+- **Move to the Trash after** a number of days is left out: AGENTS.md says what can't be made again is never taken by an
+  automatic clean, and a screenshot can't be. It comes back only if that rule is changed for it on purpose.
+
+**Still to do for Phase 1's Landed**, each its own piece:
+
+- Dragging a file out into an app: Notcho has no drag source yet (the tray has none either); a head's piece, a Mac's
+  `NSDraggingSource` and Windows' `DoDragDrop`.
+- The keyboard on the shelf (arrows, Space for Quick Look, Return, ⌘C, ⌘⌫, ⇧- and ⌘-click, typing to find by name and by the
+  words in the picture): the shelf's window never takes the keyboard now; it needs the panel's rule (`PanelMenu.LetType`,
+  `IPlatformUi.AllowTyping`) for its own window.
+- **Peek when something lands**, **Skip the system's thumbnail** and Downloads brought in.
+- A tap of a key at the edge: which key is still open.
+
+**Phase 0, as far as reading the code and the systems' documents goes** (the rest needs trying by hand):
+
+- A window at the edge that takes the pointer without taking the keyboard: a borderless `NSWindow` (a Mac) and
+  `WS_EX_NOACTIVATE` with `MA_NOACTIVATE` (Windows), as the plate already does; the lips take no pointer at all. To try:
+  that a first click on the shelf's buttons acts with another app in front (the plate's tiles suggest it does), and that
+  opening the shelf's MAUI window the first time doesn't bring Notcho forward.
+- Beside the Dock's own reveal: there's no side on the Dock's edge at all, so they never meet. Stage Manager's strip is on
+  the left: to try whether a rest at the left edge also brings the strip out (likely, with Stage Manager on: then the
+  left side wants a longer rest, or the right edge). Windows' Snap is a drag with the button held, which never opens a side.
+- Mica and Acrylic: the shelf's window already has `DesktopAcrylicBackdrop`, as the plate's does; whether it reads well
+  beside the work is for Phase 3.
+- A file dragged to the edge: a Mac sees it on the drag pasteboard (`IFileDrag`, Keyboard and Mouse's); its `Watch` isn't
+  counted, so the side mustn't turn it off under Keyboard and Mouse: make it counted with the tray's shelf in Phase 2.
+  Windows has no `IFileDrag` yet (a Gap already listed); an OLE drop target on the lip's window would see one arrive.
+
 ## Open questions
 
-- Whether the side replaces the plate on a side edge or sits beside it: one edge can't hold both well.
+- Whether the side replaces the plate on a side edge or sits beside it: one edge can't hold both well. Not handled yet:
+  both can be on one edge, the plate's reveal band under the lip.
 - How the side and Keyboard and Mouse share an edge with another computer beyond it: likely the side gives the edge up.
+  Not handled yet: a push there crosses before a rest can count, so the side is reached only by its shortcut.
 - Whether the Landed shelf takes over Capture's tab's recent shots, so there's one place for them.

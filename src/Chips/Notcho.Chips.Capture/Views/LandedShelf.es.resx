@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Landed" xml:space="preserve">
+    <value>Recién llegadas</value>
+  </data>
+  <data name="Kept" xml:space="preserve">
+    <value>Guardadas</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Hoy</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Ayer</value>
+  </data>
+  <data name="Nothing" xml:space="preserve">
+    <value>Tus capturas y grabaciones llegan aquí.</value>
+  </data>
+  <data name="Reading" xml:space="preserve">
+    <value>Buscando tus capturas…</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Mantener arriba</value>
+  </data>
+  <data name="LetGo" xml:space="preserve">
+    <value>Dejar de mantener arriba</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copiar</value>
+  </data>
+  <data name="ShowInFormat" xml:space="preserve">
+    <value>Mostrar en {0}</value>
+  </data>
+  <data name="MoveToTrash" xml:space="preserve">
+    <value>Mover a la papelera</value>
+  </data>
+  <data name="CouldntTrashFormat" xml:space="preserve">
+    <value>{0} no se pudo mover a la papelera.</value>
+  </data>
+  <data name="Screenshot" xml:space="preserve">
+    <value>Captura</value>
+  </data>
+  <data name="Recording" xml:space="preserve">
+    <value>Grabación</value>
+  </data>
+</root>

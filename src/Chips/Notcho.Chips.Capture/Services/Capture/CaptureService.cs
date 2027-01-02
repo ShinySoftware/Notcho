@@ -868,17 +868,7 @@ public sealed class CaptureService
 
     async Task MakeThumbnailAsync(CaptureFile file)
     {
-        byte[]? png = null;
-        try
-        {
-            png = this.capture != null ? await this.capture.ThumbnailAsync(file.Path) : null;
-            if (png == null && file.Kind != CaptureKind.Movie)
-                png = await Task.Run(() => ClipboardThumbnail.Create(File.ReadAllBytes(file.Path))?.Png);
-        }
-        catch (Exception ex)
-        {
-            this.logger.LogDebug(ex, "No thumbnail for {File}", file.Path);
-        }
+        var png = await this.ThumbnailOfAsync(file);
         this.dispatcher.Dispatch(() =>
         {
             this.thumbnails[file.Path] = png;
@@ -886,6 +876,26 @@ public sealed class CaptureService
             this.PruneThumbnails();
             this.OnChanged();
         });
+    }
+
+    /// <summary>
+    /// A small PNG of any capture, made now and kept nowhere (the side's Landed shelf keeps its own): the head's (a movie's
+    /// first frame), else read here for a picture. Null when it can't be made.
+    /// </summary>
+    public async Task<byte[]?> ThumbnailOfAsync(CaptureFile file)
+    {
+        try
+        {
+            var png = this.capture != null ? await this.capture.ThumbnailAsync(file.Path) : null;
+            if (png == null && file.Kind != CaptureKind.Movie)
+                png = await Task.Run(() => ClipboardThumbnail.Create(File.ReadAllBytes(file.Path))?.Png);
+            return png;
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogDebug(ex, "No thumbnail for {File}", file.Path);
+            return null;
+        }
     }
 
     /// <summary>Only the listed captures' thumbnails are kept: one forgotten, or rolled off the end, lets its go.</summary>

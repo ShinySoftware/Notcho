@@ -252,7 +252,10 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
     static readonly NSString OwnerKey = new("kCGWindowOwnerPID");
     static readonly NSString BoundsKey = new("kCGWindowBounds");
 
-    public bool IsFullScreen(PlateScreen screen)
+    public bool IsFullScreen(PlateScreen screen) => CoveredByAnother(screen.Frame);
+
+    /// <summary>Another app's window covers this whole frame (points from the primary display's top left): the plate's and the side notches' test.</summary>
+    internal static bool CoveredByAnother(Rect frame)
     {
         // kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements
         var handle = CGWindowListCopyWindowInfo(1 | 16, 0);
@@ -261,7 +264,6 @@ sealed class MacPlateWindows : IPlateWindows, IDisposable
         using var windows = ObjCRuntime.Runtime.GetNSObject<NSArray>(handle, true);
         if (windows == null)
             return false;
-        var frame = screen.Frame;
         var me = Environment.ProcessId;
         for (nuint i = 0; i < windows.Count; i++)
         {

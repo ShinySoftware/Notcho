@@ -178,6 +178,7 @@ here is a gap nobody wrote down: add it.
   Microsoft has signed, and the Virtual Display Driver is signed through SignPath (its makers' open issue #465); the
   install's refusal (CERT_E_UNTRUSTEDROOT) is said as such. Gone once they ship a Microsoft-signed ARM64 package.
 - **Notcho Plate on Linux** (`IPlateWindows`): Gap on X11, Reason under Wayland.
+- **Side notches on Linux** (`ISideWindows`): Gap on X11 (with the plate), Reason under Wayland (with the other overlays).
 - **Snap on Linux** (`IWindowSnapper`): Gap on X11, Reason under Wayland.
 - **Decorations falling and celebrations on Linux** (`CanFall`, `CanCelebrate`): Reason. Without a compositor every piece
   would mean redrawing the screen.
@@ -235,6 +236,38 @@ here is a gap nobody wrote down: add it.
   panel's search, Tasks, the poll editor and the rest ask in the quick entry popup. X11 (XWayland, the default) has it.
 - **The pointer leaving the notch** (`IPointerPresence`, Linux only): Reason. Only XWayland loses the news; the other
   heads always hear it.
+
+## Side notches
+
+- Chip `sides` (no tab), Settings page `Sides` (group Screen, `ShowsInPanel`), deck keys `sides.left` and `sides.right`
+  (lit while out), `IGlobalKey` owners `SideNotch.Left` and `SideNotch.Right` (shortcuts, none to start with), Get started
+  step `sides.opened` (goal files, marked by a rest at the edge opening one), `Usage` `sides.open` (with `from`: rest, key,
+  deck; the side; the shelf's id) and `sides.edge`. Settings are `SideNotch*`; the edges, the displays, the lips' places
+  and the shortcuts are `MachineKeys`. Off until an edge is turned on.
+- **The arithmetic is `SideEdge` and `SideRest`** (SDK, tested): which edges a display offers (never the Dock's or
+  taskbar's, and only an outer stretch, by `KvmLayout.OuterStretches`, the rule Keyboard and Mouse crosses by), the
+  lip's span (30% of the usable height within 80 to 220 points, never over half, where it was put, inside its stretch),
+  the swelling by distance alone in steps, when the pointer is at the edge, the halves, the shelf's frame and when the
+  pointer keeps it out. A rest opens once it's lasted `SideNotchRest` without a mouse button (a button held there is a
+  window dragged to Snap's half), and the edge then waits for the pointer to leave before another counts.
+- **The head's part is `ISideWindows`** (SDK): the displays, the pointer and its buttons, full screen, the lips and the
+  shelf's window. `MacSideWindows` (a non-activating `NSPanel` per lip that ignores the mouse, one `CALayer` pill set with
+  actions off; the shelf a borderless MAUI window, both just under the Dock's level) and `WindowsSideWindows` (a layered
+  window per lip, `WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`, topmost, drawn with SkiaSharp only when it changes; the shelf
+  borderless, topmost, `MA_NOACTIVATE`). None on Linux. Never a Core Animation animation for the lip.
+- **`SideNotches`** looks at the pointer on a timer only while a side is on: every 200 ms far from every lip, every 40 ms
+  near one or while one's out; the lips are drawn again only when their swelling changes. It folds the side away once the
+  pointer's been off it 350 ms (unless its shelf holds it), on Esc (every key handed on through `WatchAll`, owner
+  `SideNotch`, only while one's out), on the shortcut or Deck key again. No side while presentation mode is on or on a
+  display a full-screen app has. It slides out over the apps and never moves them.
+- **What a side holds is an `ISideShelf`** (SDK, `chip.SideShelf<T>()`, id lower case and never renamed), picked per edge
+  (`SideNotchShelves`); its view is made fresh each time the side opens, for the width and height it's given, its state in
+  the chip's services, `Changed` making it again, `Closed` letting go of anything waiting. The side knows no chip.
+- **Landed** (Capture's, `LandedShelf`, `LandedService`, `LandedRules`, tested): the capture folder's screenshots and
+  recordings (in a folder of the person's that holds other things, the Desktop or the home folder, only those named as the
+  system names captures) and Notcho's latest, read off the main thread each time it opens; kept ones at the top
+  (`CaptureLandedKept`, paths, `LocalKeys`), then by the computer's day, at most 80. A row opens its file; keep, copy, show
+  and the Trash (a second press, never a kept file, `ProtectedPlaces` asked, only where `CanTrash`, never deleted).
 
 ## Assistant (AI chat)
 

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Sides" xml:space="preserve">
+    <value>Laterales</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>lateral muesca borde izquierda derecha pestaña estante capturas grabaciones</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Una muesca en el borde izquierdo o derecho que desliza lo que quieres junto a tu trabajo.</value>
+  </data>
+  <data name="Edges" xml:space="preserve">
+    <value>Bordes</value>
+  </data>
+  <data name="EdgesFooter" xml:space="preserve">
+    <value>Deja el puntero en el borde, junto a su pestaña, y lo que guarda el lateral se desliza sobre tus apps. Se recoge cuando el puntero se va, o con Esc.</value>
+  </data>
+  <data name="LeftTaken" xml:space="preserve">
+    <value>El borde izquierdo tiene el Dock o la barra de tareas, u otra pantalla detrás, así que ahí no hay lateral.</value>
+  </data>
+  <data name="RightTaken" xml:space="preserve">
+    <value>El borde derecho tiene el Dock o la barra de tareas, u otra pantalla detrás, así que ahí no hay lateral.</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Izquierdo</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Derecho</value>
+  </data>
+  <data name="Holds" xml:space="preserve">
+    <value>Qué guarda</value>
+  </data>
+  <data name="HoldsFooter" xml:space="preserve">
+    <value>Recién llegadas son todas tus capturas y grabaciones, las más nuevas primero.</value>
+  </data>
+  <data name="NothingOffered" xml:space="preserve">
+    <value>Nada en este ordenador puede ir todavía en un lateral.</value>
+  </data>
+  <data name="Lip" xml:space="preserve">
+    <value>La pestaña</value>
+  </data>
+  <data name="LipFooter" xml:space="preserve">
+    <value>La pestaña crece al acercarse el puntero. Oculta, el borde se abre igualmente.</value>
+  </data>
+  <data name="ShowLip" xml:space="preserve">
+    <value>Mostrar la pestaña</value>
+  </data>
+  <data name="Rest" xml:space="preserve">
+    <value>Espera antes de abrir</value>
+  </data>
+  <data name="SecondsFormat" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="LeftPlace" xml:space="preserve">
+    <value>Pestaña izquierda</value>
+  </data>
+  <data name="RightPlace" xml:space="preserve">
+    <value>Pestaña derecha</value>
+  </data>
+  <data name="Top" xml:space="preserve">
+    <value>Arriba</value>
+  </data>
+  <data name="Middle" xml:space="preserve">
+    <value>En medio</value>
+  </data>
+  <data name="Bottom" xml:space="preserve">
+    <value>Abajo</value>
+  </data>
+  <data name="Displays" xml:space="preserve">
+    <value>Pantallas</value>
+  </data>
+  <data name="DisplaysFooter" xml:space="preserve">
+    <value>Donde se juntan dos pantallas, solo los bordes exteriores tienen lateral.</value>
+  </data>
+  <data name="Keys" xml:space="preserve">
+    <value>Atajos</value>
+  </data>
+  <data name="KeysFooter" xml:space="preserve">
+    <value>Desde cualquier app, abre el lateral o lo recoge.</value>
+  </data>
+  <data name="NoKey" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
+</root>

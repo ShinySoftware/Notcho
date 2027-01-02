@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Sides" xml:space="preserve">
+    <value>Côtés</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>côté encoche bord gauche droite languette étagère captures enregistrements</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Une encoche sur le bord gauche ou droit qui fait glisser ce qu'il vous faut à côté de votre travail.</value>
+  </data>
+  <data name="Edges" xml:space="preserve">
+    <value>Bords</value>
+  </data>
+  <data name="EdgesFooter" xml:space="preserve">
+    <value>Laissez le pointeur au bord, près de la languette, et ce que le côté contient glisse par-dessus vos apps. Il se replie quand le pointeur s'en va, ou avec Échap.</value>
+  </data>
+  <data name="LeftTaken" xml:space="preserve">
+    <value>Le bord gauche a le Dock ou la barre des tâches, ou un autre écran au-delà : pas de côté là.</value>
+  </data>
+  <data name="RightTaken" xml:space="preserve">
+    <value>Le bord droit a le Dock ou la barre des tâches, ou un autre écran au-delà : pas de côté là.</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Gauche</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Droit</value>
+  </data>
+  <data name="Holds" xml:space="preserve">
+    <value>Ce qu'il contient</value>
+  </data>
+  <data name="HoldsFooter" xml:space="preserve">
+    <value>Arrivées, ce sont toutes vos captures et enregistrements, les plus récents d'abord.</value>
+  </data>
+  <data name="NothingOffered" xml:space="preserve">
+    <value>Rien sur cet ordinateur ne peut encore aller sur un côté.</value>
+  </data>
+  <data name="Lip" xml:space="preserve">
+    <value>La languette</value>
+  </data>
+  <data name="LipFooter" xml:space="preserve">
+    <value>La languette s'épaissit à l'approche du pointeur. Masquée, le bord s'ouvre quand même.</value>
+  </data>
+  <data name="ShowLip" xml:space="preserve">
+    <value>Afficher la languette</value>
+  </data>
+  <data name="Rest" xml:space="preserve">
+    <value>Attente avant l'ouverture</value>
+  </data>
+  <data name="SecondsFormat" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="LeftPlace" xml:space="preserve">
+    <value>Languette gauche</value>
+  </data>
+  <data name="RightPlace" xml:space="preserve">
+    <value>Languette droite</value>
+  </data>
+  <data name="Top" xml:space="preserve">
+    <value>En haut</value>
+  </data>
+  <data name="Middle" xml:space="preserve">
+    <value>Au milieu</value>
+  </data>
+  <data name="Bottom" xml:space="preserve">
+    <value>En bas</value>
+  </data>
+  <data name="Displays" xml:space="preserve">
+    <value>Écrans</value>
+  </data>
+  <data name="DisplaysFooter" xml:space="preserve">
+    <value>Là où deux écrans se touchent, seuls les bords extérieurs ont un côté.</value>
+  </data>
+  <data name="Keys" xml:space="preserve">
+    <value>Raccourcis</value>
+  </data>
+  <data name="KeysFooter" xml:space="preserve">
+    <value>Depuis n'importe quelle app, ouvre le côté ou le replie.</value>
+  </data>
+  <data name="NoKey" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
+</root>

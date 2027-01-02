@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Sides" xml:space="preserve">
+    <value>Sides</value>
+    <comment>Settings page title</comment>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>side notch edge left right lip shelf screenshots recordings landed slide out</value>
+    <comment>Search words</comment>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>A notch on the left or right edge that slides out what you want beside your work.</value>
+    <comment>Settings page header</comment>
+  </data>
+  <data name="Edges" xml:space="preserve">
+    <value>Edges</value>
+    <comment>Section</comment>
+  </data>
+  <data name="EdgesFooter" xml:space="preserve">
+    <value>Rest the pointer at the edge beside its lip, and what the side holds slides out over your apps. It folds away when the pointer leaves, or on Esc.</value>
+    <comment>Footer under the edges' switches</comment>
+  </data>
+  <data name="LeftTaken" xml:space="preserve">
+    <value>The left edge has the Dock or the taskbar, or another display beyond it, so there's no side there.</value>
+    <comment>Why the left edge has no side</comment>
+  </data>
+  <data name="RightTaken" xml:space="preserve">
+    <value>The right edge has the Dock or the taskbar, or another display beyond it, so there's no side there.</value>
+    <comment>Why the right edge has no side</comment>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Left</value>
+    <comment>The left edge</comment>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Right</value>
+    <comment>The right edge</comment>
+  </data>
+  <data name="Holds" xml:space="preserve">
+    <value>What it holds</value>
+    <comment>Section</comment>
+  </data>
+  <data name="HoldsFooter" xml:space="preserve">
+    <value>Landed is every screenshot and recording, newest first.</value>
+    <comment>Footer under what each side holds</comment>
+  </data>
+  <data name="NothingOffered" xml:space="preserve">
+    <value>Nothing on this computer can go in a side yet.</value>
+    <comment>No shelf is offered</comment>
+  </data>
+  <data name="Lip" xml:space="preserve">
+    <value>The lip</value>
+    <comment>Section: the pill at the edge</comment>
+  </data>
+  <data name="LipFooter" xml:space="preserve">
+    <value>The lip swells as the pointer comes near. Hidden, the edge still opens.</value>
+    <comment>Footer under the lip's settings</comment>
+  </data>
+  <data name="ShowLip" xml:space="preserve">
+    <value>Show the lip</value>
+    <comment>Switch</comment>
+  </data>
+  <data name="Rest" xml:space="preserve">
+    <value>Rest before it opens</value>
+    <comment>How long the pointer rests at the edge</comment>
+  </data>
+  <data name="SecondsFormat" xml:space="preserve">
+    <value>{0} s</value>
+    <comment>A rest in seconds</comment>
+  </data>
+  <data name="LeftPlace" xml:space="preserve">
+    <value>Left lip</value>
+    <comment>Where the left lip sits along its edge</comment>
+  </data>
+  <data name="RightPlace" xml:space="preserve">
+    <value>Right lip</value>
+    <comment>Where the right lip sits along its edge</comment>
+  </data>
+  <data name="Top" xml:space="preserve">
+    <value>Top</value>
+    <comment>Lip near the top</comment>
+  </data>
+  <data name="Middle" xml:space="preserve">
+    <value>Middle</value>
+    <comment>Lip in the middle</comment>
+  </data>
+  <data name="Bottom" xml:space="preserve">
+    <value>Bottom</value>
+    <comment>Lip near the bottom</comment>
+  </data>
+  <data name="Displays" xml:space="preserve">
+    <value>Displays</value>
+    <comment>Section</comment>
+  </data>
+  <data name="DisplaysFooter" xml:space="preserve">
+    <value>Where two displays meet, only the outer edges have a side.</value>
+    <comment>Footer under the displays</comment>
+  </data>
+  <data name="Keys" xml:space="preserve">
+    <value>Shortcuts</value>
+    <comment>Section</comment>
+  </data>
+  <data name="KeysFooter" xml:space="preserve">
+    <value>From any app, opens the side or folds it away.</value>
+    <comment>Footer under the shortcuts</comment>
+  </data>
+  <data name="NoKey" xml:space="preserve">
+    <value>None</value>
+    <comment>No shortcut</comment>
+  </data>
+</root>

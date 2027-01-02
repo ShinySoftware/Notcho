@@ -200,9 +200,7 @@ public static class KvmLayout
         {
             foreach (var edge in new[] { KvmEdge.Left, KvmEdge.Right, KvmEdge.Top, KvmEdge.Bottom })
             {
-                var (start, end) = edge.IsUpright() ? (d.Top, d.Bottom) : (d.Left, d.Right);
-                // The display's own stretch, less its corners, less what another display covers beyond it.
-                var free = Subtract([(start + cornerUnits, end - cornerUnits)], Covered(home.Displays, d, edge));
+                var free = OuterStretches(home.Displays, d, edge, cornerUnits);
                 var line = edge switch
                 {
                     KvmEdge.Left => d.Left,
@@ -220,6 +218,18 @@ public static class KvmLayout
             }
         }
         return barriers;
+    }
+
+    /// <summary>
+    /// The stretches of a display's edge with no other display just beyond it, less its corners: where the pointer stops
+    /// against the edge rather than going on to another display. Keyboard and Mouse crosses only there, and a side notch
+    /// sits only there (<see cref="SideEdge"/>), by the same rule.
+    /// </summary>
+    /// <returns>From and to along the edge's line: y for the left and right edges, x for the top and bottom.</returns>
+    public static IReadOnlyList<(double From, double To)> OuterStretches(IReadOnlyList<Rect> displays, Rect display, KvmEdge edge, double cornerUnits = CornerPoints)
+    {
+        var (start, end) = edge.IsUpright() ? (display.Top, display.Bottom) : (display.Left, display.Right);
+        return Subtract([(start + cornerUnits, end - cornerUnits)], Covered(displays, display, edge));
     }
 
     /// <summary>The stretches of a display's edge that another of the displays lies just beyond.</summary>

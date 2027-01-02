@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Landed" xml:space="preserve">
+    <value>Landed</value>
+    <comment>A side's shelf: every screenshot and recording</comment>
+  </data>
+  <data name="Kept" xml:space="preserve">
+    <value>Kept</value>
+    <comment>Heading: captures kept at the top</comment>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Today</value>
+    <comment>Heading</comment>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+    <comment>Heading</comment>
+  </data>
+  <data name="Nothing" xml:space="preserve">
+    <value>Your screenshots and recordings land here.</value>
+    <comment>The shelf when there are none</comment>
+  </data>
+  <data name="Reading" xml:space="preserve">
+    <value>Looking for your captures…</value>
+    <comment>While the folder is read</comment>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Keep at the top</value>
+    <comment>Button hint</comment>
+  </data>
+  <data name="LetGo" xml:space="preserve">
+    <value>Stop keeping at the top</value>
+    <comment>Button hint</comment>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>Button hint</comment>
+  </data>
+  <data name="ShowInFormat" xml:space="preserve">
+    <value>Show in {0}</value>
+    <comment>Button hint: {0} is the file manager (Finder)</comment>
+  </data>
+  <data name="MoveToTrash" xml:space="preserve">
+    <value>Move to the Trash</value>
+    <comment>Button: a second press moves the capture to the Trash</comment>
+  </data>
+  <data name="CouldntTrashFormat" xml:space="preserve">
+    <value>{0} couldn't go to the Trash.</value>
+    <comment>{0} is a file's name</comment>
+  </data>
+  <data name="Screenshot" xml:space="preserve">
+    <value>Screenshot</value>
+    <comment>A capture's kind</comment>
+  </data>
+  <data name="Recording" xml:space="preserve">
+    <value>Recording</value>
+    <comment>A capture's kind</comment>
+  </data>
+</root>

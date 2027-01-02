@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Sides" xml:space="preserve">
+    <value>Sides</value>
+    <comment>Deck keys' group</comment>
+  </data>
+  <data name="LeftSide" xml:space="preserve">
+    <value>Left side</value>
+    <comment>Deck key: opens or folds the left side notch</comment>
+  </data>
+  <data name="RightSide" xml:space="preserve">
+    <value>Right side</value>
+    <comment>Deck key: opens or folds the right side notch</comment>
+  </data>
+  <data name="GuideTitle" xml:space="preserve">
+    <value>Keep your shots beside your work</value>
+    <comment>Get started step</comment>
+  </data>
+  <data name="GuideDetail" xml:space="preserve">
+    <value>Turn on a side in Settings, then rest the pointer at the edge of the screen: your screenshots and recordings slide out, over your apps.</value>
+    <comment>Get started step's detail</comment>
+  </data>
+  <data name="GuideDoIt" xml:space="preserve">
+    <value>Set up a side</value>
+    <comment>Get started button: opens Settings ▸ Sides</comment>
+  </data>
+</root>
