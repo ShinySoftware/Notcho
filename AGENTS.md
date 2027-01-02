@@ -854,10 +854,7 @@ here is a gap nobody wrote down: add it.
   double tap's time and posting the lone ones again, which Notcho doesn't do to a person's clicks. Settings says why.
 - **The feel** (Settings ▸ Keys and gestures ▸ Trackpad feel, `MachineKeys`): where each side edge starts
   (`TouchLeftPart`, `TouchRightPart`, an `EdgePart` by name), only while Fn or Control is held (`TouchGated`, slides only),
-  the pointer held, and the Magic Mouse (`TouchMagicMouse`, off to start with: its back is where a hand rests). A Magic
-  Mouse's slide holds the scrolls instead of the pointer (`HoldScroll`: `MacScrollHold`, an active tap on scroll events
-  only while the slide lasts, never past `Longest`), and its corners never wait for Tap to click off, as its back
-  doesn't tap a click.
+  the pointer held, and the Magic Mouse (`TouchMagicMouse`, off to start with: its back is where a hand rests).
   `TouchSection` lists each edge and corner, each set beneath it (a dial, or an action each way; a corner's action).
 
 ## Quick buttons
@@ -1316,7 +1313,14 @@ The design, so it isn't redone:
   older Notcho.
 - **A button held as the pointer crosses** (a drag reaching the edge) is let go of at home and never sent
   (`CapturedButtons`, both heads): its up goes through there, as a key's does, so home doesn't think it still held.
-- **Linux** drives under Wayland through `PortalInputCapture`: the InputCapture portal's pointer barriers only on the stretches
+- **Linux in an X11 session** drives through `X11InputCapture`: XInput2's raw events (selected on the master devices, so
+  each comes once naming its slave) on a display connection and thread of its own, the person's own being every device
+  but the server's XTEST ones, which is what `X11Input` posts (so `WatchOwnInput` passes over Notcho's own, as the Mac's
+  mark and Windows' `dwExtraInfo` do). Capturing grabs the pointer and keyboard on a second connection, warps the pointer
+  back after each move and hides it with XFixes; a relative device's raw deltas are the moves (so a push against an edge
+  counts), an absolute one's (a virtual machine's pointer) its places diffed. The limit is kept on the reading thread.
+  Another app's grab (an open menu, a screen locker) refuses `Start`.
+- **Linux under Wayland** drives through `PortalInputCapture`: the InputCapture portal's pointer barriers only on the stretches
   of edge a computer is beyond (`IInputCapture.WatchEdges`, worked out by `KvmLayout.Barriers`, tested), as the desktop stops
   the pointer only there; it says it's pushed (`PointerMoved`) as it's activated and for each move held there, lets go on a
   pull back or a pause, and `Start` takes over the activation (`StartsOnlyAtEdges`). What's captured comes as an EIS stream
