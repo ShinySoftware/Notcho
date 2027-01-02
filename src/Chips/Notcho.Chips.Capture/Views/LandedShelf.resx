@@ -60,4 +60,16 @@
     <value>Recording</value>
     <comment>A capture's kind</comment>
   </data>
+  <data name="FindingFormat" xml:space="preserve">
+    <value>Finding “{0}”</value>
+    <comment>Over the list while typing to find a file by name; {0} is what's typed</comment>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>No file by that name</value>
+    <comment>Typing to find matched nothing</comment>
+  </data>
+  <data name="Download" xml:space="preserve">
+    <value>Download</value>
+    <comment>A row's kind: a file that landed in Downloads</comment>
+  </data>
 </root>

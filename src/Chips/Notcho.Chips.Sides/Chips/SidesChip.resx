@@ -28,4 +28,8 @@
     <value>Set up a side</value>
     <comment>Get started button: opens Settings ▸ Sides</comment>
   </data>
+  <data name="SideHere" xml:space="preserve">
+    <value>Side at the pointer</value>
+    <comment>Deck key: opens or folds the side whose edge the pointer is at</comment>
+  </data>
 </root>

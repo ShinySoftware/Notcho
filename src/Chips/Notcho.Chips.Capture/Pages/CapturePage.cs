@@ -23,13 +23,17 @@ sealed class CapturePage : ChipSettingsPage
     readonly CaptureKeyService keys;
     readonly CaptureService capture;
     readonly CapturePageLocalized l;
+    readonly LandedService landed;
+    readonly ISystemScreenshots? system;
     SettingsPageHost page = null!;
 
-    public CapturePage(CaptureChoices settings, CaptureKeyService keys, CaptureService capture, Notcho.Pages.CapturePageLocalized l)
+    public CapturePage(CaptureChoices settings, CaptureKeyService keys, CaptureService capture, LandedService landed, IEnumerable<ISystemScreenshots> system, Notcho.Pages.CapturePageLocalized l)
     {
         this.settings = settings;
         this.keys = keys;
         this.capture = capture;
+        this.landed = landed;
+        this.system = system.FirstOrDefault();
         this.l = l;
     }
 
@@ -40,7 +44,7 @@ sealed class CapturePage : ChipSettingsPage
     public override SettingsGroup Group => SettingsGroup.Screen;
     public override bool ShowsInPanel => true;
     public override int Order => 145;
-    public override bool IsShown => this.keys.IsSupported || this.capture.CanFreeze || this.capture.CanPickColour;
+    public override bool IsShown => this.keys.IsSupported || this.capture.CanFreeze || this.capture.CanPickColour || this.landed.IsAvailable;
 
     public override void Build(IList<TableSection> sections, SettingsPageHost page)
     {
@@ -55,6 +59,29 @@ sealed class CapturePage : ChipSettingsPage
             sections.Add(this.FreezeSection());
         if (this.capture.CanPickColour)
             sections.Add(this.ColourSection());
+        if (this.landed.IsAvailable)
+            sections.Add(this.LandedSection());
+    }
+
+    /// <summary>
+    /// The side's Landed shelf: whether it peeks out as something lands, whether Downloads is on it too, and, where the
+    /// system's screenshots wait behind a thumbnail, whether they do.
+    /// </summary>
+    TableSection LandedSection()
+    {
+        var section = Section(this.l.LandedTitle, this.system == null ? this.l.LandedFooter : this.l.LandedFooter + " " + this.l.SkipThumbnailFooter);
+        section.Cells.Add(Switch(this.l.LandedPeek, "sidebar.right", Ui.Teal, this.settings.CaptureLandedPeek, on => this.settings.CaptureLandedPeek = on));
+        section.Cells.Add(Switch(this.l.LandedDownloads, "arrow.down.circle", Ui.Teal, this.settings.CaptureLandedDownloads, on => this.settings.CaptureLandedDownloads = on));
+        // The system's own setting, read as the page is made.
+        if (this.system is { } screenshots)
+        {
+            section.Cells.Add(Switch(this.l.SkipThumbnail, "bolt.fill", Ui.Teal, !screenshots.ShowsThumbnail, on =>
+            {
+                screenshots.ShowsThumbnail = !on;
+                Usage.Action("capture.thumbnail", ("skip", on ? "true" : "false"));
+            }));
+        }
+        return section;
     }
 
     /// <summary>Whether an area screenshot is picked on the screen held still, or on the live screen.</summary>

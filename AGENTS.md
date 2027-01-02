@@ -186,6 +186,10 @@ here is a gap nobody wrote down: add it.
   struts (`PlateStruts`, tested), which EWMH measures from the whole desktop's edges: a band where two displays meet
   reserves nothing there (Reason).
 - **Side notches under Wayland** (`ISideWindows`): Reason, with the other overlays. On X11 they're `LinuxSideWindows`.
+- **Dragging a file out of Landed on Linux** (`IFileDragOut`): Gap. GTK 4 starts a drag from a window's surface with the
+  pointer's device (`gdk_drag_begin`, a file list as its content); only that isn't built.
+- **Saving the system's screenshots at once on Windows and Linux** (`ISystemScreenshots`): Reason. Neither holds a
+  screenshot back behind a thumbnail: it's saved as it's taken.
 - **Snap on Linux** (`IWindowSnapper`): Gap on X11, Reason under Wayland.
 - **Window sets and joined windows under Wayland** (`IAppWindows`): Reason, as Snap's. On X11 they're `LinuxAppWindows`.
 - **Dropping into any folder on Linux** (`IDesktopIcons.FolderAt`): Reason. No file manager there says what's under the
@@ -272,9 +276,9 @@ here is a gap nobody wrote down: add it.
 ## Side notches
 
 - Chip `sides` (no tab), Settings page `Sides` (group Screen, `ShowsInPanel`), deck keys `sides.left` and `sides.right`
-  (lit while out), `IGlobalKey` owners `SideNotch.Left` and `SideNotch.Right` (shortcuts, none to start with), Get started
+  (lit while out) and `sides.here` (the side at the pointer's edge), `IGlobalKey` owners `SideNotch.Left` and `SideNotch.Right` (shortcuts, none to start with), Get started
   step `sides.opened` (goal files, marked by a rest at the edge opening one), `Usage` `sides.open` (with `from`: rest, key,
-  deck; the side; the shelf's id) and `sides.edge`. Settings are `SideNotch*`; the edges, the displays, the lips' places
+  deck, here; the side; the shelf's id), `sides.peek` (the shelf's id) and `sides.edge`. Settings are `SideNotch*`; the edges, the displays, the lips' places
   and the shortcuts are `MachineKeys`. Off until an edge is turned on.
 - **The arithmetic is `SideEdge` and `SideRest`** (SDK, tested): which edges a display offers (never the Dock's or
   taskbar's, and only an outer stretch, by `KvmLayout.OuterStretches`, the rule Keyboard and Mouse crosses by), the
@@ -295,6 +299,19 @@ here is a gap nobody wrote down: add it.
   pointer's been off it 350 ms (unless its shelf holds it), on Esc (every key handed on through `WatchAll`, owner
   `SideNotch`, only while one's out), on the shortcut or Deck key again. No side while presentation mode is on or on a
   display a full-screen app has. It slides out over the apps and never moves them.
+- **The key at the edge** (`sides.here`, `SideNotches.ToggleHere`): a key bound to it (Settings ▸ Sides ▸ At the edge,
+  `KeysRow`, a key held on its own, none to start with) opens the side whose lip the pointer is within `SwellReach` of, at
+  once, with no rest, or folds the one that's out. It's how a side opens where Keyboard and Mouse crosses that edge.
+- **A shelf's keys** (`ISideShelf.TakesKeys`, `Key`): while it's out its card may take the keyboard, as the panel may while
+  the pointer's on it (`IPlatformUi.AllowTyping`, let go of as it folds, giving the keyboard back), and its keys
+  (`IPlatformUi.TrackKeys`, named as the Mac names them) go to the shelf first. The window takes the keyboard on a click,
+  or at once when the side was opened by a key (the shortcut, the key at the edge: `TakeKeyboard`). Esc still folds it
+  away. `TrackKeys` is every head's now: Windows' `TrackedKeys` (a `WH_KEYBOARD` hook on the UI thread, the foreground
+  window's newest view, never a text box's keys) and Linux's key controller per window, so the Prompter tab's keys work
+  there too.
+- **Peeks** (`SidePeeks`, SDK): a feature asks for its shelf by id (`Peek`) without knowing the sides; the side holding it
+  slides out on the pointer's display first, only while none is out, and folds after `SidePeeks.For` (3 s) unless the
+  pointer comes onto it. Never while presenting (no sides then).
 - **What a side holds is an `ISideShelf`** (SDK, `chip.SideShelf<T>()`, id lower case and never renamed), or one of an
   `ISideShelfSource`'s (`chip.SideShelves<T>()`, registered by it alone, never `[Singleton]` as well), picked per edge
   (`SideNotchShelves`: `side|id`, and `side.Bottom|id` for a second in the lip's bottom half, which splits it into two pills
@@ -328,6 +345,22 @@ here is a gap nobody wrote down: add it.
   system names captures) and Notcho's latest, read off the main thread each time it opens; kept ones at the top
   (`CaptureLandedKept`, paths, `LocalKeys`), then by the computer's day, at most 80. A row opens its file; keep, copy, show
   and the Trash (a second press, never a kept file, `ProtectedPlaces` asked, only where `CanTrash`, never deleted).
+  Settings ▸ Capture ▸ Landed: **Peek when something lands** (`CaptureLandedPeek`, off to start with: `SidePeeks` as a
+  capture lands, or a download with those on) and **Downloads too** (`CaptureLandedDownloads`, off: Downloads' top level,
+  what's finished there (no browser's unfinished extension, `LandedRules.IsLandedDownload`) in the last week, the newest
+  40, by day among the captures, a `FileSystemWatcher` on it only while it's on, a file read 1.5 s after it lands). Its
+  keys (`LandedRules.Key`, tested): Up, Down, Home and End pick a row (lit, scrolled to), Return opens it and folds the
+  side, Space shows it big over the list (the picture itself, a movie's frame), Primary+C copies, Primary+Backspace asks
+  for the Trash as its button does, and typing finds by name (any case, with or without accents; Space is part of the
+  words once finding, Backspace takes one off), the first found picked. What the keys do happens on the main thread's
+  next turn, as a head may hear them inside a hook. A row dragged past 6 points drags its file out (`IFileDragOut`, SDK:
+  `MacFileDragOut`, an AppKit dragging session with the file's URL and icon; `WindowsFileDragOut`, the shell items' data
+  object through `SHDoDragDrop`), copied or linked where it's let go, never moved. `Usage` `landed.preview`, `landed.drag`
+  (the kind, whether it started), `capture.thumbnail`; a download's kind is `download`, never its name.
+  **Save screenshots at once** (a Mac's, `ISystemScreenshots`, `MacSystemScreenshots`) is the screenshot tool's own
+  `show-thumbnail` in `com.apple.screencapture`, read as the page is made and written at once, never a setting of
+  Notcho's: without the thumbnail a shot is saved straight away, so it lands (and peeks) at once. Not the shelf's
+  multiple picks, nor finding by the words in a picture: it's one file at a time, by name.
 
 ## Menu bar, Dock and folders (resting on the system's icons)
 

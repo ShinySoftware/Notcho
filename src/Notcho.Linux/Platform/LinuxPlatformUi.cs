@@ -29,6 +29,44 @@ sealed class LinuxPlatformUi : IPlatformUi
     /// <summary>Focus alone only picks the box within its window: the window asks for the keyboard too, where the window manager grants it.</summary>
     public void TakeKeyboard(View textBox) => PanelKeyboard.Take(textBox);
 
+    readonly List<(WeakReference<View> View, Func<string, bool> Key)> keyViews = [];
+    readonly HashSet<Gtk.Window> keyWindows = [];
+
+    /// <summary>
+    /// Keys in the view's window, through a key controller on the window (in the capture phase, before a scroller inside
+    /// takes the arrows), added once a window: a key goes to the newest view still shown in it, named as the Mac names it
+    /// ("Down", "Primary+c", a letter typed), and is kept only when that view used it. A text box with the keyboard has its
+    /// own keys.
+    /// </summary>
+    public void TrackKeys(View view, Func<string, bool> key)
+    {
+        this.keyViews.RemoveAll(r => !r.View.TryGetTarget(out _));
+        this.keyViews.Add((new WeakReference<View>(view), key));
+        if (view.Window?.Handler?.PlatformView is not Gtk.Window native || !this.keyWindows.Add(native))
+            return;
+        var keys = Gtk.EventControllerKey.New();
+        keys.SetPropagationPhase(Gtk.PropagationPhase.Capture);
+        keys.OnKeyPressed += (_, args) => this.OnKey(native, args.Keyval, args.State);
+        native.AddController(keys);
+        native.OnCloseRequest += (_, _) =>
+        {
+            this.keyWindows.Remove(native);
+            return false;
+        };
+    }
+
+    bool OnKey(Gtk.Window window, uint keyval, Gdk.ModifierType state)
+    {
+        if (window.GetFocus() is Gtk.Editable or Gtk.TextView || LinuxShowWindows.KeyName(keyval) is not { } name)
+            return false;
+        if ((state & Gdk.ModifierType.SuperMask) != 0)
+            return false;
+        var to = this.keyViews
+            .Select(r => (View: r.View.TryGetTarget(out var v) ? v : null, r.Key))
+            .LastOrDefault(r => r.View?.Handler?.PlatformView is Gtk.Widget widget && widget.GetMapped() && r.View.Window?.Handler?.PlatformView == window);
+        return to.View != null && to.Key(LinuxShowWindows.Modified(name, state));
+    }
+
     static Gtk.IconTheme? Theme => Gdk.Display.GetDefault() is { } display ? Gtk.IconTheme.GetForDisplay(display) : null;
 
     /// <summary>

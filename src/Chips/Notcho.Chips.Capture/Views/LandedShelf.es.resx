@@ -46,4 +46,13 @@
   <data name="Recording" xml:space="preserve">
     <value>Grabación</value>
   </data>
+  <data name="FindingFormat" xml:space="preserve">
+    <value>Buscando «{0}»</value>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>Ningún archivo con ese nombre</value>
+  </data>
+  <data name="Download" xml:space="preserve">
+    <value>Descarga</value>
+  </data>
 </root>

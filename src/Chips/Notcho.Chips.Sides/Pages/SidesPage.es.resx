@@ -124,4 +124,13 @@
   <data name="LookLiquid" xml:space="preserve">
     <value>Liquid Glass</value>
   </data>
+  <data name="Here" xml:space="preserve">
+    <value>En el borde</value>
+  </data>
+  <data name="HereKey" xml:space="preserve">
+    <value>Tecla</value>
+  </data>
+  <data name="HereFooter" xml:space="preserve">
+    <value>Pulsada con el puntero en un borde, abre su lado al momento, con el teclado para su estante, y lo vuelve a plegar. Donde Teclado y ratón cruza ese borde a otro ordenador, es así como se abre el lado.</value>
+  </data>
 </root>

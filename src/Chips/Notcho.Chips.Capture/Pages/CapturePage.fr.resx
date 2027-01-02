@@ -94,4 +94,22 @@
   <data name="Description" xml:space="preserve">
     <value>La touche de capture d'écran, les captures de zone et la pipette.</value>
   </data>
+  <data name="LandedTitle" xml:space="preserve">
+    <value>Arrivés</value>
+  </data>
+  <data name="LandedFooter" xml:space="preserve">
+    <value>L'étagère Arrivés, sur un côté de l'écran (Réglages ▸ Côtés), garde chaque capture et enregistrement. L'aperçu la fait sortir un instant à chaque arrivée, et la replie si le pointeur n'y va pas.</value>
+  </data>
+  <data name="LandedPeek" xml:space="preserve">
+    <value>Aperçu à chaque arrivée</value>
+  </data>
+  <data name="LandedDownloads" xml:space="preserve">
+    <value>Téléchargements aussi</value>
+  </data>
+  <data name="SkipThumbnail" xml:space="preserve">
+    <value>Enregistrer les captures tout de suite</value>
+  </data>
+  <data name="SkipThumbnailFooter" xml:space="preserve">
+    <value>Les captures du système attendent quelques secondes derrière leur vignette avant d'être enregistrées. Activé, la vignette n'est pas montrée et la capture arrive tout de suite. C'est le réglage du système, comme dans les options de l'app Capture d'écran.</value>
+  </data>
 </root>

@@ -124,4 +124,13 @@
   <data name="LookLiquid" xml:space="preserve">
     <value>Liquid Glass</value>
   </data>
+  <data name="Here" xml:space="preserve">
+    <value>Au bord</value>
+  </data>
+  <data name="HereKey" xml:space="preserve">
+    <value>Touche</value>
+  </data>
+  <data name="HereFooter" xml:space="preserve">
+    <value>Touchée avec le pointeur à un bord, ouvre son côté tout de suite, avec le clavier pour son étagère, et le replie. Là où Clavier et souris passe ce bord vers un autre ordinateur, c'est ainsi que le côté s'y ouvre.</value>
+  </data>
 </root>

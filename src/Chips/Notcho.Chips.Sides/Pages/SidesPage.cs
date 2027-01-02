@@ -12,7 +12,7 @@ namespace Notcho.Pages;
 /// Settings ▸ Sides: which edges have a side, what each holds, the lip and the rest that opens it, the displays and the
 /// shortcuts. Switches and choices act at once; there's nothing to type.
 /// </summary>
-sealed class SidesPage(SidesSettings settings, SideNotches sides, Notcho.Pages.SidesPageLocalized l) : ChipSettingsPage
+sealed class SidesPage(SidesSettings settings, SideNotches sides, Notcho.Services.Deck.IPressBindings presses, Notcho.Pages.SidesPageLocalized l) : ChipSettingsPage
 {
     /// <summary>Where along the edge a lip can be put: near the top, the middle, near the bottom.</summary>
     static readonly IReadOnlyList<double> Places = [0.2, 0.5, 0.8];
@@ -41,6 +41,7 @@ sealed class SidesPage(SidesSettings settings, SideNotches sides, Notcho.Pages.S
         {
             sections.Add(this.HoldsSection(on));
             sections.Add(this.LipSection(displays, on));
+            sections.Add(this.HereSection(page));
         }
         if (displays.Count > 1)
             sections.Add(this.DisplaysSection(displays));
@@ -157,6 +158,14 @@ sealed class SidesPage(SidesSettings settings, SideNotches sides, Notcho.Pages.S
                 this.page.RebuildPage();
             }));
         }
+        return section;
+    }
+
+    /// <summary>The key tapped at an edge to open its side at once: a binding of the side's own action, kept where every key is.</summary>
+    TableSection HereSection(SettingsPageHost page)
+    {
+        var section = Section(l.Here, l.HereFooter);
+        section.Cells.Add(KeysRow.Picker(presses, l.HereKey, SidesDeckActions.HereId, page.RebuildPage, held: true, tint: Ui.Teal));
         return section;
     }
 

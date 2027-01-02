@@ -22,4 +22,7 @@
   <data name="GuideDoIt" xml:space="preserve">
     <value>Configurer un côté</value>
   </data>
+  <data name="SideHere" xml:space="preserve">
+    <value>Côté du pointeur</value>
+  </data>
 </root>

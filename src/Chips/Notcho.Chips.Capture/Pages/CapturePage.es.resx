@@ -94,4 +94,22 @@
   <data name="Description" xml:space="preserve">
     <value>La tecla de captura, las capturas de un área y el cuentagotas.</value>
   </data>
+  <data name="LandedTitle" xml:space="preserve">
+    <value>Recién llegados</value>
+  </data>
+  <data name="LandedFooter" xml:space="preserve">
+    <value>El estante Recién llegados, en un lado de la pantalla (Ajustes ▸ Lados), guarda cada captura y grabación. El vistazo lo saca un momento cuando llega una, y lo pliega si el puntero no va a él.</value>
+  </data>
+  <data name="LandedPeek" xml:space="preserve">
+    <value>Vistazo al llegar algo</value>
+  </data>
+  <data name="LandedDownloads" xml:space="preserve">
+    <value>También las descargas</value>
+  </data>
+  <data name="SkipThumbnail" xml:space="preserve">
+    <value>Guardar las capturas al momento</value>
+  </data>
+  <data name="SkipThumbnailFooter" xml:space="preserve">
+    <value>Las capturas del sistema esperan unos segundos tras su miniatura antes de guardarse. Activado, no se muestra la miniatura y la captura llega al momento. Es el ajuste del sistema, como en las opciones de la app Captura de pantalla.</value>
+  </data>
 </root>

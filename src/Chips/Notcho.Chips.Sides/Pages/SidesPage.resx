@@ -155,4 +155,16 @@
     <value>Liquid Glass</value>
     <comment>Apple's name for the material: not translated</comment>
   </data>
+  <data name="Here" xml:space="preserve">
+    <value>At the edge</value>
+    <comment>Section: a key tapped with the pointer at an edge</comment>
+  </data>
+  <data name="HereKey" xml:space="preserve">
+    <value>Key</value>
+    <comment>The key that opens the side at the pointer</comment>
+  </data>
+  <data name="HereFooter" xml:space="preserve">
+    <value>Tapped with the pointer at an edge, opens its side at once, with the keyboard for its shelf, and folds it away again. Where Keyboard and Mouse crosses that edge to another computer, it's how the side there opens.</value>
+    <comment>Footer under the key at the edge</comment>
+  </data>
 </root>

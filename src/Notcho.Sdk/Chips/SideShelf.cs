@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Shiny;
 
 namespace Notcho.Chips;
 
@@ -53,9 +54,40 @@ public interface ISideShelf
     void Drop(IReadOnlyList<string> paths) { }
 
     /// <summary>
+    /// The shelf has keys (Landed's arrows, Return, Space and typing to find), so its side's window may take the keyboard
+    /// while it's out, as the panel's may while the pointer is on it (<see cref="Platform.IPlatformUi.AllowTyping"/>).
+    /// </summary>
+    bool TakesKeys => false;
+
+    /// <summary>
+    /// A key pressed while the side's window has the keyboard, named as <see cref="Platform.IPlatformUi.TrackKeys"/> names
+    /// them ("Down", "Return", "Primary+c", "a"); true when the shelf used it. On the main thread.
+    /// </summary>
+    bool Key(string name) => false;
+
+    /// <summary>
     /// What the shelf shows changed while it's out (a shot landed): the side makes its view again. On the main thread.
     /// </summary>
     event EventHandler? Changed;
+}
+
+/// <summary>
+/// A feature asking for its shelf to peek out of its side for a moment (something landed) without knowing about the sides:
+/// the side holding that shelf slides out where the pointer isn't needed, and folds away again after
+/// <see cref="For"/> unless the pointer comes onto it. Nothing happens when no side holds it, one is already out, or
+/// presentation mode is on.
+/// </summary>
+[Singleton]
+public sealed class SidePeeks
+{
+    /// <summary>How long a peek stays out with the pointer elsewhere.</summary>
+    public static readonly TimeSpan For = TimeSpan.FromSeconds(3);
+
+    /// <summary>A shelf, by its id, asked to peek. On the main thread.</summary>
+    public event EventHandler<string>? Asked;
+
+    /// <summary>Asks for the shelf (<see cref="ISideShelf.Id"/>) to peek out of its side. On the main thread.</summary>
+    public void Peek(string shelfId) => this.Asked?.Invoke(this, shelfId);
 }
 
 /// <summary>

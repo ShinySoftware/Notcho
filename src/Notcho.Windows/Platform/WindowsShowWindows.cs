@@ -474,10 +474,10 @@ sealed unsafe partial class WindowsShowWindows : IShowWindows, IDisposable
     }
 
     /// <summary>Modifiers alone, Caps Lock, and the browser, volume, media and launch keys.</summary>
-    static bool IsPassedThrough(int vk) => vk is 0x10 or 0x11 or 0x12 or 0x14 or VK_LWIN or VK_RWIN or (>= 0xA0 and <= 0xB7);
+    internal static bool IsPassedThrough(int vk) => vk is 0x10 or 0x11 or 0x12 or 0x14 or VK_LWIN or VK_RWIN or (>= 0xA0 and <= 0xB7);
 
     /// <summary>The key's name as <see cref="IShowWindows.BeginShow"/> promises it: by virtual key for the keys that move, else the character it types.</summary>
-    static string? KeyName(int vk) => vk switch
+    internal static string? KeyName(int vk) => vk switch
     {
         0x25 => "Left",
         0x26 => "Up",

@@ -70,6 +70,9 @@ public sealed class SideNotches : IChipLifecycle
     readonly GuideMarks? guide;
     readonly IFileDropService? fileDrop;
     readonly IFileDrag? drag;
+    readonly SidePeeks? peeks;
+    /// <summary>The open card allowed the keyboard (its shelf has keys), so it's let go of as the side folds or is made again.</summary>
+    View? typing;
     readonly Dictionary<string, SideRest> rests = [];
     /// <summary>Drags are noted (<see cref="IFileDrag.Watch"/>) while a side that's on holds a shelf taking files.</summary>
     bool watchingDrags;
@@ -114,7 +117,8 @@ public sealed class SideNotches : IChipLifecycle
         IEnumerable<IFileDropService> fileDrop,
         IEnumerable<IFileDrag> drags,
         TimeProvider? time = null,
-        GuideMarks? guide = null)
+        GuideMarks? guide = null,
+        SidePeeks? peeks = null)
     {
         this.settings = settings;
         this.windows = windows.FirstOrDefault();
@@ -130,6 +134,7 @@ public sealed class SideNotches : IChipLifecycle
         this.drag = drags.FirstOrDefault();
         this.time = time ?? TimeProvider.System;
         this.guide = guide;
+        this.peeks = peeks;
     }
 
     /// <summary>The head can put sides on its displays.</summary>
@@ -201,6 +206,8 @@ public sealed class SideNotches : IChipLifecycle
         this.WatchKeys();
         if (this.fileDrop != null)
             this.fileDrop.Dropped += (_, e) => this.dispatcher.Dispatch(() => this.Dropped(e));
+        if (this.peeks != null)
+            this.peeks.Asked += (_, shelfId) => this.Peek(shelfId);
         // Every shelf offered now is listened to; one a source adds later is as it's first offered.
         _ = this.Shelves;
         // Chips start before the app has a window of its own; the lips wait a moment, as the desktop's other windows do.
@@ -448,8 +455,65 @@ public sealed class SideNotches : IChipLifecycle
         var pointer = this.windows?.PointerPosition ?? Point.Zero;
         var under = this.windows == null ? null : SideEdge.Under(this.displays, pointer);
         var spot = this.Live().Where(s => s.Side == side).OrderBy(s => s.Display.Id == under?.Id ? 0 : 1).FirstOrDefault();
-        if (spot != null)
-            this.Open(spot, SideHalf.Top, from);
+        if (spot == null)
+            return;
+        this.Open(spot, SideHalf.Top, from);
+        // A shortcut's side takes the keyboard for its shelf at once, as the key at the edge's does.
+        if (from == "key" && this.typing != null)
+            Ui.Platform.TakeKeyboard(this.typing);
+    }
+
+    /// <summary>
+    /// Opens or folds away the side whose edge the pointer is at or near (within <see cref="SideEdge.SwellReach"/> of its
+    /// lip, where it swells): a key tapped there, so a side is reached at once, and where Keyboard and Mouse would cross before
+    /// a rest could count. Opened by a key, its shelf has the keyboard at once when it takes keys. False when no side is there.
+    /// </summary>
+    public bool ToggleHere(string from)
+    {
+        if (this.windows == null)
+            return false;
+        if (this.open != null)
+        {
+            this.Close();
+            return true;
+        }
+        var pointer = this.windows.PointerPosition;
+        var spot = this.Live()
+            .Select(s => (Spot: s, Distance: SideEdge.Distance(s.Display, s.Side, s.Span, pointer)))
+            .Where(s => s.Distance < SideEdge.SwellReach)
+            .OrderBy(s => s.Distance)
+            .Select(s => s.Spot)
+            .FirstOrDefault();
+        if (spot == null)
+            return false;
+        var half = this.settings.IsSplit(spot.Side) ? SideEdge.Half(spot.Span, pointer.Y) : SideHalf.Top;
+        this.Open(spot, half, from);
+        if (this.typing != null)
+            Ui.Platform.TakeKeyboard(this.typing);
+        return true;
+    }
+
+    /// <summary>
+    /// A shelf asked to peek out (something landed): the side holding it slides out, and folds away after
+    /// <see cref="SidePeeks.For"/> unless the pointer comes onto it. Only while no side is out, on the pointer's display first.
+    /// </summary>
+    void Peek(string shelfId)
+    {
+        if (this.windows == null || this.open != null)
+            return;
+        var pointer = this.windows.PointerPosition;
+        var under = SideEdge.Under(this.displays, pointer);
+        var found = this.Live()
+            .OrderBy(s => s.Display.Id == under?.Id ? 0 : 1)
+            .SelectMany(s => new[] { (Spot: s, Half: SideHalf.Top), (Spot: s, Half: SideHalf.Bottom) }.Where(h => h.Half == SideHalf.Top || this.settings.IsSplit(s.Side)))
+            .FirstOrDefault(h => this.ShelfFor(h.Spot.Side, h.Half)?.Id == shelfId);
+        if (found.Spot == null)
+            return;
+        Usage.Action("sides.peek", ("shelf", shelfId));
+        this.Show(found.Spot, found.Half, this.ShelfFor(found.Spot.Side, found.Half), pour: true);
+        // Counted as gone from the start, so it folds after the peek's time unless the pointer arrives.
+        this.leftAt = this.time.GetUtcNow() + SidePeeks.For - LeaveDelay;
+        this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
     void Open(SideSpot spot, SideHalf half, string from)
@@ -480,6 +544,7 @@ public sealed class SideNotches : IChipLifecycle
         this.held = false;
         this.drawn = [];
         var content = this.Card(spot.Side, shelf, frame);
+        this.LetType(shelf is { TakesKeys: true } ? content : null);
         this.folding++;
         if (pour)
             this.Pour(content, spot.Side, Math.Clamp(((span.From + span.To) / 2 - frame.Y) / frame.Height, 0, 1));
@@ -567,6 +632,24 @@ public sealed class SideNotches : IChipLifecycle
         return card;
     }
 
+    /// <summary>
+    /// The card whose shelf has keys may take the keyboard, and its keys go to the shelf; the one before is let go of. The
+    /// window takes it only once clicked, or at once when the side was opened by a key (<see cref="ToggleHere"/>), and
+    /// gives it back to the app before as the side folds away.
+    /// </summary>
+    void LetType(View? card)
+    {
+        var before = this.typing;
+        this.typing = card;
+        if (card != null)
+        {
+            Ui.Platform.AllowTyping(card, true);
+            Ui.Platform.TrackKeys(card, name => this.open?.Shelf is { TakesKeys: true } shelf && shelf.Key(name));
+        }
+        if (before != null && before != card)
+            Ui.Platform.AllowTyping(before, false);
+    }
+
     /// <summary>The Settings page's id (this chip's).</summary>
     public const string SidesPageId = "Sides";
 
@@ -581,6 +664,7 @@ public sealed class SideNotches : IChipLifecycle
         this.RestOf(open.Spot).Disarm();
         this.WatchEscape(false);
         this.Tick(false);
+        this.LetType(null);
         this.body = null;
         open.Shelf?.Closed();
         this.FoldAway();

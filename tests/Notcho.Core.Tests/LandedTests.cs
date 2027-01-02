@@ -82,4 +82,71 @@ public sealed class LandedTests
         var gone = Path.Combine(Home, "Shots", "b.png");
         Assert.Equal([here], LandedRules.Prune([gone, here], new HashSet<string> { here }));
     }
+
+    [Fact]
+    public void ADownloadHasLandedOnceFinishedAndOnlyForAWeek()
+    {
+        var folder = Path.Combine(Home, "Downloads");
+        Assert.True(LandedRules.IsLandedDownload(Path.Combine(folder, "report.pdf"), Now.AddDays(-2), Now));
+        Assert.False(LandedRules.IsLandedDownload(Path.Combine(folder, "report.pdf"), Now.AddDays(-8), Now));
+        Assert.False(LandedRules.IsLandedDownload(Path.Combine(folder, "film.mp4.crdownload"), Now, Now));
+        Assert.False(LandedRules.IsLandedDownload(Path.Combine(folder, "setup.part"), Now, Now));
+        Assert.False(LandedRules.IsLandedDownload(Path.Combine(folder, ".DS_Store"), Now, Now));
+    }
+
+    [Fact]
+    public void OnlyPicturesAndMoviesHaveAThumbnail()
+    {
+        Assert.True(new LandedFile(Path.Combine(Home, "a.png"), CaptureKind.Screenshot, Now, Downloaded: true).HasPicture);
+        Assert.False(new LandedFile(Path.Combine(Home, "a.pdf"), CaptureKind.Movie, Now, Downloaded: true).HasPicture);
+    }
+
+    [Fact]
+    public void FindingGoesByNameInAnyCaseAndWithoutAccents()
+    {
+        var files = new[] { File("Screenshot Café.png", Now), File("Screenshot tea.png", Now), File("Recording.mov", Now) };
+        Assert.Equal([files[0]], LandedRules.Find(files, "cafe").ToList());
+        Assert.Equal(2, LandedRules.Find(files, "SCREEN").Count());
+        Assert.Equal(3, LandedRules.Find(files, "").Count());
+    }
+
+    [Fact]
+    public void TheArrowsMoveTheSelectionWithinWhatsShown()
+    {
+        var shown = new[] { File("a.png", Now), File("b.png", Now), File("c.png", Now) };
+        Assert.Equal(shown[0].Path, LandedRules.Key("Down", shown, null, "").Selected);
+        Assert.Equal(shown[1].Path, LandedRules.Key("Down", shown, shown[0].Path, "").Selected);
+        Assert.Equal(shown[2].Path, LandedRules.Key("Down", shown, shown[2].Path, "").Selected);
+        Assert.Equal(shown[0].Path, LandedRules.Key("Up", shown, shown[0].Path, "").Selected);
+        Assert.Equal(shown[2].Path, LandedRules.Key("End", shown, shown[0].Path, "").Selected);
+        Assert.Equal(shown[0].Path, LandedRules.Key("Home", shown, shown[2].Path, "").Selected);
+        Assert.Null(LandedRules.Key("Down", [], null, "").Selected);
+    }
+
+    [Fact]
+    public void KeysActOnTheSelectedFileOnly()
+    {
+        var shown = new[] { File("a.png", Now), File("b.png", Now) };
+        var at = shown[1].Path;
+        Assert.Equal(LandedKeyAction.Open, LandedRules.Key("Return", shown, at, "").Action);
+        Assert.Equal(LandedKeyAction.Preview, LandedRules.Key("Space", shown, at, "").Action);
+        Assert.Equal(LandedKeyAction.Copy, LandedRules.Key("Primary+c", shown, at, "").Action);
+        Assert.Equal(LandedKeyAction.Trash, LandedRules.Key("Primary+Backspace", shown, at, "").Action);
+        Assert.Equal(LandedKeyAction.None, LandedRules.Key("Return", shown, null, "").Action);
+        // Escape folds the side away; a shortcut the shelf hasn't is the app's.
+        Assert.Equal(LandedKeyAction.None, LandedRules.Key("Escape", shown, at, "").Action);
+        Assert.Equal(LandedKeyAction.None, LandedRules.Key("Primary+q", shown, at, "").Action);
+    }
+
+    [Fact]
+    public void TypingFindsAndSpaceIsPartOfTheWordsOnceFinding()
+    {
+        var shown = new[] { File("a.png", Now) };
+        var typed = LandedRules.Key("s", shown, null, "");
+        Assert.Equal((LandedKeyAction.Select, "s"), (typed.Action, typed.Finding));
+        Assert.Null(typed.Selected);
+        Assert.Equal("s ", LandedRules.Key("Space", shown, null, "s").Finding);
+        Assert.Equal("s", LandedRules.Key("Backspace", shown, null, "sh").Finding);
+        Assert.Equal(LandedKeyAction.None, LandedRules.Key("Backspace", shown, null, "").Action);
+    }
 }

@@ -24,6 +24,20 @@ public sealed class CaptureChoices : ChipSettings
         set => this.Set(nameof(this.CaptureLandedKept), value.Distinct().ToArray(), notify: false);
     }
 
+    /// <summary>The side holding the Landed shelf peeks out for a moment as a capture (or a download, with those brought in) lands.</summary>
+    public bool CaptureLandedPeek
+    {
+        get => this.Bool(nameof(this.CaptureLandedPeek), false);
+        set => this.Set(nameof(this.CaptureLandedPeek), value);
+    }
+
+    /// <summary>What landed in Downloads in the last week is on the Landed shelf too, beside the captures.</summary>
+    public bool CaptureLandedDownloads
+    {
+        get => this.Bool(nameof(this.CaptureLandedDownloads), false);
+        set => this.Set(nameof(this.CaptureLandedDownloads), value);
+    }
+
     /// <summary>Screenshot, Record or Text (<see cref="Platform.CaptureMode"/>), or Colour for the colour picker.</summary>
     public string CaptureMode
     {

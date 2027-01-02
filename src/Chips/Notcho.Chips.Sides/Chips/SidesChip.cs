@@ -38,6 +38,9 @@ public sealed class SidesChip : NotchoChip
 /// <summary>A Deck key for each side, lit while it's out. Ids are saved in deck layouts: never renamed.</summary>
 sealed class SidesDeckActions : IDeckActionSource
 {
+    /// <summary>The side at the pointer's edge: a key bound to it is tapped there (Settings ▸ Sides ▸ At the edge).</summary>
+    public const string HereId = "sides.here";
+
     readonly IReadOnlyList<DeckAction> actions;
 
     public SidesDeckActions(SideNotches sides, SidesChipLocalized l)
@@ -46,7 +49,14 @@ sealed class SidesDeckActions : IDeckActionSource
         this.actions =
         [
             Key("sides.left", l.LeftSide, "arrow-left", NotchSide.Left),
-            Key("sides.right", l.RightSide, "arrow-right", NotchSide.Right)
+            Key("sides.right", l.RightSide, "arrow-right", NotchSide.Right),
+            new DeckAction
+            {
+                Id = HereId, Name = l.SideHere, Group = l.Sides, Look = DeckKit.Look("arrows-left-right", "arrows-left-right", DeckKit.Blue),
+                Available = () => sides.IsSupported,
+                Run = (_, _) => DeckKit.Done(() => sides.ToggleHere("here")),
+                Describe = _ => l.SideHere
+            }
         ];
 
         DeckAction Key(string id, string name, string icon, NotchSide side) => new()

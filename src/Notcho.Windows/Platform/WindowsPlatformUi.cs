@@ -44,6 +44,9 @@ sealed class WindowsPlatformUi : IPlatformUi
     /// <summary>Focus alone only picks the box within its window: the window is brought forward too, where Windows allows it.</summary>
     public void TakeKeyboard(View textBox) => PanelKeyboard.Take(textBox);
 
+    /// <summary>Keys in the view's window while it's in front, through a keyboard hook on the UI thread: see <see cref="TrackedKeys"/>.</summary>
+    public void TrackKeys(View view, Func<string, bool> key) => TrackedKeys.Track(view, key);
+
     public bool CanHideFromCapture => true;
 
     /// <summary>

@@ -162,13 +162,13 @@ sealed class LinuxShowWindows : IShowWindows
     }
 
     /// <summary>Ctrl is Linux's primary modifier, so it's named "Primary+", as the notch's keys name it.</summary>
-    static string Modified(string name, Gdk.ModifierType state)
+    internal static string Modified(string name, Gdk.ModifierType state)
         => ((state & Gdk.ModifierType.AltMask) != 0 ? "Alt+" : "")
             + ((state & Gdk.ModifierType.ControlMask) != 0 ? "Primary+" : "")
             + ((state & Gdk.ModifierType.ShiftMask) != 0 ? "Shift+" : "")
             + name;
 
-    static string? KeyName(uint keyval) => keyval switch
+    internal static string? KeyName(uint keyval) => keyval switch
     {
         0xff51 => "Left",
         0xff52 => "Up",
