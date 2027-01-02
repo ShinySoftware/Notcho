@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using AppKit;
+using CoreGraphics;
 using Foundation;
 using ObjCRuntime;
 using Notcho.Platform;
@@ -36,7 +37,7 @@ sealed class MacScreenElements : IScreenElements
     static readonly NSString Value = new("AXValue");
     static readonly NSString Enabled = new("AXEnabled");
     static readonly NSString Placeholder = new("AXPlaceholderValue");
-    static readonly NSString Focused = new("AXFocused");
+    static readonly NSString FocusedKey = new("AXFocused");
     static readonly NSString Selected = new("AXSelected");
     static readonly NSString Parent = new("AXParent");
     static readonly NSString VerticalScrollBar = new("AXVerticalScrollBar");
@@ -115,6 +116,80 @@ sealed class MacScreenElements : IScreenElements
 
     public bool CanAct => true;
 
+    public bool CanTellFocus => true;
+
+    static readonly NSString FocusedElement = new("AXFocusedUIElement");
+
+    /// <summary>
+    /// The control with the keyboard, asked of the whole system (<c>AXFocusedUIElement</c>), a password field by its role
+    /// or subrole; with secure input on (a password field in front that the system keeps keys for) it's taken as one
+    /// whatever it says.
+    /// </summary>
+    public ScreenFocus? Focused()
+    {
+        if (!this.IsTrusted)
+            return null;
+        var system = MacAx.AXUIElementCreateSystemWide();
+        if (system == IntPtr.Zero)
+            return null;
+        try
+        {
+            MacAx.AXUIElementSetMessagingTimeout(system, MacAx.MessagingTimeout);
+            var focused = MacAx.Copy(system, FocusedElement);
+            if (focused == IntPtr.Zero)
+                return null;
+            try
+            {
+                if (MacAx.AXUIElementGetPid(focused, out var pid) != 0)
+                    return null;
+                var role = MacAx.Text(focused, Role);
+                var subrole = MacAx.Text(focused, Subrole);
+                var secure = role == "AXSecureTextField" || subrole == "AXSecureTextField" || IsSecureEventInputEnabled();
+                var label = secure ? null : MacAx.Text(focused, MacAx.Title) ?? MacAx.Text(focused, MacAx.Description) ?? MacAx.Text(focused, Placeholder);
+                using var app = NSRunningApplication.GetRunningApplication(pid);
+                return new ScreenFocus(app?.LocalizedName ?? "", pid, role is { } r ? RoleName(r) : null, label, secure);
+            }
+            finally
+            {
+                MacAx.CFRelease(focused);
+            }
+        }
+        finally
+        {
+            MacAx.CFRelease(system);
+        }
+    }
+
+    /// <summary>
+    /// The app whose window is at a point: Notcho's own when one of its windows that takes clicks is there (the notch, the
+    /// panel, Settings; never its click-through overlays), else the front-most other window the window server has there,
+    /// whatever its layer (a menu included).
+    /// </summary>
+    public (string App, int ProcessId)? AppAt(DrawPoint at)
+    {
+        if (OwnWindowAt(at))
+            return ("Notcho", Environment.ProcessId);
+        var window = MacWindowSnapper.OnScreen().FirstOrDefault(w => w.Pid != Environment.ProcessId && w.Bounds.Contains(new CGPoint(at.X, at.Y)));
+        return window == null ? null : (window.App, window.Pid);
+    }
+
+    /// <summary>One of Notcho's own windows that takes clicks is at the point (in the desktop's points, y down).</summary>
+    static bool OwnWindowAt(DrawPoint at)
+    {
+        var found = false;
+        NSApplication.SharedApplication.InvokeOnMainThread(() =>
+        {
+            var primary = NSScreen.Screens.FirstOrDefault()?.Frame.Height ?? 0;
+            var point = new CGPoint(at.X, primary - at.Y);
+            found = NSApplication.SharedApplication.DangerousWindows.OfType<NSWindow>().Any(w => w.IsVisible && !w.IgnoresMouseEvents && w.Frame.Contains(point));
+        });
+        return found;
+    }
+
+    [System.Runtime.InteropServices.DllImport("/System/Library/Frameworks/Carbon.framework/Carbon")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.I1)]
+    static extern bool IsSecureEventInputEnabled();
+
     public string? Act(string? id, ScreenAction action)
     {
         if (!this.IsTrusted)
@@ -161,7 +236,7 @@ sealed class MacScreenElements : IScreenElements
         return Set(element, Selected, NSNumber.FromBoolean(true)) ? null : $"{id} can't be pressed.";
     }
 
-    static bool SetFocus(IntPtr element) => Set(element, Focused, NSNumber.FromBoolean(true));
+    static bool SetFocus(IntPtr element) => Set(element, FocusedKey, NSNumber.FromBoolean(true));
 
     static string? SetText(IntPtr element, string id, string text)
     {

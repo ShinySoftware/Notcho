@@ -317,6 +317,107 @@ sealed unsafe partial class WindowsScreenElements : IScreenElements
 
     public bool CanAct => true;
 
+    // ---------------------------------------------------------------------------------------------
+    // The keyboard's focus, and what's under a point (for the Assistant's Drive)
+    // ---------------------------------------------------------------------------------------------
+
+    const int ProcessIdProperty = 30002;
+
+    public bool CanTellFocus => true;
+
+    /// <summary>
+    /// The control with the keyboard, from UI Automation's focused element (IUIAutomation::GetFocusedElement, slot 8), its
+    /// properties read current (IUIAutomationElement::GetCurrentPropertyValue, slot 10); a password field by its
+    /// IsPassword. On a thread of its own in the multithreaded apartment, given <see cref="Budget"/>.
+    /// </summary>
+    public ScreenFocus? Focused()
+    {
+        ScreenFocus? found = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                found = FocusedNow();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Screen focus: {ex}");
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "Notcho screen focus"
+        };
+        thread.SetApartmentState(ApartmentState.MTA);
+        thread.Start();
+        return thread.Join(Budget) ? found : null;
+    }
+
+    static ScreenFocus? FocusedNow()
+    {
+        ComInterop.JoinMultithreadedApartment();
+        var automation = IntPtr.Zero;
+        var element = IntPtr.Zero;
+        try
+        {
+            var classId = AutomationClass;
+            var interfaceId = AutomationInterface;
+            Marshal.ThrowExceptionForHR(CoCreateInstance(&classId, IntPtr.Zero, ComInterop.ClsCtxAll, &interfaceId, &automation));
+            if (Call<IntPtr>(automation, 8, &element) < 0 || element == IntPtr.Zero)
+                return null;
+            if (Current(element, ProcessIdProperty) is not int pid)
+                return null;
+            var type = Current(element, ControlType) is int t ? t : 0;
+            var secure = Current(element, IsPassword) is true;
+            var role = secure ? "secure text field" : Usable.GetValueOrDefault(type) ?? Telling.GetValueOrDefault(type);
+            var label = secure ? null : Text(Current(element, Name));
+            return new ScreenFocus(WindowsScreenFeed.AppName(pid), pid, role, label, secure);
+        }
+        finally
+        {
+            if (element != IntPtr.Zero)
+                Marshal.Release(element);
+            if (automation != IntPtr.Zero)
+                Marshal.Release(automation);
+        }
+    }
+
+    /// <summary>
+    /// The app of the top-level window at a point of the desktop: <c>WindowFromPoint</c> on the point in pixels (passing
+    /// through Notcho's click-through overlays, as a click would), then its root window's process.
+    /// </summary>
+    public (string App, int ProcessId)? AppAt(DrawPoint at)
+    {
+        var previous = WindowsScreenFeed.SetThreadDpiAwarenessContext(WindowsScreenFeed.PerMonitorAwareV2);
+        try
+        {
+            var monitor = WindowsScreenFeed.Monitors().FirstOrDefault(m => at.X >= m.Display.Frame.X && at.X < m.Display.Frame.Right && at.Y >= m.Display.Frame.Y && at.Y < m.Display.Frame.Bottom);
+            var scale = monitor?.Display.Scale ?? 1;
+            var window = WindowFromPoint(new PointInt((int)Math.Round(at.X * scale), (int)Math.Round(at.Y * scale)));
+            if (window == IntPtr.Zero)
+                return null;
+            var root = GetAncestor(window, RootAncestor);
+            WindowsScreenFeed.GetWindowThreadProcessId(root == IntPtr.Zero ? window : root, out var process);
+            return process == 0 ? null : (WindowsScreenFeed.AppName((int)process), (int)process);
+        }
+        finally
+        {
+            WindowsScreenFeed.SetThreadDpiAwarenessContext(previous);
+        }
+    }
+
+    const uint RootAncestor = 2;
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr WindowFromPoint(PointInt point);
+
+    /// <summary>A POINT, by value.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    readonly record struct PointInt(int X, int Y);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr GetAncestor(IntPtr window, uint flags);
+
     public string? Act(string? id, ScreenAction action)
     {
         string? problem = "The app didn't answer in time.";

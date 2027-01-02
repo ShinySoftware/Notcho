@@ -210,7 +210,7 @@ sealed unsafe partial class WindowsScreenFeed : IScreenFeed
     }
 
     /// <summary>What the app calls itself (its file's description), else its process's name.</summary>
-    static string AppName(int processId)
+    internal static string AppName(int processId)
     {
         try
         {

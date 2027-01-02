@@ -33,6 +33,12 @@ static class MacAx
     internal static extern IntPtr AXUIElementCreateApplication(int pid);
 
     [DllImport(ApplicationServicesLib)]
+    internal static extern IntPtr AXUIElementCreateSystemWide();
+
+    [DllImport(ApplicationServicesLib)]
+    internal static extern int AXUIElementGetPid(IntPtr element, out int pid);
+
+    [DllImport(ApplicationServicesLib)]
     internal static extern int AXUIElementSetMessagingTimeout(IntPtr element, float seconds);
 
     [DllImport(ApplicationServicesLib)]

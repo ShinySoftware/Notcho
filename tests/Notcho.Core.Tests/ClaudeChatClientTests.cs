@@ -746,4 +746,124 @@ public sealed class ClaudeChatClientTests
         Assert.Equal("toolu_1", result.GetProperty("tool_use_id").GetString());
         Assert.Equal("Sunny in Paris", result.GetProperty("content")[0].GetProperty("text").GetString());
     }
+
+    // ---- Computer use ----
+
+    /// <summary>The computer use toolset as the Screen offers it: each call written down, a failure in words.</summary>
+    sealed class FakeComputer : ClaudeToolset
+    {
+        public List<string> Actions { get; } = [];
+        public override string Name => Notcho.Screen.ComputerUseSteps.ToolName;
+        public override string Description => "Computer use.";
+        public override JsonElement JsonSchema => JsonDocument.Parse("""{"type":"object","properties":{}}""").RootElement;
+        public override string ToolsetType => "computer_toolset_20260801";
+        public override string ToolsetName => "computer";
+        public override IReadOnlyList<string> Off => Notcho.Screen.ComputerUseSteps.Off;
+
+        protected override ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+        {
+            var action = arguments[Notcho.Screen.ComputerUseSteps.ActionArgument] switch
+            {
+                string name => name,
+                JsonElement json => json.GetString()!,
+                _ => ""
+            };
+            var batch = arguments[Notcho.Screen.ComputerUseSteps.BatchArgument]?.ToString();
+            this.Actions.Add($"{action} {batch} {String.Join(",", arguments.Keys.Order())}");
+            return ValueTask.FromResult<object?>(action == "type" ? "Error: that's a password field." : "OK");
+        }
+    }
+
+    const string ComputerReply = """
+        {"id":"msg_c","type":"message","role":"assistant","model":"claude-opus-5-5","content":[
+          {"type":"tool_use","id":"toolu_a","name":"left_click","toolset_name":"computer","input":{"coordinate":[500,400]}},
+          {"type":"tool_use","id":"toolu_b","name":"type","toolset_name":"computer","input":{"text":"hi"}}],
+         "stop_reason":"tool_use","usage":{"input_tokens":10,"output_tokens":30}}
+        """;
+
+    [Fact]
+    public async Task ComputerUse_IsDeclaredAsTheToolset_AndItsCallsGoBackAsItsOwn()
+    {
+        var computer = new FakeComputer();
+        var weather = AIFunctionFactory.Create((string city) => $"Sunny in {city}", "get_weather", "The weather in a city.");
+        this.handler.Json(ComputerReply).Json(TextReply);
+        using var client = this.Client().AsBuilder().UseFunctionInvocation().Build();
+
+        await client.GetResponseAsync("Make it bold", new ChatOptions { Tools = [weather, computer] });
+
+        // Each member arrives as the toolset's one function, with the member and its reply named.
+        Assert.Equal(["left_click msg_c action,batch,coordinate", "type msg_c action,batch,text"], computer.Actions);
+        var first = this.SentJson(0);
+        Assert.False(first.TryGetProperty("anthropic-beta", out _));
+        var tools = first.GetProperty("tools").EnumerateArray().ToList();
+        Assert.Equal("get_weather", tools[0].GetProperty("name").GetString());
+        Assert.Equal("""{"type":"computer_toolset_20260801","configs":{"zoom":{"enabled":false},"left_mouse_down":{"enabled":false},"left_mouse_up":{"enabled":false}}}""",
+            tools[1].GetRawText());
+        Assert.DoesNotContain(this.handler.Sent[0].Request.Headers, h => h.Key == "anthropic-beta");
+
+        var messages = this.SentJson(1).GetProperty("messages");
+        var calls = messages[1].GetProperty("content").EnumerateArray().ToList();
+        Assert.Equal(["left_click", "type"], calls.Select(c => c.GetProperty("name").GetString()));
+        Assert.All(calls, c => Assert.Equal("computer", c.GetProperty("toolset_name").GetString()));
+        Assert.Equal("""{"coordinate":[500,400]}""", calls[0].GetProperty("input").GetRawText());
+        var results = messages[2].GetProperty("content").EnumerateArray().ToList();
+        Assert.All(results, r => Assert.Equal("computer", r.GetProperty("toolset_name").GetString()));
+        Assert.Equal("OK", results[0].GetProperty("content")[0].GetProperty("text").GetString());
+        Assert.False(results[0].TryGetProperty("is_error", out _));
+        Assert.True(results[1].GetProperty("is_error").GetBoolean());
+    }
+
+    [Fact]
+    public async Task ComputerUse_StreamedCalls_AreTheToolsetsToo()
+    {
+        var computer = new FakeComputer();
+        this.handler
+            .Sse(
+                Start("msg_s1"),
+                """{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_s","name":"scroll","toolset_name":"computer","input":{}}}""",
+                Json(0, "{\"coordinate\":[5,6],\"scroll_direction\":\"down\","), Json(0, "\"scroll_amount\":3}"), Stop(0),
+                Delta("tool_use", 20), MessageStop)
+            .Sse(Start("msg_s2"), TextStart(0), Text(0, "Scrolled."), Stop(0), Delta("end_turn", 4), MessageStop);
+        using var client = this.Client().AsBuilder().UseFunctionInvocation().Build();
+
+        await client.GetStreamingResponseAsync("Scroll", new ChatOptions { Tools = [computer] }).ToListAsync();
+
+        Assert.Equal(["scroll msg_s1 action,batch,coordinate,scroll_amount,scroll_direction"], computer.Actions);
+        var call = this.SentJson(1).GetProperty("messages")[1].GetProperty("content")[0];
+        Assert.Equal("scroll", call.GetProperty("name").GetString());
+        Assert.Equal("""{"coordinate":[5,6],"scroll_direction":"down","scroll_amount":3}""", call.GetProperty("input").GetRawText());
+    }
+
+    [Fact]
+    public async Task ComputerUse_CallsGoAsText_OnceTheToolsetIsntGiven()
+    {
+        var computer = new FakeComputer();
+        this.handler.Json(ComputerReply).Json(TextReply).Json(TextReply);
+        using var client = this.Client().AsBuilder().UseFunctionInvocation().Build();
+        var history = new List<ChatMessage> { new(ChatRole.User, "Make it bold") };
+        var response = await client.GetResponseAsync(history, new ChatOptions { Tools = [computer] });
+        history.AddRange(response.Messages);
+        history.Add(new ChatMessage(ChatRole.User, "Thanks"));
+
+        await client.GetResponseAsync(history, new ChatOptions());
+
+        var messages = this.SentJson(2).GetProperty("messages").EnumerateArray().ToList();
+        Assert.False(this.SentJson(2).TryGetProperty("tools", out _));
+        var blocks = messages.SelectMany(m => m.GetProperty("content").EnumerateArray()).ToList();
+        Assert.DoesNotContain(blocks, b => b.GetProperty("type").GetString() is "tool_use" or "tool_result");
+        Assert.Contains(blocks, b => b.GetProperty("text").GetString()!.StartsWith("[computer left_click", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("claude-opus-5-5", true)]
+    [InlineData("claude-sonnet-5-5", true)]
+    [InlineData("claude-fable-5-2", true)]
+    [InlineData("claude-haiku-5-5", true)]
+    [InlineData("claude-opus-4-8", true)]
+    [InlineData("claude-opus-4-7", false)]
+    [InlineData("claude-sonnet-4-6", false)]
+    [InlineData("claude-haiku-4-5-20251001", false)]
+    [InlineData("claude-opus-4-20250514", false)]
+    [InlineData("gpt-5", false)]
+    public void ComputerUse_IsOfferedOnTheModelsThatTakeTheToolset(string model, bool takes) => Assert.Equal(takes, ClaudeToolset.TakesComputer(model));
 }

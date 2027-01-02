@@ -52,6 +52,9 @@ static class ScreenMarks
         _ => Arrow(target, display, colour)
     };
 
+    /// <summary>An arrow from where a drag starts to where it ends, in the desktop's points: a dry run's drag.</summary>
+    public static DrawShape Drag(DrawPoint from, DrawPoint to, Color colour) => new(DrawTool.Arrow, new DrawStyle(colour, Line), [from, to]);
+
     static DrawShape Box(DrawTool tool, CaptureRect box, Color colour)
         => new(tool, new DrawStyle(colour, Line), [new DrawPoint(box.X, box.Y), new DrawPoint(box.Right, box.Bottom)]);
 

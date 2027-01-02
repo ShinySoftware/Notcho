@@ -76,6 +76,26 @@ sealed partial class WindowsRemoteInput : IRemoteInput
     [LibraryImport("user32.dll")]
     private static partial int GetSystemMetrics(int index);
 
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetCursorPos(out CursorPoint point);
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct CursorPoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    /// <summary>
+    /// <see cref="MoveTo"/> takes the desktop's pixels (the app is per-monitor DPI aware), and the screen tools measure a
+    /// monitor in its pixels over its own scale, so a point is the display's scale in pixels.
+    /// </summary>
+    public double UnitsPerPoint(ScreenDisplay display) => display.Scale;
+
+    /// <summary>Where the pointer is, in the desktop's pixels.</summary>
+    public Point? PointerAt => GetCursorPos(out var at) ? new Point(at.X, at.Y) : null;
+
     [LibraryImport("user32.dll", EntryPoint = "MapVirtualKeyW")]
     private static partial uint MapVirtualKey(uint code, uint mapType);
 

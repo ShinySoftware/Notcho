@@ -214,7 +214,11 @@ here is a gap nobody wrote down: add it.
   portal's Screenshot of the main display), which can't leave Notcho's windows or the hidden apps out (Reason under
   Wayland, Gap on X11); pointing and marking go with Draw on Linux (`IScreenDrawing`, above).
 - **A control's menu through the Assistant's Screen on Windows** (`ScreenActionKind.ShowMenu`): Reason. UI Automation has
-  no pattern that opens a context menu; only a right click or the menu key do, which the Screen never uses.
+  no pattern that opens a context menu; only a right click or the menu key do, which the Screen's controls never use
+  (with Drive on, `right e4` does it).
+- **The Assistant's Drive on Linux** (`ScreenTools.CanDrive`): Reason under Wayland, which shows no app the person's own
+  input (`WatchOwnInput`), so a pause can't be told from Notcho's own moves, and keeps no highlight over the others;
+  Gap under X11, until the Assistant's highlight is there (XTest and XInput2 do the rest). Its controls stay.
 - **Dictation's overlay on Linux** (`IDictationOverlay`): Gap on X11, Reason under Wayland (with the other overlays).
 - **Text expansion on Linux** (`ITypingWatcher`): Gap on X11 (XInput2 hears keys), Reason under Wayland, which gives no
   app another's keys.
@@ -421,12 +425,39 @@ here is a gap nobody wrote down: add it.
   false, `AssistantToolsOn`). Reading: `screen_look`, `screen_point`, `screen_mark`. With Allow changes on for it:
   `screen_act` (a batch of steps, one a line, on the latest look's controls by id: press, focus, type, pick, scroll,
   show, increase, decrease, menu, wait; `ScreenSteps`, tested) and `screen_open` (an app by name, an address or a file,
-  the head's `IAppLauncher`). **It never uses the mouse or the keyboard**: every step is the control's own
-  accessibility action (`IScreenElements.Act`: AX actions and attributes on a Mac, UI Automation's patterns on Windows,
-  AT-SPI's Action, EditableText, Value, Selection and Component on Linux), the pointer never moves, no key is posted, and
-  `ScreenSteps` refuses a click at a place, a key or a drag. The mouse and keyboard come only as Drive, its own switch
-  per computer, as `docs/plans/assistant-screen.md` plans it; never another way. A password field is
-  never typed into. A look is the head's `IScreenFeed` (a still of the display with the window in front, Notcho's windows
+  the head's `IAppLauncher`). **Controls first**: those steps are the control's own accessibility action
+  (`IScreenElements.Act`: AX actions and attributes on a Mac, UI Automation's patterns on Windows, AT-SPI's Action,
+  EditableText, Value, Selection and Component on Linux), and without Drive the pointer never moves, no key is posted,
+  and `ScreenSteps` refuses a click at a place, a key or a drag by name, saying where Drive is turned on. A password
+  field is never typed into.
+  - **Drive** (`AssistantScreenDrive`, Use the mouse and keyboard, a `MachineKey`, off to start with, under Allow changes;
+    Accessibility on a Mac through `ScreenDrivePermission`, in the Screen section's permissions while it's on) is the only
+    way the mouse and keyboard are used, and only where the head can drive (`ScreenTools.CanDrive`: an `IRemoteInput`, the
+    highlight, `IInputCapture.CanWatchOwnInput` and `IScreenElements.CanTellFocus`), never while presenting. It adds
+    `ScreenSteps`' `click`, `double`, `right`, `middle`, `drag … to …`, `hover`, `scroll x,y`, `key`, `write`, `hold` and
+    `let go` (`ScreenStepRules`; at most `MostSteps` a batch, `LongestWait`, `LongestWrite`; `cmd` is ⌘ on a Mac and Ctrl
+    elsewhere). A place is the look's picture pixels and carries the words for what's there (`"Send"`), which
+    `ScreenRisk` weighs with the control the look has at that place, the riskier counting; keys have their own risks
+    (shortcuts that send, delete, quit, close or empty; Return beside a send button or a recipient's field; any key in a
+    terminal or the system's settings). `ScreenDrive` runs a batch: the pointer glides there (`GlideMoves`, fewer where
+    motion is reduced) with the ring where it clicks, and goes back where the person left it at the end unless the
+    batch ended on a hover; what's held is let go (`HeldInput`, the SDK's, the KVM's too) at the end, on Stop, a pause or
+    any failure. Just before a `key` or `write`, the focused control is asked (`IScreenElements.Focused`): a secure field,
+    secure input on a Mac, Notcho's own window or a hidden app refuses it; a click over Notcho or a hidden app
+    (`AppAt`) likewise. While it drives it pauses on the person's own hands (`IInputCapture.WatchOwnInput(owner)`, owner
+    `Assistant.Screen`, which passes over what Notcho posted), and the Esc watch passes over Notcho's own keys
+    (`KeyStroke.Posted`, the event's mark), so a posted Esc never stops it. Dry run shows each place with the ring, a
+    drag with an arrow and each key as Draw shows keys, and posts nothing. Get started step `assistant.screen-drive`.
+  - **Claude's computer actions** (`ComputerUseSteps`, tested): with Drive on and a Claude model that takes the
+    `computer_toolset_20260801` toolset (`IComputerUseService`, `ClaudeToolset.TakesComputer`: no Claude 3, Opus 4.x or
+    Sonnet 4.x), `ScreenTools` gives `screen_computer` beside `screen_act`, a `ClaudeToolset` that `ClaudeChatClient`
+    declares as the toolset (zoom and the mouse's down and up turned off, as `Off`), each of its calls sent back as the
+    toolset's own (`toolset_name`) and found through an Ask first wrapper by `GetService`. Each action becomes the same
+    `ScreenStep`s, so the gate, the pill, the pause, the password rule and dry run hold: a screenshot is a look, a click
+    with modifiers is held round them, a triple-click is a `double` of 3, a wait at most `LongestWait`. The pointer stays
+    where the model put it. A failure is `Error: …` (the API's `is_error`) and the rest of that reply's actions answer
+    `NotExecuted` (its batch is the reply's id). A conversation carried on with another service gets its computer calls
+    as text. Usage `assistant.screen.computer`. A look is the head's `IScreenFeed` (a still of the display with the window in front, Notcho's windows
   and the apps in `AssistantScreenHiddenApps` left out, at most `ScreenMap.LongSide`, JPEG) and `IScreenElements` (the
   window's controls, a secure field by its role alone; the last read's elements held until the next, so a step names
   one by id); places are the picture's pixels, turned into the desktop's points only by `ScreenMap` (tested), and drawn
@@ -453,10 +484,12 @@ here is a gap nobody wrote down: add it.
     stored: in a tool's result the library keeps a line for it, `NewestScreenOnly` sends only the newest, and a service
     without images in tool results (`SupportsImagesInToolResults`, only Claude's) is sent it as a `DontStore` follow-up
     (`ScreenFrames.FollowUp`, hidden when read back). Not given while `IPresentationMode.IsOn`, which also stops it.
-    `Usage` names are `assistant.screen.look`, `.point`, `.mark`, `.act` (steps, kinds, dry run, outcome), `.open` (its
-    kind), `.gate`, `.check`, `.stop` (with `from`): never an app, a label, a step's text or anything on screen.
-    What's planned next (Drive: the mouse and keyboard; Live: a feed, planning while the person talks, instant phrases,
-    realtime services, an MCP server) is `docs/plans/assistant-screen.md`.
+    `Usage` names are `assistant.screen.look`, `.point`, `.mark`, `.act` (steps, kinds, drive, dry run, outcome),
+    `.computer`, `.open` (its kind), `.gate`, `.check`, `.stop` (with `from`): never an app, a label, a place, a key, a
+    step's text or anything on screen. DevFlow `assistant-screen-drive` reads and dry-runs a Drive batch, and
+    `assistant-screen-bench` times a request through the service answering with dry run forced on; neither posts input.
+    What's planned next (Live: a feed, planning while the person talks, instant phrases, realtime services, an MCP
+    server) is `docs/plans/assistant-screen.md`.
 - **A source the model isn't given still tells it how to get it** (`AssistantInterceptor.Hints`, tested): switched off,
   its `IAiToolSource.WhenOff` (Screen's: switch on Let the Assistant see the screen in Settings ▸ Assistant ▸ Screen, and
   allow Screen Recording where it isn't yet, in the person's language), so "what am I looking at?" gets how rather than
@@ -1054,7 +1087,8 @@ The design, so it isn't redone:
   the head's own thread, pushed on by each `Pong`: if the other computer stops answering, input comes back by itself.
 - **The guest** (`KvmGuest`) keeps its own pointer from home's moves, on its displays, put absolutely
   (`IRemoteInput.MoveTo`); it decides leaving (it knows its displays), home decides where the pointer lands
-  (`KvmLayout.Back`). It keeps track of every key and button it pressed and lets go of them all when the pointer leaves,
+  (`KvmLayout.Back`). It keeps track of every key and button it pressed (`HeldInput`, the SDK's, which the Assistant's
+  Drive shares) and lets go of them all when the pointer leaves,
   home says `Release`, a second passes without a frame, the stream closes, or the person at it uses its own keyboard or
   mouse (`IInputCapture.WatchOwnInput`, which passes over what Notcho posted: `MacRemoteInput.PostedMark` in the event's
   source user data, `WindowsRemoteInput.PostedMark` in `dwExtraInfo`). One home at a time; another gets `Busy`.

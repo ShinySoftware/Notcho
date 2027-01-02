@@ -139,4 +139,61 @@
   <data name="DeckGroup" xml:space="preserve">
     <value>Assistant</value>
   </data>
+  <data name="ActClickFormat" xml:space="preserve">
+    <value>Clique sur « {0} »</value>
+  </data>
+  <data name="ActDoubleClickFormat" xml:space="preserve">
+    <value>Double-clique sur « {0} »</value>
+  </data>
+  <data name="ActRightClickFormat" xml:space="preserve">
+    <value>Clic droit sur « {0} »</value>
+  </data>
+  <data name="ActDragFormat" xml:space="preserve">
+    <value>Fait glisser « {0} »</value>
+  </data>
+  <data name="ActHoverFormat" xml:space="preserve">
+    <value>Pointe « {0} »</value>
+  </data>
+  <data name="ActScrollHere" xml:space="preserve">
+    <value>Fait défiler ici</value>
+  </data>
+  <data name="ActKeyFormat" xml:space="preserve">
+    <value>Appuie sur {0}</value>
+  </data>
+  <data name="ActWriting" xml:space="preserve">
+    <value>Tape au clavier</value>
+  </data>
+  <data name="ActHoldFormat" xml:space="preserve">
+    <value>Maintient {0}</value>
+  </data>
+  <data name="ActLetGoFormat" xml:space="preserve">
+    <value>Relâche {0}</value>
+  </data>
+  <data name="AskClickFormat" xml:space="preserve">
+    <value>Cliquer sur « {0} » ?</value>
+  </data>
+  <data name="AskDragFormat" xml:space="preserve">
+    <value>Faire glisser « {0} » ?</value>
+  </data>
+  <data name="AskKeyFormat" xml:space="preserve">
+    <value>Appuyer sur {0} ?</value>
+  </data>
+  <data name="AskWrite" xml:space="preserve">
+    <value>Taper ce texte ?</value>
+  </data>
+  <data name="DrivePermission" xml:space="preserve">
+    <value>Utiliser la souris et le clavier</value>
+  </data>
+  <data name="AllowDrive" xml:space="preserve">
+    <value>Autoriser le contrôle de l'ordinateur</value>
+  </data>
+  <data name="ScreenComputerTool" xml:space="preserve">
+    <value>Utiliser la souris et le clavier d'après les images</value>
+  </data>
+  <data name="ScreenComputerToolAbout" xml:space="preserve">
+    <value>Avec Claude, clique, tape et utilise des raccourcis là où il voit les choses à l'écran, une action à la fois. Vous demande à l'écran avant d'envoyer, de supprimer ou de payer.</value>
+  </data>
+  <data name="ActHere" xml:space="preserve">
+    <value>ici</value>
+  </data>
 </root>

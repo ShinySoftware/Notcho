@@ -435,6 +435,9 @@ public static class AssistantGuide
     /// <summary>Screen is on, with the screen visible to it and apps' controls readable (checked).</summary>
     public const string Screen = "assistant.screen";
 
+    /// <summary>Screen may use the mouse and keyboard on this computer, and the system lets it (checked).</summary>
+    public const string ScreenDrive = "assistant.screen-drive";
+
     /// <summary>The Assistant marked something on the screen.</summary>
     public const string ScreenGuided = "assistant.screen-guide";
 

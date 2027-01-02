@@ -68,6 +68,9 @@ sealed unsafe partial class WindowsInputCapture : IInputCapture
     volatile bool capturing;
     volatile bool watchingPointer;
     volatile bool watchingHands;
+    /// <summary>Who wants the person's own hands watched: the KVM's guest, the Assistant driving.</summary>
+    readonly HashSet<string> handsOwners = [];
+    const string KvmOwner = "Kvm";
 
     public WindowsInputCapture() => current = this;
 
@@ -103,9 +106,20 @@ sealed unsafe partial class WindowsInputCapture : IInputCapture
         return this.Invoke(this.Apply, false);
     }
 
-    public bool WatchOwnInput(bool on)
+    public bool WatchOwnInput(bool on) => this.WatchOwnInput(KvmOwner, on);
+
+    public bool CanWatchOwnInput => true;
+
+    public bool WatchOwnInput(string owner, bool on)
     {
-        this.watchingHands = on;
+        lock (this.handsOwners)
+        {
+            if (on)
+                this.handsOwners.Add(owner);
+            else
+                this.handsOwners.Remove(owner);
+            this.watchingHands = this.handsOwners.Count > 0;
+        }
         return this.Invoke(this.Apply, false);
     }
 

@@ -332,4 +332,10 @@
   <data name="ScreenActNote" xml:space="preserve">
     <value>Lets it press buttons, fill in fields and pick options in the app in front, through the app's own accessibility. It never moves your mouse or presses keys, and asks on the screen before sending, deleting or paying.</value>
   </data>
+  <data name="ScreenDrive" xml:space="preserve">
+    <value>Use the mouse and keyboard</value>
+  </data>
+  <data name="ScreenDriveNote" xml:space="preserve">
+    <value>For what has no control it can use: it moves your pointer where you can see it, clicks, drags, presses shortcuts and types, with the border up, and stops when you touch the mouse or keyboard. Never in a password field. On this computer only.</value>
+  </data>
 </root>

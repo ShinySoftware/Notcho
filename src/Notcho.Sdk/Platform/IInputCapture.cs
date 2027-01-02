@@ -85,6 +85,19 @@ public interface IInputCapture
     /// </summary>
     bool WatchOwnInput(bool on);
 
+    /// <summary>
+    /// <see cref="WatchOwnInput(bool)"/> for one of several owners (the KVM's guest, the Assistant driving): the person's
+    /// own input is watched while any owner wants it, so one letting go never stops another's watch. False when it can't.
+    /// <see cref="WatchOwnInput(bool)"/> is the KVM's own owner.
+    /// </summary>
+    bool WatchOwnInput(string owner, bool on) => false;
+
+    /// <summary>
+    /// The head can watch the person's own input at all (<see cref="WatchOwnInput(string, bool)"/>): false where the system
+    /// shows no app another's input (Linux under Wayland).
+    /// </summary>
+    bool CanWatchOwnInput => false;
+
     /// <summary>The person at this computer used its own keyboard or mouse, while watched. On the head's thread.</summary>
     event Action? OwnInput;
 

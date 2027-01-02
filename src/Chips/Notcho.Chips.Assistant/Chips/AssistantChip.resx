@@ -73,4 +73,10 @@
   <data name="GuideScreenActDetail" xml:space="preserve">
     <value>With Allow changes on for Screen, ask it to fill in a form or turn a setting on: it uses the app's own controls, never your mouse or keyboard, and asks on the screen before sending or deleting.</value>
   </data>
+  <data name="GuideScreenDrive" xml:space="preserve">
+    <value>Let the Assistant use the mouse and keyboard</value>
+  </data>
+  <data name="GuideScreenDriveDetail" xml:space="preserve">
+    <value>For apps without controls it can reach: with Use the mouse and keyboard on, it clicks, drags and presses shortcuts where you can see it, asks before anything that sends or deletes, and stops the moment you touch the mouse or keyboard.</value>
+  </data>
 </root>

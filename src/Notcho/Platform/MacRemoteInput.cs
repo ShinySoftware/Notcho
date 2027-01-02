@@ -77,6 +77,16 @@ sealed class MacRemoteInput : IRemoteInput
         });
     }
 
+    /// <summary>Where the pointer is now, in the desktop's points: what <see cref="MoveTo"/> takes.</summary>
+    public Point? PointerAt
+    {
+        get
+        {
+            var at = Pointer();
+            return new Point(at.X, at.Y);
+        }
+    }
+
     public void Move(double dx, double dy)
     {
         var from = Pointer();

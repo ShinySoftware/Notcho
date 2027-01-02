@@ -139,4 +139,61 @@
   <data name="DeckGroup" xml:space="preserve">
     <value>Assistant</value>
   </data>
+  <data name="ActClickFormat" xml:space="preserve">
+    <value>Clicking “{0}”</value>
+  </data>
+  <data name="ActDoubleClickFormat" xml:space="preserve">
+    <value>Double-clicking “{0}”</value>
+  </data>
+  <data name="ActRightClickFormat" xml:space="preserve">
+    <value>Right-clicking “{0}”</value>
+  </data>
+  <data name="ActDragFormat" xml:space="preserve">
+    <value>Dragging “{0}”</value>
+  </data>
+  <data name="ActHoverFormat" xml:space="preserve">
+    <value>Pointing at “{0}”</value>
+  </data>
+  <data name="ActScrollHere" xml:space="preserve">
+    <value>Scrolling here</value>
+  </data>
+  <data name="ActKeyFormat" xml:space="preserve">
+    <value>Pressing {0}</value>
+  </data>
+  <data name="ActWriting" xml:space="preserve">
+    <value>Typing</value>
+  </data>
+  <data name="ActHoldFormat" xml:space="preserve">
+    <value>Holding {0}</value>
+  </data>
+  <data name="ActLetGoFormat" xml:space="preserve">
+    <value>Letting go of {0}</value>
+  </data>
+  <data name="AskClickFormat" xml:space="preserve">
+    <value>Click “{0}”?</value>
+  </data>
+  <data name="AskDragFormat" xml:space="preserve">
+    <value>Drag “{0}”?</value>
+  </data>
+  <data name="AskKeyFormat" xml:space="preserve">
+    <value>Press {0}?</value>
+  </data>
+  <data name="AskWrite" xml:space="preserve">
+    <value>Type this?</value>
+  </data>
+  <data name="DrivePermission" xml:space="preserve">
+    <value>Use the mouse and keyboard</value>
+  </data>
+  <data name="AllowDrive" xml:space="preserve">
+    <value>Allow controlling the computer</value>
+  </data>
+  <data name="ScreenComputerTool" xml:space="preserve">
+    <value>Use the mouse and keyboard from pictures</value>
+  </data>
+  <data name="ScreenComputerToolAbout" xml:space="preserve">
+    <value>With Claude, clicks, types and presses shortcuts where it sees things on the screen, one action at a time. Asks you on the screen before sending, deleting or paying.</value>
+  </data>
+  <data name="ActHere" xml:space="preserve">
+    <value>here</value>
+  </data>
 </root>

@@ -22,9 +22,8 @@ public sealed class KvmGuest(IRemoteInput input, Func<KvmScreens> screens, Func<
     /// <summary>How long files dragged over the edge are looked out for after the drag crossed: a big folder takes a while.</summary>
     public const long FilesFor = 10 * 60 * 1000;
 
-    readonly HashSet<string> keys = [];
-    readonly HashSet<int> buttons = [];
-    readonly ClickCounter clicks = new();
+    /// <summary>What home pressed here, to let go of all at once (<see cref="HeldInput"/>, shared with the Assistant's Drive).</summary>
+    readonly HeldInput held = new(input, milliseconds);
     Point at;
     KvmEdge facing;
     long last;
@@ -97,30 +96,15 @@ public sealed class KvmGuest(IRemoteInput input, Func<KvmScreens> screens, Func<
             this.LetGo();
             return [KvmFrame.Leave(this.facing, along, KvmLeaving.Edge)];
         }
-        this.clicks.Moved(x, y);
+        this.held.Moved(x, y);
         this.at = KvmLayout.Nearest(here.Displays, new Point(this.at.X + x, this.at.Y + y));
         input.MoveTo(this.at.X, this.at.Y);
         return [];
     }
 
-    void Button(int which, bool down)
-    {
-        if (down)
-            this.buttons.Add(which);
-        else
-            this.buttons.Remove(which);
-        var count = down ? this.clicks.Down(which, milliseconds()) : this.clicks.Up(which);
-        input.Button(which, down, count);
-    }
+    void Button(int which, bool down) => this.held.Button(which, down);
 
-    void Press(InputKey key, bool down)
-    {
-        if (down)
-            this.keys.Add(key.Code);
-        else
-            this.keys.Remove(key.Code);
-        input.Press(key, down);
-    }
+    void Press(InputKey key, bool down) => this.held.Press(key, down);
 
     /// <summary>
     /// The person here used their own keyboard or mouse: whatever home had pressed is let go of, and home is told, so its
@@ -166,12 +150,7 @@ public sealed class KvmGuest(IRemoteInput input, Func<KvmScreens> screens, Func<
     /// <summary>Every key and button home pressed, let go of, and nobody driving.</summary>
     public void LetGo()
     {
-        foreach (var code in this.keys.ToList())
-            input.Press(InputKeys.Find(code)!, false);
-        foreach (var which in this.buttons.ToList())
-            input.Button(which, false, this.clicks.Up(which));
-        this.keys.Clear();
-        this.buttons.Clear();
+        this.held.LetGo();
         this.Driver = null;
     }
 }

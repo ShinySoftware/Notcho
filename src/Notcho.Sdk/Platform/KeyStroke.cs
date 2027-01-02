@@ -18,7 +18,11 @@ public enum KeyStrokeModifiers
 /// The key: one of the names in <see cref="KeyStrokes"/> for a key that types nothing (<c>Return</c>, <c>Left</c>,
 /// <c>F5</c>), or the character on its cap otherwise ("4", "A", "/").
 /// </param>
-public sealed record KeyStroke(KeyStrokeModifiers Modifiers, string Key);
+/// <param name="Posted">
+/// Notcho posted it itself (the KVM, the Assistant's Drive), by the mark its events carry: a Mac's source user data,
+/// Windows' <c>dwExtraInfo</c>. False where the head can't tell, and for every key of the person's own.
+/// </param>
+public sealed record KeyStroke(KeyStrokeModifiers Modifiers, string Key, bool Posted = false);
 
 /// <summary>
 /// How a key pressed is shown, and whether it is at all. Typing is never shown, only shortcuts (a key with ⌘, ⌃ or ⌥,

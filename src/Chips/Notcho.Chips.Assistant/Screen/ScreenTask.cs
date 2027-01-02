@@ -35,6 +35,7 @@ sealed class ScreenTask : IDisposable
     readonly IScreenDrawing? drawing;
     readonly IGlobalKey? keys;
     readonly IIdleTime? idle;
+    readonly IInputCapture? capture;
     readonly AssistantSettings? settings;
     readonly AssistantApprovals? approvals;
     readonly TimeProvider time;
@@ -43,6 +44,10 @@ sealed class ScreenTask : IDisposable
     int acting;
     DateTimeOffset lastEsc = DateTimeOffset.MinValue;
     DateTimeOffset typed = DateTimeOffset.MinValue;
+    DateTimeOffset touched = DateTimeOffset.MinValue;
+    int driving;
+    /// <summary>Keys Notcho is about to post itself, by the name a key watch gives them, and when: passed over as they come.</summary>
+    readonly List<(string Key, DateTimeOffset At)> posting = [];
     TaskCompletionSource<bool>? confirming;
     IAiSession? session;
     string? turnId;
@@ -59,9 +64,13 @@ sealed class ScreenTask : IDisposable
         IEnumerable<IGlobalKey>? keys = null,
         IEnumerable<IIdleTime>? idle = null,
         AssistantSettings? settings = null,
-        AssistantApprovals? approvals = null)
+        AssistantApprovals? approvals = null,
+        IEnumerable<IInputCapture>? captures = null)
     {
         this.highlight = highlights.FirstOrDefault();
+        this.capture = captures?.FirstOrDefault();
+        if (this.capture != null)
+            this.capture.OwnInput += this.OnOwnInput;
         this.drawing = drawings.FirstOrDefault();
         this.keys = keys?.FirstOrDefault();
         this.idle = idle?.FirstOrDefault();
@@ -93,6 +102,9 @@ sealed class ScreenTask : IDisposable
     /// <summary>The controls the last look listed, by their ids.</summary>
     public IReadOnlyList<ScreenElement> Elements { get; private set; } = [];
 
+    /// <summary>The head shows the highlight's border and pill: Drive is never offered without it.</summary>
+    public bool HasHighlight => this.highlight != null;
+
     /// <summary>There's somewhere to point and mark: Draw's overlay, on macOS and Windows.</summary>
     public bool CanDraw => this.drawing != null;
 
@@ -121,25 +133,60 @@ sealed class ScreenTask : IDisposable
 
     /// <summary>
     /// A batch of steps starts: Esc is watched for (pressed twice, it stops everything) and so is the person's own
-    /// typing, until the returned scope is disposed.
+    /// typing, until the returned scope is disposed. With <paramref name="driving"/> (the real mouse and keyboard), the
+    /// person's own keys, clicks and moves are watched as well (<see cref="IInputCapture.WatchOwnInput(string, bool)"/>),
+    /// which pass over what Notcho posts, as the system's idle time would count Notcho's own clicks.
     /// </summary>
-    public IDisposable StartActing()
+    public IDisposable StartActing(bool driving = false)
     {
         if (Interlocked.Increment(ref this.acting) == 1)
             this.keys?.WatchAll(KeyOwner);
-        return new ActingScope(this);
+        if (driving && Interlocked.Increment(ref this.driving) == 1)
+            this.capture?.WatchOwnInput(KeyOwner, true);
+        return new ActingScope(this, driving);
     }
 
-    sealed class ActingScope(ScreenTask task) : IDisposable
+    sealed class ActingScope(ScreenTask task, bool driving) : IDisposable
     {
         int disposed;
 
         public void Dispose()
         {
-            if (Interlocked.Exchange(ref this.disposed, 1) == 0 && Interlocked.Decrement(ref task.acting) == 0)
+            if (Interlocked.Exchange(ref this.disposed, 1) != 0)
+                return;
+            if (driving && Interlocked.Decrement(ref task.driving) == 0)
+                task.capture?.WatchOwnInput(KeyOwner, false);
+            if (Interlocked.Decrement(ref task.acting) == 0)
                 task.keys?.StopAll(KeyOwner);
         }
     }
+
+    /// <summary>
+    /// The head can tell the person's own keys, clicks and moves from Notcho's while it drives: without that, a pause for
+    /// their hands couldn't be told from Notcho's own moves, so Drive isn't offered.
+    /// </summary>
+    public bool CanWatchHands => this.capture is { IsSupported: true, CanWatchOwnInput: true };
+
+    /// <summary>
+    /// Notcho is about to post a key itself (<paramref name="key"/> by the name a key watch gives it; empty for text being
+    /// typed): where the head's key watch can't tell Notcho's keys by their mark, that key (or, while typing, every key but
+    /// Esc) is passed over for a moment rather than taken for the person's.
+    /// </summary>
+    public void Posting(string key)
+    {
+        lock (this.gate)
+        {
+            var now = this.time.GetUtcNow();
+            this.posting.RemoveAll(p => now - p.At > PostedWithin);
+            this.posting.Add((key, now));
+        }
+    }
+
+    /// <summary>How long a key Notcho posted may take to come back through the key watch.</summary>
+    static readonly TimeSpan PostedWithin = TimeSpan.FromSeconds(1);
+
+    /// <summary>Shows keys being pressed, as Draw's Show keys does, for a dry run's key steps.</summary>
+    public void ShowKeys(string label) => this.drawing?.ShowKeys(label);
 
     /// <summary>The pill says what's being done now, in the acting state's full glow.</summary>
     public void Acting(string caption) => this.Show(caption, HighlightState.Acting);
@@ -157,7 +204,17 @@ sealed class ScreenTask : IDisposable
         var now = this.time.GetUtcNow();
         if (this.typed > since)
             return true;
+        // Driving, the system's idle time counts Notcho's own clicks and keys: the person's own hands are watched instead.
+        if (this.driving > 0)
+            return this.touched > since;
         return this.idle?.SinceInput() is { } quiet && now - quiet >= since;
+    }
+
+    /// <summary>The person's own keyboard or mouse, while it drives (on the head's thread).</summary>
+    void OnOwnInput()
+    {
+        if (this.driving > 0)
+            this.touched = this.time.GetUtcNow();
     }
 
     /// <summary>
@@ -332,7 +389,7 @@ sealed class ScreenTask : IDisposable
     /// <summary>A key typed anywhere while the Assistant acts: Esc twice stops it; anything else is the person, who comes first.</summary>
     void OnTyped(object? sender, KeyStroke stroke)
     {
-        if (this.acting == 0)
+        if (this.acting == 0 || stroke.Posted || this.WasPosted(stroke))
             return;
         var now = this.time.GetUtcNow();
         this.typed = now;
@@ -346,6 +403,23 @@ sealed class ScreenTask : IDisposable
             return;
         }
         this.lastEsc = now;
+    }
+
+    /// <summary>A key Notcho said it was posting (<see cref="Posting"/>): passed over once, and Esc never while typing text.</summary>
+    bool WasPosted(KeyStroke stroke)
+    {
+        lock (this.gate)
+        {
+            var now = this.time.GetUtcNow();
+            this.posting.RemoveAll(p => now - p.At > PostedWithin);
+            var at = this.posting.FindIndex(p => String.Equals(p.Key, stroke.Key, StringComparison.OrdinalIgnoreCase));
+            if (at >= 0)
+            {
+                this.posting.RemoveAt(at);
+                return true;
+            }
+            return stroke.Key != "Escape" && this.posting.Any(p => p.Key.Length == 0);
+        }
     }
 
     void Unpoint() => this.drawing?.PointAt(null, DrawStyle.Default, default);
@@ -376,6 +450,8 @@ sealed class ScreenTask : IDisposable
         }
         if (this.keys != null)
             this.keys.Typed -= this.OnTyped;
+        if (this.capture != null)
+            this.capture.OwnInput -= this.OnOwnInput;
         this.unpoint?.Dispose();
         this.unmark?.Dispose();
     }

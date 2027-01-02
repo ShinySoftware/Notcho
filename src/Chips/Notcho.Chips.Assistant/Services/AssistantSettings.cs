@@ -8,10 +8,11 @@ namespace Notcho.Services;
 public sealed class AssistantSettings : ChipSettings
 {
     /// <summary>
-    /// Backed up but never synced: the conversation this computer has open, and the screen's dry run and the apps kept
-    /// from it, which are this computer's (its apps' names are its own system's).
+    /// Backed up but never synced: the conversation this computer has open, and the screen's dry run, the apps kept from
+    /// it and whether it may use the mouse and keyboard, which are this computer's (its apps' names are its own system's,
+    /// and driving one computer is never a choice made on another).
     /// </summary>
-    static readonly HashSet<string> NotSynced = [nameof(AssistantOpenSession), nameof(AssistantScreenDryRun), nameof(AssistantScreenHiddenApps)];
+    static readonly HashSet<string> NotSynced = [nameof(AssistantOpenSession), nameof(AssistantScreenDryRun), nameof(AssistantScreenHiddenApps), nameof(AssistantScreenDrive)];
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;
 
@@ -147,6 +148,16 @@ public sealed class AssistantSettings : ChipSettings
     {
         get => this.Bool(nameof(this.AssistantScreenDryRun), false);
         set => this.Set(nameof(this.AssistantScreenDryRun), value);
+    }
+
+    /// <summary>
+    /// The screen's steps may use the real mouse and keyboard (Drive): clicks and drags at places, keys and shortcuts,
+    /// typing. Only while Screen is on with Allow changes. Off to start with; this computer's only.
+    /// </summary>
+    public bool AssistantScreenDrive
+    {
+        get => this.Bool(nameof(this.AssistantScreenDrive), false);
+        set => this.Set(nameof(this.AssistantScreenDrive), value);
     }
 
     /// <summary>

@@ -331,4 +331,10 @@
   <data name="ScreenActNote" xml:space="preserve">
     <value>Lui permet d'appuyer sur des boutons, de remplir des champs et de choisir des options dans l'app au premier plan, par l'accessibilité de l'app. Il ne déplace jamais votre souris et n'appuie sur aucune touche, et demande à l'écran avant d'envoyer, de supprimer ou de payer.</value>
   </data>
+  <data name="ScreenDrive" xml:space="preserve">
+    <value>Utiliser la souris et le clavier</value>
+  </data>
+  <data name="ScreenDriveNote" xml:space="preserve">
+    <value>Pour ce qui n'a pas de commande utilisable : il déplace votre pointeur sous vos yeux, clique, fait glisser, tape des raccourcis et du texte, avec la bordure affichée, et s'arrête quand vous touchez la souris ou le clavier. Jamais dans un champ de mot de passe. Sur cet ordinateur seulement.</value>
+  </data>
 </root>

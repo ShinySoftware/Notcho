@@ -63,4 +63,14 @@ public interface IRemoteInput
     /// (<paramref name="lines"/>), as a mouse does.
     /// </summary>
     void Scroll(double dx, double dy, bool lines) => this.Wheel(lines ? dx * 40 : dx, lines ? dy * 40 : dy);
+
+    /// <summary>
+    /// How many of <see cref="MoveTo"/>'s units make one of the desktop's points on <paramref name="display"/> (the space
+    /// <see cref="ScreenDisplay.Frame"/> is measured in): 1 where they're the same (a Mac's points), the display's scale
+    /// where <see cref="MoveTo"/> takes pixels (Windows, X11). For the Assistant's Drive, which goes by the screen's points.
+    /// </summary>
+    double UnitsPerPoint(ScreenDisplay display) => 1;
+
+    /// <summary>Where the pointer is now, in <see cref="MoveTo"/>'s units; null where the head can't say.</summary>
+    Point? PointerAt => null;
 }

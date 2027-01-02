@@ -73,4 +73,10 @@
   <data name="GuideScreenActDetail" xml:space="preserve">
     <value>Con Permitir cambios activado para Pantalla, pídele que rellene un formulario o active un ajuste: usa los controles de la propia app, nunca tu ratón ni tu teclado, y pregunta en la pantalla antes de enviar o eliminar.</value>
   </data>
+  <data name="GuideScreenDrive" xml:space="preserve">
+    <value>Dejar que el Asistente use el ratón y el teclado</value>
+  </data>
+  <data name="GuideScreenDriveDetail" xml:space="preserve">
+    <value>Para las apps cuyos controles no alcanza: con Usar el ratón y el teclado, hace clic, arrastra y pulsa atajos a la vista, pregunta antes de enviar o eliminar nada, y se detiene en cuanto tocas el ratón o el teclado.</value>
+  </data>
 </root>

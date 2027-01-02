@@ -6,6 +6,7 @@ using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
+using Notcho.Screen;
 
 namespace Notcho.Services;
 
@@ -159,8 +160,15 @@ public sealed class ClaudeChatClient : IChatClient
             Stream = stream ? true : null
         };
 
+        // A toolset's calls go back as the toolset's only while it's declared: the API refuses a toolset's call it wasn't
+        // given, so once it's gone (Drive switched off) they're sent as text.
+        // A toolset may come wrapped (asked first by the person): it's found through the wrapper.
+        var toolsets = (options?.Tools ?? []).Select(ToolsetOf).OfType<ClaudeToolset>().ToList();
+        var joined = JoinSystemMessages(messages);
+        var calls = new ToolsetCalls(toolsets.Select(t => t.Name).ToHashSet(StringComparer.Ordinal), joined);
+
         List<ClaudeBlock>? system = null;
-        foreach (var message in JoinSystemMessages(messages))
+        foreach (var message in joined)
         {
             if (message.Role == ChatRole.System)
             {
@@ -173,7 +181,7 @@ public sealed class ClaudeChatClient : IChatClient
             }
             else
             {
-                var blocks = Blocks(message);
+                var blocks = Blocks(message, calls);
                 if (blocks.Count > 0)
                     request.Messages.Add(new ClaudeMessage { Role = message.Role == ChatRole.Assistant ? "assistant" : "user", Content = blocks });
             }
@@ -189,7 +197,9 @@ public sealed class ClaudeChatClient : IChatClient
         if (options?.StopSequences is { Count: > 0 } stops)
             request.StopSequences = stops.ToList();
 
-        var tools = (options?.Tools ?? []).OfType<AIFunctionDeclaration>().Select(Tool).ToList();
+        var tools = (options?.Tools ?? []).OfType<AIFunctionDeclaration>().Where(t => ToolsetOf(t) == null).Select(Tool)
+            .Concat(toolsets.Select(Toolset))
+            .ToList();
         if (tools.Count > 0)
             request.Tools = tools;
         request.ToolChoice = ToolChoice(options);
@@ -210,8 +220,23 @@ public sealed class ClaudeChatClient : IChatClient
         return joined;
     }
 
+    /// <summary>
+    /// The calls in a conversation that are a toolset's (by their function's name), and whether that toolset is declared
+    /// in this request: a declared toolset's calls and results go as its own; an undeclared one's as text.
+    /// </summary>
+    sealed class ToolsetCalls(HashSet<string> declared, IEnumerable<ChatMessage> messages)
+    {
+        readonly Dictionary<string, (string Toolset, bool Declared)> byId = messages
+            .SelectMany(m => m.Contents.OfType<FunctionCallContent>())
+            .Where(c => ClaudeToolset.ToolsetOf(c.Name) != null)
+            .GroupBy(c => c.CallId)
+            .ToDictionary(g => g.Key, g => (ClaudeToolset.ToolsetOf(g.First().Name)!, declared.Contains(g.First().Name)));
+
+        public (string Toolset, bool Declared)? Of(string callId) => this.byId.TryGetValue(callId, out var found) ? found : null;
+    }
+
     /// <summary>A user's, a tool's or the assistant's message as content blocks; what Claude can't take is left out.</summary>
-    static List<ClaudeBlock> Blocks(ChatMessage message)
+    static List<ClaudeBlock> Blocks(ChatMessage message, ToolsetCalls calls)
     {
         var assistant = message.Role == ChatRole.Assistant;
         // The API refuses an assistant message that ends in white space, so its last text is trimmed.
@@ -225,7 +250,9 @@ public sealed class ClaudeChatClient : IChatClient
             {
                 TextContent text when !String.IsNullOrWhiteSpace(text.Text) => TextBlock(ReferenceEquals(text, lastText) ? text.Text.TrimEnd() : text.Text),
                 TextReasoningContent reasoning when assistant => ThinkingBlock(reasoning),
+                FunctionCallContent call when calls.Of(call.CallId) is { } toolset => ToolsetCall(call, toolset.Toolset, toolset.Declared),
                 FunctionCallContent call => new ClaudeBlock { Type = "tool_use", Id = call.CallId, Name = call.Name, Input = ArgumentsJson(call.Arguments) },
+                FunctionResultContent result when calls.Of(result.CallId) is { } toolset => ToolsetResult(result, toolset.Toolset, toolset.Declared),
                 FunctionResultContent result => ToolResult(result),
                 // An image or document in an assistant message is refused by the API: only people send them.
                 _ when assistant => null,
@@ -314,6 +341,43 @@ public sealed class ClaudeChatClient : IChatClient
             Content = content.Count > 0 ? content : null,
             IsError = result.Exception != null ? true : null
         };
+    }
+
+    /// <summary>
+    /// A toolset's call as the model made it: the member it called by its name, the toolset's name, and its input without
+    /// what Notcho added (the member's name and the reply it came in). Once the toolset isn't declared, a line of text.
+    /// </summary>
+    static ClaudeBlock ToolsetCall(FunctionCallContent call, string toolset, bool declared)
+    {
+        var arguments = call.Arguments ?? new Dictionary<string, object?>();
+        var member = arguments.TryGetValue(ComputerUseSteps.ActionArgument, out var action) ? action switch
+        {
+            JsonElement { ValueKind: JsonValueKind.String } json => json.GetString() ?? "",
+            string text => text,
+            _ => ""
+        } : "";
+        var input = arguments.Where(a => a.Key is not (ComputerUseSteps.ActionArgument or ComputerUseSteps.BatchArgument)).ToDictionary(a => a.Key, a => a.Value);
+        if (!declared)
+            return TextBlock($"[{toolset} {member} {ArgumentsJson(input).GetRawText()}]");
+        return new ClaudeBlock { Type = "tool_use", Id = call.CallId, Name = member, ToolsetName = toolset, Input = ArgumentsJson(input) };
+    }
+
+    /// <summary>
+    /// A toolset call's result, saying the toolset's name again as the API asks; an error where its text says one (the
+    /// screen tools answer a failure in words, which is all a stored result keeps). Once undeclared, its text.
+    /// </summary>
+    static ClaudeBlock ToolsetResult(FunctionResultContent result, string toolset, bool declared)
+    {
+        var block = ToolResult(result);
+        if (!declared)
+            return TextBlock($"[{toolset} result] " + String.Join(" ", (block.Content ?? []).Select(b => b.Text ?? "(picture)")));
+        block.ToolsetName = toolset;
+        var first = block.Content?.FirstOrDefault(b => b.Type == "text")?.Text ?? "";
+        if (first.StartsWith("Error:", StringComparison.Ordinal) || first.StartsWith(ComputerUseSteps.NotExecuted, StringComparison.Ordinal))
+            block.IsError = true;
+        // The API wants every result of a toolset to say something: an action that answered nothing is "OK".
+        block.Content ??= [TextBlock("OK")];
+        return block;
     }
 
     static List<ClaudeBlock> TextBlocks(string? text) => String.IsNullOrEmpty(text) ? [] : [TextBlock(text)];
@@ -421,6 +485,15 @@ public sealed class ClaudeChatClient : IChatClient
         InputSchema = function.JsonSchema.ValueKind == JsonValueKind.Object ? function.JsonSchema : EmptySchema
     };
 
+    static ClaudeToolset? ToolsetOf(AITool tool) => tool as ClaudeToolset ?? tool.GetService(typeof(ClaudeToolset)) as ClaudeToolset;
+
+    /// <summary>One of Claude's own toolsets, by its type, with the members Notcho doesn't offer switched off.</summary>
+    static ClaudeTool Toolset(ClaudeToolset toolset) => new()
+    {
+        Type = toolset.ToolsetType,
+        Configs = toolset.Off.Count == 0 ? null : toolset.Off.ToDictionary(m => m, _ => new ClaudeToolConfig { Enabled = false })
+    };
+
     static readonly JsonElement EmptySchema = JsonElement.Parse("""{"type":"object","properties":{}}""");
 
     /// <summary>The options' tool mode as the API's tool choice: auto, none, any tool, or the one named.</summary>
@@ -443,7 +516,7 @@ public sealed class ClaudeChatClient : IChatClient
     /// <summary>A whole reply as a chat response: one assistant message, with its usage and why it stopped.</summary>
     internal static ChatResponse ToChatResponse(ClaudeResponse reply, string requestedModel)
     {
-        var message = new ChatMessage(ChatRole.Assistant, (reply.Content ?? []).Select(ToContent).ToList())
+        var message = new ChatMessage(ChatRole.Assistant, (reply.Content ?? []).Select(b => ToContent(b, reply.Id)).ToList())
         {
             CreatedAt = DateTimeOffset.UtcNow,
             MessageId = reply.Id
@@ -460,12 +533,12 @@ public sealed class ClaudeChatClient : IChatClient
     }
 
     /// <summary>A content block of a whole reply as Microsoft.Extensions.AI's content; one it doesn't know is kept as is.</summary>
-    static AIContent ToContent(ClaudeReplyBlock block) => block.Type switch
+    static AIContent ToContent(ClaudeReplyBlock block, string? replyId) => block.Type switch
     {
         "text" => new TextContent(block.Text ?? "") { RawRepresentation = block },
         "thinking" => new TextReasoningContent(block.Thinking ?? "") { ProtectedData = NullIfEmpty(block.Signature), RawRepresentation = block },
         "redacted_thinking" => Redacted(block),
-        "tool_use" => ToolCall(block.Id ?? "", block.Name ?? "", block.Input is { } input ? input.GetRawText() : "", block),
+        "tool_use" => ToolCall(block.Id ?? "", block.Name ?? "", block.Input is { } input ? input.GetRawText() : "", block, block.ToolsetName, replyId),
         _ => new AIContent { RawRepresentation = block }
     };
 
@@ -483,8 +556,26 @@ public sealed class ClaudeChatClient : IChatClient
     /// A tool call from its arguments' JSON. Arguments that don't parse (a reply cut off mid-call) make a call whose
     /// <see cref="FunctionCallContent.Exception"/> says so, which the function invoker reports back to the model.
     /// </summary>
-    internal static FunctionCallContent ToolCall(string callId, string name, string argumentsJson, object? raw)
+    /// <remarks>
+    /// A toolset's call (<paramref name="toolset"/>, such as <c>computer</c>) is a call of the toolset's one function, with
+    /// the member the model called in <see cref="ComputerUseSteps.ActionArgument"/> and the reply it came in
+    /// (<paramref name="replyId"/>) in <see cref="ComputerUseSteps.BatchArgument"/>, so one failing can stop the rest of
+    /// its batch. A toolset Notcho has no function for is left as the call the model made.
+    /// </remarks>
+    internal static FunctionCallContent ToolCall(string callId, string name, string argumentsJson, object? raw, string? toolset = null, string? replyId = null)
     {
+        if (toolset != null && ClaudeToolset.Functions.TryGetValue(toolset, out var function))
+        {
+            var member = FunctionCallContent.CreateFromParsedArguments(argumentsJson, callId, function, json =>
+            {
+                var arguments = ParseArguments(json) ?? [];
+                arguments[ComputerUseSteps.ActionArgument] = name;
+                arguments[ComputerUseSteps.BatchArgument] = replyId ?? "";
+                return arguments;
+            });
+            member.RawRepresentation = raw;
+            return member;
+        }
         var call = FunctionCallContent.CreateFromParsedArguments(argumentsJson, callId, name, ParseArguments);
         call.RawRepresentation = raw;
         return call;

@@ -103,6 +103,14 @@ public sealed record ScreenAction(ScreenActionKind Kind, string? Text = null, Sc
 /// <param name="Enabled">It can be used now.</param>
 public sealed record ScreenElement(string Id, string Role, string? Label, string? Value, CaptureRect Frame, bool Secure, bool Enabled);
 
+/// <summary>The control that has the keyboard, as <see cref="IScreenElements.Focused"/> finds it just before a key goes.</summary>
+/// <param name="App">Its app's name, as the system shows it.</param>
+/// <param name="ProcessId">Its app's process.</param>
+/// <param name="Role">What it is, as <see cref="ScreenElement.Role"/> says it; null where there's no focused control, only an app.</param>
+/// <param name="Label">What it's called; never a secure field's value.</param>
+/// <param name="Secure">A password field (or the system keeping keys from every app): nothing is ever typed into it.</param>
+public sealed record ScreenFocus(string App, int ProcessId, string? Role, string? Label, bool Secure);
+
 /// <summary>
 /// The controls of the window in front, read through Accessibility, so the Assistant can name what it points at by
 /// what it is rather than by where it looks to be, and use them where the head can (<see cref="CanAct"/>): pressed,
@@ -141,6 +149,25 @@ public interface IScreenElements
     /// doesn't answer within a moment fails it.
     /// </summary>
     string? Act(string? id, ScreenAction action) => "This computer can't use apps' controls.";
+
+    /// <summary>
+    /// The head can say which control has the keyboard (<see cref="Focused"/>): what the Assistant's Drive needs before it
+    /// presses a key, so nothing is ever typed into a password field.
+    /// </summary>
+    bool CanTellFocus => false;
+
+    /// <summary>
+    /// The control that has the keyboard now, whatever app it's in, with whether it's a password field; null where the
+    /// head can't say or there's none. Any thread; an app that doesn't answer within a moment gives its app alone.
+    /// </summary>
+    ScreenFocus? Focused() => null;
+
+    /// <summary>
+    /// The app whose window is at a point of the desktop (in the screen's points, as <see cref="ScreenDisplay.Frame"/> is
+    /// measured), for the Assistant's Drive to refuse a click on an app kept from it or on Notcho itself; null where the
+    /// head can't say.
+    /// </summary>
+    (string App, int ProcessId)? AppAt(DrawPoint at) => null;
 }
 
 /// <summary>

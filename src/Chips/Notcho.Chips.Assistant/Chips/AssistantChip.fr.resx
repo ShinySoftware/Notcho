@@ -73,4 +73,10 @@
   <data name="GuideScreenActDetail" xml:space="preserve">
     <value>Avec Autoriser les modifications pour Écran, demandez-lui de remplir un formulaire ou d'activer un réglage : il utilise les commandes de l'app, jamais votre souris ni votre clavier, et demande à l'écran avant d'envoyer ou de supprimer.</value>
   </data>
+  <data name="GuideScreenDrive" xml:space="preserve">
+    <value>Laisser l'Assistant utiliser la souris et le clavier</value>
+  </data>
+  <data name="GuideScreenDriveDetail" xml:space="preserve">
+    <value>Pour les apps dont il ne peut pas atteindre les commandes : avec Utiliser la souris et le clavier, il clique, fait glisser et tape des raccourcis sous vos yeux, demande avant tout envoi ou suppression, et s'arrête dès que vous touchez la souris ou le clavier.</value>
+  </data>
 </root>

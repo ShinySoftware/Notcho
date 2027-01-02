@@ -580,7 +580,7 @@ sealed partial class WindowsGlobalKey : IGlobalKey, ITypingWatcher
             var name = typed ? KeyName(info.VkCode) : null;
             if (name != null)
             {
-                var stroke = new KeyStroke(Held(), name);
+                var stroke = new KeyStroke(Held(), name, info.ExtraInfo == WindowsRemoteInput.PostedMark);
                 this.dispatcher.Dispatch(() => this.Typed?.Invoke(this, stroke));
             }
 

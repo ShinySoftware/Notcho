@@ -61,6 +61,9 @@ sealed class ClaudeBlock
     /// <summary>A tool call's arguments, a JSON object.</summary>
     public JsonElement? Input { get; set; }
 
+    /// <summary>The toolset a call or its result belongs to (<c>computer</c>), which every result of one has to say again.</summary>
+    public string? ToolsetName { get; set; }
+
     /// <summary>The call a tool result answers.</summary>
     public string? ToolUseId { get; set; }
 
@@ -93,14 +96,29 @@ sealed class ClaudeSource
     public string? FileId { get; set; }
 }
 
-/// <summary>A tool the model may call: its name, what it's for and the JSON schema of its arguments.</summary>
+/// <summary>
+/// A tool the model may call: its name, what it's for and the JSON schema of its arguments; or one of Claude's own
+/// toolsets, by its <see cref="Type"/> alone (no name or schema), with members switched off in <see cref="Configs"/>.
+/// </summary>
 sealed class ClaudeTool
 {
-    public string Name { get; set; } = "";
+    /// <summary>A toolset's type, such as <c>computer_toolset_20260801</c>; left out for a function of Notcho's own.</summary>
+    public string? Type { get; set; }
+
+    public string? Name { get; set; }
 
     public string? Description { get; set; }
 
-    public JsonElement InputSchema { get; set; }
+    public JsonElement? InputSchema { get; set; }
+
+    /// <summary>A toolset's members by name, each on or off; members left out keep the API's default, on.</summary>
+    public Dictionary<string, ClaudeToolConfig>? Configs { get; set; }
+}
+
+/// <summary>One member of a toolset, switched on or off.</summary>
+sealed class ClaudeToolConfig
+{
+    public bool? Enabled { get; set; }
 }
 
 /// <summary>Whether the model must, may or mustn't call a tool: <c>auto</c>, <c>any</c>, <c>tool</c> (the one named) or <c>none</c>.</summary>
@@ -144,6 +162,9 @@ sealed class ClaudeReplyBlock
     public string? Name { get; set; }
 
     public JsonElement? Input { get; set; }
+
+    /// <summary>The toolset a call belongs to (<c>computer</c>); null for a call of one of Notcho's own functions.</summary>
+    public string? ToolsetName { get; set; }
 
     public string? Thinking { get; set; }
 

@@ -331,4 +331,10 @@
   <data name="ScreenActNote" xml:space="preserve">
     <value>Le permite pulsar botones, rellenar campos y elegir opciones en la app en primer plano, mediante la accesibilidad de la propia app. Nunca mueve tu ratón ni pulsa teclas, y pregunta en la pantalla antes de enviar, eliminar o pagar.</value>
   </data>
+  <data name="ScreenDrive" xml:space="preserve">
+    <value>Usar el ratón y el teclado</value>
+  </data>
+  <data name="ScreenDriveNote" xml:space="preserve">
+    <value>Para lo que no tiene un control que pueda usar: mueve tu puntero a la vista, hace clic, arrastra, pulsa atajos y escribe, con el borde visible, y se detiene cuando tocas el ratón o el teclado. Nunca en un campo de contraseña. Solo en este ordenador.</value>
+  </data>
 </root>

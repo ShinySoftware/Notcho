@@ -146,7 +146,7 @@ sealed class ClaudeStreamReader(string requestedModel)
     {
         if (!this.calls.Remove(index, out var call))
             return;
-        contents.Add(ClaudeChatClient.ToolCall(call.CallId, call.Name, call.Arguments.ToString(), call.Block));
+        contents.Add(ClaudeChatClient.ToolCall(call.CallId, call.Name, call.Arguments.ToString(), call.Block, call.Block.ToolsetName, this.messageId));
     }
 
     /// <summary>Why the reply stopped, and its usage: the delta's counts are the reply's so far, the start's filling what it leaves out.</summary>

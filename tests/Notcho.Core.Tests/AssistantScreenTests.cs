@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Notcho.Chips;
+using Notcho.Deck;
 using Notcho.Platform;
 using Notcho.Screen;
 using Notcho.Services;
@@ -234,15 +235,20 @@ public sealed class AssistantScreenTests
         public FakeKeys Keys { get; } = new();
         public FakeIdle Idle { get; } = new();
         public FakeLauncher Launcher { get; } = new();
+        public FakeInput Input { get; } = new();
+        public FakeCapture Capture { get; } = new();
         public AssistantSettings Settings { get; } = AssistantScreenTests.Settings();
         public ScreenTask Task { get; }
         public ScreenTools Tools { get; }
+        public Provider Chats { get; }
 
         public Rig(bool drawing = true, bool imagesInToolResults = true, bool highlight = true)
         {
             var l = new ScreenToolsLocalized(Strings.For<ScreenTools>());
-            this.Task = new ScreenTask(highlight ? [this.Highlight] : [], drawing ? [this.Drawing] : [], TimeProvider.System, l, [this.Keys], [this.Idle], this.Settings);
-            this.Tools = new ScreenTools(this.Task, new Provider(new ScriptedChat(), imagesInToolResults), [this.Feed], [this.Elements], [this.Presentation], l, [this.Launcher], this.Settings);
+            this.Task = new ScreenTask(highlight ? [this.Highlight] : [], drawing ? [this.Drawing] : [], TimeProvider.System, l, [this.Keys], [this.Idle], this.Settings, captures: [this.Capture]);
+            this.Chats = new Provider(new ScriptedChat(), imagesInToolResults);
+            this.Tools = new ScreenTools(this.Task, this.Chats, [this.Feed], [this.Elements], [this.Presentation], l, [this.Launcher], this.Settings,
+                inputs: [this.Input], captures: [this.Capture]);
         }
 
         public AIFunction Tool(string name) => this.Tools.GetTools(write: true).OfType<AIFunction>().Single(t => t.Name == name);
@@ -534,6 +540,14 @@ public sealed class AssistantScreenTests
 
         public (string App, int ProcessId)? FrontApp() => this.Front;
 
+        public bool CanTellFocus { get; set; }
+        /// <summary>The control with the keyboard, for Drive's key steps.</summary>
+        public ScreenFocus? Focus { get; set; }
+        /// <summary>The app under a point, for Drive's places; null where it can't say.</summary>
+        public Func<DrawPoint, (string App, int ProcessId)?> Under { get; set; } = _ => ("Pages", 4242);
+        public ScreenFocus? Focused() => this.Focus;
+        public (string App, int ProcessId)? AppAt(DrawPoint at) => this.Under(at);
+
         public string? Act(string? id, ScreenAction action)
         {
             this.Acted.Add((id, action));
@@ -584,7 +598,62 @@ public sealed class AssistantScreenTests
 
         public bool WatchAll(string owner) => this.WatchingAll.Add(owner) || true;
         public void StopAll(string owner) => this.WatchingAll.Remove(owner);
-        public void Type(string key) => this.Typed?.Invoke(this, new KeyStroke(KeyStrokeModifiers.None, key));
+        public void Type(string key, bool posted = false) => this.Typed?.Invoke(this, new KeyStroke(KeyStrokeModifiers.None, key, posted));
+    }
+
+    /// <summary>The mouse and keyboard as the Assistant's Drive posts them, written down; the pointer where it was put.</summary>
+    internal sealed class FakeInput : IRemoteInput
+    {
+        public List<string> Posted { get; } = [];
+        public Point? At { get; set; } = new Point(50, 60);
+        public Action<string>? OnPost { get; set; }
+        public bool IsAvailable => true;
+        public bool IsTrusted => true;
+        public string? TrustLocation => null;
+        public void RequestTrust() { }
+        public void Move(double dx, double dy) { }
+        public void Button(int which, bool down, int clicks) => this.Post($"button {which} {(down ? "down" : "up")} {clicks}");
+        public void Wheel(double dx, double dy) { }
+        public void Key(InputKey key, IReadOnlyList<string> modifiers) { }
+        public void Text(string text) => this.Post($"text {text}");
+        public void MoveTo(double x, double y)
+        {
+            this.At = new Point(x, y);
+            this.Post($"move {Math.Round(x)},{Math.Round(y)}");
+        }
+        public void Press(InputKey key, bool down) => this.Post($"key {key.Code} {(down ? "down" : "up")}");
+        public void Scroll(double dx, double dy, bool lines) => this.Post($"scroll {dx},{dy}");
+        public Point? PointerAt => this.At;
+
+        void Post(string what)
+        {
+            this.Posted.Add(what);
+            this.OnPost?.Invoke(what);
+        }
+    }
+
+    /// <summary>The person's own hands, watched for the Assistant's Drive.</summary>
+    internal sealed class FakeCapture : IInputCapture
+    {
+        public HashSet<string> Watching { get; } = [];
+        public bool IsSupported => true;
+        public bool IsTrusted => true;
+        public bool SecureInput { get; set; }
+        public bool IsSecureInput => this.SecureInput;
+        public bool CanWatchOwnInput => true;
+        public void RequestTrust() { }
+        public bool WatchPointer(bool on) => true;
+        public bool WatchOwnInput(bool on) => this.WatchOwnInput("Kvm", on);
+        public bool WatchOwnInput(string owner, bool on) => on ? this.Watching.Add(owner) || true : this.Watching.Remove(owner) || true;
+        public void Touch() => this.OwnInput?.Invoke();
+        public event Action<PointerMove>? PointerMoved { add { } remove { } }
+        public event Action? OwnInput;
+        public bool IsCapturing => false;
+        public bool Start(TimeSpan limit) => false;
+        public void Extend(TimeSpan limit) { }
+        public void Stop(Point? pointer = null) { }
+        public event Action<CapturedInput>? Captured { add { } remove { } }
+        public event EventHandler? Ended { add { } remove { } }
     }
 
     internal sealed class FakeIdle : IIdleTime
@@ -633,7 +702,8 @@ public sealed class AssistantScreenTests
         public void Stop(bool discard) { }
         public void Clear() { }
         public void ShowInput(bool on) { }
-        public void ShowKeys(string text) { }
+        public List<string> Keys { get; } = [];
+        public void ShowKeys(string text) => this.Keys.Add(text);
 
         public void Sketch(DrawShape? shape)
         {
@@ -659,8 +729,9 @@ public sealed class AssistantScreenTests
         public event EventHandler? StopRequested { add { } remove { } }
     }
 
-    internal sealed class Provider(IChatClient client, bool imagesInToolResults) : IChatClientProvider
+    internal sealed class Provider(IChatClient client, bool imagesInToolResults) : IChatClientProvider, IComputerUseService
     {
+        public bool TakesComputerUse { get; set; }
         public Task<IChatClient> GetChatClient(CancellationToken cancelToken = default) => Task.FromResult<IChatClient>(new NewestScreenOnly(client));
         public int? ContextWindow => null;
         public bool SupportsImagesInToolResults => imagesInToolResults;

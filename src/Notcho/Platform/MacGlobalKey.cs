@@ -37,6 +37,8 @@ sealed class MacGlobalKey : IGlobalKey, ITypingWatcher
     const uint TapDisabledByUserInput = 0xFFFFFFFF;
     const int KeycodeField = 9;
     const int AutorepeatField = 8;
+    /// <summary><c>kCGEventSourceUserData</c>: <see cref="MacRemoteInput.PostedMark"/> on what Notcho posted itself.</summary>
+    const int SourceUserDataField = 42;
     const long EscapeKey = 53;
     const long BackspaceKey = 51;
     const long ReturnKey = 36;
@@ -561,11 +563,12 @@ sealed class MacGlobalKey : IGlobalKey, ITypingWatcher
         if ((flags & CommandFlag) != 0)
             modifiers |= KeyStrokeModifiers.Command;
 
+        var posted = CGEventGetIntegerValueField(evt, SourceUserDataField) == MacRemoteInput.PostedMark;
         if (NamedKeys.TryGetValue(code, out var named))
-            return new KeyStroke(modifiers, named);
+            return new KeyStroke(modifiers, named, posted);
         var changed = (modifiers & (KeyStrokeModifiers.Control | KeyStrokeModifiers.Option | KeyStrokeModifiers.Shift)) != 0;
         var typed = changed ? null : TypedText(evt);
-        return new KeyStroke(modifiers, typed ?? (Caps.TryGetValue(code, out var cap) ? cap : "?"));
+        return new KeyStroke(modifiers, typed ?? (Caps.TryGetValue(code, out var cap) ? cap : "?"), posted);
     }
 
     /// <summary>The character a key-down types, or null when it's none worth showing (a control code, or nothing).</summary>

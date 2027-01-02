@@ -264,10 +264,10 @@ sealed class MacWindowSnapper : IWindowSnapper
     /// A window on the window server's list: its number, its app's process and name, its layer (0 for an app's ordinary
     /// windows) and its frame from the primary display's top-left corner.
     /// </summary>
-    sealed record CgWindow(uint Number, int Pid, string App, int Layer, CGRect Bounds);
+    internal sealed record CgWindow(uint Number, int Pid, string App, int Layer, CGRect Bounds);
 
     /// <summary>Every window on screen that can be seen, front to back, Notcho's own and every layer's included.</summary>
-    static List<CgWindow> OnScreen() => List(OnScreenOnly | ExcludeDesktopElements, 0);
+    internal static List<CgWindow> OnScreen() => List(OnScreenOnly | ExcludeDesktopElements, 0);
 
     static List<CgWindow> List(uint option, uint relativeTo)
     {
