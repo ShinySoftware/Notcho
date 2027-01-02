@@ -31,6 +31,8 @@ public sealed class CoreChip : NotchoChip
         chip.Lifecycle<SettingsSync>(StartPhase.Late);
         chip.Services.AddSingleton<MenuKeyWatch>();
         chip.Lifecycle<MenuKeyWatch>(StartPhase.Late);
+        // Any tab, and the plate's readings, for the side notches: only Notcho knows the tabs and the items.
+        chip.SideShelves<CoreSideShelves>();
         chip.Item<MuteItem>();
         chip.Item<BatteryItem>();
         chip.Item<ClockItem>();

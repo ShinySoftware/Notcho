@@ -57,6 +57,8 @@ public sealed class TrayChip : NotchoChip
             t.RebuildOn<TraySelection>((s, h) => s.Changed += h, (s, h) => s.Changed -= h);
         });
         chip.DropTarget<TrayDropTarget>();
+        // The tray beside the work, in a side notch.
+        chip.SideShelf<TrayShelf>();
         chip.DropTarget<TrustDropTarget>();
         chip.SettingsPage<DropPage>();
         // The Assistant sees what's in the tray, reads a file's text and saves text into it.

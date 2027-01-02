@@ -56,6 +56,9 @@ public sealed class SideNotches : IChipLifecycle
     readonly SidesSettings settings;
     readonly ISideWindows? windows;
     readonly IReadOnlyList<ISideShelf> shelves;
+    readonly IReadOnlyList<ISideShelfSource> sources;
+    /// <summary>The shelves whose Changed is listened to: a source's come and go.</summary>
+    readonly HashSet<ISideShelf> heard = [];
     readonly IDispatcher dispatcher;
     readonly TimeProvider time;
     readonly IPlatformShell shell;
@@ -78,8 +81,11 @@ public sealed class SideNotches : IChipLifecycle
     int screensToken;
     Window? window;
     ContentPage? page;
-    /// <summary>The side that's out: where, its shelf's frame and what it holds; null while every side is folded away.</summary>
-    (SideSpot Spot, Rect Frame, ISideShelf? Shelf)? open;
+    /// <summary>The side that's out: where, which half of a split lip, its shelf's frame and what it holds; null while every side is folded away.</summary>
+    (SideSpot Spot, SideHalf Half, Rect Frame, ISideShelf? Shelf)? open;
+    /// <summary>The open shelf's view, ticked every second when it's live.</summary>
+    View? body;
+    IDispatcherTimer? ticker;
     /// <summary>When the pointer left the open side: it folds away once it's been gone <see cref="LeaveDelay"/>.</summary>
     DateTimeOffset? leftAt;
     bool held;
@@ -91,6 +97,7 @@ public sealed class SideNotches : IChipLifecycle
         SidesSettings settings,
         IEnumerable<ISideWindows> windows,
         IEnumerable<ISideShelf> shelves,
+        IEnumerable<ISideShelfSource> sources,
         IDispatcher dispatcher,
         IPlatformShell shell,
         IEnumerable<IPresentationMode> presentation,
@@ -102,7 +109,8 @@ public sealed class SideNotches : IChipLifecycle
     {
         this.settings = settings;
         this.windows = windows.FirstOrDefault();
-        this.shelves = shelves.OrderBy(s => s.Order).ToList();
+        this.shelves = shelves.ToList();
+        this.sources = sources.ToList();
         this.dispatcher = dispatcher;
         this.shell = shell;
         this.presentation = presentation.FirstOrDefault();
@@ -124,7 +132,19 @@ public sealed class SideNotches : IChipLifecycle
         => this.keys?.Watched.Any(w => w.Key != owner && KeyShortcuts.Normalise(w.Value) == KeyShortcuts.Normalise(shortcut)) == true;
 
     /// <summary>What the chips offer for a side, those the head can show.</summary>
-    public IReadOnlyList<ISideShelf> Shelves => this.shelves.Where(s => s.IsAvailable).ToList();
+    public IReadOnlyList<ISideShelf> Shelves
+    {
+        get
+        {
+            var all = this.shelves.Concat(this.sources.SelectMany(s => s.Shelves)).Where(s => s.IsAvailable).OrderBy(s => s.Order).ThenBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            if (this.started)
+            {
+                foreach (var shelf in all.Where(this.heard.Add))
+                    shelf.Changed += (_, _) => this.dispatcher.Dispatch(() => this.ShelfChanged(shelf));
+            }
+            return all;
+        }
+    }
 
     /// <summary>Every display, as the side sees them now (for Settings).</summary>
     public IReadOnlyList<SideDisplay> Displays => this.windows?.Displays() ?? [];
@@ -167,9 +187,9 @@ public sealed class SideNotches : IChipLifecycle
             this.keys.Changed += this.OnKey;
             this.keys.Typed += this.OnTyped;
         }
-        foreach (var shelf in this.shelves)
-            shelf.Changed += (_, _) => this.dispatcher.Dispatch(() => this.ShelfChanged(shelf));
         this.WatchKeys();
+        // Every shelf offered now is listened to; one a source adds later is as it's first offered.
+        _ = this.Shelves;
         // Chips start before the app has a window of its own; the lips wait a moment, as the desktop's other windows do.
         this.dispatcher.DispatchDelayed(TimeSpan.FromSeconds(2), () => this.Relayout(readDisplays: true));
         return Task.CompletedTask;
@@ -192,8 +212,14 @@ public sealed class SideNotches : IChipLifecycle
     {
         if (key is nameof(SidesSettings.SideNotchLeftKey) or nameof(SidesSettings.SideNotchRightKey))
             this.WatchKeys();
-        else if (key == nameof(SidesSettings.SideNotchShelves) && this.open is { } open)
-            this.Show(open.Spot, this.ShelfFor(open.Spot.Side));
+        else if (key == nameof(SidesSettings.SideNotchShelves))
+        {
+            this.drawn = [];
+            if (this.open is { } open)
+                this.Show(open.Spot, open.Half, this.ShelfFor(open.Spot.Side, open.Half));
+            else if (this.windows != null)
+                this.DrawLips(this.windows.PointerPosition);
+        }
         else if (key is nameof(SidesSettings.SideNotchEdges) or nameof(SidesSettings.SideNotchDisplays) or nameof(SidesSettings.SideNotchPlaces) or nameof(SidesSettings.SideNotchLip))
             this.Relayout(readDisplays: false);
     }
@@ -287,7 +313,8 @@ public sealed class SideNotches : IChipLifecycle
             var atEdge = SideEdge.AtEdge(spot.Display, spot.Side, spot.Span, pointer);
             if (this.RestOf(spot).Update(atEdge, button, now, rest))
             {
-                this.Open(spot, "rest");
+                var half = this.settings.IsSplit(spot.Side) ? SideEdge.Half(spot.Span, pointer.Y) : SideHalf.Top;
+                this.Open(spot, half, "rest");
                 return;
             }
         }
@@ -306,24 +333,34 @@ public sealed class SideNotches : IChipLifecycle
         return rest;
     }
 
-    /// <summary>The lips as the pointer has them swollen, drawn only when one changed; none when the lip's turned off.</summary>
+    /// <summary>
+    /// The lips as the pointer has them swollen, drawn only when one changed; none when the lip's turned off. An edge with
+    /// two shelves has a pill for each half, each swelling on its own.
+    /// </summary>
     void DrawLips(Point pointer)
     {
         if (this.windows == null)
             return;
         var showing = this.settings.SideNotchLip ? this.Live().ToList() : [];
-        var swells = showing.ToDictionary(s => s.Key, s => this.open?.Spot.Key == s.Key ? 1 : SideEdge.Swell(s.Display, s.Side, s.Span, pointer));
+        var pills = showing
+            .SelectMany(s => this.settings.IsSplit(s.Side)
+                ? [(Spot: s, Half: (SideHalf?)SideHalf.Top, Span: SideEdge.HalfOf(s.Span, SideHalf.Top)), (Spot: s, Half: (SideHalf?)SideHalf.Bottom, Span: SideEdge.HalfOf(s.Span, SideHalf.Bottom))]
+                : new[] { (Spot: s, Half: (SideHalf?)null, Span: s.Span) })
+            .Select(p => (p.Spot, p.Span, Key: p.Half is { } half ? $"{p.Spot.Key}|{half}" : p.Spot.Key,
+                Swell: this.open is { } o && o.Spot.Key == p.Spot.Key && (p.Half == null || p.Half == o.Half) ? 1 : SideEdge.Swell(p.Spot.Display, p.Spot.Side, p.Span, pointer)))
+            .ToList();
+        var swells = pills.ToDictionary(p => p.Key, p => p.Swell);
         if (swells.Count == this.drawn.Count && swells.All(kv => this.drawn.TryGetValue(kv.Key, out var was) && was == kv.Value))
             return;
         this.drawn = swells;
         var colour = Ui.OpenFill.Top;
-        this.windows.ShowLips(showing
-            .Select(s => new SideLip(
-                s.Key,
-                SideEdge.Area(s.Display, s.Side, s.Span),
-                SideEdge.Pill(s.Display, s.Side, s.Span, swells[s.Key]),
+        this.windows.ShowLips(pills
+            .Select(p => new SideLip(
+                p.Key,
+                SideEdge.Area(p.Spot.Display, p.Spot.Side, p.Span),
+                SideEdge.Pill(p.Spot.Display, p.Spot.Side, p.Span, p.Swell),
                 colour.Red, colour.Green, colour.Blue,
-                0.6 + 0.4 * swells[s.Key]))
+                0.6 + 0.4 * p.Swell))
             .ToList());
     }
 
@@ -340,10 +377,11 @@ public sealed class SideNotches : IChipLifecycle
             this.Close();
     }
 
-    ISideShelf? ShelfFor(NotchSide side)
+    ISideShelf? ShelfFor(NotchSide side, SideHalf half)
     {
-        var id = this.settings.Shelf(side);
-        return this.Shelves.FirstOrDefault(s => s.Id == id) ?? this.Shelves.FirstOrDefault();
+        var id = this.settings.Shelf(side, half);
+        var offered = this.Shelves;
+        return offered.FirstOrDefault(s => s.Id == id) ?? offered.FirstOrDefault();
     }
 
     /// <summary>
@@ -361,27 +399,32 @@ public sealed class SideNotches : IChipLifecycle
         var under = this.windows == null ? null : SideEdge.Under(this.displays, pointer);
         var spot = this.Live().Where(s => s.Side == side).OrderBy(s => s.Display.Id == under?.Id ? 0 : 1).FirstOrDefault();
         if (spot != null)
-            this.Open(spot, from);
+            this.Open(spot, SideHalf.Top, from);
     }
 
-    void Open(SideSpot spot, string from)
+    void Open(SideSpot spot, SideHalf half, string from)
     {
-        var shelf = this.ShelfFor(spot.Side);
+        var shelf = this.ShelfFor(spot.Side, half);
         Usage.Action("sides.open", ("from", from), ("side", spot.Side.ToString()), ("shelf", shelf?.Id ?? "none"));
         if (from == "rest")
             this.guide?.Mark(OpenedStep);
-        this.Show(spot, shelf);
+        this.Show(spot, half, shelf);
         this.WatchEscape(true);
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>The shelf made for the side and slid out beside its lip, in the side's one window.</summary>
-    void Show(SideSpot spot, ISideShelf? shelf)
+    void Show(SideSpot spot, SideHalf half, ISideShelf? shelf)
     {
         if (this.windows == null)
             return;
-        var frame = SideEdge.Shelf(spot.Display, spot.Side, spot.Span, new Size(ShelfWidth, ShelfHeight));
-        this.open = (spot, frame, shelf);
+        // The shelf before, if another, is done with.
+        if (this.open is { Shelf: { } before } && before != shelf)
+            before.Closed();
+        var span = this.settings.IsSplit(spot.Side) ? SideEdge.HalfOf(spot.Span, half) : spot.Span;
+        var frame = SideEdge.Shelf(spot.Display, spot.Side, span, new Size(ShelfWidth, ShelfHeight));
+        this.open = (spot, half, frame, shelf);
+        this.Tick(true);
         this.leftAt = null;
         this.held = false;
         this.drawn = [];
@@ -428,8 +471,9 @@ public sealed class SideNotches : IChipLifecycle
     {
         var inner = new Size(frame.Width - Padding * 2, frame.Height - Padding * 2 - HeaderHeight);
         View body = shelf != null
-            ? shelf.Create(new SideShelfContext(inner.Width, inner.Height, this.Close, hold => this.held = hold))
+            ? shelf.Create(new SideShelfContext(inner.Width, inner.Height, this.Close, hold => this.held = hold, this.notches.OpenPinned))
             : Ui.Label(this.l.NothingToHold, 12, color: Ui.Secondary);
+        this.body = body;
         var title = Ui.Label(shelf?.Name ?? this.l.Side, 13, bold: true);
         title.VerticalOptions = LayoutOptions.Center;
         var symbol = Ui.Symbol(shelf?.Symbol ?? "sidebar.left", 13, Ui.Secondary);
@@ -482,6 +526,8 @@ public sealed class SideNotches : IChipLifecycle
         this.held = false;
         this.RestOf(open.Spot).Disarm();
         this.WatchEscape(false);
+        this.Tick(false);
+        this.body = null;
         open.Shelf?.Closed();
         if (this.window != null && this.windows != null && this.window.Handler?.PlatformView != null)
             this.windows.SetVisible(this.window, false);
@@ -498,8 +544,37 @@ public sealed class SideNotches : IChipLifecycle
     void ShelfChanged(ISideShelf shelf)
     {
         if (this.open is { } open && open.Shelf == shelf)
-            this.Show(open.Spot, shelf);
+            this.Show(open.Spot, open.Half, shelf);
     }
+
+    /// <summary>
+    /// Ticks the open shelf every second while one's out, when it's live (the readings, a tab that samples by the second),
+    /// as the panel ticks its tab; nothing ticks while every side is folded away.
+    /// </summary>
+    void Tick(bool on)
+    {
+        if (!on)
+        {
+            this.ticker?.Stop();
+            return;
+        }
+        if (this.ticker == null)
+        {
+            this.ticker = this.dispatcher.CreateTimer();
+            this.ticker.Interval = TimeSpan.FromSeconds(1);
+            this.ticker.Tick += (_, _) => Live(this.body)?.Tick();
+        }
+        if (!this.ticker.IsRunning)
+            this.ticker.Start();
+    }
+
+    /// <summary>The live view a shelf made: itself, or what its scroller holds.</summary>
+    static ILiveView? Live(View? view) => view switch
+    {
+        ILiveView live => live,
+        ScrollView { Content: ILiveView inside } => inside,
+        _ => null
+    };
 
     void WatchKeys()
     {

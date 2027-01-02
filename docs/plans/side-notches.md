@@ -150,6 +150,15 @@ and the Get started step `sides.opened`. Tested: the arithmetic and Landed's rul
 `LandedTests`). Built: the Mac head, and the Windows head (build and a NativeAOT publish for win-arm64 in the VM). Not yet
 tried by hand on either: nothing here has been seen on a screen.
 
+**Phase 2 is built**: the File Tray (`tray`), the readings (`readings`) and any tab (`tab.<id>`) as shelves, and two shelves to
+an edge, the lip split into a pill for each half. Decided: the readings are the plate's own tiles (Settings ▸ Plate picks
+and orders them), drawn as the plate draws them at its largest, rather than a second list of the closed notch's items; the
+menu bar's hidden items are the Menu Bar tab in a side, rather than a shelf of its own with readings above (pick the
+readings for the other half); a tab's shelf is offered for every tab that can be a desktop widget, as the same rules say
+what lays out on its own. Left for later: a file dropped on the lip shelving it (it needs a drag seen at the edge; see
+Phase 0), and the tray's drop targets in a side (a drop on the shelf's window isn't heard, as the notch's is). Tested:
+`SideHalfTests`; the rest is views, untried on a screen.
+
 **Decided on the way**, where the words above were open or didn't fit the code:
 
 - The sides are a chip of their own (`src/Chips/Notcho.Chips.Sides`), not Core's as the plate is: a chip gets its

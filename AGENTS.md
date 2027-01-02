@@ -260,9 +260,17 @@ here is a gap nobody wrote down: add it.
   pointer's been off it 350 ms (unless its shelf holds it), on Esc (every key handed on through `WatchAll`, owner
   `SideNotch`, only while one's out), on the shortcut or Deck key again. No side while presentation mode is on or on a
   display a full-screen app has. It slides out over the apps and never moves them.
-- **What a side holds is an `ISideShelf`** (SDK, `chip.SideShelf<T>()`, id lower case and never renamed), picked per edge
-  (`SideNotchShelves`); its view is made fresh each time the side opens, for the width and height it's given, its state in
-  the chip's services, `Changed` making it again, `Closed` letting go of anything waiting. The side knows no chip.
+- **What a side holds is an `ISideShelf`** (SDK, `chip.SideShelf<T>()`, id lower case and never renamed), or one of an
+  `ISideShelfSource`'s (`chip.SideShelves<T>()`, registered by it alone, never `[Singleton]` as well), picked per edge
+  (`SideNotchShelves`: `side|id`, and `side.Bottom|id` for a second in the lip's bottom half, which splits it into two pills
+  with `SideEdge.HalfGap` between, each swelling and opening its own); its view is made fresh each time the side opens,
+  for the width and height it's given, its state in the chip's services, `Changed` making it again (raised only while it's
+  out), `Closed` letting go of anything it watched. A live view (`ILiveView`, or a `ScrollView` round one) is ticked every
+  second while it's out. The side knows no chip. The shelves: `landed` (Capture), `tray` (the tray's own tab, three tiles a
+  row), and Core's `CoreSideShelves`, as only Notcho knows the tabs and items: `readings` (the plate's tiles, Settings ▸
+  Plate's, stacked at the plate's largest on a clear fill) and `tab.<tab id>` for every tab that can be a desktop widget,
+  built by `TabFactory.Build` as a widget is, its `OnOpen` and refresh as it opens and every minute, watched only while
+  it's out. The menu bar's hidden items are the Menu Bar tab's shelf (`tab.menubar`), so a Mac's alone.
 - **Landed** (Capture's, `LandedShelf`, `LandedService`, `LandedRules`, tested): the capture folder's screenshots and
   recordings (in a folder of the person's that holds other things, the Desktop or the home folder, only those named as the
   system names captures) and Notcho's latest, read off the main thread each time it opens; kept ones at the top

@@ -35,7 +35,7 @@
     <value>Ce qu'il contient</value>
   </data>
   <data name="HoldsFooter" xml:space="preserve">
-    <value>Arrivées, ce sont toutes vos captures et enregistrements, les plus récents d'abord.</value>
+    <value>Arrivées, ce sont toutes les captures et tous les enregistrements, les plus récents d’abord. Une seconde étagère partage la languette en deux, chaque moitié ouvrant la sienne.</value>
   </data>
   <data name="NothingOffered" xml:space="preserve">
     <value>Rien sur cet ordinateur ne peut encore aller sur un côté.</value>
@@ -84,5 +84,20 @@
   </data>
   <data name="NoKey" xml:space="preserve">
     <value>Aucun</value>
+  </data>
+  <data name="LeftTop" xml:space="preserve">
+    <value>Gauche, moitié haute</value>
+  </data>
+  <data name="RightTop" xml:space="preserve">
+    <value>Droite, moitié haute</value>
+  </data>
+  <data name="LeftBottom" xml:space="preserve">
+    <value>Gauche, moitié basse</value>
+  </data>
+  <data name="RightBottom" xml:space="preserve">
+    <value>Droite, moitié basse</value>
+  </data>
+  <data name="NoSecond" xml:space="preserve">
+    <value>Rien (une seule étagère)</value>
   </data>
 </root>

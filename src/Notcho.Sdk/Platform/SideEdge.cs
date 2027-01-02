@@ -219,6 +219,19 @@ public static class SideEdge
     /// <summary>Which half of the lip the pointer is beside, for an edge with two shelves: the top half's up to the lip's middle.</summary>
     public static SideHalf Half((double From, double To) span, double y) => y < (span.From + span.To) / 2 ? SideHalf.Top : SideHalf.Bottom;
 
+    /// <summary>The gap between a split lip's two pills, in points.</summary>
+    public const double HalfGap = 6;
+
+    /// <summary>
+    /// One half of a lip split between two shelves: its own pill, the gap between them taken evenly from both, and the
+    /// span its shelf slides out beside.
+    /// </summary>
+    public static (double From, double To) HalfOf((double From, double To) span, SideHalf half)
+    {
+        var middle = (span.From + span.To) / 2;
+        return half == SideHalf.Top ? (span.From, middle - HalfGap / 2) : (middle + HalfGap / 2, span.To);
+    }
+
     /// <summary>
     /// Where a shelf goes as it slides out of its lip: flat against the edge, as wide as it asks (never more than
     /// <see cref="MaxShelfShare"/> of the display), as tall as it asks within the usable height, centred on the lip and

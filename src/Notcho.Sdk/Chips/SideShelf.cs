@@ -12,7 +12,8 @@ namespace Notcho.Chips;
 /// Keeps the side out while true even with the pointer gone (a confirmation waiting for its second press), as a tab's
 /// <c>HoldsOpen</c> keeps the panel; false lets it fold away again as usual.
 /// </param>
-public sealed record SideShelfContext(double Width, double Height, Action Close, Action<bool> Hold);
+/// <param name="OpenTab">Opens a tab in the notch's panel, pinned (a tile's or a row's own tab).</param>
+public sealed record SideShelfContext(double Width, double Height, Action Close, Action<bool> Hold, Action<string>? OpenTab = null);
 
 /// <summary>
 /// Something a side can hold, offered by a chip (<c>chip.SideShelf&lt;T&gt;()</c>): what lands (Capture's Landed), the File
@@ -48,8 +49,25 @@ public interface ISideShelf
     event EventHandler? Changed;
 }
 
+/// <summary>
+/// Shelves that come and go with what's running: one for every tab that can be a side (Notcho's own, which knows the tabs),
+/// the readings. Registered with <c>chip.SideShelves&lt;T&gt;()</c>; each shelf's id is as lasting as a lone shelf's.
+/// </summary>
+public interface ISideShelfSource
+{
+    /// <summary>What it offers now.</summary>
+    IReadOnlyList<ISideShelf> Shelves { get; }
+}
+
 public static class SideShelfChipBuilderExtensions
 {
+    /// <summary>A source of shelves this chip offers for the side notches (see <see cref="ISideShelfSource"/>).</summary>
+    public static ChipBuilder SideShelves<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>(this ChipBuilder chip) where T : class, ISideShelfSource
+    {
+        chip.Services.AddSingleton<ISideShelfSource, T>();
+        return chip;
+    }
+
     /// <summary>Something this chip offers for the side notches (see <see cref="ISideShelf"/>).</summary>
     public static ChipBuilder SideShelf<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>(this ChipBuilder chip) where T : class, ISideShelf
     {

@@ -88,7 +88,13 @@ sealed class SidesPage(SidesSettings settings, SideNotches sides, Notcho.Pages.S
         {
             var current = settings.Shelf(side);
             var value = shelves.Any(s => s.Id == current) ? current : shelves[0].Id;
-            section.Cells.Add(ChoiceCell(side == NotchSide.Left ? l.Left : l.Right, side == NotchSide.Left ? "sidebar.left" : "sidebar.right", Ui.Blue, shelves, value, v => settings.SetShelf(side, v)));
+            var split = settings.IsSplit(side);
+            var symbol = side == NotchSide.Left ? "sidebar.left" : "sidebar.right";
+            section.Cells.Add(ChoiceCell(split ? (side == NotchSide.Left ? l.LeftTop : l.RightTop) : (side == NotchSide.Left ? l.Left : l.Right), symbol, Ui.Blue, shelves, value, v => settings.SetShelf(side, v)));
+            // A second shelf in the lip's bottom half, or none, the edge holding the one.
+            var bottom = settings.Shelf(side, SideHalf.Bottom);
+            var seconds = new[] { ("", l.NoSecond) }.Concat(shelves).ToList();
+            section.Cells.Add(ChoiceCell(side == NotchSide.Left ? l.LeftBottom : l.RightBottom, symbol, Ui.Indigo, seconds, seconds.Any(s => s.Item1 == bottom) ? bottom : "", v => settings.SetShelf(side, SideHalf.Bottom, v)));
         }
         return section;
     }

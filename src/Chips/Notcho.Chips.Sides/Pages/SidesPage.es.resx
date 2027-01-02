@@ -35,7 +35,7 @@
     <value>Qué guarda</value>
   </data>
   <data name="HoldsFooter" xml:space="preserve">
-    <value>Recién llegadas son todas tus capturas y grabaciones, las más nuevas primero.</value>
+    <value>Recién llegadas son todas las capturas y grabaciones, las más nuevas primero. Un segundo estante divide la pestaña en dos, y cada mitad abre el suyo.</value>
   </data>
   <data name="NothingOffered" xml:space="preserve">
     <value>Nada en este ordenador puede ir todavía en un lateral.</value>
@@ -84,5 +84,20 @@
   </data>
   <data name="NoKey" xml:space="preserve">
     <value>Ninguno</value>
+  </data>
+  <data name="LeftTop" xml:space="preserve">
+    <value>Izquierda, mitad superior</value>
+  </data>
+  <data name="RightTop" xml:space="preserve">
+    <value>Derecha, mitad superior</value>
+  </data>
+  <data name="LeftBottom" xml:space="preserve">
+    <value>Izquierda, mitad inferior</value>
+  </data>
+  <data name="RightBottom" xml:space="preserve">
+    <value>Derecha, mitad inferior</value>
+  </data>
+  <data name="NoSecond" xml:space="preserve">
+    <value>Nada (un solo estante)</value>
   </data>
 </root>

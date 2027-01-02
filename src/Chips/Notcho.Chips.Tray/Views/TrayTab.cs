@@ -19,7 +19,8 @@ namespace Notcho.Views;
 /// </remarks>
 sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
 {
-    const int Columns = 6;
+    /// <summary>Tiles a row in the panel; a side, narrower, asks for fewer.</summary>
+    public const int PanelColumns = 6;
     /// <summary>Rows of tiles at the tab's own size; dragging the panel taller shows more, a row at a time.</summary>
     const int RowsShown = 2;
     /// <summary>Tiles drawn at most (ten rows): past that, they're counted rather than each made with its icon.</summary>
@@ -38,11 +39,14 @@ sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
     /// <summary>Share's set of files, to share a link to some; null without the Share chip, and the offer's left out.</summary>
     readonly IFileShare? fileShare;
     readonly Action<string> openTab;
+    readonly int columns;
 
     /// <param name="openTab">Opens another tab: Share's, once files are shared from here.</param>
     /// <param name="offered">Files are being dragged over the notch: every target that wants them, the tray's first.</param>
-    public TrayTab(FileTrayService tray, DropService drop, TraySelection selection, IFileShare? fileShare, Action<string> openTab, TrayTabLocalized l, IReadOnlyList<IFileDropTarget>? offered = null)
+    /// <param name="columns">Tiles a row: the panel's six, or fewer in a side.</param>
+    public TrayTab(FileTrayService tray, DropService drop, TraySelection selection, IFileShare? fileShare, Action<string> openTab, TrayTabLocalized l, IReadOnlyList<IFileDropTarget>? offered = null, int columns = PanelColumns)
     {
+        this.columns = columns;
         this.l = l;
         this.selection = selection;
         this.fileShare = fileShare;
@@ -126,15 +130,15 @@ sealed class TrayTab : VerticalStackLayout, ILiveView, IDropTargetsView
         // The columns share the panel's width, however wide it is; the rows past what shows scroll, or show as the
         // panel's dragged taller.
         var grid = new Grid { ColumnSpacing = TileSpacing, RowSpacing = TileSpacing };
-        for (var c = 0; c < Columns; c++)
+        for (var c = 0; c < this.columns; c++)
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
 
         var shown = files.Take(MaxShown).ToList();
         for (var i = 0; i < shown.Count; i++)
         {
-            if (i % Columns == 0)
+            if (i % this.columns == 0)
                 grid.RowDefinitions.Add(new RowDefinition(TileHeight));
-            grid.Children.Add((selecting ? this.PickTile(shown[i]) : this.Tile(tray, drop, shown[i])).At(row: i / Columns, column: i % Columns));
+            grid.Children.Add((selecting ? this.PickTile(shown[i]) : this.Tile(tray, drop, shown[i])).At(row: i / this.columns, column: i % this.columns));
         }
         this.Children.Add(this.Grows(grid, grid.RowDefinitions.Count));
 

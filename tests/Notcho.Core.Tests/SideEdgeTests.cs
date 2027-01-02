@@ -252,3 +252,31 @@ public sealed class SideRestTests
         Assert.True(rest.Update(true, false, Start.AddSeconds(8), Rest));
     }
 }
+
+public sealed class SideHalfTests
+{
+    [Fact]
+    public void ASplitLipIsTwoPillsWithAGapBetween()
+    {
+        var span = (100.0, 300.0);
+        var top = SideEdge.HalfOf(span, SideHalf.Top);
+        var bottom = SideEdge.HalfOf(span, SideHalf.Bottom);
+        Assert.Equal(100, top.From);
+        Assert.Equal(200 - SideEdge.HalfGap / 2, top.To);
+        Assert.Equal(200 + SideEdge.HalfGap / 2, bottom.From);
+        Assert.Equal(300, bottom.To);
+        Assert.Equal(SideEdge.HalfGap, bottom.From - top.To, 6);
+    }
+
+    [Fact]
+    public void EachHalfsShelfSlidesOutBesideIt()
+    {
+        var display = new SideDisplay("d", "D", new Rect(0, 0, 1512, 982), new Rect(0, 33, 1512, 949), IsPrimary: true);
+        var span = (300.0, 700.0);
+        var top = SideEdge.Shelf(display, NotchSide.Left, SideEdge.HalfOf(span, SideHalf.Top), new Size(340, 300));
+        var bottom = SideEdge.Shelf(display, NotchSide.Left, SideEdge.HalfOf(span, SideHalf.Bottom), new Size(340, 300));
+        Assert.True(top.Center.Y < bottom.Center.Y);
+        Assert.Equal(SideHalf.Top, SideEdge.Half(span, 350));
+        Assert.Equal(SideHalf.Bottom, SideEdge.Half(span, 650));
+    }
+}

@@ -100,8 +100,9 @@ public sealed class SidesSettings : ChipSettings
     }
 
     /// <summary>
-    /// What each edge holds, as "side|shelf id" (an <see cref="ISideShelf.Id"/>). An edge not listed holds
-    /// <see cref="DefaultShelf"/>.
+    /// What each edge holds, as "side|shelf id" (an <see cref="ISideShelf.Id"/>), and a second shelf for its bottom half as
+    /// "side.Bottom|shelf id". An edge not listed holds <see cref="DefaultShelf"/>, whole; one with a second shelf holds the
+    /// first in the top half of its lip.
     /// </summary>
     public IReadOnlyList<string> SideNotchShelves
     {
@@ -109,18 +110,31 @@ public sealed class SidesSettings : ChipSettings
         set => this.Set(nameof(this.SideNotchShelves), value.ToArray());
     }
 
-    /// <summary>The shelf an edge holds (see <see cref="SideNotchShelves"/>).</summary>
-    public string Shelf(NotchSide side)
+    static string Prefix(NotchSide side, SideHalf half) => half == SideHalf.Bottom ? $"{side}.Bottom|" : $"{side}|";
+
+    /// <summary>The shelf an edge holds, or its top half (see <see cref="SideNotchShelves"/>).</summary>
+    public string Shelf(NotchSide side) => this.Shelf(side, SideHalf.Top);
+
+    /// <summary>The shelf in an edge's half: the top's is the edge's own, the bottom's empty while the edge holds one alone.</summary>
+    public string Shelf(NotchSide side, SideHalf half)
     {
-        var prefix = $"{side}|";
-        return this.SideNotchShelves.Where(s => s.StartsWith(prefix, StringComparison.Ordinal)).Select(s => s[prefix.Length..]).FirstOrDefault(DefaultShelf);
+        var prefix = Prefix(side, half);
+        var found = this.SideNotchShelves.Where(s => s.StartsWith(prefix, StringComparison.Ordinal)).Select(s => s[prefix.Length..]).FirstOrDefault();
+        return found ?? (half == SideHalf.Top ? DefaultShelf : "");
     }
 
+    /// <summary>The edge's lip is split between two shelves.</summary>
+    public bool IsSplit(NotchSide side) => this.Shelf(side, SideHalf.Bottom).Length > 0;
+
     /// <summary>Picks what an edge holds.</summary>
-    public void SetShelf(NotchSide side, string shelfId)
+    public void SetShelf(NotchSide side, string shelfId) => this.SetShelf(side, SideHalf.Top, shelfId);
+
+    /// <summary>Picks what an edge's half holds; empty for the bottom gives the edge back to one shelf.</summary>
+    public void SetShelf(NotchSide side, SideHalf half, string shelfId)
     {
-        var prefix = $"{side}|";
-        this.SideNotchShelves = this.SideNotchShelves.Where(s => !s.StartsWith(prefix, StringComparison.Ordinal)).Append(prefix + shelfId).ToList();
+        var prefix = Prefix(side, half);
+        var kept = this.SideNotchShelves.Where(s => !s.StartsWith(prefix, StringComparison.Ordinal));
+        this.SideNotchShelves = (shelfId.Length == 0 ? kept : kept.Append(prefix + shelfId)).ToList();
     }
 
     /// <summary>The shortcut that opens or folds the left side; empty for none.</summary>

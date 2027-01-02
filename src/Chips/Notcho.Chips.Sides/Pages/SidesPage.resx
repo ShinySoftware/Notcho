@@ -45,7 +45,7 @@
     <comment>Section</comment>
   </data>
   <data name="HoldsFooter" xml:space="preserve">
-    <value>Landed is every screenshot and recording, newest first.</value>
+    <value>Landed is every screenshot and recording, newest first. A second shelf splits the lip in two, each half opening its own.</value>
     <comment>Footer under what each side holds</comment>
   </data>
   <data name="NothingOffered" xml:space="preserve">
@@ -111,5 +111,21 @@
   <data name="NoKey" xml:space="preserve">
     <value>None</value>
     <comment>No shortcut</comment>
+  </data>
+  <data name="LeftTop" xml:space="preserve">
+    <value>Left, top half</value>
+  </data>
+  <data name="RightTop" xml:space="preserve">
+    <value>Right, top half</value>
+  </data>
+  <data name="LeftBottom" xml:space="preserve">
+    <value>Left, bottom half</value>
+  </data>
+  <data name="RightBottom" xml:space="preserve">
+    <value>Right, bottom half</value>
+  </data>
+  <data name="NoSecond" xml:space="preserve">
+    <value>Nothing (one shelf)</value>
+    <comment>The bottom half holds nothing: the edge holds one shelf</comment>
   </data>
 </root>
