@@ -211,6 +211,11 @@ switch is Linux's reduced motion. Built in the Ubuntu VM (a build, and a NativeA
 screen: whether GNOME's Mutter keeps the struts of a dock window it didn't start with, and whether the lips stay above a
 full-screen window's neighbours, need trying by hand.
 
+**Builds after Phase 5**: the Core tests (3274, all passing), the Mac head and its NativeAOT build, the Windows head built
+and published for win-arm64, and the Linux head built and published for linux-arm64 in the VMs, none with a warning of
+their own naming a `Notcho.` type. The Windows VM couldn't try anything on a desktop (no one signed in), so everything
+drawn on Windows is untried as well.
+
 **Decided on the way**, where the words above were open or didn't fit the code:
 
 - The sides are a chip of their own (`src/Chips/Notcho.Chips.Sides`), not Core's as the plate is: a chip gets its
