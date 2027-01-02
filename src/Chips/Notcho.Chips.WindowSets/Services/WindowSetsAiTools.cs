@@ -50,7 +50,11 @@ sealed class WindowSetsAiTools(WindowSetsService sets, IDispatcher dispatcher, W
     {
         var list = new JsonArray();
         foreach (var set in sets.Sets)
-            list.Add(new JsonObject { ["name"] = set.Name, ["apps"] = new JsonArray(set.Windows.Select(w => (JsonNode?)w.App).ToArray()) });
+        {
+            // Added as a JsonNode: the generic Add<T> would reach for reflection, which NativeAOT hasn't.
+            JsonNode item = new JsonObject { ["name"] = set.Name, ["apps"] = new JsonArray(set.Windows.Select(w => (JsonNode?)w.App).ToArray()) };
+            list.Add(item);
+        }
         return new JsonObject { ["sets"] = list }.ToJsonString();
     }
 
