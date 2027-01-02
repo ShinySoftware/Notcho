@@ -673,4 +673,22 @@
   <data name="QuickToolBoth" xml:space="preserve">
     <value>Ambos</value>
   </data>
+  <data name="FillClear" xml:space="preserve">
+    <value>Transparente</value>
+  </data>
+  <data name="FillSmoke" xml:space="preserve">
+    <value>Ahumado</value>
+  </data>
+  <data name="FillPaper" xml:space="preserve">
+    <value>Papel</value>
+  </data>
+  <data name="NotchMotion" xml:space="preserve">
+    <value>Movimiento</value>
+  </data>
+  <data name="NotchMotionSlide" xml:space="preserve">
+    <value>Deslizar</value>
+  </data>
+  <data name="NotchMotionPour" xml:space="preserve">
+    <value>Verter</value>
+  </data>
 </root>

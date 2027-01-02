@@ -271,6 +271,15 @@ here is a gap nobody wrote down: add it.
   Plate's, stacked at the plate's largest on a clear fill) and `tab.<tab id>` for every tab that can be a desktop widget,
   built by `TabFactory.Build` as a widget is, its `OnOpen` and refresh as it opens and every minute, watched only while
   it's out. The menu bar's hidden items are the Menu Bar tab's shelf (`tab.menubar`), so a Mac's alone.
+- **Looks and motion**: the sides have a look of their own (`SideNotchLook`: empty for the panel's, or Solid, Clear,
+  Frosted, Smoke, Paper, Liquid Glass), the lip its colour made solid. Clear, Smoke and Paper are `NotchFillKind`s
+  (stored by name, never renamed) that every surface's fill can be, painted as the kinds a head already draws by
+  `NotchFill.For` (Clear a barely tinted glass, offered only where the head blurs; Smoke Liquid Glass, frosted glass or a
+  dark solid; Paper a warm dark gradient), through `Ui.Paint`. A side pours out of its lip and folds back in, its rows
+  dripping in, by `SideMotion` (SDK, tested: one function of time each, no clock), set by a MAUI `Animation` only while it
+  moves; the open panel's rows drip in by the same rule with `NotchMotion` Pour (Settings ▸ Notch ▸ Motion, Slide to
+  start with: the notch's own morph alone), through `MotionKit.Drip`. Nothing moves where the system asks for less motion
+  (`IPlatformUi.PrefersReducedMotion`: Reduce Motion on a Mac, animation effects off on Windows, never on Linux yet).
 - **Landed** (Capture's, `LandedShelf`, `LandedService`, `LandedRules`, tested): the capture folder's screenshots and
   recordings (in a folder of the person's that holds other things, the Desktop or the home folder, only those named as the
   system names captures) and Notcho's latest, read off the main thread each time it opens; kept ones at the top

@@ -702,4 +702,28 @@
   <data name="QuickToolBoth" xml:space="preserve">
     <value>Both</value>
   </data>
+  <data name="FillClear" xml:space="preserve">
+    <value>Clear</value>
+    <comment>A look: almost no tint, the most seen through it</comment>
+  </data>
+  <data name="FillSmoke" xml:space="preserve">
+    <value>Smoke</value>
+    <comment>A look: glass tinted dark</comment>
+  </data>
+  <data name="FillPaper" xml:space="preserve">
+    <value>Paper</value>
+    <comment>A look: a warm dark, like card under a lamp</comment>
+  </data>
+  <data name="NotchMotion" xml:space="preserve">
+    <value>Motion</value>
+    <comment>How the open panel comes</comment>
+  </data>
+  <data name="NotchMotionSlide" xml:space="preserve">
+    <value>Slide</value>
+    <comment>The panel grows out of the notch, as always</comment>
+  </data>
+  <data name="NotchMotionPour" xml:space="preserve">
+    <value>Pour</value>
+    <comment>The panel grows out and its rows drip in after it</comment>
+  </data>
 </root>

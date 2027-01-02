@@ -100,4 +100,28 @@
   <data name="NoSecond" xml:space="preserve">
     <value>Rien (une seule étagère)</value>
   </data>
+  <data name="Look" xml:space="preserve">
+    <value>Apparence</value>
+  </data>
+  <data name="LookPanel" xml:space="preserve">
+    <value>Comme le panneau</value>
+  </data>
+  <data name="LookSolid" xml:space="preserve">
+    <value>Opaque</value>
+  </data>
+  <data name="LookClear" xml:space="preserve">
+    <value>Transparent</value>
+  </data>
+  <data name="LookFrosted" xml:space="preserve">
+    <value>Dépoli</value>
+  </data>
+  <data name="LookSmoke" xml:space="preserve">
+    <value>Fumé</value>
+  </data>
+  <data name="LookPaper" xml:space="preserve">
+    <value>Papier</value>
+  </data>
+  <data name="LookLiquid" xml:space="preserve">
+    <value>Liquid Glass</value>
+  </data>
 </root>

@@ -29,6 +29,8 @@ public static class Ui
     /// </summary>
     public static void Paint(Border surface, Services.NotchFill fill)
     {
+        // Clear, Smoke and Paper are painted as the kinds the head already draws (see NotchFill.For).
+        fill = fill.For(Platform.CanFrost, Platform.CanLiquidGlass);
         var liquid = fill.IsLiquidGlass && Platform.CanLiquidGlass;
         if (fill.IsLiquidGlass && !liquid)
             fill = Services.NotchFill.Black;

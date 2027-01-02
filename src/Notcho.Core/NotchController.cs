@@ -1118,6 +1118,8 @@ public sealed class NotchController : INotch, IDisposable
 
             default:
                 var body = this.BuildBody();
+                // Opening, not a tab changing in a panel already out.
+                var opening = this.live is not PanelView;
                 // Already open: switch in place (see PanelView.Show) - unless the display changed, when the
                 // notch has to be built again around the new camera.
                 if (this.live is PanelView open && !this.reseat)
@@ -1146,6 +1148,9 @@ public sealed class NotchController : INotch, IDisposable
                     this.typeInMenu = false;
                     WhenLoaded(asked, asked.Menu.StartTyping);
                 }
+                // The tab's rows drip in after the panel opens, when that's asked for (Settings ▸ Notch ▸ Motion).
+                if (opening && this.settings.NotchMotion == AppSettings.NotchMotionPour)
+                    MotionKit.Drip(body);
                 // A tab that wants to know once it's on screen (a fresh teleprompter goes back to where the script is).
                 if (body is IShownView shown)
                     WhenLoaded(body, shown.Shown);

@@ -107,6 +107,22 @@ sealed class SidesPage(SidesSettings settings, SideNotches sides, Notcho.Pages.S
         var rest = rests.Any(r => r.ms == settings.SideNotchRest) ? settings.SideNotchRest : SideEdge.DefaultRest;
         section.Cells.Add(ChoiceCell(l.Rest, "timer", Ui.Orange, rests, rest, v => settings.SideNotchRest = v));
 
+        // The side's look, the panel's to start with; Clear and Frosted only where the head blurs, Liquid Glass where it has it.
+        var frost = Ui.Platform.CanFrost;
+        var liquid = Ui.Platform.CanLiquidGlass;
+        var looks = new List<(string, string)> { ("", l.LookPanel), (nameof(NotchFillKind.Black), l.LookSolid) };
+        if (frost)
+        {
+            looks.Add((nameof(NotchFillKind.Clear), l.LookClear));
+            looks.Add((nameof(NotchFillKind.Glass), l.LookFrosted));
+        }
+        looks.Add((nameof(NotchFillKind.Smoke), l.LookSmoke));
+        looks.Add((nameof(NotchFillKind.Paper), l.LookPaper));
+        if (liquid)
+            looks.Add((nameof(NotchFillKind.LiquidGlass), l.LookLiquid));
+        var look = looks.Any(x => x.Item1 == settings.SideNotchLook) ? settings.SideNotchLook : "";
+        section.Cells.Add(ChoiceCell(l.Look, "paintbrush.fill", Ui.Pink, looks, look, v => settings.SideNotchLook = v));
+
         // Where the lip sits, the same on every display it's on; kept per display, so a new one starts centred.
         var picked = this.Picked(displays);
         List<(double, string)> places = [(Places[0], l.Top), (Places[1], l.Middle), (Places[2], l.Bottom)];

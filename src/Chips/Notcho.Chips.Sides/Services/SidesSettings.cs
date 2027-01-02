@@ -1,3 +1,4 @@
+using Notcho.Views;
 using System.Globalization;
 using Notcho.Chips;
 using Notcho.Platform;
@@ -136,6 +137,31 @@ public sealed class SidesSettings : ChipSettings
         var kept = this.SideNotchShelves.Where(s => !s.StartsWith(prefix, StringComparison.Ordinal));
         this.SideNotchShelves = (shelfId.Length == 0 ? kept : kept.Append(prefix + shelfId)).ToList();
     }
+
+    /// <summary>
+    /// The sides' look: empty for the open panel's, else a <see cref="NotchFillKind"/>'s name (Black, Clear, Glass, Smoke,
+    /// Paper, LiquidGlass), each with its own tint. Synced: a look fits any computer, and one it can't paint is painted as
+    /// <see cref="NotchFill.For"/> says.
+    /// </summary>
+    public string SideNotchLook
+    {
+        get => this.Text(nameof(this.SideNotchLook)) ?? "";
+        set => this.Set(nameof(this.SideNotchLook), value);
+    }
+
+    /// <summary>The fill the sides are painted with (see <see cref="SideNotchLook"/>).</summary>
+    public NotchFill Look => Enum.TryParse<NotchFillKind>(this.SideNotchLook, out var kind)
+        ? kind switch
+        {
+            NotchFillKind.Black => NotchFill.Black,
+            NotchFillKind.Clear => NotchFill.SeeThrough,
+            NotchFillKind.Glass => NotchFill.Frosted,
+            NotchFillKind.Smoke => NotchFill.Smoked,
+            NotchFillKind.Paper => NotchFill.PaperFill,
+            NotchFillKind.LiquidGlass => NotchFill.Liquid,
+            _ => Ui.OpenFill
+        }
+        : Ui.OpenFill;
 
     /// <summary>The shortcut that opens or folds the left side; empty for none.</summary>
     public string SideNotchLeftKey

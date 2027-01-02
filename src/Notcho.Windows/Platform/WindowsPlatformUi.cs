@@ -28,6 +28,14 @@ sealed class WindowsPlatformUi : IPlatformUi
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern bool SetWindowDisplayAffinity(IntPtr window, uint affinity);
 
+    /// <summary>SPI_GETCLIENTAREAANIMATION: Settings ▸ Accessibility ▸ Visual effects ▸ Animation effects.</summary>
+    const uint SpiGetClientAreaAnimation = 0x1042;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
+    static extern bool SystemParametersInfo(uint action, uint param, out int value, uint winIni);
+
+    public bool PrefersReducedMotion => SystemParametersInfo(SpiGetClientAreaAnimation, 0, out var on, 0) && on == 0;
+
     /// <summary>The notch's window takes the keyboard while a box in it may be typed in, and gives it back after: see <see cref="PanelKeyboard"/>.</summary>
     public bool CanTypeInPanel => true;
 

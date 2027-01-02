@@ -90,6 +90,8 @@ public sealed class SideNotches : IChipLifecycle
     DateTimeOffset? leftAt;
     bool held;
     bool watchingEscape;
+    /// <summary>Counts foldings, so one finishing after the side opened again leaves its window alone.</summary>
+    int folding;
 
     /// <param name="presentation">Presentation mode, where a chip gives one: no side while it's on.</param>
     /// <param name="guide">Tells Get started when a side has been opened at the edge.</param>
@@ -220,7 +222,7 @@ public sealed class SideNotches : IChipLifecycle
             else if (this.windows != null)
                 this.DrawLips(this.windows.PointerPosition);
         }
-        else if (key is nameof(SidesSettings.SideNotchEdges) or nameof(SidesSettings.SideNotchDisplays) or nameof(SidesSettings.SideNotchPlaces) or nameof(SidesSettings.SideNotchLip))
+        else if (key is nameof(SidesSettings.SideNotchEdges) or nameof(SidesSettings.SideNotchDisplays) or nameof(SidesSettings.SideNotchPlaces) or nameof(SidesSettings.SideNotchLip) or nameof(SidesSettings.SideNotchLook))
             this.Relayout(readDisplays: false);
     }
 
@@ -353,7 +355,7 @@ public sealed class SideNotches : IChipLifecycle
         if (swells.Count == this.drawn.Count && swells.All(kv => this.drawn.TryGetValue(kv.Key, out var was) && was == kv.Value))
             return;
         this.drawn = swells;
-        var colour = Ui.OpenFill.Top;
+        var colour = LipColour(this.settings.Look);
         this.windows.ShowLips(pills
             .Select(p => new SideLip(
                 p.Key,
@@ -408,13 +410,14 @@ public sealed class SideNotches : IChipLifecycle
         Usage.Action("sides.open", ("from", from), ("side", spot.Side.ToString()), ("shelf", shelf?.Id ?? "none"));
         if (from == "rest")
             this.guide?.Mark(OpenedStep);
-        this.Show(spot, half, shelf);
+        this.Show(spot, half, shelf, pour: true);
         this.WatchEscape(true);
         this.Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>The shelf made for the side and slid out beside its lip, in the side's one window.</summary>
-    void Show(SideSpot spot, SideHalf half, ISideShelf? shelf)
+    /// <param name="pour">It's opening, not being made again: it pours out of its lip (see <see cref="SideMotion"/>).</param>
+    void Show(SideSpot spot, SideHalf half, ISideShelf? shelf, bool pour = false)
     {
         if (this.windows == null)
             return;
@@ -429,6 +432,9 @@ public sealed class SideNotches : IChipLifecycle
         this.held = false;
         this.drawn = [];
         var content = this.Card(spot.Side, shelf, frame);
+        this.folding++;
+        if (pour)
+            this.Pour(content, spot.Side, Math.Clamp(((span.From + span.To) / 2 - frame.Y) / frame.Height, 0, 1));
         if (this.window == null || this.page == null)
         {
             this.page = new ContentPage { BackgroundColor = Colors.Transparent, Padding = 0, SafeAreaEdges = SafeAreaEdges.None, Content = content };
@@ -508,7 +514,7 @@ public sealed class SideNotches : IChipLifecycle
                 Children = { header.At(row: 0), body.At(row: 1) }
             }
         };
-        Ui.Paint(card, Ui.OpenFill);
+        Ui.Paint(card, this.settings.Look);
         Breadcrumbs.Named(card, "sides.shelf");
         return card;
     }
@@ -529,15 +535,86 @@ public sealed class SideNotches : IChipLifecycle
         this.Tick(false);
         this.body = null;
         open.Shelf?.Closed();
-        if (this.window != null && this.windows != null && this.window.Handler?.PlatformView != null)
-            this.windows.SetVisible(this.window, false);
-        // The shelf's view is let go of: it's made again for the next opening.
-        if (this.page != null)
-            this.page.Content = null;
+        this.FoldAway();
         this.drawn = [];
         if (this.windows != null)
             this.DrawLips(this.windows.PointerPosition);
         this.Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// The card pours out of its lip: tall first from the lip's height, then out from the edge, its rows dripping in after,
+    /// all from <see cref="SideMotion"/>, set for each frame only while it moves. At once where the system asks for less motion.
+    /// </summary>
+    void Pour(View card, NotchSide side, double anchorY)
+    {
+        if (Ui.Platform.PrefersReducedMotion)
+            return;
+        card.AnchorX = side == NotchSide.Left ? 0 : 1;
+        card.AnchorY = anchorY;
+        var rows = MotionKit.Rows(this.body);
+        var whole = SideMotion.Rows.TotalMilliseconds;
+        var open = SideMotion.Open.TotalMilliseconds;
+        void Set(double v)
+        {
+            var frame = SideMotion.At(v * whole / open);
+            card.ScaleY = frame.Height;
+            card.ScaleX = frame.Width;
+            card.Opacity = frame.Opacity;
+            for (var i = 0; i < rows.Count; i++)
+            {
+                var row = SideMotion.Row(v, i);
+                rows[i].Opacity = row.Opacity;
+                rows[i].TranslationY = -row.Offset;
+            }
+        }
+        Set(0);
+        new Animation(Set, 0, 1).Commit(card, MotionName, 16, (uint)whole, Easing.Linear, (_, _) => Set(1));
+    }
+
+    /// <summary>
+    /// The open card folds back into its lip, the pour backwards, and then the window hides and the shelf's view is let go of
+    /// (it's made again for the next opening); at once where the system asks for less motion. A side opened again meanwhile
+    /// keeps its window.
+    /// </summary>
+    void FoldAway()
+    {
+        var token = ++this.folding;
+        void Hide()
+        {
+            if (token != this.folding || this.open != null)
+                return;
+            if (this.window != null && this.windows != null && this.window.Handler?.PlatformView != null)
+                this.windows.SetVisible(this.window, false);
+            if (this.page != null)
+                this.page.Content = null;
+        }
+        if (this.page?.Content is not View card || Ui.Platform.PrefersReducedMotion || this.window?.Handler?.PlatformView == null)
+        {
+            Hide();
+            return;
+        }
+        card.AbortAnimation(MotionName);
+        new Animation(v =>
+        {
+            var frame = SideMotion.Folding(v);
+            card.ScaleY = frame.Height;
+            card.ScaleX = frame.Width;
+            card.Opacity = frame.Opacity;
+        }, 0, 1).Commit(card, MotionName, 16, (uint)SideMotion.Fold.TotalMilliseconds, Easing.Linear, (_, _) => Hide());
+    }
+
+    const string MotionName = "sides.motion";
+
+    /// <summary>
+    /// The lip's colour in the side's look: a solid's own colour, and a glass's tint made solid (a lip is too thin to see
+    /// through), its darkest a raised grey so it's seen on a dark desktop.
+    /// </summary>
+    static Color LipColour(NotchFill look)
+    {
+        var painted = look.For(Ui.Platform.CanFrost, Ui.Platform.CanLiquidGlass);
+        var colour = painted.Kind is NotchFillKind.Glass or NotchFillKind.LiquidGlass ? painted.From.WithAlpha(1) : painted.Top.WithAlpha(1);
+        return colour.GetLuminosity() < 0.1f ? Ui.Raised : colour;
     }
 
     /// <summary>What the open side holds changed: it's made again where it is.</summary>

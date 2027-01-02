@@ -297,6 +297,20 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.PanelListFolded), value);
     }
 
+    /// <summary>
+    /// How the open panel comes: <c>Slide</c>, the notch's window growing into the panel as it always has, or <c>Pour</c>, the
+    /// same with the tab's rows dripping in after it (<see cref="Notcho.Platform.SideMotion.Row"/>), as a side's do. Neither
+    /// moves while the system asks for less motion. Stored by name: never renamed.
+    /// </summary>
+    public string NotchMotion
+    {
+        get => this.Text(nameof(this.NotchMotion)) ?? NotchMotionSlide;
+        set => this.Set(nameof(this.NotchMotion), value);
+    }
+
+    public const string NotchMotionSlide = "Slide";
+    public const string NotchMotionPour = "Pour";
+
     /// <summary>The open panel's bar (the search, the star, the pin and Settings) goes along its bottom, rather than its top.</summary>
     public bool PanelBarAtBottom
     {

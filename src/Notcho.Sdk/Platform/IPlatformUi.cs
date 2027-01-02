@@ -35,6 +35,13 @@ public interface IPlatformUi
     /// </summary>
     bool CanLiquidGlass => false;
 
+    /// <summary>
+    /// The person asked the system for less motion (Reduce Motion on a Mac, animations off in Windows): what Notcho moves on
+    /// its own (a side pouring out, the panel's rows dripping in) is shown at once instead. Asked each time, as it's changed
+    /// in the system's settings while Notcho runs.
+    /// </summary>
+    bool PrefersReducedMotion => false;
+
     /// <summary>The width, in points, of <paramref name="text"/> in the system font as the platform draws it.</summary>
     double TextWidth(string text, double fontSize, bool bold);
 

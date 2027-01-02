@@ -309,6 +309,9 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
             }
         }
         section.Cells.Add(ChoiceCell(this.l.PanelBar, "magnifyingglass", Ui.Blue, [(false, this.l.PanelBarTop), (true, this.l.PanelBarBottom)], settings.PanelBarAtBottom, v => settings.PanelBarAtBottom = v));
+        var motion = ChoiceCell(this.l.NotchMotion, "drop.fill", Ui.Teal, [(AppSettings.NotchMotionSlide, this.l.NotchMotionSlide), (AppSettings.NotchMotionPour, this.l.NotchMotionPour)],
+            settings.NotchMotion == AppSettings.NotchMotionPour ? AppSettings.NotchMotionPour : AppSettings.NotchMotionSlide, v => settings.NotchMotion = v);
+        section.Cells.Add(motion);
         var menu = Switch(this.l.MenuButton, "square.grid.3x3", Ui.Yellow, settings.NotchMenuButton, v => settings.NotchMenuButton = v);
         menu.Description = this.l.MenuButtonNote;
         section.Cells.Add(menu);
@@ -407,20 +410,22 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
             Save(fill = fill.From == Colors.Black ? NotchFill.Black : new NotchFill(NotchFillKind.Color, fill.From, fill.From));
         var (fromCell, showFromColor) = this.ColorCell(this.l.FillColour, fill.From, c => Save(Current() with { From = c }));
         var (toCell, showToColor) = this.ColorCell(this.l.FillBottom, fill.To, c => Save(Current() with { To = c }));
-        var showFrom = Optional(fromCell, fill.Kind != NotchFillKind.Black);
+        var showFrom = Optional(fromCell, fill.Kind is not (NotchFillKind.Black or NotchFillKind.Paper));
         var showTo = Optional(toCell, fill.Kind == NotchFillKind.Gradient);
         void ShowRows(NotchFill shown)
         {
-            fromCell.Title = shown.Kind switch { NotchFillKind.Gradient => this.l.FillTop, NotchFillKind.Glass or NotchFillKind.LiquidGlass => this.l.FillTint, _ => this.l.FillColour };
+            fromCell.Title = shown.Kind switch { NotchFillKind.Gradient => this.l.FillTop, NotchFillKind.Glass or NotchFillKind.LiquidGlass or NotchFillKind.Clear or NotchFillKind.Smoke => this.l.FillTint, _ => this.l.FillColour };
             showFromColor(shown.From);
             showToColor(shown.To);
-            showFrom(shown.Kind != NotchFillKind.Black);
+            showFrom(shown.Kind is not (NotchFillKind.Black or NotchFillKind.Paper));
             showTo(shown.Kind == NotchFillKind.Gradient);
         }
         ShowRows(fill);
 
         section.Cells.Add(ChoiceCell(this.l.FillStyle, "paintbrush.fill", Ui.Pink,
-            [(NotchFillKind.Black, this.l.FillBlack), (NotchFillKind.Color, this.l.FillColour), (NotchFillKind.Gradient, this.l.FillGradient), .. (canFrost ? [(NotchFillKind.Glass, this.l.FillFrostedGlass)] : Array.Empty<(NotchFillKind, string)>()), .. (canLiquid ? [(NotchFillKind.LiquidGlass, this.l.FillLiquidGlass)] : Array.Empty<(NotchFillKind, string)>())],
+            [(NotchFillKind.Black, this.l.FillBlack), (NotchFillKind.Color, this.l.FillColour), (NotchFillKind.Gradient, this.l.FillGradient), .. (canFrost ? [(NotchFillKind.Glass, this.l.FillFrostedGlass)] : Array.Empty<(NotchFillKind, string)>()), .. (canLiquid ? [(NotchFillKind.LiquidGlass, this.l.FillLiquidGlass)] : Array.Empty<(NotchFillKind, string)>()),
+                // Clear needs a blur to be seen through; Smoke and Paper are painted on every head (see NotchFill.For).
+                .. (canFrost ? [(NotchFillKind.Clear, this.l.FillClear)] : Array.Empty<(NotchFillKind, string)>()), (NotchFillKind.Smoke, this.l.FillSmoke), (NotchFillKind.Paper, this.l.FillPaper)],
             fill.Kind,
             kind =>
             {
@@ -445,8 +450,15 @@ sealed partial class CoreSettingsPage : ChipSettingsPage
     static NotchFill Switched(NotchFill from, NotchFillKind kind) => from.IsLiquidGlass
         // Out of Liquid Glass, its tint carries on as the frosted glass's would.
         ? Switched(@from with { Kind = NotchFillKind.Glass }, kind)
+        : from.Kind is NotchFillKind.Clear or NotchFillKind.Smoke or NotchFillKind.Paper && kind is not (NotchFillKind.Clear or NotchFillKind.Smoke or NotchFillKind.Paper)
+        // Out of the looks, as if from black: their tints are their own.
+        ? Switched(NotchFill.Black, kind)
         : (from.Kind, kind) switch
     {
+        // The looks start from their own tint.
+        (_, NotchFillKind.Clear) => NotchFill.SeeThrough,
+        (_, NotchFillKind.Smoke) => NotchFill.Smoked,
+        (_, NotchFillKind.Paper) => NotchFill.PaperFill,
         (_, NotchFillKind.Black) => NotchFill.Black,
         // Liquid Glass keeps a glass's tint, and starts from none (black) otherwise.
         (NotchFillKind.Glass, NotchFillKind.LiquidGlass) => new NotchFill(kind, from.From, from.From),

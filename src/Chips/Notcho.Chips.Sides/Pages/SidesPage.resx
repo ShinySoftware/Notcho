@@ -128,4 +128,31 @@
     <value>Nothing (one shelf)</value>
     <comment>The bottom half holds nothing: the edge holds one shelf</comment>
   </data>
+  <data name="Look" xml:space="preserve">
+    <value>Look</value>
+    <comment>The side notches' look</comment>
+  </data>
+  <data name="LookPanel" xml:space="preserve">
+    <value>As the panel</value>
+    <comment>The side's look follows the open panel's</comment>
+  </data>
+  <data name="LookSolid" xml:space="preserve">
+    <value>Solid</value>
+  </data>
+  <data name="LookClear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="LookFrosted" xml:space="preserve">
+    <value>Frosted</value>
+  </data>
+  <data name="LookSmoke" xml:space="preserve">
+    <value>Smoke</value>
+  </data>
+  <data name="LookPaper" xml:space="preserve">
+    <value>Paper</value>
+  </data>
+  <data name="LookLiquid" xml:space="preserve">
+    <value>Liquid Glass</value>
+    <comment>Apple's name for the material: not translated</comment>
+  </data>
 </root>

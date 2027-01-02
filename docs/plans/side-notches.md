@@ -159,6 +159,17 @@ what lays out on its own. Left for later: a file dropped on the lip shelving it 
 Phase 0), and the tray's drop targets in a side (a drop on the shelf's window isn't heard, as the notch's is). Tested:
 `SideHalfTests`; the rest is views, untried on a screen.
 
+**Phase 3 is built**: Clear, Smoke and Paper as fill kinds every surface's look can be (the closed notch, the panel and the
+plate in Settings, with Liquid Glass, Frosted and Solid as they were), the sides' own look, `SideMotion` (the pour, the fold
+and the rows, tested) for the sides, and the panel's Pour in Settings ▸ Notch. Decided: Paper is its warm dark only, a
+gradient like card under a lamp; the light cream by day with serif titles needs every view's text colour to follow the
+fill, which is white everywhere now, so it's left for when the looks reach the text (a gap, on every head). Clear's text
+shadow is the same: not yet. The panel's motion is Slide (the notch window's own morph, as it was) or Pour (that and the
+rows dripping in), not a third "none": the morph is the head's and can't be left out from here. The desktop widgets keep
+the panel's look rather than one of their own, which would be a setting more for little; the plate already has its own.
+Windows' Mica and Acrylic stay as the shelf's backdrop on Windows (the plate's already), not offered as a look. Untried on
+a screen, all of it.
+
 **Decided on the way**, where the words above were open or didn't fit the code:
 
 - The sides are a chip of their own (`src/Chips/Notcho.Chips.Sides`), not Core's as the plate is: a chip gets its
