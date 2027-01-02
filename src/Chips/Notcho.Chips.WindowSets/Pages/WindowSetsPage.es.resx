@@ -46,4 +46,34 @@
   <data name="DeleteFormat" xml:space="preserve">
     <value>Eliminar {0}</value>
   </data>
+  <data name="Joined" xml:space="preserve">
+    <value>Ventanas unidas</value>
+  </data>
+  <data name="JoinedFooter" xml:space="preserve">
+    <value>Arrastra una ventana por su título sobre el título de otra, mantenla un momento y suelta: quedan unidas, una junto a otra o como elijas. Mueve o cambia el tamaño de una y las demás la siguen; minimiza una y se van todas. Un conjunto guardado las mantiene unidas.</value>
+  </data>
+  <data name="JoinDragged" xml:space="preserve">
+    <value>Unir una ventana soltada sobre otra</value>
+  </data>
+  <data name="Arrange" xml:space="preserve">
+    <value>Disponerlas</value>
+  </data>
+  <data name="LayoutColumns" xml:space="preserve">
+    <value>Una junto a otra</value>
+  </data>
+  <data name="LayoutGrid" xml:space="preserve">
+    <value>Cuadrícula</value>
+  </data>
+  <data name="LayoutMainStack" xml:space="preserve">
+    <value>Principal y pila</value>
+  </data>
+  <data name="LayoutBento" xml:space="preserve">
+    <value>Bento</value>
+  </data>
+  <data name="ArrangeAgainFormat" xml:space="preserve">
+    <value>Disponer de nuevo: {0}</value>
+  </data>
+  <data name="LetGoFormat" xml:space="preserve">
+    <value>Separar: {0}</value>
+  </data>
 </root>

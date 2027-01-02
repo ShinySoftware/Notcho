@@ -6,16 +6,17 @@ namespace Notcho.Services;
 /// <summary>A window as a set keeps it: its app (by where it is on disk, and its name), which of that app's windows it was, and its frame.</summary>
 /// <param name="Index">Its place among its app's windows when the set was saved, front to back.</param>
 /// <param name="Frame">In the head's units, as <see cref="IWindowSnapper"/> has them: points on a Mac, pixels on Windows.</param>
-public sealed record SetWindow(string App, string? AppPath, int Index, Rect Frame);
+/// <param name="Joined">Which of the set's joined groups it was in, or -1 for none: opened again, they're joined again.</param>
+public sealed record SetWindow(string App, string? AppPath, int Index, Rect Frame, int Joined = -1);
 
 /// <summary>A saved set of windows, by the name it was given.</summary>
 public sealed record WindowSet(string Name, IReadOnlyList<SetWindow> Windows);
 
 /// <summary>What opening a set does: the windows to move where they were, and the apps to open first.</summary>
-/// <param name="Moves">Each open window and the frame it goes to.</param>
+/// <param name="Moves">Each open window, the frame it goes to, and the joined group it was in (-1 for none).</param>
 /// <param name="Missing">The set's windows with no window open for them now.</param>
 /// <param name="Launch">The apps to open for those (each once, by path), as they aren't running or have too few windows.</param>
-public sealed record WindowSetPlan(IReadOnlyList<(SnapWindow Window, Rect Frame)> Moves, IReadOnlyList<SetWindow> Missing, IReadOnlyList<string> Launch);
+public sealed record WindowSetPlan(IReadOnlyList<(SnapWindow Window, Rect Frame, int Joined)> Moves, IReadOnlyList<SetWindow> Missing, IReadOnlyList<string> Launch);
 
 /// <summary>
 /// The rules of window sets, with no windows or clock: how a set is written and read, which open window is which of a set's,
@@ -32,8 +33,9 @@ public static class WindowSetRules
     /// <summary>An app's windows by where it is on disk when known, else by its name.</summary>
     static string AppKey(string app, string? path) => path is { Length: > 0 } ? "p:" + path : "n:" + app;
 
-    /// <summary>What's open, as a set: each window with its place among its app's.</summary>
-    public static WindowSet Capture(string name, IReadOnlyList<SnapWindow> open)
+    /// <summary>What's open, as a set: each window with its place among its app's, and which joined group it's in.</summary>
+    /// <param name="joined">A window's joined group by its id, or -1; none joined without it.</param>
+    public static WindowSet Capture(string name, IReadOnlyList<SnapWindow> open, Func<string, int>? joined = null)
     {
         var counts = new Dictionary<string, int>();
         var windows = new List<SetWindow>();
@@ -42,7 +44,7 @@ public static class WindowSetRules
             var key = AppKey(window.App, window.AppPath);
             counts.TryGetValue(key, out var index);
             counts[key] = index + 1;
-            windows.Add(new SetWindow(window.App, window.AppPath, index, window.Frame));
+            windows.Add(new SetWindow(window.App, window.AppPath, index, window.Frame, joined?.Invoke(window.Id) ?? -1));
         }
         return new WindowSet(name, windows);
     }
@@ -54,13 +56,13 @@ public static class WindowSetRules
     public static WindowSetPlan Plan(WindowSet set, IReadOnlyList<SnapWindow> open)
     {
         var byApp = open.GroupBy(w => AppKey(w.App, w.AppPath)).ToDictionary(g => g.Key, g => g.ToList());
-        var moves = new List<(SnapWindow, Rect)>();
+        var moves = new List<(SnapWindow, Rect, int)>();
         var missing = new List<SetWindow>();
         foreach (var saved in set.Windows)
         {
             var key = AppKey(saved.App, saved.AppPath);
             if (byApp.TryGetValue(key, out var windows) && saved.Index < windows.Count)
-                moves.Add((windows[saved.Index], saved.Frame));
+                moves.Add((windows[saved.Index], saved.Frame, saved.Joined));
             else
                 missing.Add(saved);
         }
@@ -89,13 +91,15 @@ public static class WindowSetRules
         return candidate;
     }
 
-    // A set is a line: its name, a tab, then each window as app|path|index|x|y|w|h with ';' between. The names and paths are
-    // escaped so they can hold any of those.
+    // A set is a line: its name, a tab, then each window as app|path|index|x|y|w|h with ';' between, and |joined after them
+    // for a window that was joined (an older line has none, and reads as not joined). The names and paths are escaped so
+    // they can hold any of those.
 
     public static string Write(WindowSet set)
         => Escape(set.Name) + "\t" + String.Join(";", set.Windows.Select(w => String.Join("|",
             Escape(w.App), Escape(w.AppPath ?? ""), w.Index.ToString(CultureInfo.InvariantCulture),
-            N(w.Frame.X), N(w.Frame.Y), N(w.Frame.Width), N(w.Frame.Height))));
+            N(w.Frame.X), N(w.Frame.Y), N(w.Frame.Width), N(w.Frame.Height))
+            + (w.Joined >= 0 ? "|" + w.Joined.ToString(CultureInfo.InvariantCulture) : "")));
 
     /// <summary>A set read back; null for a line that isn't one (a newer Notcho's, a damaged one).</summary>
     public static WindowSet? Read(string line)
@@ -113,7 +117,8 @@ public static class WindowSetRules
                 && D(f[3]) is { } x && D(f[4]) is { } y && D(f[5]) is { } w && D(f[6]) is { } h && w > 0 && h > 0)
             {
                 var path = Unescape(f[1]);
-                windows.Add(new SetWindow(Unescape(f[0]), path.Length > 0 ? path : null, Math.Max(0, index), new Rect(x, y, w, h)));
+                var joined = f.Length >= 8 && Int32.TryParse(f[7], NumberStyles.Integer, CultureInfo.InvariantCulture, out var group) ? group : -1;
+                windows.Add(new SetWindow(Unescape(f[0]), path.Length > 0 ? path : null, Math.Max(0, index), new Rect(x, y, w, h), joined));
             }
         }
         return new WindowSet(Unescape(line[..tab]), windows);

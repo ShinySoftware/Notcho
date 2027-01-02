@@ -68,7 +68,8 @@ static partial class X11Desktop
         return right > left && bottom > top ? new Rect(left, top, right - left, bottom - top) : frame;
     }
 
-    static IntPtr Connection()
+    /// <summary>Notcho's own connection to the X server, for questions about other windows; zero without one.</summary>
+    public static IntPtr Connection()
     {
         if (connection == IntPtr.Zero)
             connection = global::Notcho.Linux.Xlib.XOpenDisplay(null);
@@ -118,7 +119,7 @@ static partial class X11Desktop
     }
 
     /// <summary>A property of 32-bit items (an atom list, a window), read as the C longs Xlib hands them in; null without it.</summary>
-    static long[]? Longs(IntPtr display, ulong window, string property)
+    public static long[]? Longs(IntPtr display, ulong window, string property)
     {
         var atom = XInternAtom(display, property, false);
         var status = XGetWindowProperty(display, window, atom, 0, 64, false, 0, out _, out var format, out var count, out _, out var data);
@@ -186,6 +187,88 @@ static partial class X11Desktop
         XChangeProperty(h.Display, h.Window, type, XaAtom, 32, PropModeReplace, [(long)kind], 1);
         global::Notcho.Linux.Xlib.XFlush(h.Display);
     }
+
+    /// <summary>An atom by its name.</summary>
+    public static ulong Atom(IntPtr display, string name) => XInternAtom(display, name, false);
+
+    /// <summary>A text property (<c>_NET_WM_NAME</c>'s UTF-8, <c>WM_CLASS</c>'s two strings), its parts split at the nulls.</summary>
+    public static string[] Texts(IntPtr display, ulong window, string property)
+    {
+        var atom = XInternAtom(display, property, false);
+        var status = XGetWindowProperty(display, window, atom, 0, 1024, false, 0, out _, out var format, out var count, out _, out var data);
+        if (status != 0 || data == IntPtr.Zero)
+            return [];
+        try
+        {
+            if (format != 8 || count == 0)
+                return [];
+            var bytes = new byte[(int)count];
+            Marshal.Copy(data, bytes, 0, bytes.Length);
+            return System.Text.Encoding.UTF8.GetString(bytes).Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        }
+        finally
+        {
+            global::Notcho.Linux.Xlib.XFree(data);
+        }
+    }
+
+    /// <summary>A window's place on the desktop and its size, in the X server's pixels, without its frame.</summary>
+    public static (int X, int Y, int Width, int Height)? Geometry(IntPtr display, ulong window)
+    {
+        var root = global::Notcho.Linux.Xlib.XDefaultRootWindow(display);
+        if (XGetGeometry(display, window, out _, out _, out _, out var width, out var height, out _, out _) == 0)
+            return null;
+        XTranslateCoordinates(display, window, root, 0, 0, out var x, out var y, out _);
+        return (x, y, (int)width, (int)height);
+    }
+
+    /// <summary>An EWMH request to the window manager about a window, sent to the root as a pager or taskbar sends it.</summary>
+    public static void Ask(IntPtr display, ulong window, string type, long l0, long l1 = 0, long l2 = 0, long l3 = 0, long l4 = 0)
+    {
+        var root = global::Notcho.Linux.Xlib.XDefaultRootWindow(display);
+        var e = new ClientMessage
+        {
+            Type = 33,
+            SendEvent = 1,
+            Display = display,
+            Window = window,
+            MessageType = XInternAtom(display, type, false),
+            Format = 32,
+            L0 = l0,
+            L1 = l1,
+            L2 = l2,
+            L3 = l3,
+            L4 = l4
+        };
+        XSendEvent(display, root, 0, (1L << 20) | (1L << 19), ref e);
+        global::Notcho.Linux.Xlib.XFlush(display);
+    }
+
+    /// <summary>XClientMessageEvent on LP64: five longs of data after the header, padded to an XEvent.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    struct ClientMessage
+    {
+        public int Type;
+        public ulong Serial;
+        public int SendEvent;
+        public IntPtr Display;
+        public ulong Window;
+        public ulong MessageType;
+        public int Format;
+        public long L0;
+        public long L1;
+        public long L2;
+        public long L3;
+        public long L4;
+        // XSendEvent copies a whole XEvent (24 longs): without these it reads past the end of the struct.
+        public long Pad0, Pad1, Pad2, Pad3, Pad4, Pad5, Pad6, Pad7, Pad8, Pad9, Pad10;
+    }
+
+    [LibraryImport(Xlib)]
+    private static partial int XSendEvent(IntPtr display, ulong window, int propagate, long mask, ref ClientMessage e);
+
+    [LibraryImport(Xlib)]
+    private static partial int XGetGeometry(IntPtr display, ulong drawable, out ulong root, out int x, out int y, out uint width, out uint height, out uint border, out uint depth);
 
     [LibraryImport(Xlib)]
     private static partial int XQueryPointer(IntPtr display, ulong window, out ulong root, out ulong child, out int rootX, out int rootY, out int winX, out int winY, out uint mask);

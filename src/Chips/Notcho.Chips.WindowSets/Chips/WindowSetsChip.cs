@@ -7,9 +7,10 @@ using Notcho.Views;
 namespace Notcho.Chips;
 
 /// <summary>
-/// Window sets: what's open saved by a name and put back, its apps opened where they've quit. Opened from a side (its shelf),
-/// the Deck or Settings ▸ Window sets. Through Snap's head service, so a Mac and Windows; none under Wayland, which lets no app
-/// move another's windows.
+/// Window sets: what's open saved by a name and put back, its apps opened where they've quit, opened from a side (its shelf),
+/// the Deck or Settings ▸ Window sets; and joined windows, which move, resize and minimise together. Through the head's
+/// <see cref="Platform.IAppWindows"/>: a Mac, Windows and Linux under X11; none under Wayland, which lets no app move another's
+/// windows.
 /// </summary>
 public sealed class WindowSetsChip : NotchoChip
 {
@@ -20,6 +21,8 @@ public sealed class WindowSetsChip : NotchoChip
         chip.Services.AddWindowSetsChipServices();
         chip.Services.AddStronglyTypedLocalizations();
         chip.Settings<WindowSetsSettings>();
+        chip.Lifecycle<JoinedWindows>();
+        chip.AiTools<WindowSetsAiTools>();
         chip.SettingsPage<WindowSetsPage>();
         chip.SideShelf<WindowSetsShelf>();
         chip.DeckActions<WindowSetsDeckActions>();
@@ -31,9 +34,13 @@ sealed class WindowSetsDeckActions : IDeckActionSource
 {
     readonly IReadOnlyList<DeckAction> actions;
 
-    public WindowSetsDeckActions(WindowSetsService sets, WindowSetsChipLocalized l)
+    public WindowSetsDeckActions(WindowSetsService sets, JoinedWindows joined, WindowSetsChipLocalized l)
     {
         sets.Changed += (_, _) => this.Changed?.Invoke(this, EventArgs.Empty);
+        DeckParameter layout = new("layout", l.Layout, DeckParameterKind.Choice)
+        {
+            Choices = () => [new DeckChoice("", l.NextLayout), .. Enum.GetValues<Platform.JoinLayout>().Select(j => new DeckChoice(j.ToString(), WindowSetsPage.LayoutName(j, l.LayoutColumns, l.LayoutGrid, l.LayoutMainStack, l.LayoutBento)))]
+        };
         DeckParameter set = new("set", l.Set, DeckParameterKind.Choice)
         {
             Choices = () => sets.Sets.Select(s => new DeckChoice(s.Name, s.Name)).ToList()
@@ -53,6 +60,20 @@ sealed class WindowSetsDeckActions : IDeckActionSource
                 Available = () => sets.IsSupported,
                 Run = (_, _) => DeckKit.Done(() => sets.Save(WindowSetRules.NextName(sets.Sets, n => l.SetFormat(n)))),
                 Describe = _ => l.SaveOpen
+            },
+            new DeckAction
+            {
+                Id = "windowsets.arrange", Name = l.ArrangeJoined, Group = l.WindowSets, Look = DeckKit.Look("expand", null, DeckKit.Green),
+                Parameters = [layout], Available = () => joined.IsSupported,
+                Run = (k, _) => DeckKit.Done(() => joined.Rearrange(layout: k.Parameter("layout") is { Length: > 0 } name ? JoinedWindows.ReadLayout(name) : null)),
+                Describe = _ => l.ArrangeJoined
+            },
+            new DeckAction
+            {
+                Id = "windowsets.unjoin", Name = l.Unjoin, Group = l.WindowSets, Look = DeckKit.Look("collapse", null, DeckKit.Green),
+                Available = () => joined.IsSupported,
+                Run = (_, _) => DeckKit.Done(() => joined.LetGo()),
+                Describe = _ => l.Unjoin
             }
         ];
     }

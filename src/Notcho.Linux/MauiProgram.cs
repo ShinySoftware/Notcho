@@ -68,6 +68,8 @@ public static class MauiProgram
             builder.Services.AddSingleton<ISideWindows, LinuxSideWindows>();
             // The plate's window too: placed, kept above or just above the desktop, and a band kept clear with struts.
             builder.Services.AddSingleton<IPlateWindows, LinuxPlateWindows>();
+            // Other apps' windows for window sets, through EWMH (there's no Snap on Linux).
+            builder.Services.AddSingleton<IAppWindows, LinuxAppWindows>();
         }
         // Keys watched anywhere (Dictation's push to talk, Capture's key, the Assistant's voice) and text typed into the app
         // in front: XRecord and XTest on X11, the desktop portal's GlobalShortcuts and RemoteDesktop under Wayland. Only

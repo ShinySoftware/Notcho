@@ -58,6 +58,18 @@ public sealed class WindowSetTests
     }
 
     [Fact]
+    public void JoinedWindowsAreKeptJoinedAndAnOlderLineReadsAsNone()
+    {
+        var set = WindowSetRules.Capture("Joined", [W("1", "Mail", "/A/Mail.app", 0), W("2", "Code", "/A/Code.app", 600), W("3", "Notes", null, 900)], id => id == "3" ? -1 : 0);
+        var back = WindowSetRules.Read(WindowSetRules.Write(set))!;
+        Assert.Equal([0, 0, -1], back.Windows.Select(w => w.Joined).ToList());
+        var plan = WindowSetRules.Plan(back, [W("9", "Code", "/A/Code.app", 10), W("8", "Mail", "/A/Mail.app", 20)]);
+        Assert.Equal([0, 0], plan.Moves.Select(m => m.Joined).ToList());
+        var older = WindowSetRules.Read("Old\tMail|%2FA%2FMail.app|0|0|0|800|600")!;
+        Assert.Equal(-1, older.Windows[0].Joined);
+    }
+
+    [Fact]
     public void NamesAreNeverTwice()
     {
         var sets = new[] { new WindowSet("Set 1", []), new WindowSet("Work", []) };

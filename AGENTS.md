@@ -182,8 +182,8 @@ here is a gap nobody wrote down: add it.
   reserves nothing there (Reason).
 - **Side notches under Wayland** (`ISideWindows`): Reason, with the other overlays. On X11 they're `LinuxSideWindows`.
 - **Snap on Linux** (`IWindowSnapper`): Gap on X11, Reason under Wayland.
-- **Window sets on Linux** (`IWindowSnapper.Windows`): Gap on X11 with Snap, Reason under Wayland.
-- **Joined windows, dropping into any folder, quick edits on a file, readings over the menu bar's icons and a Dock app's
+- **Window sets and joined windows under Wayland** (`IAppWindows`): Reason, as Snap's. On X11 they're `LinuxAppWindows`.
+- **Dropping into any folder, quick edits on a file, readings over the menu bar's icons and a Dock app's
   windows** (the side notches plan's Beyond the edges): Gap, on the heads the plan gives each. Not built yet.
 - **Decorations falling and celebrations on Linux** (`CanFall`, `CanCelebrate`): Reason. Without a compositor every piece
   would mean redrawing the screen.
@@ -303,14 +303,29 @@ here is a gap nobody wrote down: add it.
 - Chip `windowsets` (no tab), Settings page `WindowSets` (group Screen), side shelf `windowsets`, deck keys `windowsets.open`
   (a `set` parameter, the set's name) and `windowsets.save`, `Usage` `windowsets.save`, `.open` (with `from`: side, deck,
   settings; counts only), `.replace`, `.delete`; never a set's name, an app or a title.
-- A set is what's open (`IWindowSnapper.Windows()`, Snap's head service, front to back, each with `SnapWindow.AppPath`: a
-  Mac's bundle, a Windows program's .exe) saved as each window's app, its place among that app's windows, and its frame in
-  the head's units. Opening moves each open window to its one's frame, then opens the apps that have none through the
+- A set is what's open (the head's `IAppWindows`, SDK: `MacAppWindows` and `WindowsAppWindows` over Snap's
+  `IWindowSnapper`, `LinuxAppWindows` on X11 through EWMH's client list and `_NET_MOVERESIZE_WINDOW`, front to back, each
+  with `SnapWindow.AppPath`: a Mac's bundle, a Windows program's .exe, a Linux process's executable) saved as each window's
+  app, its place among that app's windows, its frame in the head's units, and which joined group it was in. Opening moves each open window to its one's frame, then opens the apps that have none through the
   head's `IAppLauncher` (by path, once each) and places their windows as they come, for ten seconds. All of it is
   `WindowSetRules` (tested: written as a line with its names and paths escaped, matched by path before name, names made
   unique). `WindowSets` is a `MachineKey`: frames fit this computer's displays. Minimised windows and those on another
-  Space or virtual desktop aren't saved. It needs what Snap needs (Accessibility on a Mac); none on Linux (no
-  `IWindowSnapper`).
+  Space or virtual desktop aren't saved. It needs what Snap needs (Accessibility on a Mac); none under Wayland.
+- **Joined windows** (`JoinedWindows`, a lifecycle; `WindowSetsJoin`, off to start with, and `WindowSetsJoinLayout`, a
+  `JoinLayout` by name, never renamed): a window dragged by its title onto another's title band, held there
+  `JoinRules.JoinHold` and let go, joins it (and its set), and the set is arranged in the room it had (columns, a grid, a
+  main window and a stack, a bento). Moving one moves the others as much; resizing one moves the edges that met its edges,
+  so shared edges stay shared (`JoinRules.Follow`); one minimised takes the set, one brought back brings them; one gone for
+  two seconds leaves. It's heard by looking at the windows (`IAppWindows.Windows()`, the pointer and the button) on the
+  main thread's timer only while joining is on or something's joined, every 250 ms and every 50 ms while the button's
+  held, never by the system's window events, so every head is the same code; what Notcho moved is told from what the
+  person moved by the frame it put it at. Joins last while Notcho runs, kept only in a saved set, which joins them again as
+  it opens them. Deck keys `windowsets.arrange` (a `layout`, empty for the next) and `windowsets.unjoin`, for the set the
+  window in front is in; Settings ▸ Window sets has the switch, the layout and each set joined now. All its arithmetic is
+  `JoinRules` (SDK, tested), the rest `JoinedWindowsTests` over a pretend desktop. `Usage` `windowsets.join` (the count,
+  the layout), `.arrange`, `.unjoin`, `.minimize`.
+- **The Assistant's tools** (`WindowSetsAiTools`, source `windowsets`): `windowsets_list` (each set's name and apps) and,
+  with writing on, `windowsets_open` through `WindowSetsService.OpenAsync` (`from` `assistant`). Saving is left to the person.
 
 ## Assistant (AI chat)
 

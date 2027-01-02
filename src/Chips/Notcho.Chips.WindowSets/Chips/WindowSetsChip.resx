@@ -20,4 +20,28 @@
   <data name="SetFormat" xml:space="preserve">
     <value>Set {0}</value>
   </data>
+  <data name="Layout" xml:space="preserve">
+    <value>Arrangement</value>
+  </data>
+  <data name="NextLayout" xml:space="preserve">
+    <value>The next one</value>
+  </data>
+  <data name="LayoutColumns" xml:space="preserve">
+    <value>Side by side</value>
+  </data>
+  <data name="LayoutGrid" xml:space="preserve">
+    <value>Grid</value>
+  </data>
+  <data name="LayoutMainStack" xml:space="preserve">
+    <value>Main and a stack</value>
+  </data>
+  <data name="LayoutBento" xml:space="preserve">
+    <value>Bento</value>
+  </data>
+  <data name="ArrangeJoined" xml:space="preserve">
+    <value>Arrange joined windows</value>
+  </data>
+  <data name="Unjoin" xml:space="preserve">
+    <value>Let go of joined windows</value>
+  </data>
 </root>

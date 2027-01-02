@@ -19,4 +19,28 @@
   <data name="SetFormat" xml:space="preserve">
     <value>Ensemble {0}</value>
   </data>
+  <data name="Layout" xml:space="preserve">
+    <value>Disposition</value>
+  </data>
+  <data name="NextLayout" xml:space="preserve">
+    <value>La suivante</value>
+  </data>
+  <data name="LayoutColumns" xml:space="preserve">
+    <value>Côte à côte</value>
+  </data>
+  <data name="LayoutGrid" xml:space="preserve">
+    <value>Grille</value>
+  </data>
+  <data name="LayoutMainStack" xml:space="preserve">
+    <value>Principale et pile</value>
+  </data>
+  <data name="LayoutBento" xml:space="preserve">
+    <value>Bento</value>
+  </data>
+  <data name="ArrangeJoined" xml:space="preserve">
+    <value>Disposer les fenêtres jointes</value>
+  </data>
+  <data name="Unjoin" xml:space="preserve">
+    <value>Séparer les fenêtres jointes</value>
+  </data>
 </root>

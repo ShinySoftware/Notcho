@@ -239,6 +239,28 @@ sealed class MacWindowSnapper : IWindowSnapper
         return OnScreen().Where(w => w.Pid != me && w.Layer == 0).Select(w => ToSnap(w) with { AppPath = PathOf(w.Pid) }).ToList();
     }
 
+    /// <summary>The window is minimised to the Dock, asked of its Accessibility element (kept from when it was listed).</summary>
+    internal static bool IsMinimized(SnapWindow window)
+    {
+        if (window.Handle is not AxWindow ax)
+            return false;
+        var element = ax.Element();
+        return element != IntPtr.Zero && Flag(element, Minimized);
+    }
+
+    /// <summary>Minimises a window to the Dock, or brings it back, through its Accessibility element.</summary>
+    internal static bool SetMinimized(SnapWindow window, bool minimized)
+    {
+        if (window.Handle is not AxWindow ax)
+            return false;
+        var element = ax.Element();
+        if (element == IntPtr.Zero)
+            return false;
+        // An NSNumber made from a bool is a CFBoolean, toll-free.
+        using var value = NSNumber.FromBoolean(minimized);
+        return AXUIElementSetAttributeValue(element, Minimized.Handle, value.Handle) == 0;
+    }
+
     /// <summary>A window as Snap knows it: its number for an id, with a handle that finds its Accessibility element when moved.</summary>
     static SnapWindow ToSnap(CgWindow window)
         => new(window.Number.ToString(), window.App, ToRect(window.Bounds)) { Handle = new AxWindow(window.Pid, window.Bounds) };
