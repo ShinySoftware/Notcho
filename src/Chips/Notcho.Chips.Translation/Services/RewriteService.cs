@@ -32,7 +32,7 @@ public sealed class RewriteService(
         if (!this.selection.IsTrusted)
             throw new InvalidOperationException(l.NeedsAccess);
         var chat = chats.FirstOrDefault(c => c.IsReady) ?? throw new InvalidOperationException(l.NoService);
-        var picked = this.selection.Read();
+        var picked = await this.selection.ReadAsync(ct);
         if (string.IsNullOrWhiteSpace(picked))
             throw new InvalidOperationException(l.NothingPicked);
         if (picked.Length > RewriteRules.MostText)
@@ -50,7 +50,7 @@ public sealed class RewriteService(
                 ct);
             var rewritten = RewriteRules.ReadAnswer(response.Text, picked) ?? throw new InvalidOperationException(l.NoAnswer);
             // The person may have moved on while the model wrote: only what they picked is ever replaced.
-            if (this.selection.Read() == picked)
+            if (await this.selection.ReadAsync(ct) == picked)
                 await this.inserter.InsertAsync(rewritten, InsertMethod.Paste, restoreClipboard: true);
             else
                 this.inserter.Copy(rewritten);

@@ -255,13 +255,12 @@ here is a gap nobody wrote down: add it.
   panel's search, Tasks, the poll editor and the rest ask in the quick entry popup. X11 (XWayland, the default) has it.
 - **The keyboard's light on Windows** (`IKeyboardLight`, the `media.keylight` dial): Reason. Windows has no API for it;
   each maker's keyboard has a tool of its own.
-- **Night Shift on Windows and Linux** (`INightShift`, `display.nightshift`): Reason on Windows, whose Night light has no
-  setting an app may change (as Focus); Gap on Linux, where GNOME's and KDE's night lights each have a setting of their own.
-- **Back to the last app on Windows and Linux** (`IAppSwitcher`, `snap.lastapp`): Reason on Windows, which brings another
-  app forward only for the one in front or the one given the last input, which a phone's key or a slide never is (never
-  rounded); Gap on Linux under X11 (EWMH's `_NET_ACTIVE_WINDOW`, as a pager asks), Reason under Wayland.
-- **Rewriting the selection on Windows and Linux** (`ISelectedText`, `translation.rewrite`): Gap. UI Automation's
-  TextPattern and AT-SPI's Text both give the selection; only the Mac's is built.
+- **Night Shift on Windows, and on Linux desktops without GNOME's settings daemon** (`INightShift`, `display.nightshift`):
+  Reason. Windows' Night light has no setting an app may change (as Focus); KDE and the rest keep a night light of their
+  own, or none, behind no shared setting.
+- **Back to the last app on Windows, and on Linux under Wayland** (`IAppSwitcher`, `snap.lastapp`): Reason. Windows brings
+  another app forward only for the one in front or the one given the last input, which a phone's key or a slide never is
+  (never rounded); Wayland (XWayland included) says nothing of other apps' windows.
 - **Magic Mouse gestures on Windows** (`ITouchSource.ReadsMagicMouse`): Reason. Windows' Magic Mouse driver hands an
   app scrolls, never the fingers on its back.
 - **Trackpad gestures on Linux** (`ITouchSource`): Reason. Under Wayland no app is given a touchpad's fingers (libinput
@@ -837,6 +836,10 @@ here is a gap nobody wrote down: add it.
   once, before it watches (`AppSettings.PressesMoved`), by `Order` then chip id, the first to claim a key keeping it
   (Dictation first). `PressesTests.EveryKeySetting_IsCarriedOver` fails when a chip adds a key setting without one: a
   new key is a binding from the start, never a setting.
+- **Nothing is bound for the person**: a chip suggests no key of its own (only what it had is carried over), and nothing
+  binds `minutes.record`, which only a person's own press starts; a key, button or gesture they bound is their press.
+  `Usage` and breadcrumbs carry an action's id and the trigger's kind, never a parameter's value or the key. A slide over
+  the quick buttons' bar was left out on purpose.
 - The head's `IGlobalKey.Describe(owner, words)` says what a binding does where the desktop shows it (the portal's
   dialog under Wayland); the feedback library's `key/<owner>` usage leaves `Press.` owners to `deck/<id>`.
 
@@ -883,10 +886,16 @@ here is a gap nobody wrote down: add it.
   `CBBlueLightClient`, lit while it's on), back to the last app Snap's `snap.lastapp` (`IAppSwitcher`: `MacAppSwitcher`,
   the workspace's activation news with Notcho never counted, and `NSRunningApplication.activate`, never a posted ⌘Tab),
   and the next display is Snap's own `snap.layout` with `NextDisplay`. CoreBrightness is private, looked up by name at
-  run time: where a class isn't there, the action isn't offered.
+  run time (`objc_getClass`, never `Class.GetHandle` of a constant, which a release build links directly): where a class
+  isn't there, the action isn't offered. On Linux, Night Shift is GNOME's Night Light (`LinuxNightShift`, GSettings'
+  `night-light-enabled`, only once its schema is found, as GSettings ends the process for a missing one), and the last app
+  is EWMH's `_NET_ACTIVE_WINDOW` looked at twice a second in an X11 session and asked for as a pager does
+  (`LinuxAppSwitcher`).
 - **Rewriting the selection** (`translation.rewrite`, the Translation chip's, a `style` of `Concise` or `Professional`,
   stored by name) reads what's picked through the system's accessibility (`ISelectedText`: `MacSelectedText`, the focused
-  control's `AXSelectedText`, never a secure field, nothing while Secure Keyboard Entry is on), never by copying it, sends
+  control's `AXSelectedText`, nothing while Secure Keyboard Entry is on; `WindowsSelectedText`, UI Automation's focused
+  element's TextPattern selection through the vtables on an MTA thread within 2 s; `LinuxSelectedText`, AT-SPI's focused
+  object under each app's active window and its Text selection; never a password field), never by copying it, sends
   it to the Assistant's service (`IAiChat`) with `RewriteRules` (tested: the text is never a request, the answer read as
   the text alone, ending as the original did, at most `MostText`), and pastes the answer over it through `ITextInserter`
   with the clipboard put back, only while the same text is still picked; else the answer is left on the clipboard. Only

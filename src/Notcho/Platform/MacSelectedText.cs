@@ -23,7 +23,9 @@ sealed class MacSelectedText : ISelectedText
 
     public bool IsTrusted => AXIsProcessTrusted();
 
-    public string? Read()
+    public Task<string?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(this.Read());
+
+    string? Read()
     {
         if (!AXIsProcessTrusted() || IsSecureEventInputEnabled())
             return null;
