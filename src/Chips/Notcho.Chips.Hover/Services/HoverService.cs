@@ -95,6 +95,9 @@ public sealed partial class HoverService : IChipLifecycle
     /// <summary>The head has the icons and a window to show beside them.</summary>
     public bool IsSupported => this.icons != null && this.windows != null;
 
+    /// <summary>The head reads the menu bar's icons and the Dock; without them only dropping into folders is offered.</summary>
+    public bool HasMenuBarAndDock => this.icons?.HasMenuBarAndDock == true;
+
     /// <summary>Accessibility is allowed.</summary>
     public bool IsTrusted => this.icons?.IsTrusted == true;
 
@@ -126,8 +129,10 @@ public sealed partial class HoverService : IChipLifecycle
 
     void Follow()
     {
-        var on = this.started && (this.settings.HoverMenuBar || this.settings.HoverDock || this.settings.HoverFolders);
-        this.WatchDrags(on && (this.settings.HoverDock || this.settings.HoverFolders));
+        // Without the menu bar and the Dock (Windows), their switches mean nothing, whatever they say.
+        var bars = this.HasMenuBarAndDock;
+        var on = this.started && ((bars && (this.settings.HoverMenuBar || this.settings.HoverDock)) || this.settings.HoverFolders);
+        this.WatchDrags(on && ((bars && this.settings.HoverDock) || this.settings.HoverFolders));
         if (!on)
         {
             this.timer?.Stop();

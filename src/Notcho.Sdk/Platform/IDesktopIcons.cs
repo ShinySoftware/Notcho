@@ -26,13 +26,17 @@ public sealed record DockWindow(string Title, bool IsMinimized)
 /// <summary>
 /// The system's own icons on the desktop, found through Accessibility (a Mac's alone: <c>MacDesktopIcons</c>): the menu
 /// bar's battery, sound, clock, Wi-Fi and Now Playing, and the Dock's apps, with an app's windows and a way to bring one
-/// forward or to hand it files; and the folder a Finder window under the pointer shows. Windows' taskbar shows an app's windows itself and Linux's docks are the desktop's own, so
-/// neither has one (Reasons in AGENTS.md).
+/// forward or to hand it files; and the folder a file manager's window under the pointer shows. Windows' taskbar shows an
+/// app's windows itself, so Windows' (<c>WindowsDesktopIcons</c>) has only the folder; Linux's docks and file managers are
+/// the desktop's own, so it has none (Reasons in AGENTS.md).
 /// </summary>
 public interface IDesktopIcons
 {
     /// <summary>Accessibility is allowed (the same switch Snap and the menu bar need).</summary>
     bool IsTrusted { get; }
+
+    /// <summary>The menu bar's icons and the Dock are read here, so Settings offers resting on them; a head without them has the folders alone.</summary>
+    bool HasMenuBarAndDock => true;
 
     /// <summary>Asks for Accessibility, and opens where it's allowed.</summary>
     void RequestTrust();

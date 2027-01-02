@@ -188,12 +188,12 @@ here is a gap nobody wrote down: add it.
 - **Side notches under Wayland** (`ISideWindows`): Reason, with the other overlays. On X11 they're `LinuxSideWindows`.
 - **Snap on Linux** (`IWindowSnapper`): Gap on X11, Reason under Wayland.
 - **Window sets and joined windows under Wayland** (`IAppWindows`): Reason, as Snap's. On X11 they're `LinuxAppWindows`.
-- **Dropping into any folder on Windows** (`IDesktopIcons.FolderAt`, `IFileDrag`): Gap. It needs another app's drag seen
-  in progress (no `IFileDrag` there yet) and Explorer's folder under the pointer (the shell's windows, as quick edits reads
-  their selection). **On Linux**: Reason. No file manager there says what's under the pointer.
+- **Dropping into any folder on Linux** (`IDesktopIcons.FolderAt`): Reason. No file manager there says what's under the
+  pointer.
 - **Quick edits on Linux** (`IFileSelection`): Reason. No file manager there says what's picked in it.
-- **Readings over the menu bar's icons and a Dock app's windows on Windows and Linux** (`IDesktopIcons`): Reason. They're
-  the Mac's menu bar and Dock: Windows' taskbar shows an app's windows itself, and Linux's docks are the desktop's own.
+- **Readings over the menu bar's icons and a Dock app's windows on Windows and Linux** (`IDesktopIcons`,
+  `HasMenuBarAndDock`): Reason. They're the Mac's menu bar and Dock: Windows' taskbar shows an app's windows itself, and
+  Linux's docks are the desktop's own. Windows' `WindowsDesktopIcons` has only the folder under the pointer.
 - **Decorations falling and celebrations on Linux** (`CanFall`, `CanCelebrate`): Reason. Without a compositor every piece
   would mean redrawing the screen.
 - **An AirPlay device's sound on Windows** (`WindowsAirPlayWindow`): Reason. A mirroring device sends AAC-ELD, which no
@@ -208,9 +208,10 @@ here is a gap nobody wrote down: add it.
 - **The on-device model on Windows and Linux** (`IOnDeviceModel`): Reason. It's macOS's FoundationModels; neither system
   has a model that comes with it for every computer.
 - **Share's photo library on Windows and Linux** (`IPhotoLibrary`): Reason. Windows has no public photo library, Linux none.
-- **Files dragged over the edge in Keyboard and Mouse, and files carried to a side's lip opening it, on Windows and Linux**
-  (`IFileDrag`): Gap. Windows can see an OLE drag in progress; only the Mac's is built. A drop on a side opened otherwise
-  is taken everywhere.
+- **Files dragged over the edge in Keyboard and Mouse, files carried to a side's lip opening it, and dropping into any
+  folder, on Linux** (`IFileDrag`): Gap on X11 (an XDND drag's source owns `XdndSelection`, which any client may ask for
+  as `text/uri-list`), Reason under Wayland, which shows a drag's data only to the window it's over. A drop on a side
+  opened otherwise is taken everywhere.
 - **The person's own hands taking a Linux computer back under Wayland, and Next from home** (`IInputCapture.WatchOwnInput`,
   `StartsOnlyAtEdges`): Reason. Wayland shows no app another's input, and the InputCapture portal captures only once the
   pointer is pushed against a barrier.
@@ -335,7 +336,8 @@ here is a gap nobody wrote down: add it.
   `hover.reading` (the kind), `hover.dock` (the count, `from`: rest, drag), `hover.bring`, `hover.drop`, `hover.folders`,
   `hover.folders.drop` (counts moved and copied, the row's kind), `hover.folders.failed`; never an app, a title, a folder
   or a file. `HoverMenuBar`, `HoverDock` and `HoverFolders` are off to start with; `HoverFolderLast` is a `MachineKey`.
-- **The head's part is `IDesktopIcons`** (SDK; `MacDesktopIcons` only, through Accessibility, as Snap is): Control Center's
+- **The head's part is `IDesktopIcons`** (SDK; `MacDesktopIcons` through Accessibility, as Snap is, and Windows'
+  `WindowsDesktopIcons` with only the folder, so its Settings page offers only the folders): Control Center's
   status items by their identifiers (`HoverRules.MenuBarKind`: only `com.apple.menuextra.*`), the Dock's application items
   (title, app, running), an app's `AXWindows` (minimised ones too), `AXRaise`, and files opened with the app through the
   workspace. The little window is the side notches' (`ISideWindows.Configure`), so it never takes the keyboard.
@@ -347,9 +349,10 @@ here is a gap nobody wrote down: add it.
   files let go on it opened with the app. It stays while the pointer is on the icon, the window or between them
   (`HoverRules.Keeps`) and folds 300 ms after. Nothing while presentation mode is on. The arithmetic is `HoverRules`
   (tested), the words `HoverReadingTests`.
-- **Dropping into any folder** (`HoverService.Folders.cs`): files carried and held still (`HoverRest`) over a Finder window
-  or the desktop ask the head for its folder once (`IDesktopIcons.FolderAt`: the element under the pointer through
-  Accessibility, its window matched by frame among the Finder's windows and their targets through Apple events), and the
+- **Dropping into any folder** (`HoverService.Folders.cs`): files carried and held still (`HoverRest`) over a file manager's
+  window or the desktop ask the head for its folder once (`IDesktopIcons.FolderAt`: the element under the pointer through
+  Accessibility, its window matched by frame among the Finder's windows and their targets through Apple events; on
+  Windows the window under the pointer matched among the shell's windows, the tab showing, its view's folder), and the
   folders window opens beside the pointer: Here, where this kind of file went last (`HoverFolderLast`, by extension), the
   folders inside by name (hidden ones left out, at most `FolderDrop.MostInside`) and a new folder. Held still on one while
   still dragging opens its folders; let go on a row and the files go there (the row by the drop's place in the window),
@@ -1328,12 +1331,19 @@ The design, so it isn't redone:
   Clipboard chip's own switch is on for (`ClipboardFeatureId`): it has every copy already.
 - **Files dragged over the edge** (`KvmSendDraggedFiles`, on to start with): as the pointer crosses, home asks the head's
   `IFileDrag` (SDK; `MacFileDrag`, the drag pasteboard while the button's held and changed since the last mouse down;
-  none on Windows or Linux yet) on the main thread, calls the drag off there (Escape, with Notcho's mark, which the
+  `WindowsFileDrag`, below; none on Linux yet) on the main thread, calls the drag off there (Escape, with Notcho's mark, which the
   capture passes through), sends a `Files` frame after `Enter`, and sends the files through `IComputerFiles` (SDK; the
   tray chip's `DropComputerFiles`, Notcho Drop found by the pairing's certificate, so a paired computer with Drop on takes
   them without asking, into its tray). The guest pops the tray open (`KvmNotch`, `PopOpen("Tray")`) when files from the
   computer that sent `Files` land (`KvmGuest.Landed`, within `FilesFor`). The guest never presses the drag's button: it
   went down at home before the crossing and its up stays there (`CapturedButtons`). Never a reference to the Tray chip.
+- **Another app's drag on Windows** (`WindowsFileDrag`): OLE tells only a drop target what's dragged, so while it's
+  watched a thread of its own (an OLE apartment) looks at the button every 30 ms, and once a press has moved past the
+  system's drag distance a 96-pixel window painted at 1 in 255 (a drop target) follows the pointer for at most 1.5 s. The
+  drag's next move enters it, `DragEnter` reads CF_HDROP and refuses, and it goes at once, so the drag carries on where it
+  was going; each press is looked at once and its files kept until the button comes up. Never a hook: nothing is taken
+  from the drag, and a click never reaches the window (the app dragging holds the button). Cancel is Escape with
+  `PostedMark`, which OLE's drag loop ends on.
 - **Units**: each side's own (`SnapDisplay` frames: points on a Mac, pixels on Windows), with `UnitsPerPoint` on the
   channel's `screens` message; moves travel in points. Placing is kept in points, so it's the same at either end; the
   other side keeps the mirror (`KvmPlacement.Mirror`, sent as `place`). `KvmPlaces`, `KvmSwaps` and `KvmLocked` are
