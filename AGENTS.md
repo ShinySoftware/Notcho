@@ -285,7 +285,11 @@ here is a gap nobody wrote down: add it.
   lip's span (30% of the usable height within 80 to 220 points, never over half, where it was put, inside its stretch),
   the swelling by distance alone in steps, when the pointer is at the edge, the halves, the shelf's frame and when the
   pointer keeps it out. A rest opens once it's lasted `SideNotchRest` without a mouse button (a button held there is a
-  window dragged to Snap's half), and the edge then waits for the pointer to leave before another counts.
+  window dragged to Snap's half), and the edge then waits for the pointer to leave before another counts. A rest counts
+  only beside the lip's span (`SpanSlack`, 24 points past either end), as a maximised window's scroll bar is at the right
+  edge; the lip ignores the mouse and isn't dragged (Settings places it). A Dock that hides on a side could come out on
+  any display, so that edge has no side anywhere; a taskbar on a side takes that edge of its display, or every display's
+  when it hides.
 - **The head's part is `ISideWindows`** (SDK): the displays, the pointer and its buttons, full screen, the lips and the
   shelf's window. `MacSideWindows` (a non-activating `NSPanel` per lip that ignores the mouse, one `CALayer` pill set with
   actions off; the shelf a borderless MAUI window, both just under the Dock's level) and `WindowsSideWindows` (a layered
@@ -312,6 +316,17 @@ here is a gap nobody wrote down: add it.
 - **Peeks** (`SidePeeks`, SDK): a feature asks for its shelf by id (`Peek`) without knowing the sides; the side holding it
   slides out on the pointer's display first, only while none is out, and folds after `SidePeeks.For` (3 s) unless the
   pointer comes onto it. Never while presenting (no sides then).
+- **Sharing an edge**, decided so it isn't asked again:
+  - **The plate and a side on one edge** both stay: the plate reveals as the pointer reaches its band, a side opens on a
+    rest at its lip (or by a key), so they don't take each other's pointer. Whoever wants both places the lip
+    (`SideNotchPlaces`: top, middle or bottom) away from where the plate is shown; neither moves for the other.
+  - **Keyboard and Mouse beyond an edge** has that edge: a push crosses before a rest could count, and the side there is
+    opened by the key at the edge, its shortcut or its Deck key, never by a rest. Settings ▸ Sides says so under At the
+    edge.
+  - **Landed and the Capture tab's latest shots** both stay, over one list of files (`CaptureShelf`): the tab's few latest
+    with their actions, for what was just taken, and Landed the shelf of everything, by day, beside the work.
+  - **Landed's peek** is the side itself sliding out for a moment (`SidePeeks`), the new file at the top, rather than a
+    picture on the lip; and Space shows a file big on the shelf rather than in Quick Look, so every head has it.
 - **What a side holds is an `ISideShelf`** (SDK, `chip.SideShelf<T>()`, id lower case and never renamed), or one of an
   `ISideShelfSource`'s (`chip.SideShelves<T>()`, registered by it alone, never `[Singleton]` as well), picked per edge
   (`SideNotchShelves`: `side|id`, and `side.Bottom|id` for a second in the lip's bottom half, which splits it into two pills
@@ -340,6 +355,8 @@ here is a gap nobody wrote down: add it.
   moves; the open panel's rows drip in by the same rule with `NotchMotion` Pour (Settings ▸ Notch ▸ Motion, Slide to
   start with: the notch's own morph alone), through `MotionKit.Drip`. Nothing moves where the system asks for less motion
   (`IPlatformUi.PrefersReducedMotion`: Reduce Motion on a Mac, animation effects off on Windows, GTK's animations off on Linux).
+  The panel's motion is Slide or Pour, never none (the morph is the head's own); the desktop widgets keep the panel's look;
+  Windows' Mica and Acrylic stay the shelf's backdrop there, not a look of their own.
 - **Landed** (Capture's, `LandedShelf`, `LandedService`, `LandedRules`, tested): the capture folder's screenshots and
   recordings (in a folder of the person's that holds other things, the Desktop or the home folder, only those named as the
   system names captures) and Notcho's latest, read off the main thread each time it opens; kept ones at the top
@@ -360,7 +377,8 @@ here is a gap nobody wrote down: add it.
   **Save screenshots at once** (a Mac's, `ISystemScreenshots`, `MacSystemScreenshots`) is the screenshot tool's own
   `show-thumbnail` in `com.apple.screencapture`, read as the page is made and written at once, never a setting of
   Notcho's: without the thumbnail a shot is saved straight away, so it lands (and peeks) at once. Not the shelf's
-  multiple picks, nor finding by the words in a picture: it's one file at a time, by name.
+  multiple picks, nor finding by the words in a picture: it's one file at a time, by name. Nor a Move to the Trash after
+  some days: a screenshot can't be made again, and nothing takes what can't by itself.
 
 ## Menu bar, Dock and folders (resting on the system's icons)
 
@@ -377,7 +395,8 @@ here is a gap nobody wrote down: add it.
   icons read at most every two seconds and only near an edge; a rest (`SideRest`, `HoverRest`) with no button held opens
   it, and files carried to a Dock icon count (the head's `IFileDrag`, counted). Over the menu bar a reading from what the
   heads already have (`IBatteryReader`, `IAudioControl` and `ISoundDevices`, the clock's date and ISO week, the connection
-  that reaches out, `INowPlayingService`), never fetched; over the Dock the app's windows, a click bringing one forward and
+  that reaches out, `INowPlayingService`), never fetched, and never the Wi-Fi network's name (macOS gives it only with
+  Location); over the Dock the app's windows, a click bringing one forward and
   files let go on it opened with the app. It stays while the pointer is on the icon, the window or between them
   (`HoverRules.Keeps`) and folds 300 ms after. Nothing while presentation mode is on. The arithmetic is `HoverRules`
   (tested), the words `HoverReadingTests`.
