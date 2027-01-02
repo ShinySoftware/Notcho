@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ScrollDown" xml:space="preserve">
+    <value>defile vers le bas|descends|descendre|fais defiler|page suivante</value>
+  </data>
+  <data name="ScrollUp" xml:space="preserve">
+    <value>defile vers le haut|remonte|remonter|page precedente</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>reviens en arriere|retour|page precedente dans l historique|precedent</value>
+  </data>
+  <data name="Forward" xml:space="preserve">
+    <value>avance|suivant|page suivante dans l historique</value>
+  </data>
+  <data name="NextTab" xml:space="preserve">
+    <value>onglet suivant|l onglet suivant</value>
+  </data>
+  <data name="PreviousTab" xml:space="preserve">
+    <value>onglet precedent|l onglet precedent</value>
+  </data>
+  <data name="ZoomIn" xml:space="preserve">
+    <value>zoome|zoomer|agrandis|plus grand</value>
+  </data>
+  <data name="ZoomOut" xml:space="preserve">
+    <value>dezoome|dezoomer|reduis|plus petit</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>ouvre|ouvrir|lance|lancer</value>
+  </data>
+  <data name="PressKeys" xml:space="preserve">
+    <value>appuie sur|appuyer sur|tape les touches</value>
+  </data>
+  <data name="Click" xml:space="preserve">
+    <value>clique sur|cliquer sur|clique|appuie sur|touche|choisis</value>
+  </data>
+  <data name="ModifierWords" xml:space="preserve">
+    <value>commande=cmd|cmd=cmd|controle=ctrl|ctrl=ctrl|option=alt|alt=alt|majuscule=shift|maj=shift|shift=shift|windows=meta</value>
+  </data>
+  <data name="KeyWords" xml:space="preserve">
+    <value>entree=enter|retour=enter|echap=esc|echappement=esc|tab=tab|tabulation=tab|espace=space|effacer=backspace|supprimer=backspace|gauche=left|droite=right|haut=up|bas=down</value>
+  </data>
+</root>

@@ -1,4 +1,5 @@
 using Notcho.Services.Deck;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Notcho.Chips;
 using Notcho.Platform;
@@ -69,7 +70,9 @@ public sealed class AssistantVoice : IVoiceInput
         TimeProvider time,
         ILoggerFactory logging,
         GuideMarks? guide = null,
-        IPressBindings? presses = null)
+        IPressBindings? presses = null,
+        Notcho.Screen.ScreenTalk? talk = null,
+        IServiceProvider? services = null)
     {
         this.presses = presses;
         this.guide = guide;
@@ -84,7 +87,8 @@ public sealed class AssistantVoice : IVoiceInput
         this.logger = logging.CreateLogger<AssistantVoice>();
         this.time = time;
         var player = players.FirstOrDefault();
-        this.hearing = new AssistantSpeechToText(speech);
+        // The tool sources are asked for as each phrase starts: taking them here would go round through the Deck's.
+        this.hearing = new AssistantSpeechToText(speech, talk, () => services == null ? null : talk?.EarlyPause(services.GetServices<IAiToolSource>()), time);
         this.voice = new VoiceConversation(
             this.hearing,
             new AssistantTextToSpeech(voices.FirstOrDefault(), settings, speakers),

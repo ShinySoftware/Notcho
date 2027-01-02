@@ -50,6 +50,15 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
     static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(150);
     static readonly TimeSpan SettleAfter = TimeSpan.FromMilliseconds(400);
 
+    /// <summary>The screen watched while a turn works on it: when a batch's result has settled, and whether it moved.</summary>
+    readonly ScreenLive? live;
+
+    /// <summary>The person still talking after a spoken turn started at their first pause.</summary>
+    readonly ScreenTalk? talk;
+
+    /// <summary>The short requests done at once, in the person's language.</summary>
+    readonly InstantPhrases? instant;
+
     readonly ScreenTask task;
     readonly IChatClientProvider chats;
     readonly IScreenFeed? feed;
@@ -77,8 +86,14 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
         GuideMarks? guide = null,
         IEnumerable<IRemoteInput>? inputs = null,
         IEnumerable<IInputCapture>? captures = null,
-        IEnumerable<IScreenDecor>? decor = null)
+        IEnumerable<IScreenDecor>? decor = null,
+        ScreenLive? live = null,
+        ScreenTalk? talk = null,
+        InstantPhrasesLocalized? instant = null)
     {
+        this.instant = instant == null ? null : new InstantPhrases(instant);
+        this.live = live;
+        this.talk = talk;
         this.input = inputs?.FirstOrDefault();
         this.capture = captures?.FirstOrDefault();
         this.decor = decor?.FirstOrDefault();
@@ -191,7 +206,14 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
 
     public IEnumerable<AITool> GetTools(bool write) => this.Tools(null, write);
 
-    public IEnumerable<AITool> GetTools(bool write, TurnContext turn) => this.Tools(turn, write);
+    public IEnumerable<AITool> GetTools(bool write, TurnContext turn) => this.Tools(new ScreenTurn(turn.TurnId, turn.Session, turn.QueueFollowUp), write);
+
+    /// <summary>
+    /// The tools for a caller that isn't a conversation (the MCP server): looks are ended by <paramref name="turnId"/>
+    /// through <see cref="ScreenTask.Ended"/>, pictures always go in the results, and Claude's computer actions, which
+    /// only Notcho's Claude client declares, aren't given.
+    /// </summary>
+    public IEnumerable<AITool> ToolsFor(string turnId, bool write) => this.Tools(new ScreenTurn(turnId, null, null), write).Where(t => t.Name != ComputerUseSteps.ToolName);
 
     public void TurnEnded(TurnContext turn)
     {
@@ -200,7 +222,7 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
             this.failedBatches.Clear();
     }
 
-    IEnumerable<AITool> Tools(TurnContext? turn, bool write)
+    IEnumerable<AITool> Tools(ScreenTurn? turn, bool write)
     {
         foreach (var tool in this.Writing(turn, write))
             yield return tool;
@@ -225,7 +247,7 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
     }
 
     /// <summary>The tools that change things, given only with Allow changes on for Screen and where the head can.</summary>
-    IEnumerable<AITool> Writing(TurnContext? turn, bool write)
+    IEnumerable<AITool> Writing(ScreenTurn? turn, bool write)
     {
         if (!write)
             yield break;
@@ -262,13 +284,13 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
 
     IReadOnlyList<string> Hidden => this.settings?.AssistantScreenHiddenApps ?? [];
 
-    Task<object?> LookAsync(TurnContext? turn, CancellationToken ct) => this.LookAsync(turn, null, picture: true, ct);
+    Task<object?> LookAsync(ScreenTurn? turn, CancellationToken ct) => this.LookAsync(turn, null, picture: true, ct);
 
     /// <summary>
     /// A look, as <c>screen_look</c> gives it: <paramref name="before"/> goes first (what a batch of steps did), and
     /// without <paramref name="picture"/> only the description goes back (a checker saw the picture already).
     /// </summary>
-    async Task<object?> LookAsync(TurnContext? turn, string? before, bool picture, CancellationToken ct)
+    async Task<object?> LookAsync(ScreenTurn? turn, string? before, bool picture, CancellationToken ct)
     {
         if (this.feed is not { } feed)
             return "This computer can't show you its screen.";
@@ -278,7 +300,9 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
         ScreenFrame frame;
         try
         {
-            frame = await feed.LookAsync(this.Hidden, ct).ConfigureAwait(false);
+            frame = this.live != null
+                ? await this.live.LookAsync(this.Hidden, ct).ConfigureAwait(false)
+                : await feed.LookAsync(this.Hidden, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -291,14 +315,14 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
 
         // Claude takes a picture in a tool's result; every other service has it as the next message of the turn, which
         // ends this round of tool calls so the model sees it before it goes on.
-        var follows = picture && turn != null && !this.chats.SupportsImagesInToolResults;
+        var follows = picture && turn?.FollowUp != null && !this.chats.SupportsImagesInToolResults;
         var description = (before == null ? "" : before + "\n") + ScreenLook.Describe(frame, controls, follows, picture);
         if (!picture)
             return description;
         if (!follows)
             return new AIContent[] { new TextContent(description), ScreenFrames.Frame(frame.Jpeg) };
 
-        turn!.QueueFollowUp(ScreenFrames.FollowUp(frame.Jpeg));
+        turn!.FollowUp!(ScreenFrames.FollowUp(frame.Jpeg));
         if (FunctionInvokingChatClient.CurrentContext is { } invocation)
             invocation.Terminate = true;
         return description;
@@ -325,9 +349,64 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
 
     bool IsHidden(string app) => this.Hidden.Any(h => String.Equals(h, app, StringComparison.OrdinalIgnoreCase));
 
+    // ── instant phrases ─────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// A message that's nothing but a short request the Screen does itself ("scroll down", "next tab", "open Safari",
+    /// "press command T", "click Send"), done at once without a model: through the same look, gate, highlight and steps
+    /// as <c>screen_act</c>, only with Screen on and Allow changes on for it, and keys only with Drive. Its reply, in the
+    /// person's language; null when it isn't one or can't be done here, so the message goes to the model as usual.
+    /// </summary>
+    public async Task<string?> InstantAsync(string? said, CancellationToken ct)
+    {
+        if (this.instant?.Read(said) is not { } phrase || this.settings is not { } settings)
+            return null;
+        if (!settings.ToolsOn(this) || !this.IsAvailable || !settings.AssistantToolsWrite.Contains(SourceId) || phrase.NeedsKeys && !this.Driving)
+            return null;
+        if (phrase.Kind == InstantKind.Open)
+        {
+            if (this.launcher == null)
+                return null;
+            Usage.Action("assistant.screen.instant", ("kind", "open"));
+            var opened = await this.OpenAsync(new AIFunctionArguments(new Dictionary<string, object?> { ["target"] = phrase.What }), ct).ConfigureAwait(false);
+            return opened as string is { } answer && answer.StartsWith("Opened", StringComparison.Ordinal) ? this.l.InstantOpenedFormat(phrase.What ?? "") : this.l.InstantCouldnt;
+        }
+        if (this.feed is not { Permission: CapturePermission.Granted } feed)
+            return null;
+
+        var turnId = "instant-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            var frame = this.live != null
+                ? await this.live.LookAsync(this.Hidden, ct).ConfigureAwait(false)
+                : await feed.LookAsync(this.Hidden, ct).ConfigureAwait(false);
+            if (frame.Window is { } window && this.IsHidden(window.App))
+                return null;
+            var controls = this.Controls(frame);
+            if (InstantPhrases.Steps(phrase, OperatingSystem.IsMacOS(), controls) is not { } lines)
+                return null;
+            var (steps, problem) = ScreenSteps.Parse(lines, new ScreenStepRules(this.Driving, OperatingSystem.IsMacOS()));
+            if (problem != null)
+                return null;
+            this.task.Looked(turnId, null, frame, controls);
+            var run = await this.RunBatchAsync(steps, frame, returns: true, "assistant.screen.instant", ct).ConfigureAwait(false);
+            return run.Stopped != null ? this.l.InstantCouldnt
+                : run.DryRun ? this.l.InstantDryRunFormat(String.Join(", ", lines))
+                : this.l.InstantDoneFormat(String.Join(", ", lines));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return null;
+        }
+        finally
+        {
+            this.task.Ended(turnId);
+        }
+    }
+
     // ── acting ──────────────────────────────────────────────────────────────────
 
-    async Task<object?> ActAsync(AIFunctionArguments args, TurnContext? turn, CancellationToken ct)
+    async Task<object?> ActAsync(AIFunctionArguments args, ScreenTurn? turn, CancellationToken ct)
     {
         var driving = this.Driving;
         var (steps, problem) = ScreenSteps.Parse(Lines(args, "steps"), new ScreenStepRules(driving, OperatingSystem.IsMacOS()));
@@ -339,7 +418,7 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
         if (run.Stopped is { } stopped)
             return stopped;
 
-        await Task.Delay(SettleAfter, this.task.Time, ct).ConfigureAwait(false);
+        await this.SettleAsync(ct).ConfigureAwait(false);
         var summary = run.DryRun
             ? $"Dry run: nothing was done. The {run.Done.Count} steps were shown on the screen where they'd act."
             : $"Done: {String.Join("; ", run.Done)}." + this.Left(run.Drive, frame);
@@ -390,6 +469,20 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
                     timing?.SetTag("outcome", "person");
                     return new BatchRun(done, drive, dryRun, Report(done, $"Stopped before step {index + 1}: the user started using the keyboard or mouse, and they come first. " +
                         "Don't carry on unless they ask you to."));
+                }
+                // A spoken turn started at the person's first pause: nothing but moving about happens while they're still
+                // talking, and what they say after the start is a change of course.
+                if (this.talk is { } talk && !OnlyMoves(step))
+                {
+                    if (talk.IsTalking)
+                        this.task.Acting(this.l.Listening);
+                    await talk.WaitQuietAsync(stop.Token).ConfigureAwait(false);
+                    if (talk.TakeMore() is { } more)
+                    {
+                        timing?.SetTag("outcome", "changed");
+                        return new BatchRun(done, drive, dryRun, Report(done, $"Stopped before step {index + 1}: the user went on talking after you started, and said \"{more}\". " +
+                            "Nothing more was done. Plan again with everything they said."));
+                    }
                 }
                 var element = step.Element == null ? null : this.task.Element(step.Element);
                 if (step.Element != null && element == null)
@@ -454,7 +547,7 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
     /// One of the computer use toolset's actions (<see cref="ComputerUseSteps"/>): once one action of a reply has failed,
     /// the rest of that reply's answer <see cref="ComputerUseSteps.NotExecuted"/>, as the toolset asks, without running.
     /// </summary>
-    async Task<object?> ComputerAsync(AIFunctionArguments args, TurnContext? turn, CancellationToken ct)
+    async Task<object?> ComputerAsync(AIFunctionArguments args, ScreenTurn? turn, CancellationToken ct)
     {
         var batch = Text(args, ComputerUseSteps.BatchArgument) ?? "";
         lock (this.failing)
@@ -471,7 +564,7 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
         return result;
     }
 
-    async Task<object?> ComputerCoreAsync(string action, AIFunctionArguments args, TurnContext? turn, CancellationToken ct)
+    async Task<object?> ComputerCoreAsync(string action, AIFunctionArguments args, ScreenTurn? turn, CancellationToken ct)
     {
         if (!this.Driving)
             return "Error: using the mouse and keyboard is switched off. The user can switch on Use the mouse and keyboard in Settings ▸ Assistant ▸ Screen.";
@@ -495,8 +588,32 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
         var run = await this.RunBatchAsync(call.Steps, frame, returns: false, "assistant.screen.computer", ct).ConfigureAwait(false);
         if (run.Stopped is { } stopped)
             return "Error: " + stopped;
-        return run.DryRun ? "OK. Dry run: it was shown on the screen and not done." : "OK";
+        if (run.DryRun)
+            return "OK. Dry run: it was shown on the screen and not done.";
+        // What the action did, when the screen moved since the model's last picture: a screenshot it needn't ask for.
+        if (this.live is { IsWatching: true } live && this.chats.SupportsImagesInToolResults)
+        {
+            await this.SettleAsync(ct).ConfigureAwait(false);
+            if (live.ChangedSinceSeen && await this.LookAsync(turn, "OK. The screen changed; here it is now.", picture: true, ct).ConfigureAwait(false) is AIContent[] after)
+                return after;
+        }
+        return "OK";
     }
+
+    /// <summary>
+    /// Waits for what a batch did to show: until the live look finds the screen still (at most
+    /// <see cref="ScreenLive.LongestSettle"/>), or a moment without it.
+    /// </summary>
+    Task SettleAsync(CancellationToken ct) => this.live is { IsWatching: true } live
+        ? live.SettleAsync(SettleAfter, ct)
+        : Task.Delay(SettleAfter, this.task.Time, ct);
+
+    /// <summary>
+    /// Steps that only move about (the focus, scrolling, showing, a menu, the pointer hovering, a wait): they go ahead while
+    /// the person is still talking, as nothing they'd change their mind about is done.
+    /// </summary>
+    static bool OnlyMoves(ScreenStep step) => step.Kind is ScreenStepKind.Focus or ScreenStepKind.Scroll or ScreenStepKind.ScrollAt
+        or ScreenStepKind.Show or ScreenStepKind.Menu or ScreenStepKind.Hover or ScreenStepKind.Wait;
 
     /// <summary>Where the pointer is now, in the latest picture's pixels; null where the head can't say.</summary>
     DrawPoint? PointerInPicture(ScreenFrame frame)
@@ -630,14 +747,16 @@ sealed class ScreenTools : IAiToolSource, ITurnAiToolSource, IDisposable
     /// yes, and the answering service is told so without the picture, so it isn't sent a picture it doesn't need; no, or
     /// no answer, and it has the picture to see for itself.
     /// </summary>
-    async Task<object?> CheckedLookAsync(TurnContext? turn, string summary, IReadOnlyList<ScreenStep> steps, string? goal, CancellationToken ct)
+    async Task<object?> CheckedLookAsync(ScreenTurn? turn, string summary, IReadOnlyList<ScreenStep> steps, string? goal, CancellationToken ct)
     {
         if (this.checker == null || this.settings?.AssistantScreenDryRun == true || this.feed == null || !this.checker.IsSetUp)
             return await this.LookAsync(turn, summary, picture: true, ct).ConfigureAwait(false);
         ScreenFrame frame;
         try
         {
-            frame = await this.feed.LookAsync(this.Hidden, ct).ConfigureAwait(false);
+            frame = this.live != null
+                ? await this.live.LookAsync(this.Hidden, ct).ConfigureAwait(false)
+                : await this.feed.LookAsync(this.Hidden, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -959,3 +1078,9 @@ sealed class ScreenDrivePermission(IEnumerable<IRemoteInput> inputs, ScreenTools
         return Task.CompletedTask;
     }
 }
+
+/// <summary>
+/// What a look or a batch knows of who asked: the turn's id (what ends the look), the conversation (what Stop
+/// interrupts) and where a picture goes as the turn's next message when the service takes none in a tool's result.
+/// </summary>
+sealed record ScreenTurn(string TurnId, IAiSession? Session, Action<AiInput>? FollowUp);

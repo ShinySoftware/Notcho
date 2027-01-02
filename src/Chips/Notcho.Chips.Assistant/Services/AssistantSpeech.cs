@@ -1,4 +1,5 @@
 using Shiny;
+using Notcho.Screen;
 using Shiny.Speech;
 
 namespace Notcho.Services;
@@ -9,9 +10,15 @@ namespace Notcho.Services;
 /// captions and the Teleprompter go on hearing alongside. Never registered as an <see cref="ISpeechToTextService"/>:
 /// that list is the heads' own recognizers, which <see cref="SpeechToText"/> chooses among.
 /// </summary>
-sealed class AssistantSpeechToText(SpeechToText speech) : ISpeechToTextService
+/// <remarks>
+/// With Screen on, a phrase is handed on at the person's first pause (<see cref="EarlyPhrase"/>, the Screen's
+/// <c>AssistantScreenEarlyPause</c>), so a screen turn starts planning while they finish; what they say after it goes to
+/// <see cref="ScreenTalk"/> for the running turn, never to the conversation as a phrase of its own.
+/// </remarks>
+sealed class AssistantSpeechToText(SpeechToText speech, ScreenTalk? talk = null, Func<TimeSpan?>? earlyPause = null, TimeProvider? time = null) : ISpeechToTextService
 {
     SpeechListening? listening;
+    EarlyPhrase? phrase;
     Task? reading;
 
     public bool IsSupported => speech.IsSupported;
@@ -45,6 +52,10 @@ sealed class AssistantSpeechToText(SpeechToText speech) : ISpeechToTextService
         // Ended under it (a fatal problem): it's let go of before listening again.
         if (this.listening is { IsListening: false } ended)
             await this.LeaveAsync(ended, graceful: false);
+        // A phrase handed on early and still being finished: what's left of it is the running turn's, and a new phrase
+        // starts afresh.
+        else if (this.listening is { } finishing && this.phrase is { EndedEarly: true })
+            await this.LeaveAsync(finishing, graceful: false);
         if (this.listening != null)
             throw new InvalidOperationException("The Assistant is already listening.");
         var joined = await speech.ListenAsync(new SpeechListenOptions
@@ -55,7 +66,8 @@ sealed class AssistantSpeechToText(SpeechToText speech) : ISpeechToTextService
             EchoCancellation = options?.AudioProcessing?.EchoCancellation == true
         });
         this.listening = joined;
-        this.reading = Task.Run(() => this.ReadAsync(joined));
+        var phrase = this.phrase = new EarlyPhrase((text, isFinal) => this.ResultReceived?.Invoke(this, new SpeechRecognitionResult(text, isFinal)), earlyPause?.Invoke(), talk, time);
+        this.reading = Task.Run(() => this.ReadAsync(joined, phrase));
     }
 
     /// <summary>Leaves the listening once the phrase being said is heard: the conversation takes it as said.</summary>
@@ -78,7 +90,7 @@ sealed class AssistantSpeechToText(SpeechToText speech) : ISpeechToTextService
     }
 
     /// <summary>Everything heard, passed on as the recognizer would: words, and problems (a fatal one after it has stopped listening).</summary>
-    async Task ReadAsync(SpeechListening joined)
+    async Task ReadAsync(SpeechListening joined, EarlyPhrase phrase)
     {
         try
         {
@@ -87,12 +99,17 @@ sealed class AssistantSpeechToText(SpeechToText speech) : ISpeechToTextService
                 if (heard.Error is { } error)
                     this.Error?.Invoke(this, error);
                 else
-                    this.ResultReceived?.Invoke(this, new SpeechRecognitionResult(heard.Text, heard.IsFinal));
+                    phrase.Heard(heard.Text, heard.IsFinal);
             }
         }
         catch (Exception ex)
         {
             this.Error?.Invoke(this, new SpeechRecognitionError(ex.Message, ex));
+        }
+        finally
+        {
+            phrase.Ended();
+            phrase.Dispose();
         }
     }
 }

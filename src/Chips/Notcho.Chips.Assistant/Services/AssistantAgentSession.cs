@@ -22,7 +22,12 @@ namespace Notcho.Services;
 /// sent with files is read back with them: an image or a PDF from the attachment store, a text file by its name (the
 /// model was given its text, which the person never saw).
 /// </summary>
-sealed partial class AssistantAgentSession(IAiSession session, IAiAttachmentStore attachments, AssistantApprovals? approvals = null) : IAgentHistorySession
+/// <remarks>
+/// A message that's an instant phrase of the Screen's (<paramref name="instant"/>: "scroll down", "next tab") is done at
+/// once and answered here, without a model: the run is the phrase's reply alone, and nothing of it is stored.
+/// </remarks>
+sealed partial class AssistantAgentSession(IAiSession session, IAiAttachmentStore attachments, AssistantApprovals? approvals = null,
+    Func<string, CancellationToken, Task<string?>>? instant = null) : IAgentHistorySession
 {
     /// <summary>The most messages read back on opening: the start of a very long conversation stays in the store.</summary>
     const int MaxMessages = 400;
@@ -42,6 +47,13 @@ sealed partial class AssistantAgentSession(IAiSession session, IAiAttachmentStor
     /// </summary>
     public async IAsyncEnumerable<BaseEvent> RunAsync(RunAgentInput input, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        if (instant != null && input.Messages?.LastOrDefault() is AGUIUserMessage { Content.IsText: true } said
+            && await instant(said.Content.ToString() ?? "", cancellationToken).ConfigureAwait(false) is { } done)
+        {
+            foreach (var e in Answered(input, done))
+                yield return e;
+            yield break;
+        }
         using var turn = Usage.Time("assistant.turn");
         var events = Channel.CreateUnbounded<BaseEvent>(new UnboundedChannelOptions { SingleReader = true });
         using var asking = approvals?.Show(session.SessionId, e => events.Writer.TryWrite(e));
@@ -50,6 +62,17 @@ sealed partial class AssistantAgentSession(IAiSession session, IAiAttachmentStor
             yield return next;
         // The session's failure, if it failed, reaches the view as it always did.
         (await pumped.ConfigureAwait(false))?.Throw();
+    }
+
+    /// <summary>A run that's only an answer of Notcho's own: started, the words, finished.</summary>
+    static IEnumerable<BaseEvent> Answered(RunAgentInput input, string text)
+    {
+        var id = "instant-" + Guid.NewGuid().ToString("N");
+        yield return new RunStartedEvent { ThreadId = input.ThreadId, RunId = input.RunId };
+        yield return new TextMessageStartEvent { MessageId = id, Role = "assistant" };
+        yield return new TextMessageContentEvent { MessageId = id, Delta = text };
+        yield return new TextMessageEndEvent { MessageId = id };
+        yield return new RunFinishedEvent { ThreadId = input.ThreadId, RunId = input.RunId };
     }
 
     /// <summary>Moves the session's events into the run's channel, and closes it once they end; a failure is handed back to be thrown.</summary>

@@ -60,6 +60,10 @@ sealed class AssistantPage : ChipSettingsPage
 
     readonly Notcho.Services.Deck.IPressBindings presses;
 
+    /// <summary>The Screen's MCP server for coding agents, and the clipboard its setup is copied to.</summary>
+    readonly ScreenMcpServer? mcp;
+    readonly IClipboard? clipboard;
+
     public AssistantPage(
         AssistantSettings settings,
         AiClients clients,
@@ -78,8 +82,12 @@ sealed class AssistantPage : ChipSettingsPage
         AssistantPromptsSections prompts,
         AssistantCostsSection costs,
         ILauncher launcher,
-        Notcho.Services.Deck.IPressBindings presses)
+        Notcho.Services.Deck.IPressBindings presses,
+        ScreenMcpServer? mcp = null,
+        IClipboard? clipboard = null)
     {
+        this.mcp = mcp;
+        this.clipboard = clipboard;
         this.presses = presses;
         this.launcher = launcher;
         this.costs = costs;
@@ -867,6 +875,37 @@ sealed class AssistantPage : ChipSettingsPage
             sections.Add(this.ScreenWorkSection(screen));
         if (on)
             sections.Add(this.ScreenHiddenSection());
+        if (on && this.mcp != null)
+            sections.Add(this.ScreenMcpSection(this.mcp));
+    }
+
+    /// <summary>
+    /// Coding agents on this computer: the switch, and while it's on where it's served, a button that copies what an
+    /// agent's MCP configuration needs (with the token), and one that makes a new token, turning away the agents given the old.
+    /// </summary>
+    TableSection ScreenMcpSection(ScreenMcpServer mcp)
+    {
+        var section = Section(this.l.ScreenMcp, this.l.ScreenMcpFooter);
+        section.Cells.Add(Switch(this.l.ScreenMcpOn, "chevron.left.forwardslash.chevron.right", Ui.Indigo, this.settings.AssistantScreenMcp, value =>
+        {
+            this.settings.AssistantScreenMcp = value;
+            this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(1), this.page.RebuildPage);
+        }));
+        if (!this.settings.AssistantScreenMcp)
+            return section;
+        section.Cells.Add(new LabelCell
+        {
+            Title = (mcp.IsServing ? this.l.ScreenMcpServing : this.l.ScreenMcpNotServingFormat(mcp.Problem ?? "")) + " · " + ScreenMcpServer.Address,
+            TitleColor = Ui.Secondary,
+            IsSelectable = false
+        });
+        section.Cells.Add(Button(this.l.ScreenMcpCopy, () => _ = this.clipboard?.SetTextAsync(mcp.Configuration())));
+        section.Cells.Add(Button(this.l.ScreenMcpRenew, () =>
+        {
+            mcp.RenewToken();
+            _ = this.clipboard?.SetTextAsync(mcp.Configuration());
+        }));
+        return section;
     }
 
     /// <summary>
@@ -883,6 +922,10 @@ sealed class AssistantPage : ChipSettingsPage
             this.page.RebuildPage();
         }, Same(ScreenColours.Of(this.settings.AssistantScreenColour), c.Colour), c.Colour));
         section.Cells.Add(Captioned(this.l.ScreenColour, ChipRows(colours)));
+        var early = Switch(this.l.ScreenEarly, "waveform", Ui.Purple, this.settings.AssistantScreenEarlyPause > 0,
+            value => this.settings.AssistantScreenEarlyPause = value ? ScreenTalk.DefaultPause : 0);
+        early.Description = this.l.ScreenEarlyNote;
+        section.Cells.Add(early);
         if (!acting)
             return section;
 

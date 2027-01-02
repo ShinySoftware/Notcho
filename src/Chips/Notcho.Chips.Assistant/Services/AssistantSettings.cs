@@ -12,7 +12,7 @@ public sealed class AssistantSettings : ChipSettings
     /// it and whether it may use the mouse and keyboard, which are this computer's (its apps' names are its own system's,
     /// and driving one computer is never a choice made on another).
     /// </summary>
-    static readonly HashSet<string> NotSynced = [nameof(AssistantOpenSession), nameof(AssistantScreenDryRun), nameof(AssistantScreenHiddenApps), nameof(AssistantScreenDrive)];
+    static readonly HashSet<string> NotSynced = [nameof(AssistantOpenSession), nameof(AssistantScreenDryRun), nameof(AssistantScreenHiddenApps), nameof(AssistantScreenDrive), nameof(AssistantScreenMcp)];
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;
 
@@ -158,6 +158,27 @@ public sealed class AssistantSettings : ChipSettings
     {
         get => this.Bool(nameof(this.AssistantScreenDrive), false);
         set => this.Set(nameof(this.AssistantScreenDrive), value);
+    }
+
+    /// <summary>
+    /// Coding agents on this computer may use the Screen's tools over MCP (<c>ScreenMcpServer</c>, on loopback with this
+    /// computer's token), under the same rules as the Assistant. Off to start with; this computer's only.
+    /// </summary>
+    public bool AssistantScreenMcp
+    {
+        get => this.Bool(nameof(this.AssistantScreenMcp), false);
+        set => this.Set(nameof(this.AssistantScreenMcp), value);
+    }
+
+    /// <summary>
+    /// How long a spoken request has to stand still before a screen turn starts on it, in milliseconds (600 to start
+    /// with, 0 for when the recognizer says the phrase is over): what's said after goes to the running turn as a change
+    /// of course (<see cref="Screen.ScreenTalk"/>). Only while Screen is on and can look.
+    /// </summary>
+    public double AssistantScreenEarlyPause
+    {
+        get => Math.Clamp(this.Double(nameof(this.AssistantScreenEarlyPause), Screen.ScreenTalk.DefaultPause), 0, Screen.ScreenTalk.LongestPause);
+        set => this.Set(nameof(this.AssistantScreenEarlyPause), Math.Clamp(value, 0, Screen.ScreenTalk.LongestPause));
     }
 
     /// <summary>

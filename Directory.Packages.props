@@ -81,6 +81,8 @@
         <PackageVersion Include="Shiny.Net.HttpServer.Ssh" Version="4.0.0" />
         <PackageVersion Include="Shiny.Net.HttpServer.Testing" Version="4.0.0" />
         <PackageVersion Include="Shiny.Net.HttpServer.Tus" Version="4.0.0" />
+        <!-- The Assistant's Screen for coding agents on this computer, over MCP. -->
+        <PackageVersion Include="Shiny.Net.HttpServer.Mcp" Version="4.0.0" />
         <!-- The Capture tab's recordings on Windows and Linux (macOS goes to ScreenCaptureKit itself). -->
         <PackageVersion Include="Shiny.ScreenRecorder" Version="7.3.2" />
         <PackageVersion Include="Shiny.ScreenRecorder.Linux" Version="7.3.2" />

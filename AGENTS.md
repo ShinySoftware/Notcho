@@ -508,7 +508,8 @@ here is a gap nobody wrote down: add it.
     with modifiers is held round them, a triple-click is a `double` of 3, a wait at most `LongestWait`. The pointer stays
     where the model put it. A failure is `Error: …` (the API's `is_error`) and the rest of that reply's actions answer
     `NotExecuted` (its batch is the reply's id). A conversation carried on with another service gets its computer calls
-    as text. Usage `assistant.screen.computer`. A look is the head's `IScreenFeed` (a still of the display with the window in front, Notcho's windows
+    as text. Usage `assistant.screen.computer`.
+  - **A look** is the head's `IScreenFeed` (a still of the display with the window in front, Notcho's windows
   and the apps in `AssistantScreenHiddenApps` left out, at most `ScreenMap.LongSide`, JPEG) and `IScreenElements` (the
   window's controls, a secure field by its role alone; the last read's elements held until the next, so a step names
   one by id); places are the picture's pixels, turned into the desktop's points only by `ScreenMap` (tested), and drawn
@@ -539,8 +540,36 @@ here is a gap nobody wrote down: add it.
     `.computer`, `.open` (its kind), `.gate`, `.check`, `.stop` (with `from`): never an app, a label, a place, a key, a
     step's text or anything on screen. DevFlow `assistant-screen-drive` reads and dry-runs a Drive batch, and
     `assistant-screen-bench` times a request through the service answering with dry run forced on; neither posts input.
-    What's planned next (Live: a feed, planning while the person talks, instant phrases, realtime services, an MCP
-    server) is `docs/plans/assistant-screen.md`.
+    What's planned next (realtime services, Drive on Linux) is `docs/plans/assistant-screen.md`.
+  - **Live** (`ScreenLive`): only while a turn works on the screen (`ScreenTask.WorkingChanged`), it takes a look every
+    half second (at most 2 a second) through the same feed, size and hidden apps, and keeps a 32×18 thumbnail of each
+    (`IScreenThumbnails`, SkiaSharp; `FrameDiff` in the SDK, tested: changed when more than `CellsChanged` cells move by
+    more than `CellLevel`). Looks go through it, so a batch's end settles by the screen (`SettleAsync`: until it's still
+    for a look, at most 2 s) rather than a fixed wait, and a Claude computer action that changed the screen answers with
+    the picture (only where `SupportsImagesInToolResults`; never in dry run). Nothing of it is stored.
+  - **Planning from the first pause** (`AssistantScreenEarlyPause`, Start while I'm still talking, 600 ms to start
+    with, 0 for off, synced): only with the Assistant's voice and Screen given. `EarlyPhrase` (tested) ends the phrase
+    handed to the voice once the partial has been still that long, and the words after it go to `ScreenTalk`; a batch
+    runs what only moves (focus, scroll, show, menu, hover, wait) at once, waits on the rest while the person's still
+    talking (the pill saying so, at most `LongestWait`), and stops before it when they said more, handing the model
+    what they said to plan again with (outcome `changed`). The voice library reads an empty final as nothing said, so
+    it's the adapter's alone (`AssistantSpeechToText`). Typing while it acts isn't a change of course: Stop, Esc twice
+    and push to talk are.
+  - **Instant phrases** (`InstantPhrases`, tested in English, French and Spanish; the phrases are lines of
+    `InstantPhrases.resx`, alternatives between `|`): a typed message that's nothing but "scroll down 3", "go back",
+    "next tab", "zoom in", "open Safari", "press command T" or "click Send" is done at once by `ScreenTools.InstantAsync`,
+    never sent to a model: only with Screen on, Allow changes on for it and (for keys) Drive, through the same look,
+    gate, pill and steps as `screen_act` (a press by the look's control with that label), answered as a run of
+    `AssistantAgentSession`'s own that isn't stored. Anything more goes to the model. Usage `assistant.screen.instant`
+    (its kind). Not by voice: the voice library has no way to take a phrase from it before the model does.
+  - **Coding agents** (`ScreenMcpServer`, `AssistantScreenMcp`, a `MachineKey`, off to start with; Settings ▸ Assistant
+    ▸ Screen ▸ Coding agents): the Screen's tools over MCP (Shiny.Net.HttpServer.Mcp) at `http://127.0.0.1:47960/mcp`,
+    loopback only, each request carrying this computer's token as a bearer token (`AssistantScreenMcpToken`, a
+    `LocalSecret`; Copy the MCP setup puts the configuration on the clipboard, New token turns the old one away) and no
+    `Origin`, so no web page reaches it. `ScreenMcpTools` (tested) gives what the Assistant would be given, through
+    `AssistantInterceptor.Chosen` (Never left out, Ask first asked in the conversation on screen, a no without one),
+    never Claude's computer actions, pictures in the results; an agent's look ends once it's been quiet for
+    `ScreenMcpTools.Idle`. Usage `assistant.screen.mcp` (the tool's name).
 - **A source the model isn't given still tells it how to get it** (`AssistantInterceptor.Hints`, tested): switched off,
   its `IAiToolSource.WhenOff` (Screen's: switch on Let the Assistant see the screen in Settings ▸ Assistant ▸ Screen, and
   allow Screen Recording where it isn't yet, in the person's language), so "what am I looking at?" gets how rather than

@@ -338,4 +338,31 @@
   <data name="ScreenDriveNote" xml:space="preserve">
     <value>For what has no control it can use: it moves your pointer where you can see it, clicks, drags, presses shortcuts and types, with the border up, and stops when you touch the mouse or keyboard. Never in a password field. On this computer only.</value>
   </data>
+  <data name="ScreenEarly" xml:space="preserve">
+    <value>Start while I’m still talking</value>
+  </data>
+  <data name="ScreenEarlyNote" xml:space="preserve">
+    <value>With the voice, it starts on a request at your first pause. Anything you say after it changes what it does next, and nothing but looking and scrolling happens until you’ve finished.</value>
+  </data>
+  <data name="ScreenMcp" xml:space="preserve">
+    <value>Coding agents</value>
+  </data>
+  <data name="ScreenMcpFooter" xml:space="preserve">
+    <value>Coding agents on this computer can use the same screen tools over MCP, under the same rules: what you allow here, the countdown, Stop and the hidden apps. Only on this computer, with its own token.</value>
+  </data>
+  <data name="ScreenMcpOn" xml:space="preserve">
+    <value>Let coding agents on this computer use it</value>
+  </data>
+  <data name="ScreenMcpServing" xml:space="preserve">
+    <value>Serving</value>
+  </data>
+  <data name="ScreenMcpNotServing" xml:space="preserve">
+    <value>Couldn’t start: {0}</value>
+  </data>
+  <data name="ScreenMcpCopy" xml:space="preserve">
+    <value>Copy the MCP setup</value>
+  </data>
+  <data name="ScreenMcpRenew" xml:space="preserve">
+    <value>New token (and copy the setup)</value>
+  </data>
 </root>

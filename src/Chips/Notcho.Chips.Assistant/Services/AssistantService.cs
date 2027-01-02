@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using AGUI.Abstractions;
 using Microsoft.Extensions.Logging;
 using Shiny.AiConversation;
@@ -25,7 +26,8 @@ public sealed class AssistantService(
     TimeProvider time,
     AssistantApprovals approvals,
     IClipboard clipboard,
-    GuideMarks? guide = null) : IDisposable
+    GuideMarks? guide = null,
+    IServiceProvider? services = null) : IDisposable
 {
     /// <summary>How many conversations the list shows, newest first.</summary>
     const int Listed = 50;
@@ -180,7 +182,7 @@ public sealed class AssistantService(
             var session = await next();
             if (session != null)
             {
-                this.open = new AssistantAgentSession(session, attachmentStore, approvals);
+                this.open = new AssistantAgentSession(session, attachmentStore, approvals, this.InstantAsync);
                 var runner = new AgentRunner(this.open);
                 runner.BusyChanged += this.OnBusyChanged;
                 runner.RunPreparing += this.OnRunPreparing;
@@ -231,6 +233,15 @@ public sealed class AssistantService(
             await open.Session.DisposeAsync();
         }
     }
+
+    /// <summary>
+    /// A message that's one of the Screen's instant phrases, done at once; null when it's for the model. The Screen's tools
+    /// are found as it's sent: taking them in the constructor would go round through the Deck's.
+    /// </summary>
+    Task<string?> InstantAsync(string said, CancellationToken ct)
+        => services?.GetServices<IAiToolSource>().OfType<Notcho.Screen.ScreenTools>().FirstOrDefault() is { } screen
+            ? screen.InstantAsync(said, ct)
+            : Task.FromResult<string?>(null);
 
     /// <summary>
     /// A message is about to go: the files waiting go with it, as parts after its text. A retry sends the same message

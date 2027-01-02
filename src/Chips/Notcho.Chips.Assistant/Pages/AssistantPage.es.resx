@@ -337,4 +337,31 @@
   <data name="ScreenDriveNote" xml:space="preserve">
     <value>Para lo que no tiene un control que pueda usar: mueve tu puntero a la vista, hace clic, arrastra, pulsa atajos y escribe, con el borde visible, y se detiene cuando tocas el ratón o el teclado. Nunca en un campo de contraseña. Solo en este ordenador.</value>
   </data>
+  <data name="ScreenEarly" xml:space="preserve">
+    <value>Empezar mientras sigo hablando</value>
+  </data>
+  <data name="ScreenEarlyNote" xml:space="preserve">
+    <value>Con la voz, empieza con una petición en tu primera pausa. Lo que digas después cambia lo que hace a continuación, y solo mira y desplaza hasta que termines.</value>
+  </data>
+  <data name="ScreenMcp" xml:space="preserve">
+    <value>Agentes de código</value>
+  </data>
+  <data name="ScreenMcpFooter" xml:space="preserve">
+    <value>Los agentes de código de este ordenador pueden usar las mismas herramientas de pantalla por MCP, con las mismas reglas: lo que permitas aquí, la cuenta atrás, Detener y las apps ocultas. Solo en este ordenador, con su propio token.</value>
+  </data>
+  <data name="ScreenMcpOn" xml:space="preserve">
+    <value>Dejar que los agentes de código de este ordenador la usen</value>
+  </data>
+  <data name="ScreenMcpServing" xml:space="preserve">
+    <value>En servicio</value>
+  </data>
+  <data name="ScreenMcpNotServing" xml:space="preserve">
+    <value>No se pudo iniciar: {0}</value>
+  </data>
+  <data name="ScreenMcpCopy" xml:space="preserve">
+    <value>Copiar la configuración MCP</value>
+  </data>
+  <data name="ScreenMcpRenew" xml:space="preserve">
+    <value>Token nuevo (y copiar la configuración)</value>
+  </data>
 </root>

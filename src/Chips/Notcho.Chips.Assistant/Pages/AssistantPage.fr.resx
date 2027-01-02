@@ -337,4 +337,31 @@
   <data name="ScreenDriveNote" xml:space="preserve">
     <value>Pour ce qui n'a pas de commande utilisable : il déplace votre pointeur sous vos yeux, clique, fait glisser, tape des raccourcis et du texte, avec la bordure affichée, et s'arrête quand vous touchez la souris ou le clavier. Jamais dans un champ de mot de passe. Sur cet ordinateur seulement.</value>
   </data>
+  <data name="ScreenEarly" xml:space="preserve">
+    <value>Commencer pendant que je parle encore</value>
+  </data>
+  <data name="ScreenEarlyNote" xml:space="preserve">
+    <value>À la voix, il se met à une demande dès votre première pause. Ce que vous dites ensuite change ce qu’il fait ensuite, et il ne fait que regarder et faire défiler tant que vous n’avez pas fini.</value>
+  </data>
+  <data name="ScreenMcp" xml:space="preserve">
+    <value>Agents de code</value>
+  </data>
+  <data name="ScreenMcpFooter" xml:space="preserve">
+    <value>Les agents de code de cet ordinateur peuvent utiliser les mêmes outils d’écran par MCP, avec les mêmes règles : ce que vous autorisez ici, le compte à rebours, Arrêter et les apps masquées. Seulement sur cet ordinateur, avec son propre jeton.</value>
+  </data>
+  <data name="ScreenMcpOn" xml:space="preserve">
+    <value>Laisser les agents de code de cet ordinateur l’utiliser</value>
+  </data>
+  <data name="ScreenMcpServing" xml:space="preserve">
+    <value>En service</value>
+  </data>
+  <data name="ScreenMcpNotServing" xml:space="preserve">
+    <value>Impossible de démarrer : {0}</value>
+  </data>
+  <data name="ScreenMcpCopy" xml:space="preserve">
+    <value>Copier la configuration MCP</value>
+  </data>
+  <data name="ScreenMcpRenew" xml:space="preserve">
+    <value>Nouveau jeton (et copier la configuration)</value>
+  </data>
 </root>

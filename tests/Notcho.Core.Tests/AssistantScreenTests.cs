@@ -241,14 +241,17 @@ public sealed class AssistantScreenTests
         public ScreenTask Task { get; }
         public ScreenTools Tools { get; }
         public Provider Chats { get; }
+        public FakeThumbnails Thumbnails { get; } = new();
+        public ScreenLive? Live { get; }
 
-        public Rig(bool drawing = true, bool imagesInToolResults = true, bool highlight = true)
+        public Rig(bool drawing = true, bool imagesInToolResults = true, bool highlight = true, ScreenTalk? talk = null, bool live = false)
         {
             var l = new ScreenToolsLocalized(Strings.For<ScreenTools>());
             this.Task = new ScreenTask(highlight ? [this.Highlight] : [], drawing ? [this.Drawing] : [], TimeProvider.System, l, [this.Keys], [this.Idle], this.Settings, captures: [this.Capture]);
             this.Chats = new Provider(new ScriptedChat(), imagesInToolResults);
+            this.Live = live ? new ScreenLive([this.Feed], this.Task, this.Thumbnails, this.Settings) : null;
             this.Tools = new ScreenTools(this.Task, this.Chats, [this.Feed], [this.Elements], [this.Presentation], l, [this.Launcher], this.Settings,
-                inputs: [this.Input], captures: [this.Capture]);
+                inputs: [this.Input], captures: [this.Capture], live: this.Live, talk: talk, instant: new InstantPhrasesLocalized(Strings.For<InstantPhrases>()));
         }
 
         public AIFunction Tool(string name) => this.Tools.GetTools(write: true).OfType<AIFunction>().Single(t => t.Name == name);
@@ -500,6 +503,14 @@ public sealed class AssistantScreenTests
     }
 
     // ---- Fakes ----
+
+    /// <summary>Every picture's thumbnail is all one grey, <see cref="Grey"/>: a test changes it to change the screen.</summary>
+    internal sealed class FakeThumbnails : IScreenThumbnails
+    {
+        public byte Grey { get; set; } = 100;
+
+        public byte[]? Of(byte[] jpeg) => Enumerable.Repeat(this.Grey, FrameDiff.Columns * FrameDiff.Rows).ToArray();
+    }
 
     internal sealed class FakeFeed : IScreenFeed
     {

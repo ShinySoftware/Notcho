@@ -1,68 +1,43 @@
-# Plan: the Assistant drives the mouse and keyboard, and works while you talk
+# Plan: the Assistant's Screen, what's left
 
-The Assistant's **Screen** is built and works through controls only: it looks, points and marks, and with Allow changes
-on it presses, types into, picks, scrolls and opens through each control's own accessibility action (AGENTS.md's
-**Assistant** section). That leaves out every app whose controls can't be reached that way (a canvas, a game, a remote
-desktop, much of Electron and the web) and everything done with a shortcut. It also waits for the person to finish,
-then takes one still per look.
-
-This plan adds the two things that make it feel like someone sitting beside you:
-
-1. **Drive**: the real mouse and keyboard, when the person turns it on for this computer. The pointer moves where you
-   can see it, clicks, drags, scrolls at a place, presses shortcuts and types through the keyboard.
-2. **Live**: the Assistant sees the screen as it changes and starts on a request while it's still being said. A change
-   of course, spoken or typed, replaces what it was about to do.
-
-Everything already there stays as it is: Screen is still off until switched on, controls stay first, the gate, the
-highlight, Esc twice, the pause and the hidden apps all apply, and a picture of the screen is still never stored.
+The Assistant's **Screen** looks, points, marks and acts through controls, drives the mouse and keyboard where the
+person allows it (Drive), keeps up with the screen and with the person talking (Live), does short requests at once
+(instant phrases) and serves coding agents on the same computer over MCP. Everything that's built is in AGENTS.md's
+**Assistant** section; this is what isn't yet, and what was decided on the way.
 
 ## What's already there
 
-Drive and Claude's computer actions are built (AGENTS.md's **Assistant** section, the Screen bullet): the mouse and
-keyboard through `ScreenDrive`, the gate for places and keys, the password rule, the pause on the person's own hands,
-dry run, and the `computer_toolset_20260801` toolset as `screen_computer`. What's left is Live.
+Drive, Claude's computer actions, Live (the feed, planning from the first pause, changes of course), instant phrases
+and the MCP server for coding agents are built (AGENTS.md's **Assistant** section, the Screen bullet). What's left is
+realtime services, and Drive on Linux under X11.
 
-| It needs | Already there |
-|---|---|
-| Speech while it's being said | The shared listening's partials (`SpeechHeard`), the Assistant's voice |
-| A look, the gate, the pill, Stop | `IScreenFeed`, `ScreenRisk`, `ScreenTask`, `IAgentHighlight`, `ScreenDrive` |
+## Realtime services
 
-## Live
+Not built, on purpose for now. Microsoft.Extensions.AI 11.1.0 does have a realtime client (`IRealtimeClient`,
+`IRealtimeClientSession`, OpenAI's `OpenAIRealtimeClient`), but:
 
-- **A look that keeps up.** While a screen turn runs, `IScreenFeed` gains a feed alongside the still: frames only when
-  the screen changed (`FrameDiff`, in the SDK, tested: a 32×18 thumbnail compared to the last one sent), at most 2 a
-  second, the same size, filter and hidden apps as a look. The newest goes with each tool result, so the model sees
-  what its step did without asking. `NewestScreenOnly` still sends one picture at a time.
-- **Planning from the first pause.** With the Assistant's voice, the turn starts at the first pause in speech (the
-  listening's partial going still for `AssistantScreenEarlyPause`, 600 ms to start with) with a look taken then. Words
-  that come after it are handed to the running turn as a follow-up; a change of course ("no, the other one", "stop")
-  cancels the batch not yet run and the model plans again with everything said. Nothing it would do is run before the
-  person stops talking, except what only moves (focus, scroll, show, hover, wait).
-- **Instant phrases.** "Scroll down", "go back", "next tab", "zoom in", "open Safari", "press command T": matched in the
-  person's language (`InstantPhrases`, the chip's `.resx`, tested in all three) against the look's controls and the
-  launcher, run through the same gate, shown on the pill and in the conversation as a step, never sent to a model. The
-  ones that need keys only with Drive on.
-- **Interrupting.** Typing in the conversation, or the Assistant's key pressed while it acts, is a change of course
-  too: the batch stops after the step running, and what was said joins the turn.
-- **Realtime services** (OpenAI Realtime, Gemini Live) once Microsoft.Extensions.AI's realtime client is settled: the
-  same tools, gate and highlight over a spoken session, the feed's frames sent as they come.
+- it's experimental (`MEAI001`), with only OpenAI's behind it, so its shape may still change under Notcho;
+- a realtime session is a conversation of its own, outside Shiny.AiConversation's: nothing of it would be stored,
+  searched, compacted or counted in the month's use, and Ask first (an AG-UI activity in the run the AgentView draws)
+  has no run to post into;
+- its replies are audio, and the heads speak through `ITextToSpeechService`, which takes text: a player for the
+  service's PCM would be needed on every head, with the barge-in the voice library already does for text.
+
+Once the client is out of preview and the voice library takes one (a `VoiceConversation` over a realtime session,
+keeping the session's messages as it does a turn's), the Screen needs nothing new: the same tools, gate and highlight,
+with `ScreenLive`'s frames sent as the session's input when the screen changes.
+
+## Drive on Linux under X11
+
+The highlight is built for X11 (`LinuxAgentHighlight`). Drive also needs the person's own hands told from what Notcho
+posts (`IInputCapture.WatchOwnInput`): under X11 that's XInput2's raw events, whose `sourceid` says XTEST for what
+`X11Input` posts, in an X11 `IInputCapture` (the KVM's Gap too), and `IScreenElements.CanTellFocus` from AT-SPI's
+focused object. Both are one piece of work with the KVM's.
 
 ## Where each head goes without
 
-- **Live's feed on Linux**: Gap under X11 (XShm), Reason under Wayland for leaving apps out, as the still is now.
-
-## Names to claim
-
-Search `src/` before each: setting `AssistantScreenEarlyPause`; `Usage` `assistant.screen.instant`.
-
-## Phases
-
-3. **Live.** `FrameDiff` and the feed, frames with tool results, planning from the first pause, changes of course,
-   interrupting.
-4. **Instant phrases.**
-5. **Realtime services**, and an MCP server so coding agents get the same eyes and hands (off until turned on, through
-   the same gate and highlight, never for a hidden app).
-6. **Linux under X11**, once its highlight is built.
+- **Live's feed on Linux**: as the still is: the portal's screenshot can't leave Notcho's windows or the hidden apps
+  out (Gap on X11, Reason under Wayland), and the highlight shows in it on X11.
 
 ## Decided
 
@@ -75,3 +50,17 @@ Search `src/` before each: setting `AssistantScreenEarlyPause`; `Usage` `assista
   between replies is what `HeldInput` is there to prevent. A drag is `left_click_drag`.
 - Pruning older screenshots (`NewestScreenOnly`) changes earlier turns, which preserved thinking on the newest Claude
   models checks; watch for dropped thinking blocks on long screen turns.
+- Live's frames go only with Claude's computer actions, where a step has no look of its own to answer with: a
+  `screen_act` batch already ends with a look, and other services take no picture in a tool's result.
+- The feed runs only while a turn works on the screen, never in the background, and looks every half second (at most
+  2 a second); the model isn't sent a frame the thumbnail says is the same.
+- Planning from the first pause is the Assistant's voice only, and the phrase is ended by the adapter: the voice
+  library has no hook for it. What's said after goes to the batch, which stops before its first step that does more
+  than move, so nothing is pressed or typed while the person's still talking.
+- Typing in the conversation while it acts isn't a change of course: the AgentView sends a new message only once the
+  run has ended, and Stop, Esc twice and push to talk already stop it.
+- Instant phrases are typed messages only: the voice library hands every phrase to the model, and its empty final is
+  read as nothing said. Their replies are the run's own and never stored, so a conversation reads as the model left it.
+- The MCP server is on loopback only, on port 47960, with a token of this computer's (a `LocalSecret`), and refuses any
+  request with an `Origin`; it gives the tools as the Assistant is given them, never Claude's computer actions (that
+  toolset is declared only by Notcho's Claude client).

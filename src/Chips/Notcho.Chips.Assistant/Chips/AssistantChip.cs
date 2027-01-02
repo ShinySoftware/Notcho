@@ -45,7 +45,13 @@ public sealed class AssistantChip : NotchoChip
         // The screen's tools (Guide: look, point, mark), off until switched on in Settings ▸ Assistant ▸ Screen, where its
         // permissions are asked for too (not on General: nothing needs them while it's off).
         chip.Services.AddSingleton<ScreenTask>();
+        chip.Services.AddSingleton<ScreenTalk>();
+        chip.Services.AddSingleton<IScreenThumbnails, ScreenThumbnails>();
+        chip.Services.AddSingleton<ScreenLive>();
         chip.AiTools<ScreenTools>();
+        chip.Services.AddSingleton<ScreenMcpTools>();
+        chip.Services.AddSingleton(new LocalSecret(ScreenMcpServer.TokenSecret));
+        chip.Lifecycle<ScreenMcpServer>();
         chip.Services.AddSingleton<ScreenSeePermission>();
         chip.Services.AddSingleton<ScreenControlsPermission>();
         chip.Services.AddSingleton<ScreenDrivePermission>();

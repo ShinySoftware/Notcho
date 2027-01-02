@@ -7,6 +7,11 @@
         <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
         <!-- The conversation's view: AG-UI's runs drawn as a chat, and A2UI surfaces the model draws in it. -->
         <PackageReference Include="Shiny.Maui.Controls.Agents" />
+        <!-- The Screen's live look: each picture decoded small to see whether the screen changed (ScreenThumbnails). -->
+        <PackageReference Include="SkiaSharp" />
+        <!-- The Screen's MCP server for coding agents on this computer (ScreenMcp), on loopback only. -->
+        <PackageReference Include="Shiny.Net.HttpServer" />
+        <PackageReference Include="Shiny.Net.HttpServer.Mcp" />
     </ItemGroup>
 
     <!-- Sessions, their store, their AG-UI bridge and their voice: the packages, or the local shinyorg/speech checkout's

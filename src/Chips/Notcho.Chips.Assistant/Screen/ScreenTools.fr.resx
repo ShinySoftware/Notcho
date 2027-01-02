@@ -196,4 +196,19 @@
   <data name="ActHere" xml:space="preserve">
     <value>ici</value>
   </data>
+  <data name="Listening" xml:space="preserve">
+    <value>À l’écoute : en attendant que vous ayez fini</value>
+  </data>
+  <data name="InstantDone" xml:space="preserve">
+    <value>Fait : {0}.</value>
+  </data>
+  <data name="InstantDryRun" xml:space="preserve">
+    <value>Essai : {0} a été montré, pas fait.</value>
+  </data>
+  <data name="InstantOpened" xml:space="preserve">
+    <value>{0} est ouvert.</value>
+  </data>
+  <data name="InstantCouldnt" xml:space="preserve">
+    <value>Impossible de le faire à l’écran.</value>
+  </data>
 </root>
