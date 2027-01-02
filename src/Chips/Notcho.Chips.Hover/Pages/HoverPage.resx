@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Menu bar and Dock</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>menu bar, dock, battery, clock, wifi, sound, windows, hover, rest</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>What resting the pointer on the menu bar's icons and the Dock's apps shows.</value>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>Rest the pointer on the battery, the sound, the clock, the Wi-Fi or what's playing for a line about it, or on an app in the Dock for its windows, the minimised ones too: click one to bring it forward, or carry files there and let go to open them with the app. It needs Accessibility, as Snap does.</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Allow Accessibility</value>
+  </data>
+  <data name="MenuBar" xml:space="preserve">
+    <value>Readings over the menu bar's icons</value>
+  </data>
+  <data name="Dock" xml:space="preserve">
+    <value>A Dock app's windows</value>
+  </data>
+  <data name="Rest" xml:space="preserve">
+    <value>Rest for</value>
+  </data>
+  <data name="Milliseconds" xml:space="preserve">
+    <value>ms</value>
+    <comment>milliseconds</comment>
+  </data>
+</root>

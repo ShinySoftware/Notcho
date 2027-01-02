@@ -183,8 +183,10 @@ here is a gap nobody wrote down: add it.
 - **Side notches under Wayland** (`ISideWindows`): Reason, with the other overlays. On X11 they're `LinuxSideWindows`.
 - **Snap on Linux** (`IWindowSnapper`): Gap on X11, Reason under Wayland.
 - **Window sets and joined windows under Wayland** (`IAppWindows`): Reason, as Snap's. On X11 they're `LinuxAppWindows`.
-- **Dropping into any folder, quick edits on a file, readings over the menu bar's icons and a Dock app's
-  windows** (the side notches plan's Beyond the edges): Gap, on the heads the plan gives each. Not built yet.
+- **Dropping into any folder and quick edits on a file** (the side notches plan's Beyond the edges): Gap, on the heads the
+  plan gives each. Not built yet.
+- **Readings over the menu bar's icons and a Dock app's windows on Windows and Linux** (`IDesktopIcons`): Reason. They're
+  the Mac's menu bar and Dock: Windows' taskbar shows an app's windows itself, and Linux's docks are the desktop's own.
 - **Decorations falling and celebrations on Linux** (`CanFall`, `CanCelebrate`): Reason. Without a compositor every piece
   would mean redrawing the screen.
 - **An AirPlay device's sound on Windows** (`WindowsAirPlayWindow`): Reason. A mirroring device sends AAC-ELD, which no
@@ -306,6 +308,24 @@ here is a gap nobody wrote down: add it.
   system names captures) and Notcho's latest, read off the main thread each time it opens; kept ones at the top
   (`CaptureLandedKept`, paths, `LocalKeys`), then by the computer's day, at most 80. A row opens its file; keep, copy, show
   and the Trash (a second press, never a kept file, `ProtectedPlaces` asked, only where `CanTrash`, never deleted).
+
+## Menu bar and Dock (resting on the system's icons)
+
+- Chip `hover` (no tab), Settings page `Hover` (group Screen, `ShowsInPanel`: Menu bar and Dock), `Usage` `hover.reading`
+  (the kind), `hover.dock` (the count, `from`: rest, drag), `hover.bring`, `hover.drop`; never an app, a title or a file.
+  `HoverMenuBar` and `HoverDock` are off to start with.
+- **The head's part is `IDesktopIcons`** (SDK; `MacDesktopIcons` only, through Accessibility, as Snap is): Control Center's
+  status items by their identifiers (`HoverRules.MenuBarKind`: only `com.apple.menuextra.*`), the Dock's application items
+  (title, app, running), an app's `AXWindows` (minimised ones too), `AXRaise`, and files opened with the app through the
+  workspace. The little window is the side notches' (`ISideWindows.Configure`), so it never takes the keyboard.
+- **`HoverService`** looks at the pointer only while one is on: every 250 ms, every 60 ms near a display's edge, the
+  icons read at most every two seconds and only near an edge; a rest (`SideRest`, `HoverRest`) with no button held opens
+  it, and files carried to a Dock icon count (the head's `IFileDrag`, counted). Over the menu bar a reading from what the
+  heads already have (`IBatteryReader`, `IAudioControl` and `ISoundDevices`, the clock's date and ISO week, the connection
+  that reaches out, `INowPlayingService`), never fetched; over the Dock the app's windows, a click bringing one forward and
+  files let go on it opened with the app. It stays while the pointer is on the icon, the window or between them
+  (`HoverRules.Keeps`) and folds 300 ms after. Nothing while presentation mode is on. The arithmetic is `HoverRules`
+  (tested), the words `HoverReadingTests`.
 
 ## Window sets
 

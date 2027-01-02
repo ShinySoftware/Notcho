@@ -62,6 +62,7 @@ public static class DefaultChips
         builder.AddNotchoChip<CaptureChip>();
         builder.AddNotchoChip<SidesChip>();
         builder.AddNotchoChip<WindowSetsChip>();
+        builder.AddNotchoChip<HoverChip>();
         builder.AddNotchoChip<DisplayChip>();
         builder.AddNotchoChip<CleanChip>();
         builder.AddNotchoChip<TidyChip>();

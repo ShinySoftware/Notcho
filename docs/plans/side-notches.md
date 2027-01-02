@@ -196,6 +196,17 @@ saved set. Tested: `JoinRulesTests`, `JoinedWindowsTests`, `WindowSetTests`. Unt
 up with a drag at that pace without fighting the system's own dragging, and whether an app that refuses a size (a minimum)
 sets the others off moving, need trying by hand.
 
+**Readings over the menu bar's icons and a Dock app's windows are built** (chip `hover`, Settings ▸ Menu bar and Dock;
+AGENTS.md's **Menu bar and Dock**): `MacDesktopIcons` finds Control Center's status items and the Dock's apps through
+Accessibility, and `HoverService` shows a reading or the app's windows in the side notches' window after a rest. Decided: a
+chip of its own, as neither is a side; the readings are from what Notcho already reads (the battery, the sound and its
+device, the date and ISO week, the connection that reaches out with its address and speed, Now Playing), never the Wi-Fi
+network's name, which macOS gives only with Location; typing to narrow an app's windows is left out, as the little window
+never takes the keyboard and what's typed would go to the app in front (it lists at most twelve); files carried to an
+app's icon and let go on its window are opened with the app, rather than each window being a place to drop. Tested:
+`HoverRulesTests`, `HoverReadingTests`. Untried on a screen: whether Control Center's identifiers are the same on every
+macOS from 14, and whether the Dock's icon frames move while it magnifies.
+
 **Not built yet, each its own piece**, in the order the plan gives:
 
 - **Drop into any folder**: the file manager's window and folder under the pointer (a Mac's Finder through Accessibility,
@@ -204,9 +215,6 @@ sets the others off moving, need trying by hand.
 - **Quick edits on a file**: the file picked in the Finder or Explorer (a Mac's Apple events need the Automation
   permission; Explorer's selection is Shell COM, source-generated), and an SDK interface each for the Converter, Capture's
   GIF maker, Scan's text and the documents, so the offer knows no chip.
-- **Readings over the menu bar's icons** and **a Dock app's windows** (a Mac's): the status items' and the Dock icons' places
-  through Accessibility (`IMenuBarExtras` has the items already), a rest over one watched as the side's is, and a small
-  window under it.
 
 **Phase 5 is built**: the sides and the plate on Linux under X11 (XWayland included, the default), `LinuxSideWindows` and
 `LinuxPlateWindows`, registered only there, over `X11Desktop` (the pointer and its buttons, full screen from EWMH's active

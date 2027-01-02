@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Battery" xml:space="preserve">
+    <value>Battery</value>
+  </data>
+  <data name="BatteryFormat" xml:space="preserve">
+    <value>{0}% · {1}</value>
+    <comment>{0} is the charge, {1} how it's powered</comment>
+  </data>
+  <data name="Charging" xml:space="preserve">
+    <value>charging</value>
+  </data>
+  <data name="OnPower" xml:space="preserve">
+    <value>on power</value>
+  </data>
+  <data name="OnBattery" xml:space="preserve">
+    <value>on battery</value>
+  </data>
+  <data name="NoBattery" xml:space="preserve">
+    <value>No battery</value>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>Sound</value>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Muted</value>
+  </data>
+  <data name="VolumeFormat" xml:space="preserve">
+    <value>Volume {0}%</value>
+    <comment>{0} is the volume</comment>
+  </data>
+  <data name="NoVolume" xml:space="preserve">
+    <value>No volume to read</value>
+  </data>
+  <data name="WeekFormat" xml:space="preserve">
+    <value>Week {0} · day {1}</value>
+    <comment>{0} is the ISO week, {1} the day of the year</comment>
+  </data>
+  <data name="UtcFormat" xml:space="preserve">
+    <value>{0} UTC</value>
+    <comment>{0} is the time in UTC</comment>
+  </data>
+  <data name="Network" xml:space="preserve">
+    <value>Network</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="SpeedFormat" xml:space="preserve">
+    <value>{0} Mb/s</value>
+    <comment>{0} is the link speed</comment>
+  </data>
+  <data name="NowPlaying" xml:space="preserve">
+    <value>Now Playing</value>
+  </data>
+  <data name="NothingPlaying" xml:space="preserve">
+    <value>Nothing's playing</value>
+  </data>
+  <data name="PlaceFormat" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>{0} is where the track is, {1} how long it is</comment>
+  </data>
+  <data name="NoWindows" xml:space="preserve">
+    <value>No windows open</value>
+  </data>
+  <data name="NotRunning" xml:space="preserve">
+    <value>Not open</value>
+  </data>
+  <data name="Untitled" xml:space="preserve">
+    <value>Untitled</value>
+  </data>
+  <data name="DropToOpenFormat" xml:space="preserve">
+    <value>Let go here to open with {0}</value>
+    <comment>{0} is the app</comment>
+  </data>
+</root>

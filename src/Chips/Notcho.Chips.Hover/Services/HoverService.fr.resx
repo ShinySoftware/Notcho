@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Battery" xml:space="preserve">
+    <value>Batterie</value>
+  </data>
+  <data name="BatteryFormat" xml:space="preserve">
+    <value>{0} % · {1}</value>
+  </data>
+  <data name="Charging" xml:space="preserve">
+    <value>en charge</value>
+  </data>
+  <data name="OnPower" xml:space="preserve">
+    <value>sur secteur</value>
+  </data>
+  <data name="OnBattery" xml:space="preserve">
+    <value>sur batterie</value>
+  </data>
+  <data name="NoBattery" xml:space="preserve">
+    <value>Pas de batterie</value>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>Son</value>
+  </data>
+  <data name="Muted" xml:space="preserve">
+    <value>Son coupé</value>
+  </data>
+  <data name="VolumeFormat" xml:space="preserve">
+    <value>Volume {0} %</value>
+  </data>
+  <data name="NoVolume" xml:space="preserve">
+    <value>Aucun volume à lire</value>
+  </data>
+  <data name="WeekFormat" xml:space="preserve">
+    <value>Semaine {0} · jour {1}</value>
+  </data>
+  <data name="UtcFormat" xml:space="preserve">
+    <value>{0} UTC</value>
+  </data>
+  <data name="Network" xml:space="preserve">
+    <value>Réseau</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Non connecté</value>
+  </data>
+  <data name="SpeedFormat" xml:space="preserve">
+    <value>{0} Mb/s</value>
+  </data>
+  <data name="NowPlaying" xml:space="preserve">
+    <value>À l’écoute</value>
+  </data>
+  <data name="NothingPlaying" xml:space="preserve">
+    <value>Rien ne joue</value>
+  </data>
+  <data name="PlaceFormat" xml:space="preserve">
+    <value>{0} sur {1}</value>
+  </data>
+  <data name="NoWindows" xml:space="preserve">
+    <value>Aucune fenêtre ouverte</value>
+  </data>
+  <data name="NotRunning" xml:space="preserve">
+    <value>Pas ouverte</value>
+  </data>
+  <data name="Untitled" xml:space="preserve">
+    <value>Sans titre</value>
+  </data>
+  <data name="DropToOpenFormat" xml:space="preserve">
+    <value>Lâchez ici pour ouvrir avec {0}</value>
+  </data>
+</root>

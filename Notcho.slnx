@@ -69,6 +69,7 @@
     <Project Path="src/Chips/Notcho.Chips.Assistant/Notcho.Chips.Assistant.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Sides/Notcho.Chips.Sides.csproj" />
     <Project Path="src/Chips/Notcho.Chips.WindowSets/Notcho.Chips.WindowSets.csproj" />
+    <Project Path="src/Chips/Notcho.Chips.Hover/Notcho.Chips.Hover.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Snap/Notcho.Chips.Snap.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Lights/Notcho.Chips.Lights.csproj" />
     <Project Path="src/Chips/Notcho.Chips.Scan/Notcho.Chips.Scan.csproj" />
