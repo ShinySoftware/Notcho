@@ -39,7 +39,8 @@ else if (this.Folder is { } folder)
                     {
                         var live = State.States.GetValueOrDefault(key.Id);
                         <KeyTile @key="key.Id" Key="key" IsActive="live?.IsActive ?? key.IsActive" Enabled="(live?.Enabled ?? key.Enabled) && this.IsLive"
-                                 LabelOverride="@(live == null ? key.LabelOverride : live.LabelOverride)" Value="@(live == null ? key.Value : live.Value)" Press="this.PressKeyAsync" />
+                                 LabelOverride="@(live == null ? key.LabelOverride : live.LabelOverride)" Value="@(live == null ? key.Value : live.Value)" Press="this.PressKeyAsync"
+                                 HoldDown="this.HoldDown" HoldUp="this.HoldUpAsync" />
                     }
                 }
             </div>
@@ -166,6 +167,53 @@ else if (this.Folder is { } folder)
         return await this.ReportAsync(await this.SendAsync(hub => hub.Press(key.Id)));
     }
 
+    /// <summary>The number of this page's last held press, counted up so the computer can put a down and its up together.</summary>
+    int presses;
+
+    /// <summary>The held keys, by id, with their press's number; a key's is gone once it's let go.</summary>
+    readonly Dictionary<string, int> holding = new();
+
+    /// <summary>
+    /// A held key went down: the computer is told, and told again every <see cref="KeysRoutes.HeldEvery"/> until it's let
+    /// go, as one it stops hearing of is called off there (the line went, the page was hidden).
+    /// </summary>
+    void HoldDown(KeyView key)
+    {
+        if (this.link is not { Status: DeckLinkStatus.Live } link)
+            return;
+        var press = ++this.presses;
+        this.holding[key.Id] = press;
+        this.SendDown(link, key.Id, press);
+        _ = this.KeepHeldAsync(key.Id, press);
+    }
+
+    async Task KeepHeldAsync(string id, int press)
+    {
+        using var ticks = new PeriodicTimer(KeysRoutes.HeldEvery);
+        while (await ticks.WaitForNextTickAsync() && this.holding.GetValueOrDefault(id) == press && this.link is { Status: DeckLinkStatus.Live } link)
+            this.SendDown(link, id, press);
+    }
+
+    void SendDown(DeckHubLink<IKeysHub> link, string id, int press)
+    {
+        try
+        {
+            link.Hub.KeyDown(id, press);
+        }
+        catch (Exception)
+        {
+            // The line dropped: the computer calls the hold off once it stops hearing of it.
+        }
+    }
+
+    /// <returns>Whether it ran; null when it never went down here (the line wasn't up).</returns>
+    async Task<bool?> HoldUpAsync(KeyView key)
+    {
+        if (!this.holding.Remove(key.Id, out var press))
+            return null;
+        return await this.ReportAsync(await this.SendAsync(hub => hub.KeyUp(key.Id, press)));
+    }
+
     async Task<bool?> PressDialAsync(DialView dial) => await this.ReportAsync(await this.SendAsync(hub => hub.Press(dial.Id)));
 
     async Task TurnDialAsync(DialView dial, double value)
@@ -208,6 +256,7 @@ else if (this.Folder is { } folder)
 
     public async ValueTask DisposeAsync()
     {
+        this.holding.Clear();
         if (this.link is { } link)
         {
             this.link = null;

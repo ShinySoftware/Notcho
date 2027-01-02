@@ -31,6 +31,7 @@ public sealed class DeckService : IDeckKeys
     readonly ILogger<DeckService> logger;
     readonly DeckServiceLocalized l;
     readonly HashSet<string> pressing = [];
+    readonly Dictionary<(string Holder, string Key), DeckPress> held = new();
     readonly Dictionary<string, StateEvent> states = new();
     readonly Dictionary<string, DialEvent> dialValues = new();
     /// <summary>Key images read, by file, with when the file last changed: one entry a file however often it's rewritten.</summary>
@@ -347,6 +348,76 @@ public sealed class DeckService : IDeckKeys
     }
 
     /// <summary>
+    /// Whether a phone holds <paramref name="key"/> rather than pressing it: its action has a hold, its style for this key
+    /// isn't a tap, and it doesn't ask first (a confirmation comes before a press, never in the middle of a hold).
+    /// </summary>
+    bool IsHeld(DeckKey key)
+        => !key.Confirm && this.catalog.Action(key.ActionId) is { Hold: not null } action && PressHow.Of(action, key).Style != DeckPressStyle.Tap;
+
+    public Task<PressResult> KeyDownAsync(string id, string deviceId, string holder, CancellationToken cancellationToken)
+        => this.dispatcher.DispatchAsync(() => this.KeyDownAsync(id, deviceId, holder));
+
+    public Task KeyUpAsync(string id, string holder, bool lost)
+        => this.dispatcher.DispatchAsync(() => this.LetGoAsync(id, holder, lost));
+
+    /// <summary>
+    /// A phone's held key went down (<paramref name="holder"/> is its connection): its action's press begun through a
+    /// <see cref="DeckPress"/> of its own, as a key on the keyboard's is, refused for the reasons a press is. A key whose
+    /// action is no longer held is pressed, a tap.
+    /// </summary>
+    async Task<PressResult> KeyDownAsync(string id, string deviceId, string holder)
+    {
+        this.guide?.Mark(DeckGuide.PressedOnPhone);
+        if (this.Layout.FindKey(id) is not { } at)
+            return PressResult.NotFound;
+        var key = at.Folder.Keys[at.Slot]!;
+        var action = this.catalog.Action(key.ActionId);
+        if (action == null || !this.IsHeld(key))
+            return await this.PressAsync(id, deviceId);
+        if (this.WhyNot(action, key) is { } reason)
+            return new PressResult(PressStatus.Disabled, reason);
+
+        // A press made for another action or key (the deck changed under the phone) goes, its hold called off.
+        if (this.held.TryGetValue((holder, id), out var before) && (before.Action != action || before.Key != key))
+        {
+            this.held.Remove((holder, id));
+            await before.CallOffAsync();
+        }
+        if (!this.held.TryGetValue((holder, id), out var press))
+        {
+            press = new DeckPress(action, key, logger: this.logger);
+            this.held[(holder, id)] = press;
+        }
+        Pressed(key.ActionId, deviceId);
+        this.pressing.Add(id);
+        this.KeyChanged?.Invoke(this, id);
+        await press.DownAsync();
+        return PressResult.Ok;
+    }
+
+    /// <summary>A phone's held key was let go, or <paramref name="lost"/> (the phone stopped saying so, or went): its hold called off.</summary>
+    async Task LetGoAsync(string id, string holder, bool lost)
+    {
+        if (!this.held.TryGetValue((holder, id), out var press))
+            return;
+        try
+        {
+            if (lost)
+                await press.CallOffAsync();
+            else
+                await press.UpAsync();
+        }
+        finally
+        {
+            if (!press.IsHolding)
+                this.held.Remove((holder, id));
+            this.pressing.Remove(id);
+            this.Refresh();
+            this.KeyChanged?.Invoke(this, id);
+        }
+    }
+
+    /// <summary>
     /// Runs an action that's on no key, as a key with these parameters would: the Assistant's <c>run_action</c>. Said for
     /// usage as a key's press is, from <paramref name="from"/>, and refused for the same reasons (scripts off, not
     /// available), so asking for something does what pressing it would and no more. On the main thread.
@@ -556,7 +627,8 @@ public sealed class DeckService : IDeckKeys
                 key.Confirm,
                 status.LabelOverride,
                 name,
-                status.Value);
+                status.Value,
+                this.IsHeld(key));
         }
 
         DialView Dial(DeckDial dial)

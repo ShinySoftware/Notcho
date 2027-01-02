@@ -24,6 +24,10 @@ public enum KeyKind
 /// <param name="Enabled">False while it can't run (a script key with scripts off, an action this computer lacks).</param>
 /// <param name="LabelOverride">A live label over whichever face shows (a timer's time left).</param>
 /// <param name="Value">A live value drawn large in place of the icon (a temperature, a city's time); null for the icon.</param>
+/// <param name="Held">
+/// Its action is held while the key is down (push to talk, a Draw tool): the page sends the key's down and up
+/// (<see cref="IKeysHub.KeyDown"/>, <see cref="IKeysHub.KeyUp"/>) in place of a press. A page from before presses it, a tap.
+/// </param>
 public sealed record KeyView(
     string Id,
     KeyKind Kind,
@@ -37,7 +41,8 @@ public sealed record KeyView(
     bool Confirm,
     string? LabelOverride,
     string Name,
-    string? Value = null);
+    string? Value = null,
+    bool Held = false);
 
 /// <summary>A dial, with its faces and its value.</summary>
 /// <param name="Value">Null when it can't be read (nothing playing): the slider disables.</param>

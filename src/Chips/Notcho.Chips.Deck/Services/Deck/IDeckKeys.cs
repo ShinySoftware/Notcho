@@ -15,6 +15,15 @@ public interface IDeckKeys
     /// <summary>Presses a key (or a dial, which runs its press action) for a device.</summary>
     Task<PressResult> PressAsync(string id, string deviceId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// A held key went down for a device, <paramref name="holder"/> (its connection) keeping it until
+    /// <see cref="KeyUpAsync"/>. A key that isn't held is pressed, a tap.
+    /// </summary>
+    Task<PressResult> KeyDownAsync(string id, string deviceId, string holder, CancellationToken cancellationToken);
+
+    /// <summary>A held key was let go by <paramref name="holder"/>, or it's <paramref name="lost"/> (called off: the phone went quiet).</summary>
+    Task KeyUpAsync(string id, string holder, bool lost);
+
     /// <summary>Turns a dial to a value, for a device. The host clamps it to the dial's range.</summary>
     Task<PressResult> SetDialAsync(string dialId, double value, string deviceId, CancellationToken cancellationToken);
 

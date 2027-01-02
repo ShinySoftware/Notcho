@@ -740,7 +740,7 @@ here is a gap nobody wrote down: add it.
   trigger's down and up are read is the action's `PressStyle` (`DeckPressStyle`: `Tap`, `TapOnUp`, `Held`, `Hold`,
   `HoldOrToggle`, `HoldTapPins`), asked at each press with the key, so it can follow a parameter (a Draw tool's kind);
   `Toggles`, `Pin` and `Escape` beside it. `Run` is still every action's, and what any trigger that can't be held gives
-  it (a phone's key, the search): every action can be tapped. An action without a `Hold` is tapped whatever style it says.
+  it (a quick button, the search): every action can be tapped. An action without a `Hold` is tapped whatever style it says.
 - **`PressRules`** (SDK, no clock, tested in `PressRulesTests`) is the one place downs, ups and keys between become
   `PressStep`s: Draw's pointer keys' rules came there whole, and push to talk's tap (`TapTime`, 250 ms, which
   `PushToTalkGesture.TapLength` is). **`DeckPress`** is one trigger pressing one key of an action: it keeps the hold
@@ -753,6 +753,15 @@ here is a gap nobody wrote down: add it.
   `draw.tool` (a `tool` parameter, the tool's id, pressed as `DrawService.PressStyleOf` its kind says), with
   `draw.clear`. Every key pressing them is a binding (**Keys**, below). Push to talk is in
   `DeckAiRules.StartsOnlyByPerson`: the model never opens the microphone.
+- **A phone holds a key** whose action is held (`KeyView.Held`: a `Hold`, a style that isn't `Tap`, and no Confirm): the
+  Deck page sends the key's down and up (`IKeysHub.KeyDown`, one-way, and `KeyUp`, which answers what the press came to)
+  in place of `Press`, each with the page's number for the press, and says it's still held every
+  `KeysRoutes.HeldEvery` (half a second). `PhoneHolds` (the Deck chip's, tested in `PhoneHoldsTests`) puts them in order
+  by that number, as one-way calls overlap (an up first is a tap, its late down passed over), and calls off a hold not
+  heard of for `PressRules.LostHold` (two seconds) or whose connection ends, as the KVM lets go of keys. The deck
+  (`DeckService.KeyDownAsync`, refused for what a press is) presses it through a `DeckPress` per connection and key, on
+  the main thread, `Usage` `deck/<id>` from `device` as a press. The keys hub stays without `CallsInOrder`, so a press
+  that runs a while never holds up a phone's other keys or dials. A page from before presses a held key: a tap.
 
 ## Keys (bindings)
 

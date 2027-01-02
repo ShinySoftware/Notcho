@@ -53,6 +53,16 @@
     /// <summary>Runs the key: true when it ran, false when it failed, null when nothing ran (cancelled, a folder opened).</summary>
     [Parameter, EditorRequired] public Func<KeyView, Task<bool?>> Press { get; set; } = null!;
 
+    /// <summary>A held key (<see cref="KeyView.Held"/>) went down: its action is held until <see cref="HoldUp"/>.</summary>
+    [Parameter] public Action<KeyView>? HoldDown { get; set; }
+
+    /// <summary>A held key was let go (or the finger left it): as <see cref="Press"/>, what its press came to.</summary>
+    [Parameter] public Func<KeyView, Task<bool?>>? HoldUp { get; set; }
+
+    bool heldDown;
+
+    bool Holds => this.Key.Held && this.HoldDown != null && this.HoldUp != null;
+
     MotionIcon? icon;
     bool pressing;
     bool down;
@@ -81,13 +91,23 @@
             return;
         this.down = true;
         this.pressing = true;
+        // Whether this press is held is settled as it goes down: the deck changing under the finger doesn't change it.
+        this.heldDown = this.Holds;
+        if (this.heldDown)
+            this.HoldDown!(this.Key);
         _ = this.OnParametersSetAsync();
     }
 
-    void OnCancel(PointerEventArgs e)
+    async Task OnCancel(PointerEventArgs e)
     {
         if (!this.down)
             return;
+        // A held key the finger leaves is let go: it was held, and letting go is what ends it.
+        if (this.heldDown)
+        {
+            await this.OnUp(e);
+            return;
+        }
         this.down = false;
         this.pressing = false;
     }
@@ -100,7 +120,7 @@
         this.icon?.Play();
 
         var shownSince = DateTime.UtcNow;
-        var ran = await this.Press(this.Key);
+        var ran = this.heldDown ? await this.HoldUp!(this.Key) : await this.Press(this.Key);
         // Long enough to see, however quick the computer was.
         var left = TimeSpan.FromMilliseconds(DeckStyle.MinPressedMs) - (DateTime.UtcNow - shownSince);
         if (left > TimeSpan.Zero)

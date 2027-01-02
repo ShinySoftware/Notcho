@@ -113,6 +113,24 @@ offers actions whose style allows a tap.
 A newer page sends them for a held action's key; an older page's `Press` is a tap. A key held when the link drops is let
 go after `PressRules.LostHold` (two seconds without a frame), as the KVM lets go of keys.
 
+**Done (phase 4), and what the code settled** (AGENTS.md's **Held presses** has the rules):
+
+- `KeyDown(id, press)` is one-way and `KeyUp(id, press)` answers (the page flashes what the press came to, as a press
+  does). Each carries the page's number for the press, in place of `CallsInOrder()`: the keys hub runs a press's action
+  before it answers, so calls in order would hold a phone's other keys and its dials up behind a script. The number puts
+  a down and its up together whichever comes first (an up first is a tap; a late down or keep-alive of a press that's
+  over is passed over; a newer press lets an older one still down go first).
+- "Without a frame" is the page saying `KeyDown` again for the same press every half second (`KeysRoutes.HeldEvery`);
+  `PhoneHolds` calls a hold off after `LostHold` without one, and at once when the connection ends. Called off means the
+  hold's token cancelled, as Esc does (a lost trigger), not a let go.
+- The deck says which keys are held (`KeyView.Held`, a new field at the end, false for a page from before): an action
+  with a `Hold` whose style for that key isn't `Tap`, unless the key asks first (a confirmation before a hold would be a
+  hold without the finger). Only `dictation.talk`, `assistant.talk` and `draw.tool` so far.
+- A finger sliding off a held key lets it go; whether a press is held is settled as it goes down.
+- `DeckService`'s part (a `DeckPress` per connection and key) isn't tested on its own: nothing in the tests builds a
+  `DeckService`. The rules under it are `DeckPress`'s and `PressRules`' (tested), and the phone's side `PhoneHolds`'
+  (tested, and over the real hub with and without Server-Sent Events). Untried with a phone in a hand.
+
 ## 2. Bindings
 
 One store for every trigger that isn't a Deck key: `Bindings` in `AppSettings`, a JSON line each through a
@@ -329,7 +347,7 @@ adds a key setting without a mapping. Settings sync carries none of it: keys are
    must work the morning after.
 3. **Quick buttons.** Done (see **What was settled in phase 3**). Any action on the bar and the notch, `IQuickToolSource` folded into actions, the shared key
    editor, the Buttons section.
-4. **Phones hold.** `KeyDown` and `KeyUp` on the Deck's hub, the lost-hold rule, the Deck page sending them for held
+4. **Phones hold.** Done (see **Done (phase 4)**). `KeyDown` and `KeyUp` on the Deck's hub, the lost-hold rule, the Deck page sending them for held
    actions.
 5. **The Mac's trackpad.** First the tap-to-click question (see **Conflicts**). Then `MacTouchSource`,
    `TouchGestures`, edges, corners, the feel, the slide pill and the Trackpad section.

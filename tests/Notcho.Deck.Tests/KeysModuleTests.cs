@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Notcho.Deck.Modules;
 using Notcho.Deck.Server;
 using Notcho.Services.Deck;
@@ -43,6 +44,23 @@ sealed class FakeKeys : IDeckKeys
             "broken" => new PressResult(PressStatus.Failed, "It broke."),
             _ => PressResult.NotFound
         });
+    }
+
+    /// <summary>What reached the deck of the phones' held keys, in order: "down talk", "up talk", "lost talk".</summary>
+    public readonly List<string> Holds = [];
+
+    public Task<PressResult> KeyDownAsync(string id, string deviceId, string holder, CancellationToken cancellationToken)
+    {
+        lock (this.Holds)
+            this.Holds.Add($"down {id}");
+        return Task.FromResult(id == "script" ? new PressResult(PressStatus.Disabled, "Scripts are off.") : PressResult.Ok);
+    }
+
+    public Task KeyUpAsync(string id, string holder, bool lost)
+    {
+        lock (this.Holds)
+            this.Holds.Add($"{(lost ? "lost" : "up")} {id}");
+        return Task.CompletedTask;
     }
 
     public async Task<PressResult> SetDialAsync(string dialId, double value, string deviceId, CancellationToken cancellationToken)
@@ -222,6 +240,107 @@ public sealed class KeysModuleTests
 }
 
 /// <summary>A phone on the Deck page through the real Deck server and the keys hub.</summary>
+/// <summary>
+/// A phone holding a held key: its down and up, numbered by the phone, put in order whichever arrives first, and called
+/// off when the phone stops saying it's held or goes.
+/// </summary>
+public sealed class PhoneHoldsTests
+{
+    readonly FakeKeys keys = new();
+    readonly FakeTimeProvider time = new(DateTimeOffset.Parse("2027-01-02T12:00:00Z"));
+    readonly KeysModule module;
+
+    public PhoneHoldsTests() => this.module = new KeysModule(this.keys, () => "Deck", NullLogger.Instance, this.time);
+
+    [Fact]
+    public async Task A_key_held_then_let_go_is_its_down_then_its_up()
+    {
+        this.module.KeyDown("c", "phone", "talk", 1);
+        Assert.Equal(1, this.module.Held);
+
+        var answer = await this.module.KeyUpAsync("c", "phone", "talk", 1);
+
+        Assert.Equal(KeyOutcome.Ok, answer.Outcome);
+        Assert.Equal(["down talk", "up talk"], this.keys.Holds);
+        Assert.Equal(0, this.module.Held);
+    }
+
+    [Fact]
+    public async Task An_up_that_arrives_before_its_down_is_a_tap_and_the_late_down_is_passed_over()
+    {
+        await this.module.KeyUpAsync("c", "phone", "talk", 1);
+        this.module.KeyDown("c", "phone", "talk", 1);
+
+        Assert.Equal(["down talk", "up talk"], this.keys.Holds);
+        Assert.Equal(0, this.module.Held);
+    }
+
+    [Fact]
+    public async Task Saying_its_still_held_keeps_it_and_an_older_press_is_passed_over()
+    {
+        this.module.KeyDown("c", "phone", "talk", 2);
+        for (var i = 0; i < 8; i++)
+        {
+            this.time.Advance(TimeSpan.FromMilliseconds(500));
+            this.module.KeyDown("c", "phone", "talk", 2);
+        }
+        this.module.KeyDown("c", "phone", "talk", 1);
+        await this.module.KeyUpAsync("c", "phone", "talk", 1);
+
+        Assert.Equal(["down talk"], this.keys.Holds);
+        Assert.Equal(1, this.module.Held);
+    }
+
+    [Fact]
+    public async Task A_key_the_phone_stops_saying_is_held_is_called_off_and_its_up_then_does_nothing()
+    {
+        this.module.KeyDown("c", "phone", "talk", 1);
+        this.time.Advance(TimeSpan.FromSeconds(1.5));
+        Assert.Equal(["down talk"], this.keys.Holds);
+
+        this.time.Advance(TimeSpan.FromSeconds(1.5));
+        Assert.Equal(["down talk", "lost talk"], this.keys.Holds);
+
+        await this.module.KeyUpAsync("c", "phone", "talk", 1);
+        Assert.Equal(["down talk", "lost talk"], this.keys.Holds);
+    }
+
+    [Fact]
+    public void Every_key_a_phone_holds_is_called_off_as_its_connection_ends_and_no_other_phones()
+    {
+        this.module.Join(new FakeKeysListener("c"));
+        this.module.KeyDown("c", "phone", "talk", 1);
+        this.module.KeyDown("c", "phone", "pen", 2);
+        this.module.KeyDown("d", "tablet", "talk", 1);
+
+        this.module.Leave("c");
+
+        Assert.Equal(["down talk", "down pen", "down talk", "lost talk", "lost pen"], this.keys.Holds);
+        Assert.Equal(1, this.module.Held);
+    }
+
+    [Fact]
+    public async Task A_new_press_while_one_is_still_down_lets_the_old_one_go_first()
+    {
+        this.module.KeyDown("c", "phone", "talk", 1);
+        this.module.KeyDown("c", "phone", "talk", 2);
+        await this.module.KeyUpAsync("c", "phone", "talk", 2);
+
+        Assert.Equal(["down talk", "up talk", "down talk", "up talk"], this.keys.Holds);
+    }
+
+    [Fact]
+    public async Task A_held_key_that_cant_run_says_why_as_its_let_go()
+    {
+        this.module.KeyDown("c", "phone", "script", 1);
+
+        var answer = await this.module.KeyUpAsync("c", "phone", "script", 1);
+
+        Assert.Equal(KeyOutcome.Disabled, answer.Outcome);
+        Assert.Equal("Scripts are off.", answer.Message);
+    }
+}
+
 public sealed class KeysHubTests : IAsyncLifetime
 {
     readonly FakeKeys keys = new();
@@ -297,6 +416,33 @@ public sealed class KeysHubTests : IAsyncLifetime
                 return states.Count == 1 && layouts.Count == 1;
         });
         Assert.True(states[0].IsActive);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_paired_phone_holds_a_key_and_lets_it_go_and_one_that_goes_lets_go_of_everything(bool sse)
+    {
+        var (token, _) = await this.server.PairAsync(this.http);
+        var phone = HubPhone<IKeysHub>.For(KeysRoutes.Module, this.server, sse: sse);
+        await phone.ConnectAsync(this.server, token);
+        await phone.Hub.Join();
+
+        phone.Hub.KeyDown("talk", 1);
+        await TestPairing.WaitFor(() => Held(this.keys).Contains("down talk"));
+        Assert.Equal(KeyOutcome.Ok, (await phone.Hub.KeyUp("talk", 1)).Outcome);
+        Assert.Equal(["down talk", "up talk"], Held(this.keys));
+
+        phone.Hub.KeyDown("pen", 2);
+        await TestPairing.WaitFor(() => Held(this.keys).Contains("down pen"));
+        await phone.DisposeAsync();
+        await TestPairing.WaitFor(() => Held(this.keys).Contains("lost pen"));
+    }
+
+    static List<string> Held(FakeKeys keys)
+    {
+        lock (keys.Holds)
+            return [.. keys.Holds];
     }
 
     [Fact]

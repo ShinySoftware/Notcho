@@ -23,6 +23,18 @@ public interface IKeysHub
     /// <summary>Presses a key, or a dial (which runs its press action), by its id.</summary>
     Task<KeyAnswer> Press(string id);
 
+    /// <summary>
+    /// A held key (<see cref="KeyView.Held"/>) went down: the phone's <paramref name="press"/>-th press of it, counted up
+    /// from 1 by the page. Sent again every <see cref="KeysRoutes.HeldEvery"/> while it's held, so the computer knows it's
+    /// still down: one it stops hearing of for two seconds (the line gone, the page hidden) is called off, as the KVM lets go
+    /// of keys. Sent without waiting for an answer; the press's number keeps a down and its up together whatever order
+    /// they arrive in (an up arriving first is a tap, and its down is then passed over).
+    /// </summary>
+    void KeyDown(string id, int press);
+
+    /// <summary>A held key was let go: what its press came to, once the hold is over.</summary>
+    Task<KeyAnswer> KeyUp(string id, int press);
+
     /// <summary>Turns an absolute dial to a value; a burst of them is set as the newest once the one being set is done.</summary>
     Task<KeyAnswer> SetDial(string id, double value);
 
@@ -47,6 +59,9 @@ public static class KeysRoutes
 {
     /// <summary>The keys module's id (the Deck chip's), and its hub's name. Never renamed.</summary>
     public const string Module = "keys";
+
+    /// <summary>How often a phone says a held key is still down (<see cref="IKeysHub.KeyDown"/>).</summary>
+    public static readonly TimeSpan HeldEvery = TimeSpan.FromMilliseconds(500);
 }
 
 /// <summary>What a press or a turn came to. Numbered as sent: never renumbered.</summary>

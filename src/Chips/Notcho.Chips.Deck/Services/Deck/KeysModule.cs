@@ -26,6 +26,11 @@ namespace Notcho.Services.Deck;
 /// each other and turns add up, and the newest value (or every notch turned since, as one turn) goes when the running one
 /// is done. A burst becomes a few sets.
 /// </para>
+/// <para>
+/// A key whose action is held (<see cref="KeyView.Held"/>) is sent as its down and up, numbered by the phone, and put in
+/// order and kept alive by <see cref="PhoneHolds"/>: one the phone stops saying is held, or whose connection ends, is
+/// called off.
+/// </para>
 /// </remarks>
 public sealed class KeysModule : IDeckHubModule, IDeckFiles
 {
@@ -34,15 +39,17 @@ public sealed class KeysModule : IDeckHubModule, IDeckFiles
     readonly ILogger logger;
     readonly ConcurrentDictionary<string, Connection> connections = new();
     readonly ConcurrentDictionary<string, DialSlot> dials = new();
+    readonly PhoneHolds holds;
 
     public KeysModule(DeckService deck, KeysModuleLocalized l, ILogger<KeysModule> logger) : this(deck, () => l.PageName, logger)
     {
     }
 
     /// <summary>Over any <see cref="IDeckKeys"/>: the tests' fake.</summary>
-    internal KeysModule(IDeckKeys keys, Func<string> pageName, ILogger logger)
+    internal KeysModule(IDeckKeys keys, Func<string> pageName, ILogger logger, TimeProvider? time = null)
     {
         this.keys = keys;
+        this.holds = new PhoneHolds(keys, logger, time);
         this.pageName = pageName;
         this.logger = logger;
         // The hub reaches this module through the hub server's DI.
@@ -85,7 +92,21 @@ public sealed class KeysModule : IDeckHubModule, IDeckFiles
     {
         if (this.connections.TryRemove(id, out var connection))
             connection.Close();
+        this.holds.Lost(id);
     }
+
+    /// <summary>The keys phones hold now.</summary>
+    internal int Held => this.holds.Held;
+
+    /// <summary>A phone's held key went down, or is still down (<paramref name="connection"/> is its connection's id).</summary>
+    internal void KeyDown(string connection, string deviceId, string id, int press) => this.holds.Down(connection, deviceId, id, press);
+
+    /// <summary>A phone's held key was let go: what its press came to.</summary>
+    internal async Task<KeyAnswer> KeyUpAsync(string connection, string deviceId, string id, int press)
+        => Answer(await this.holds.UpAsync(connection, deviceId, id, press));
+
+    /// <summary>Calls off the holds a phone has stopped saying are held: the timer's, and the tests'.</summary>
+    internal void SweepHolds() => this.holds.Sweep();
 
     /// <summary>A phone pressed a key or a dial.</summary>
     internal async Task<KeyAnswer> PressAsync(string id, string deviceId)
@@ -253,6 +274,10 @@ sealed class KeysHub(KeysModule module, IHubContext<KeysHub> context) : Universa
     public Task<DeckView> Join() => Task.FromResult(module.Join(new Listener(this.Context.ConnectionId, context)));
 
     public Task<KeyAnswer> Press(string id) => module.PressAsync(id, this.Context.UserId ?? "");
+
+    public void KeyDown(string id, int press) => module.KeyDown(this.Context.ConnectionId, this.Context.UserId ?? "", id, press);
+
+    public Task<KeyAnswer> KeyUp(string id, int press) => module.KeyUpAsync(this.Context.ConnectionId, this.Context.UserId ?? "", id, press);
 
     public Task<KeyAnswer> SetDial(string id, double value) => module.SetDialAsync(id, value, this.Context.UserId ?? "");
 
