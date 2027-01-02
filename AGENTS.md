@@ -547,6 +547,28 @@ here is a gap nobody wrote down: add it.
 - Nothing is added once it's on screen (AppKit never realises it): there's a row per tab and a slot per result, shown,
   hidden and restyled in place. The menu is made once each time the panel opens, and stays as tabs change.
 
+## Held presses (one list of actions, many ways to press them)
+
+- **A Deck action can be held** (`DeckAction.Hold`: started on a trigger's way down, disposed on its way up; its token
+  cancelled first when the hold is called off: Esc, another key with it, a lost trigger, a tap of a push to talk). How a
+  trigger's down and up are read is the action's `PressStyle` (`DeckPressStyle`: `Tap`, `TapOnUp`, `Held`, `Hold`,
+  `HoldOrToggle`, `HoldTapPins`), asked at each press with the key, so it can follow a parameter (a Draw tool's kind);
+  `Toggles`, `Pin` and `Escape` beside it. `Run` is still every action's, and what any trigger that can't be held gives
+  it (a phone's key, the search): every action can be tapped. An action without a `Hold` is tapped whatever style it says.
+- **`PressRules`** (SDK, no clock, tested in `PressRulesTests`) is the one place downs, ups and keys between become
+  `PressStep`s: Draw's pointer keys' rules came there whole, and push to talk's tap (`TapTime`, 250 ms, which
+  `PushToTalkGesture.TapLength` is). **`DeckPress`** is one trigger pressing one key of an action: it keeps the hold
+  going, does each event's steps in order (an up waits for a hold still starting), lets a stale hold go before a new one,
+  and ends what something else started with the action's own `Run`. Never a press rule of a feature's own: a new held
+  key is an action with a style.
+- The held actions so far: `dictation.talk` (`Hold`: listening while held, typed on the way up; tapped as Dictation's key
+  taps, a double tap listening hands free; `dictation.toggle` stays the plain on and off), `assistant.talk` (`Hold`:
+  talking while held, the phrase ended on the way up by leaving the voice's listening; tapped, talking until a pause) and
+  `draw.tool` (a `tool` parameter, the tool's id, pressed as `DrawService.PressStyleOf` its kind says), with
+  `draw.clear`. Draw's own keys press them already (`DrawActions`, a `DeckPress` per owner); Dictation's and the
+  Assistant's keys still watch for themselves until bindings come (docs/plans/presses.md, phase 2). Push to talk is in
+  `DeckAiRules.StartsOnlyByPerson`: the model never opens the microphone.
+
 ## Quick tools
 
 - **Buttons another feature offers** for the bar under every tab (beside the volume and brightness, `ControlsBar`) and the
@@ -805,8 +827,8 @@ The design, so it isn't redone:
   magnifier's loupe is a capture of the screen under the overlay (macOS `CGWindowListCreateImage` below the panel,
   Windows `BitBlt` without `CAPTUREBLT`); on a Mac it needs Screen Recording, so `DrawService` won't start one
   without it (`CanMagnify`, asked through `IScreenCapture`).
-- **A pointer tool's key** is held, or pressed on and off (`DrawToolEntry.Toggles`); `PointerKey` decides on the key's
-  way up. The **magnifier pins** on the same key, never a second one: held, a tap pins it and the next press picks it
+- **A pointer tool's key** is held, or pressed on and off (`DrawToolEntry.Toggles`); `PressRules` decides on the key's
+  way up (`DeckPressStyle.HoldOrToggle`, the magnifier's `HoldTapPins`). The **magnifier pins** on the same key, never a second one: held, a tap pins it and the next press picks it
   up; toggled, a long press pins or unpins. Pinned, it stays put (`IScreenDrawing.Pin`) and clicks and scrolls reach the
   app below; Esc puts it away. Scrolling over it zooms (`Width`), and with the left ⌥ (Windows: left Ctrl; the right
   modifiers are tool keys) sizes its lens (`DrawToolEntry.Lens`, `DrawStyle.Lens`), all in `PointerTools.Scrolled`.
@@ -823,7 +845,7 @@ The design, so it isn't redone:
   and on its own `Draw.<id>` key. It takes the mouse and drags as a drawing tool does, but only measures: what it drags
   out is never a shape (no `Drawn`, never kept, never `Mark`ed), it stays to be read until the next drag, and goes when
   the tool stops. So it `LeavesNothing()` with the pointer tools: Keep doesn't apply (stored `UntilReleased`) and its key
-  is held or toggled through `PointerKey` (never pins). `Width` is its line (1 to 4). All its arithmetic is
+  is held or toggled through `PressRules` (never pins). `Width` is its line (1 to 4). All its arithmetic is
   `ScreenRuler` in the SDK: the reading in the display's pixels and points (`Measure`, the overlay's points times the
   display's scale: `BackingScaleFactor` on a Mac, the monitor's DPI over 96 on Windows), the protractor angle, Shift
   keeping it level or upright (`Snap`, through `DrawGeometry.End`), ticks every round 1/2/5×10ⁿ pixels never closer than

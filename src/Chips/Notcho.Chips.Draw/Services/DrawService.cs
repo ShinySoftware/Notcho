@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Shiny;
 using Notcho.Platform;
+using Notcho.Services.Deck;
 
 namespace Notcho.Services;
 
@@ -10,10 +11,12 @@ namespace Notcho.Services;
 /// Esc), what it drew taken away when it stops or kept until it's cleared, as that tool says; and Clear, from its one key
 /// or the notch. Tools are the person's own list: several of a kind, each with its own colour, line, key and keep. The
 /// pointer tools (spotlight, magnifier, laser) start and stop the same way but leave nothing behind, as does the ruler,
-/// which takes drags to measure them; their keys can be held or pressed on and off (<see cref="PointerKey"/>), and the magnifier can be pinned in place, its zoom and lens as
+/// which takes drags to measure them; their keys can be held or pressed on and off (<see cref="PressRules"/>), and the magnifier can be pinned in place, its zoom and lens as
 /// scrolled over it kept for next time. And showing keys and clicks: while it's on, every shortcut pressed is shown in a
 /// pill and every click with a ring, for demos and recordings. Finding the pointer is a tool too, but a press plays it
-/// once (rings closing in on the pointer) and it's never the tool drawing.
+/// once (rings closing in on the pointer) and it's never the tool drawing. Each key presses Draw's own action
+/// (<see cref="DrawActions"/>: <c>draw.tool</c> with the tool, or <c>draw.clear</c>) through a <see cref="DeckPress"/>, as a
+/// Deck key presses it, so the rules for holding, toggling, pinning and tapping are <see cref="PressRules"/>' alone.
 /// </summary>
 [Singleton]
 public sealed class DrawService : IChipLifecycle
@@ -44,8 +47,6 @@ public sealed class DrawService : IChipLifecycle
     readonly IScreenCapture? capture;
     /// <summary>What plays the celebration tools (the decorations); null where nothing can, and the tools aren't offered.</summary>
     readonly ICelebrationPlayer? celebrations;
-    /// <summary>A key of a tool that plays once, down with nothing else pressed since: up now, it's a tap, and it plays.</summary>
-    string? tapping;
     /// <summary>What asks for the text tool's words; null in tests that don't, where the tool doesn't start.</summary>
     readonly IDrawTextAsk? texts;
     /// <summary>The words each text tool last wrote, by its id: asked for again with them, and drawn with them.</summary>
@@ -56,8 +57,11 @@ public sealed class DrawService : IChipLifecycle
     readonly TimeProvider time;
     /// <summary>The owners watched now, so a tool turned off or removed has its key let go.</summary>
     readonly HashSet<string> watching = [];
-    /// <summary>Each pointer tool's key, by the tool's id: how it was last pressed, for a tap, a long press or a toggle.</summary>
-    readonly Dictionary<string, PointerKey> pointerKeys = [];
+    /// <summary>Each watched key's presses, by its owner: what it holds, and how it was last pressed.</summary>
+    readonly Dictionary<string, DeckPress> presses = [];
+    /// <summary>The actions the keys press: the Deck's own, without the words it lists them with.</summary>
+    readonly DeckAction toolAction;
+    readonly DeckAction clearAction;
     /// <summary>The magnifier's zoom and lens as scrolled over it while it shows, kept on the tool once it stops.</summary>
     (string Id, DrawStyle Style)? scrolled;
     /// <summary>The pill's text as shortcuts come, counting one pressed again.</summary>
@@ -85,6 +89,22 @@ public sealed class DrawService : IChipLifecycle
         this.dispatcher = dispatcher;
         this.logger = logger;
         this.time = time ?? TimeProvider.System;
+        this.toolAction = DrawActions.Tool(this, DrawActionWords.None);
+        this.clearAction = DrawActions.Clear(this, DrawActionWords.None);
+    }
+
+    /// <summary>
+    /// How a tool's key (or any trigger of <c>draw.tool</c>) is pressed, by its kind: played or asked for on a tap (finding
+    /// the pointer, the celebrations, the text tool), held or toggled and pinned (the magnifier), held or toggled (the other
+    /// pointer tools and the ruler), or held to draw.
+    /// </summary>
+    public static DeckPressStyle PressStyleOf(DrawTool kind)
+    {
+        if (kind.PlaysOnce() || kind.AsksFirst())
+            return DeckPressStyle.TapOnUp;
+        if (kind.Pins())
+            return DeckPressStyle.HoldTapPins;
+        return kind.LeavesNothing() ? DeckPressStyle.HoldOrToggle : DeckPressStyle.Held;
     }
 
     /// <summary>A tool's owner with <see cref="IGlobalKey"/>, by its id.</summary>
@@ -174,6 +194,47 @@ public sealed class DrawService : IChipLifecycle
             this.Stop();
         else
             this.Start(id);
+    }
+
+    /// <summary>
+    /// A press of a tool that isn't held (a Deck key, a tap of its trigger): one that plays once plays, the text tool asks
+    /// for its words, and any other starts or stops as the tab's button does.
+    /// </summary>
+    public void Press(string id)
+    {
+        if (this.Find(id) is { } tool && (tool.Type.PlaysOnce() || tool.Type.AsksFirst()))
+            this.Start(id);
+        else
+            this.Toggle(id);
+    }
+
+    /// <summary>
+    /// A tool held from its trigger's way down: it draws (or, for a pointer tool pressed on and off, shows) until the hold
+    /// ends, when it stops if it's still the tool drawing and still held or toggled.
+    /// </summary>
+    public Task<IAsyncDisposable> HoldAsync(string id)
+    {
+        var toggles = this.Find(id) is { LeavesNothing: true, Toggles: true };
+        this.Begin(id, held: !toggles);
+        return DeckHold.Of(() =>
+        {
+            if (this.Active == id && (this.IsHeld || toggles))
+                this.Stop();
+        });
+    }
+
+    /// <summary>
+    /// Esc: a celebration playing goes, a tool drawing stops, and only a later press clears what's drawn. Heard twice for
+    /// one press (the overlay's own watch and the keys), it still does only one of them.
+    /// </summary>
+    public void Escape()
+    {
+        // A celebration playing goes too: Esc takes away whatever's on the screen.
+        this.celebrations?.Stop();
+        if (this.Active != null)
+            this.Stop();
+        else if (this.HasDrawing && this.time.GetUtcNow() - this.stoppedAt > SamePress)
+            this.Clear();
     }
 
     /// <summary>The mouse goes through again; what this tool drew goes with it unless the tool keeps it until cleared.</summary>
@@ -553,75 +614,39 @@ public sealed class DrawService : IChipLifecycle
     {
         if (!this.watching.Contains(e.Owner))
             return;
-        var id = e.Owner == ClearOwner ? null : e.Owner[OwnerPrefix.Length..];
-        // Finding the pointer or a celebration plays on a tap: down and up with nothing pressed between, so a modifier
-        // used in a shortcut plays nothing.
-        if (id != null && e.Event is GlobalKeyEvent.Down or GlobalKeyEvent.Up or GlobalKeyEvent.OtherKey && this.Find(id) is { Type: var kind } && (kind.PlaysOnce() || kind.AsksFirst()))
-        {
-            var tapped = e.Event == GlobalKeyEvent.Up && this.tapping == id;
-            this.tapping = e.Event == GlobalKeyEvent.Down ? id : null;
-            if (tapped)
-                this.Begin(id, held: false);
-            return;
-        }
-        // A pointer tool's key, or the ruler's, is held or toggled, and may pin the magnifier: its own rules.
-        if (id != null && e.Event is GlobalKeyEvent.Down or GlobalKeyEvent.Up && this.Find(id) is { LeavesNothing: true } pointer)
-        {
-            this.OnPointerKey(pointer, e.Event == GlobalKeyEvent.Down);
-            return;
-        }
+        var press = this.PressOf(e.Owner);
         switch (e.Event)
         {
-            case GlobalKeyEvent.Down when id != null:
-                this.Begin(id, held: true);
+            case GlobalKeyEvent.Down:
+                _ = press.DownAsync();
                 break;
-            case GlobalKeyEvent.Up when id != null && this.IsHeld && this.Active == id:
-                this.Stop();
+            case GlobalKeyEvent.Up:
+                _ = press.UpAsync();
                 break;
-            case GlobalKeyEvent.Down when id == null:
-                this.Clear();
+            case GlobalKeyEvent.OtherKey:
+                _ = press.OtherKeyAsync();
                 break;
             // Esc goes to every owner watching: only the first of Draw's hears it. The overlay hears it too while drawing, and
-            // may have stopped already: the same press doesn't clear as well.
-            case GlobalKeyEvent.Escape when e.Owner == this.FirstWatched():
-                // A celebration playing goes too: Esc takes away whatever's on the screen.
-                this.celebrations?.Stop();
-                if (this.Active != null)
-                    this.Stop();
-                else if (this.HasDrawing && this.time.GetUtcNow() - this.stoppedAt > SamePress)
-                    this.Clear();
+            // may have stopped already: the same press doesn't clear as well. Every key's own hold is called off.
+            case GlobalKeyEvent.Escape:
+                if (e.Owner == this.FirstWatched())
+                    this.Escape();
+                _ = press.CallOffAsync();
                 break;
         }
     }
 
-    /// <summary>A pointer tool's key (or the ruler's) went down or up: it shows, goes, pins or unpins as <see cref="PointerKey"/> has it.</summary>
-    void OnPointerKey(DrawToolEntry tool, bool down)
+    /// <summary>An owner's presses: Clear's of <c>draw.clear</c>, a tool's of <c>draw.tool</c> with that tool.</summary>
+    DeckPress PressOf(string owner)
     {
-        if (!this.pointerKeys.TryGetValue(tool.Id, out var key))
+        if (!this.presses.TryGetValue(owner, out var press))
         {
-            key = new PointerKey();
-            this.pointerKeys[tool.Id] = key;
+            press = owner == ClearOwner
+                ? new DeckPress(this.clearAction, DrawActions.ClearKey, this.time, this.logger)
+                : new DeckPress(this.toolAction, DrawActions.KeyFor(owner[OwnerPrefix.Length..]), this.time, this.logger);
+            this.presses[owner] = press;
         }
-        var shown = this.Active == tool.Id;
-        var now = this.time.GetUtcNow();
-        var action = down
-            ? key.Down(tool.Toggles, shown, this.IsPinned, now)
-            : key.Up(tool.Toggles, tool.Type.Pins(), shown, this.IsPinned, now);
-        switch (action)
-        {
-            case PointerKeyAction.Show:
-                this.Begin(tool.Id, held: !tool.Toggles);
-                break;
-            case PointerKeyAction.Hide:
-                this.Stop();
-                break;
-            case PointerKeyAction.Pin:
-                this.Pin(true);
-                break;
-            case PointerKeyAction.Unpin:
-                this.Pin(false);
-                break;
-        }
+        return press;
     }
 
     string? FirstWatched()

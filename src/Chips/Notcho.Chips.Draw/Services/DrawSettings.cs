@@ -20,7 +20,7 @@ public enum DrawKeep
 /// <param name="Id">Never changes: the tool's key owner is named by it. The four first tools' ids are their kinds'.</param>
 /// <param name="Key">A <see cref="KeyBinding"/> name, or empty for none.</param>
 /// <param name="Toggles">
-/// A pointer tool's key (or the ruler's) is pressed to show it and pressed again to hide it, rather than held (see <see cref="PointerKey"/>).
+/// A pointer tool's key (or the ruler's) is pressed to show it and pressed again to hide it, rather than held (see <see cref="Notcho.Services.Deck.PressRules"/>).
 /// </param>
 /// <param name="Lens">The magnifier's lens, its radius in points, as it was last left (<see cref="PointerTools.Lens"/>).</param>
 public sealed record DrawToolEntry(string Id, DrawTool Type, Color Colour, double Width, string Key, DrawKeep Keep, bool On, bool Toggles = false, double Lens = PointerTools.LoupeRadius)

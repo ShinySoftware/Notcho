@@ -5,8 +5,9 @@ using static Notcho.Services.Deck.DeckKit;
 namespace Notcho.Chips;
 
 /// <summary>
-/// Dictation's keys: a deck key can't be held, so it starts hands-free listening, and a second press types what was said.
-/// Ids are saved in deck layouts: never renamed.
+/// Dictation's keys: <c>dictation.talk</c>, held to talk as Dictation's own key is (a tap of it as that key's tap), and
+/// <c>dictation.toggle</c>, for a deck key that can't be held, which starts hands-free listening, a second press typing
+/// what was said. Ids are saved in deck layouts: never renamed.
 /// </summary>
 sealed class DictationDeckActions : IDeckActionSource
 {
@@ -30,6 +31,17 @@ sealed class DictationDeckActions : IDeckActionSource
 
     IEnumerable<DeckAction> Build()
     {
+        yield return new DeckAction
+        {
+            Id = "dictation.talk", Name = this.l.DictationTalk, Group = this.l.GroupDictation, Look = Look("microphone", "microphone", Red, stateful: true),
+            Available = () => this.dictation.IsSupported,
+            PressStyle = _ => DeckPressStyle.Hold,
+            Hold = (_, ct) => this.dictation.HoldAsync(ct),
+            Run = (_, _) => this.dictation.TapAsync(),
+            Escape = _ => Done(this.dictation.Cancel),
+            State = _ => new DeckActionState(this.dictation.State == VoiceTypingState.Listening),
+            Describe = _ => this.l.Dictate
+        };
         yield return new DeckAction
         {
             Id = "dictation.toggle", Name = this.l.DictationToggle, Group = this.l.GroupDictation, Look = Look("microphone", "microphone", Red, stateful: true),

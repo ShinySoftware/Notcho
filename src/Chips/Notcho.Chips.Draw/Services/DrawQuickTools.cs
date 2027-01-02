@@ -53,23 +53,5 @@ sealed class DrawQuickTools : IQuickToolSource
         yield return new QuickTool("draw.clear", this.l.Clear, "trash", Ui.Red, _ => this.draw.Clear());
     }
 
-    string KindName(DrawTool tool) => tool switch
-    {
-        DrawTool.Arrow => this.l.Arrow,
-        DrawTool.Pen => this.l.Pen,
-        DrawTool.Circle => this.l.Circle,
-        DrawTool.Spotlight => this.l.Spotlight,
-        DrawTool.Magnifier => this.l.Magnifier,
-        DrawTool.Laser => this.l.Laser,
-        DrawTool.Ruler => this.l.Ruler,
-        DrawTool.Locate => this.l.Locate,
-        DrawTool.Highlighter => this.l.Highlighter,
-        DrawTool.Steps => this.l.Steps,
-        DrawTool.Blur => this.l.Blur,
-        DrawTool.Text => this.l.Text,
-        DrawTool.Confetti => this.l.Confetti,
-        DrawTool.Nachos => this.l.Nachos,
-        DrawTool.Fireworks => this.l.Fireworks,
-        _ => this.l.Rectangle
-    };
+    string KindName(DrawTool tool) => DrawActions.KindName(tool, this.l);
 }

@@ -96,6 +96,8 @@ public class DeckAiToolsTests
     [InlineData("onair.lowerthird")]
     [InlineData("onair.brb")]
     [InlineData("lights.music")]
+    [InlineData("dictation.talk")]
+    [InlineData("assistant.talk")]
     public void What_only_a_press_starts_can_be_stopped_but_not_started(string id)
     {
         var action = Action(id, id, stateful: true);
@@ -108,7 +110,7 @@ public class DeckAiToolsTests
     public void The_person_only_lists_are_what_AGENTS_md_says_only_a_press_may_start()
     {
         Assert.Equal(["minutes.record"], DeckAiRules.PersonOnly.Order());
-        Assert.Equal(["lights.music", "mirror.bubble", "onair.brb", "onair.lowerthird"], DeckAiRules.StartsOnlyByPerson.Order());
+        Assert.Equal(["assistant.talk", "dictation.talk", "lights.music", "mirror.bubble", "onair.brb", "onair.lowerthird"], DeckAiRules.StartsOnlyByPerson.Order());
     }
 
     [Fact]

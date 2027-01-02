@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DrawTool" xml:space="preserve">
+    <value>Draw with a tool</value>
+    <comment>A deck action: draws with one of the person's Draw tools, held or pressed as the tool is</comment>
+  </data>
+  <data name="Tool" xml:space="preserve">
+    <value>Tool</value>
+    <comment>The deck action's parameter: which Draw tool</comment>
+  </data>
+  <data name="DrawClear" xml:space="preserve">
+    <value>Clear the drawing</value>
+    <comment>A deck action: takes away everything drawn on the screen</comment>
+  </data>
+</root>

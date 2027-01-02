@@ -3,6 +3,7 @@ using Shiny;
 using Shiny.Speech;
 using Shiny.Speech.Whisper;
 using Notcho.Platform;
+using Notcho.Services.Deck;
 
 namespace Notcho.Services;
 
@@ -71,6 +72,10 @@ public sealed class VoiceTypingService : IVoiceInput
     readonly ILogger logger;
     readonly VoiceTypingServiceLocalized l;
     readonly PushToTalkGesture gesture = new();
+    /// <summary>When <c>dictation.talk</c>'s last hold began, for a tap that follows it.</summary>
+    DateTimeOffset? heldFrom;
+    /// <summary>When <c>dictation.talk</c> was last tapped, for a double tap.</summary>
+    DateTimeOffset? lastTap;
     readonly List<string> heard = [];
     /// <summary>One transcription at a time: the words so far, then the final one, never both at once.</summary>
     readonly SemaphoreSlim transcribing = new(1, 1);
@@ -198,6 +203,50 @@ public sealed class VoiceTypingService : IVoiceInput
         }
         this.gesture.StartHandsFree();
         return this.BeginAsync();
+    }
+
+    /// <summary>
+    /// <c>dictation.talk</c> held: listening from the trigger's way down, so the first word isn't lost, and what was said
+    /// typed on its way up; called off (a tap, Esc, another key pressed with it), it's dropped.
+    /// </summary>
+    public Task<IAsyncDisposable> HoldAsync(CancellationToken ct)
+    {
+        this.heldFrom = this.time.GetUtcNow();
+        _ = this.BeginAsync();
+        return DeckHold.Of(() =>
+        {
+            if (ct.IsCancellationRequested)
+                this.Cancel();
+            else
+                _ = this.FinishAsync();
+        });
+    }
+
+    /// <summary>
+    /// <c>dictation.talk</c> tapped, as the key's tap always was: while it listens hands free, the tap types what was said;
+    /// otherwise a second tap within <see cref="PushToTalkGesture.DoubleTapGap"/> of the first listens hands free (where
+    /// Settings offers the double tap), and a first tap does nothing yet. A trigger that can't be held (a Deck key) taps.
+    /// </summary>
+    public Task TapAsync()
+    {
+        var now = this.time.GetUtcNow();
+        // The tap's own down, when a hold began it a moment ago; else the tap is all there is.
+        var down = this.heldFrom is { } from && now - from < PressRules.TapTime ? from : now;
+        this.heldFrom = null;
+        if (this.State == VoiceTypingState.Listening)
+        {
+            this.lastTap = null;
+            this.gesture.Reset();
+            return this.FinishAsync();
+        }
+        if (this.settings.VoiceTypingDoubleTap && this.lastTap is { } previous && down - previous <= PushToTalkGesture.DoubleTapGap)
+        {
+            this.lastTap = null;
+            this.gesture.StartHandsFree();
+            return this.BeginAsync();
+        }
+        this.lastTap = now;
+        return Task.CompletedTask;
     }
 
     InsertMethod Method => Enum.TryParse<InsertMethod>(this.settings.VoiceTypingInsert, out var method) ? method : InsertMethod.Paste;

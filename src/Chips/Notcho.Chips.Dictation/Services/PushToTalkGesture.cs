@@ -22,7 +22,8 @@ public enum PushToTalkAction
 /// </summary>
 public sealed class PushToTalkGesture
 {
-    public static readonly TimeSpan TapLength = TimeSpan.FromMilliseconds(250);
+    /// <summary>Push to talk's tap, the same for every held trigger (<see cref="Deck.PressRules.TapTime"/>).</summary>
+    public static readonly TimeSpan TapLength = Deck.PressRules.TapTime;
     public static readonly TimeSpan DoubleTapGap = TimeSpan.FromMilliseconds(450);
 
     DateTimeOffset? downAt;

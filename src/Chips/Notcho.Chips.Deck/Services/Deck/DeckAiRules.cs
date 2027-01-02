@@ -65,11 +65,14 @@ public static partial class DeckAiRules
 
     /// <summary>
     /// What only the person's own press may start, though the model may stop it once it's on: the camera bubble, On air's
-    /// cards and the lights following the music, each of which AGENTS.md says goes up only from a press.
+    /// cards and the lights following the music, each of which AGENTS.md says goes up only from a press, and push to talk
+    /// (Dictation's and the Assistant's), which listens for the person.
     /// </summary>
     public static readonly IReadOnlySet<string> StartsOnlyByPerson = new HashSet<string>(StringComparer.Ordinal)
     {
-        "mirror.bubble", "onair.lowerthird", "onair.brb", "lights.music"
+        "mirror.bubble", "onair.lowerthird", "onair.brb", "lights.music",
+        // Push to talk opens the microphone for the person: held, or tapped, it's theirs.
+        "dictation.talk", "assistant.talk"
     };
 
     /// <summary>

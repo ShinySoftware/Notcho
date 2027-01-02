@@ -103,6 +103,8 @@ public sealed class AssistantChip : NotchoChip
             .DoItSettings<AssistantChipLocalized>(l => l.GuideSetUpVoice, TabId));
         chip.Services.AddSingleton<AssistantVoiceStart>();
         chip.Lifecycle<AssistantVoiceStart>();
+        // assistant.talk: the voice's push to talk, held or tapped, for a Deck key and later any trigger.
+        chip.DeckActions<AssistantVoiceDeckActions>();
         chip.Tab<AssistantTab>(t =>
         {
             t.Id = TabId;

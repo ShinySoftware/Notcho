@@ -42,6 +42,11 @@ public sealed class AssistantVoice : IVoiceInput
     readonly IDispatcher dispatcher;
     readonly ILogger logger;
     readonly VoiceConversation voice;
+    /// <summary>What the voice hears through: ending its listening ends the phrase being said, as a held trigger's way up does.</summary>
+    readonly AssistantSpeechToText hearing;
+    readonly TimeProvider time;
+    /// <summary>When <c>assistant.talk</c>'s last hold was called off by a tap: the tap that follows carries on with the listening it began.</summary>
+    DateTimeOffset? tappedFrom;
     readonly SemaphoreSlim gate = new(1, 1);
     CancellationTokenSource? following;
     bool started;
@@ -74,9 +79,11 @@ public sealed class AssistantVoice : IVoiceInput
         this.voiceInputs = voiceInputs;
         this.dispatcher = dispatcher;
         this.logger = logging.CreateLogger<AssistantVoice>();
+        this.time = time;
         var player = players.FirstOrDefault();
+        this.hearing = new AssistantSpeechToText(speech);
         this.voice = new VoiceConversation(
-            new AssistantSpeechToText(speech),
+            this.hearing,
             new AssistantTextToSpeech(voices.FirstOrDefault(), settings, speakers),
             new DefaultSoundProvider(player),
             time,
@@ -179,6 +186,52 @@ public sealed class AssistantVoice : IVoiceInput
         finally
         {
             this.gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// <c>assistant.talk</c> held: talking from the trigger's way down, as the key's press does, and the phrase being said
+    /// ended on its way up, taken as said (the voice's own listening left, as its pause would). Called off (a tap, Esc,
+    /// another key with it), the listening carries on until the person pauses, as after a press of the key.
+    /// </summary>
+    public Task<IAsyncDisposable> HoldAsync(CancellationToken ct)
+    {
+        this.tappedFrom = null;
+        _ = this.TalkAsync();
+        return Notcho.Services.Deck.DeckHold.Of(() =>
+        {
+            if (ct.IsCancellationRequested)
+                this.tappedFrom = this.time.GetUtcNow();
+            else
+                _ = this.EndPhraseAsync();
+        });
+    }
+
+    /// <summary>
+    /// <c>assistant.talk</c> tapped: talking, as the key's press does, until the person pauses. The tap that ends a hold a
+    /// moment ago carries on with the listening the hold began, rather than starting it again.
+    /// </summary>
+    public Task TapAsync()
+    {
+        var carryOn = this.tappedFrom is { } from && this.time.GetUtcNow() - from < Notcho.Services.Deck.PressRules.TapTime;
+        this.tappedFrom = null;
+        return carryOn ? Task.CompletedTask : this.TalkAsync();
+    }
+
+    /// <summary>Esc: a reply being read stops, as the key's Esc does.</summary>
+    public Task EscapeAsync() => this.voice.State != VoiceState.Off ? this.voice.StopSpeaking() : Task.CompletedTask;
+
+    /// <summary>The phrase being said is ended now and taken as said: the listening is left once it's heard to its end.</summary>
+    async Task EndPhraseAsync()
+    {
+        try
+        {
+            if (this.hearing.IsListening)
+                await this.hearing.Stop();
+        }
+        catch (Exception ex)
+        {
+            this.logger.LogDebug(ex, "Ending what's said to the Assistant");
         }
     }
 

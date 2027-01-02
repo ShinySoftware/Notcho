@@ -47,7 +47,7 @@ public static class PointerTools
 
     /// <summary>
     /// A tool that leaves nothing on the screen once it stops, so how long its drawings stay doesn't apply and its key can be
-    /// held or pressed on and off (<see cref="PointerKey"/>): the pointer tools, and the ruler, which takes drags but only
+    /// held or pressed on and off (<see cref="Notcho.Services.Deck.DeckPressStyle.HoldOrToggle"/>): the pointer tools, and the ruler, which takes drags but only
     /// measures them.
     /// </summary>
     public static bool LeavesNothing(this DrawTool tool) => tool.FollowsPointer() || tool == DrawTool.Ruler || tool.PlaysOnce();
@@ -193,72 +193,6 @@ public static class PointerTools
         var left = Math.Min(from.X, to.X) - r;
         var top = Math.Min(from.Y, to.Y) - r;
         return (left, top, Math.Max(from.X, to.X) + r - left, Math.Max(from.Y, to.Y) + r - top);
-    }
-}
-
-/// <summary>What a pointer tool's key asks for, pressed or let go (see <see cref="PointerKey"/>).</summary>
-public enum PointerKeyAction
-{
-    /// <summary>Nothing changes.</summary>
-    None,
-    /// <summary>The tool shows, following the pointer.</summary>
-    Show,
-    /// <summary>The tool goes.</summary>
-    Hide,
-    /// <summary>The magnifier stays where it is while the pointer moves on.</summary>
-    Pin,
-    /// <summary>The magnifier follows the pointer again.</summary>
-    Unpin
-}
-
-/// <summary>
-/// A pointer tool's key, as the person uses it. Held (the first way every tool had): pressing shows the tool and letting
-/// go hides it, and for the magnifier a quick tap (shorter than <see cref="Tap"/>) leaves the lens pinned where it is
-/// instead, the next press picking it up again to follow the pointer while held. Toggled: a press shows the tool and the
-/// next hides it, and for the magnifier holding the key for <see cref="LongPress"/> pins or unpins it instead of hiding
-/// it. Both are decided as the key comes up, so nothing shows that's taken away a moment later. One for each tool's key.
-/// </summary>
-public sealed class PointerKey
-{
-    /// <summary>A press let go sooner than this, with the key held to show the tool, was a tap: it pins the magnifier.</summary>
-    public static readonly TimeSpan Tap = TimeSpan.FromMilliseconds(300);
-
-    /// <summary>A press held this long, with the key pressed to show and hide the tool, pins or unpins the magnifier.</summary>
-    public static readonly TimeSpan LongPress = TimeSpan.FromMilliseconds(500);
-
-    DateTimeOffset downAt;
-    bool shownAtDown;
-    bool pinnedAtDown;
-
-    /// <summary>The key went down, with the tool <paramref name="shown"/> or not and the lens <paramref name="pinned"/> or not.</summary>
-    public PointerKeyAction Down(bool toggles, bool shown, bool pinned, DateTimeOffset now)
-    {
-        this.downAt = now;
-        this.shownAtDown = shown;
-        this.pinnedAtDown = shown && pinned;
-        if (!shown)
-            return PointerKeyAction.Show;
-        // Held, the key of a pinned lens picks it up: it follows the pointer for as long as it's held.
-        return !toggles && this.pinnedAtDown ? PointerKeyAction.Unpin : PointerKeyAction.None;
-    }
-
-    /// <summary>The key came up. <paramref name="pins"/>: the tool can be pinned (<see cref="PointerTools.Pins"/>).</summary>
-    public PointerKeyAction Up(bool toggles, bool pins, bool shown, bool pinned, DateTimeOffset now)
-    {
-        if (!shown)
-            return PointerKeyAction.None;
-        var held = now - this.downAt;
-        if (toggles)
-        {
-            // The press that showed it: it stays until the next.
-            if (!this.shownAtDown)
-                return PointerKeyAction.None;
-            if (pins && held >= LongPress)
-                return pinned ? PointerKeyAction.Unpin : PointerKeyAction.Pin;
-            return PointerKeyAction.Hide;
-        }
-        // A lens picked up goes when it's let go; one shown with a tap stays where it is.
-        return pins && !this.pinnedAtDown && held < Tap ? PointerKeyAction.Pin : PointerKeyAction.Hide;
     }
 }
 

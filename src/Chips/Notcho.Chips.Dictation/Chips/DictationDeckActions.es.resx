@@ -19,4 +19,7 @@
   <data name="PasteLast" xml:space="preserve">
     <value>Pegar último</value>
   </data>
+  <data name="DictationTalk" xml:space="preserve">
+    <value>Dictar mientras se mantiene</value>
+  </data>
 </root>

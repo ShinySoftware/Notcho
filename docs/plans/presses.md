@@ -76,6 +76,35 @@ the action to hear both ends. So `DeckAction` gains, beside `Run`:
 is `PointerKey`'s rules moved out of Draw, so the magnifier's pin (a tap pins, the next press picks it up) is a style
 of its own, `HoldTapPins`, used only by the magnifier.
 
+**Done (phase 1), and what the code settled** (AGENTS.md's **Held presses** has the rules):
+
+- `PressStyle` is asked with the key (`Func<DeckKey, DeckPressStyle>`), as `draw.tool`'s follows its tool. `Toggles` is
+  the same kind of question beside it: held or toggled is the tool's setting, not decided per press. `Pin` (for
+  `HoldTapPins`) and `DeckActionState.IsPinned` are added, so the rules know a lens is pinned whoever pinned it.
+- One more style than the plan had: **`Held`**, held and nothing else (a short press is a short hold), for Draw's drawing
+  tools, whose keys never had a tap of their own. `Hold` is push to talk: a tap calls the hold off and runs `Run`,
+  another key while held calls it off, and a press while it's going from a tap ends it (`Run` on the way up).
+- The hold's token says how it ended: cancelled before it's disposed when called off (Esc, another key, a lost trigger,
+  or a `Hold` style's tap), not cancelled when let go. `DeckHold` makes one from a plain action.
+- The times are the ones people have: `TapTime` 250 ms (Dictation's, which `PushToTalkGesture.TapLength` now is),
+  `PinTap` 300 ms and `LongPress` 500 ms (Draw's pointer keys'), `LostHold` 2 s (for phase 4).
+- **`DeckPress`** (SDK) drives one trigger's key of one action: it keeps the hold, does each event's steps in order (an
+  up that comes while a hold is still starting waits for it), lets a stale hold go before beginning again, and ends what
+  something else started (the tab's button) by the action's own `Run`, its toggle. `Presses` in phase 2 is a set of these.
+  An action with no `Hold` is tapped whatever style it says. `Escape` is called once per action by whoever hears Esc;
+  `DeckPress.CallOffAsync` only calls its own hold off.
+- **`dictation.talk`**: held as the plan says, but its tap is the key's tap as it really is, not hands free: a double tap
+  (where Settings offers it) listens hands free, a single tap does nothing, and a tap while it listens hands free types.
+  So a phone's key bound to it needs a double tap; `dictation.toggle` stays the one-press hands free.
+- **`assistant.talk`**: the Assistant's key only ever had a press (listening until a pause). Held, the way up now ends the
+  phrase by leaving the voice's listening (`AssistantSpeechToText.Stop`, as the voice's own pause would); a tap carries
+  on with the listening the hold began. Untried with a person's key until phase 2 binds one.
+- Both push to talk actions are in `DeckAiRules.StartsOnlyByPerson`: the Assistant never opens the microphone.
+- **`draw.tool`** and **`draw.clear`** are new (Draw had no Deck actions). Draw's own keys press them already, through a
+  `DeckPress` per key owner (`DrawActions`), so the tools' keys behave exactly as before and the rules are only
+  `PressRules`'. `draw.tool`'s `Run` (a Deck key) plays, asks or toggles as the tool's kind does. Dictation's and the
+  Assistant's keys still watch for themselves: moving them is phase 2's.
+
 Every trigger gives a down and an up: a key, a quick button (pressed and let go, or a tap), a corner tap (a tap), an
 edge slide (a dial, or a tap of a direction), a phone's key (see below). A trigger that can't hold (a corner tap) only
 offers actions whose style allows a tap.
@@ -249,8 +278,9 @@ adds a key setting without a mapping. Settings sync carries none of it: keys are
 
 ## Phases
 
-1. **Held presses.** `DeckPressStyle`, `Hold`, `Escape`, `PressRules` (Draw's `PointerKey` moved over, tested), and
-   the held actions: `dictation.talk`, `assistant.talk`, `draw.tool`. Nothing changes for the person yet.
+1. **Held presses.** Done. `DeckPressStyle`, `Hold`, `Escape`, `PressRules` (Draw's `PointerKey` moved over, tested),
+   `DeckPress`, and the held actions: `dictation.talk`, `assistant.talk`, `draw.tool` (with `draw.clear`). Nothing
+   changes for the person but four new actions in the Deck's list (see **1. Presses that are held** for what was settled).
 2. **Bindings and keys.** The store, `Presses`, `PressesMigration` and its tests, each chip's watch taken out, the Keys
    row on each feature's page, Settings ▸ Keys and gestures with Keys only. One release on its own: everyone's keys
    must work the morning after.

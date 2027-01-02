@@ -49,6 +49,12 @@ public sealed record DeckParameter(string Name, string Title, DeckParameterKind 
 public sealed record DeckActionState(bool IsActive, string? Label = null, string? Value = null)
 {
     public static readonly DeckActionState Off = new(false);
+
+    /// <summary>
+    /// What's going is left where it is for now (the magnifier pinned), so the next press of a
+    /// <see cref="DeckPressStyle.HoldTapPins"/> key picks it up rather than taking it away.
+    /// </summary>
+    public bool IsPinned { get; init; }
 }
 
 /// <summary>Something a key can do.</summary>
@@ -70,7 +76,43 @@ public sealed class DeckAction
 
     public Func<bool> Available { get; init; } = () => true;
 
+    /// <summary>
+    /// What a press does: a Deck key's, a tap of a key whose style takes taps, and what any trigger that can't be held
+    /// (a phone's key, a search's Return) gives a held action. Every action has one, so every action can be tapped.
+    /// </summary>
     public required Func<DeckKey, CancellationToken, Task> Run { get; init; }
+
+    /// <summary>
+    /// How a trigger's down and up are read for this key (<see cref="PressRules"/>): a tap for everything but a held
+    /// action's. Asked at each press, as it may follow the key's parameters (a Draw tool's kind).
+    /// </summary>
+    public Func<DeckKey, DeckPressStyle> PressStyle { get; init; } = _ => DeckPressStyle.Tap;
+
+    /// <summary>
+    /// For <see cref="DeckPressStyle.HoldOrToggle"/> and <see cref="DeckPressStyle.HoldTapPins"/>: the key is pressed on
+    /// and off rather than held (a pointer tool's <c>Toggles</c>). Asked at each press.
+    /// </summary>
+    public Func<DeckKey, bool> Toggles { get; init; } = _ => false;
+
+    /// <summary>
+    /// Makes it a held action: started on a trigger's way down, and disposed on its way up (or on the press that ends it,
+    /// for one pressed on and off). The token is cancelled, before it's disposed, when the hold is called off instead of
+    /// let go: Esc, another key pressed with it (a modifier used in a shortcut), the trigger lost (a phone's link), or a
+    /// tap of a <see cref="DeckPressStyle.Hold"/> key, which then runs <see cref="Run"/>.
+    /// </summary>
+    public Func<DeckKey, CancellationToken, Task<IAsyncDisposable>>? Hold { get; init; }
+
+    /// <summary>For <see cref="DeckPressStyle.HoldTapPins"/>: leaves what's going where it is (true), or has it follow again (false).</summary>
+    public Func<DeckKey, bool, Task>? Pin { get; init; }
+
+    /// <summary>
+    /// What Esc does to it while it's going (Draw stops, and only a later press clears); null where Esc means nothing to
+    /// it. Called once for the action, however many triggers press it, by whoever hears Esc.
+    /// </summary>
+    public Func<DeckKey, Task>? Escape { get; init; }
+
+    /// <summary>A held action: a trigger's down and up both reach it (<see cref="Hold"/>).</summary>
+    public bool IsHeld => this.Hold != null;
 
     /// <summary>
     /// The key's state now. Read for every action, stateful or not: <see cref="DeckActionState.IsActive"/> counts only for

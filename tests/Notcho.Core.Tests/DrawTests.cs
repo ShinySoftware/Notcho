@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Notcho.Chips;
 using Notcho.Platform;
 using Notcho.Services;
+using Notcho.Services.Deck;
 
 namespace Notcho.Core.Tests;
 
@@ -747,50 +748,6 @@ public sealed class DrawTests
     }
 
     [Fact]
-    public void AHeldKey_ShowsWhileHeld_ATapPinsTheMagnifier_AndTheNextPressPicksItUp()
-    {
-        var start = new DateTimeOffset(2026, 12, 11, 9, 0, 0, TimeSpan.Zero);
-        var key = new PointerKey();
-
-        Assert.Equal(PointerKeyAction.Show, key.Down(false, shown: false, pinned: false, start));
-        Assert.Equal(PointerKeyAction.Hide, key.Up(false, true, shown: true, pinned: false, start.AddSeconds(2)));
-
-        Assert.Equal(PointerKeyAction.Show, key.Down(false, shown: false, pinned: false, start));
-        Assert.Equal(PointerKeyAction.Pin, key.Up(false, true, shown: true, pinned: false, start.AddMilliseconds(150)));
-
-        // Held again, it follows the pointer, and goes when let go, however briefly.
-        Assert.Equal(PointerKeyAction.Unpin, key.Down(false, shown: true, pinned: true, start.AddSeconds(5)));
-        Assert.Equal(PointerKeyAction.Hide, key.Up(false, true, shown: true, pinned: false, start.AddSeconds(5.1)));
-
-        // A tool that doesn't pin just goes after a tap.
-        key.Down(false, shown: false, pinned: false, start);
-        Assert.Equal(PointerKeyAction.Hide, key.Up(false, false, shown: true, pinned: false, start.AddMilliseconds(100)));
-    }
-
-    [Fact]
-    public void AToggledKey_ShowsOnOnePress_HidesOnTheNext_AndALongPressPinsOrUnpinsTheMagnifier()
-    {
-        var start = new DateTimeOffset(2026, 12, 11, 9, 0, 0, TimeSpan.Zero);
-        var key = new PointerKey();
-
-        Assert.Equal(PointerKeyAction.Show, key.Down(true, shown: false, pinned: false, start));
-        Assert.Equal(PointerKeyAction.None, key.Up(true, true, shown: true, pinned: false, start.AddSeconds(2)));
-
-        Assert.Equal(PointerKeyAction.None, key.Down(true, shown: true, pinned: false, start.AddSeconds(3)));
-        Assert.Equal(PointerKeyAction.Pin, key.Up(true, true, shown: true, pinned: false, start.AddSeconds(3.6)));
-
-        key.Down(true, shown: true, pinned: true, start.AddSeconds(4));
-        Assert.Equal(PointerKeyAction.Unpin, key.Up(true, true, shown: true, pinned: true, start.AddSeconds(4.5)));
-
-        key.Down(true, shown: true, pinned: true, start.AddSeconds(5));
-        Assert.Equal(PointerKeyAction.Hide, key.Up(true, true, shown: true, pinned: true, start.AddSeconds(5.1)));
-
-        // A spotlight held long just goes: it doesn't pin.
-        key.Down(true, shown: true, pinned: false, start.AddSeconds(6));
-        Assert.Equal(PointerKeyAction.Hide, key.Up(true, false, shown: true, pinned: false, start.AddSeconds(7)));
-    }
-
-    [Fact]
     public async Task TheMagnifiersKey_TappedPinsIt_EscPutsItAway()
     {
         var clock = new Clock();
@@ -1306,6 +1263,98 @@ public sealed class DrawTests
         await again.StopAsync(CancellationToken.None);
         Assert.False(drawing.ShowingInput);
         Assert.Empty(keys.All);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // draw.tool and draw.clear
+    // ---------------------------------------------------------------------------------------------
+
+    [Theory]
+    [InlineData(DrawTool.Pen, DeckPressStyle.Held)]
+    [InlineData(DrawTool.Blur, DeckPressStyle.Held)]
+    [InlineData(DrawTool.Spotlight, DeckPressStyle.HoldOrToggle)]
+    [InlineData(DrawTool.Ruler, DeckPressStyle.HoldOrToggle)]
+    [InlineData(DrawTool.Magnifier, DeckPressStyle.HoldTapPins)]
+    [InlineData(DrawTool.Locate, DeckPressStyle.TapOnUp)]
+    [InlineData(DrawTool.Confetti, DeckPressStyle.TapOnUp)]
+    [InlineData(DrawTool.Text, DeckPressStyle.TapOnUp)]
+    public void EachKind_IsPressedItsOwnWay(DrawTool kind, DeckPressStyle style)
+        => Assert.Equal(style, DrawService.PressStyleOf(kind));
+
+    [Fact]
+    public async Task TheToolAction_HeldFromAnyTrigger_DrawsWhileHeld_AndATapStartsOrStopsIt()
+    {
+        var (service, drawing, _, _) = await Make();
+        var action = DrawActions.Tool(service, DrawActionWords.None);
+        var key = DrawActions.KeyFor("arrow");
+        var press = new DeckPress(action, key);
+
+        Assert.True(action.IsHeld);
+        Assert.Equal(DeckPressStyle.Held, action.PressStyle(key));
+        await press.DownAsync();
+        Assert.Equal("arrow", service.Active);
+        Assert.True(service.IsHeld);
+        Assert.True(action.State(key).IsActive);
+        await press.UpAsync();
+        Assert.Null(service.Active);
+
+        // A Deck key, which can't be held: on until a right click, Esc or the next press.
+        await action.Run(key, CancellationToken.None);
+        Assert.Equal("arrow", service.Active);
+        Assert.False(service.IsHeld);
+        await action.Run(key, CancellationToken.None);
+        Assert.Null(service.Active);
+        Assert.False(drawing.Drawing);
+    }
+
+    [Fact]
+    public async Task TheToolAction_OffersTheToolsThatAreOn_ByName()
+    {
+        var (service, _, _, _) = await Make();
+        service.Update("circle", t => t with { On = false });
+        var action = DrawActions.Tool(service, DrawActionWords.None with { ToolName = t => t.Type.ToString() });
+
+        var choices = action.Parameters.Single().Choices();
+        Assert.Equal(["pen", "arrow", "rectangle"], choices.Select(c => c.Value));
+        Assert.Contains(choices, c => c.Value == "arrow" && c.Title == "Arrow");
+        Assert.False(action.NeedsPicking);
+    }
+
+    [Fact]
+    public async Task TheTextTool_Tapped_AsksForItsWordsAgain_EvenWhileItsWriting()
+    {
+        var ask = new FakeAsk();
+        var (service, _, _, _) = await Make(ask: ask);
+        var text = service.Add(DrawTool.Text);
+        var action = DrawActions.Tool(service, DrawActionWords.None);
+        var key = DrawActions.KeyFor(text.Id);
+
+        await action.Run(key, CancellationToken.None);
+        ask.Asked[0].Done("Hello");
+        Assert.Equal(text.Id, service.Active);
+
+        await action.Run(key, CancellationToken.None);
+        Assert.Equal(2, ask.Asked.Count);
+        Assert.Equal("Hello", ask.Asked[1].Start);
+        Assert.Equal(text.Id, service.Active);
+    }
+
+    [Fact]
+    public async Task TheClearAction_Clears_AndEscapeStopsFirst()
+    {
+        var (service, drawing, _, _) = await Make();
+        service.Update("circle", t => t with { Keep = DrawKeep.UntilCleared });
+        var clear = DrawActions.Clear(service, DrawActionWords.None);
+        var tool = DrawActions.Tool(service, DrawActionWords.None);
+
+        service.Start("circle");
+        drawing.FinishShape();
+        await tool.Escape!(DrawActions.KeyFor("circle"));
+        Assert.Null(service.Active);
+        Assert.True(service.HasDrawing);
+
+        await clear.Run(DrawActions.ClearKey, CancellationToken.None);
+        Assert.False(service.HasDrawing);
     }
 
     static async Task<(DrawService Service, FakeDrawing Drawing, FakeKeys Keys, DrawSettings Settings)> Make(TimeProvider? time = null, bool allOn = true, MemorySettings? stored = null, FakeCapture? capture = null, FakePlayer? player = null, FakeAsk? ask = null)

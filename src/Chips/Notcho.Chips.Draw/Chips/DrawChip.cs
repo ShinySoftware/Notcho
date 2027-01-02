@@ -39,6 +39,8 @@ public sealed class DrawChip : NotchoChip
         chip.SettingsPage<DrawPage>();
         chip.Lifecycle<DrawService>();
         chip.QuickTools<DrawQuickTools>();
+        // draw.tool and draw.clear: what the tools' keys press, and what a Deck key can.
+        chip.DeckActions<DrawDeckActions>();
         // Where the audience view's reactions float up, without the Presentation chip knowing Draw.
         chip.Services.AddSingleton<IReactionPlayer, DrawReactions>();
         // The phone app's Draw page: drawing and pointing from a paired phone, with Draw's own tools.

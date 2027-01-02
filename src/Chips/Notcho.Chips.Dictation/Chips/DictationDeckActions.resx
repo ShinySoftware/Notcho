@@ -24,4 +24,8 @@
     <value>Paste last</value>
     <comment>Key label</comment>
   </data>
+  <data name="DictationTalk" xml:space="preserve">
+    <value>Dictate while held</value>
+    <comment>Deck action: listens while its key is held and types what was said when it's let go; a double tap listens hands free</comment>
+  </data>
 </root>
