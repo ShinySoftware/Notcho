@@ -152,6 +152,8 @@ static class SymbolGlyphs
         ["sidebar.right"] = "\uE90D",
         ["capsule.portrait.fill"] = "\uEA3B",
         ["arrow.up.and.down"] = "\uE8CB",
+        // Window sets (ViewAll).
+        ["rectangle.3.group"] = "\uE8A9",
 
         // Tasks
         ["checklist"] = "\uE9D5",

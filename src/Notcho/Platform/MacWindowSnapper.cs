@@ -223,6 +223,22 @@ sealed class MacWindowSnapper : IWindowSnapper
         return front == null ? null : ToSnap(front);
     }
 
+    public IReadOnlyList<SnapWindow> Windows()
+    {
+        var me = Environment.ProcessId;
+        var paths = new Dictionary<int, string?>();
+        string? PathOf(int pid)
+        {
+            if (!paths.TryGetValue(pid, out var path))
+            {
+                path = NSRunningApplication.GetRunningApplication(pid)?.BundleUrl?.Path;
+                paths[pid] = path;
+            }
+            return path;
+        }
+        return OnScreen().Where(w => w.Pid != me && w.Layer == 0).Select(w => ToSnap(w) with { AppPath = PathOf(w.Pid) }).ToList();
+    }
+
     /// <summary>A window as Snap knows it: its number for an id, with a handle that finds its Accessibility element when moved.</summary>
     static SnapWindow ToSnap(CgWindow window)
         => new(window.Number.ToString(), window.App, ToRect(window.Bounds)) { Handle = new AxWindow(window.Pid, window.Bounds) };

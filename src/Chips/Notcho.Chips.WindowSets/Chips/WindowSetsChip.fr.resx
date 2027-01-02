@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WindowSets" xml:space="preserve">
+    <value>Ensembles de fenêtres</value>
+  </data>
+  <data name="Set" xml:space="preserve">
+    <value>Ensemble</value>
+  </data>
+  <data name="OpenSet" xml:space="preserve">
+    <value>Ouvrir un ensemble de fenêtres</value>
+  </data>
+  <data name="SaveOpen" xml:space="preserve">
+    <value>Enregistrer les fenêtres ouvertes</value>
+  </data>
+  <data name="SetFormat" xml:space="preserve">
+    <value>Ensemble {0}</value>
+  </data>
+</root>

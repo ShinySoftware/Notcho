@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WindowSets" xml:space="preserve">
+    <value>Conjuntos de ventanas</value>
+  </data>
+  <data name="NeedsAccess" xml:space="preserve">
+    <value>Notcho necesita Accesibilidad para mover las ventanas de otras apps.</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Permitir</value>
+  </data>
+  <data name="Nothing" xml:space="preserve">
+    <value>Aún no hay conjuntos: guarda lo que está abierto y vuelve a abrirlo desde aquí.</value>
+  </data>
+  <data name="WindowsFormat" xml:space="preserve">
+    <value>{0} ventanas</value>
+  </data>
+  <data name="SaveOpen" xml:space="preserve">
+    <value>Guardar lo abierto</value>
+  </data>
+  <data name="SetFormat" xml:space="preserve">
+    <value>Conjunto {0}</value>
+  </data>
+  <data name="Manage" xml:space="preserve">
+    <value>Nombrar y gestionar…</value>
+  </data>
+</root>

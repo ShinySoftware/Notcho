@@ -180,6 +180,9 @@ here is a gap nobody wrote down: add it.
 - **Notcho Plate on Linux** (`IPlateWindows`): Gap on X11, Reason under Wayland.
 - **Side notches on Linux** (`ISideWindows`): Gap on X11 (with the plate), Reason under Wayland (with the other overlays).
 - **Snap on Linux** (`IWindowSnapper`): Gap on X11, Reason under Wayland.
+- **Window sets on Linux** (`IWindowSnapper.Windows`): Gap on X11 with Snap, Reason under Wayland.
+- **Joined windows, dropping into any folder, quick edits on a file, readings over the menu bar's icons and a Dock app's
+  windows** (the side notches plan's Beyond the edges): Gap, on the heads the plan gives each. Not built yet.
 - **Decorations falling and celebrations on Linux** (`CanFall`, `CanCelebrate`): Reason. Without a compositor every piece
   would mean redrawing the screen.
 - **An AirPlay device's sound on Windows** (`WindowsAirPlayWindow`): Reason. A mirroring device sends AAC-ELD, which no
@@ -285,6 +288,20 @@ here is a gap nobody wrote down: add it.
   system names captures) and Notcho's latest, read off the main thread each time it opens; kept ones at the top
   (`CaptureLandedKept`, paths, `LocalKeys`), then by the computer's day, at most 80. A row opens its file; keep, copy, show
   and the Trash (a second press, never a kept file, `ProtectedPlaces` asked, only where `CanTrash`, never deleted).
+
+## Window sets
+
+- Chip `windowsets` (no tab), Settings page `WindowSets` (group Screen), side shelf `windowsets`, deck keys `windowsets.open`
+  (a `set` parameter, the set's name) and `windowsets.save`, `Usage` `windowsets.save`, `.open` (with `from`: side, deck,
+  settings; counts only), `.replace`, `.delete`; never a set's name, an app or a title.
+- A set is what's open (`IWindowSnapper.Windows()`, Snap's head service, front to back, each with `SnapWindow.AppPath`: a
+  Mac's bundle, a Windows program's .exe) saved as each window's app, its place among that app's windows, and its frame in
+  the head's units. Opening moves each open window to its one's frame, then opens the apps that have none through the
+  head's `IAppLauncher` (by path, once each) and places their windows as they come, for ten seconds. All of it is
+  `WindowSetRules` (tested: written as a line with its names and paths escaped, matched by path before name, names made
+  unique). `WindowSets` is a `MachineKey`: frames fit this computer's displays. Minimised windows and those on another
+  Space or virtual desktop aren't saved. It needs what Snap needs (Accessibility on a Mac); none on Linux (no
+  `IWindowSnapper`).
 
 ## Assistant (AI chat)
 

@@ -170,6 +170,32 @@ the panel's look rather than one of their own, which would be a setting more for
 Windows' Mica and Acrylic stay as the shelf's backdrop on Windows (the plate's already), not offered as a look. Untried on
 a screen, all of it.
 
+**Phase 4, as far as it's gone**: window sets are built (chip `windowsets`, see AGENTS.md's **Window sets**): saved by a
+name from a side, the Deck or Settings, opened again with each window where it was and the apps that have quit opened
+first. Decided: a chip of its own rather than Snap's, as sets are a feature with their own settings, page, shelf and keys,
+and Snap's own code is left to Snap (it only gains `IWindowSnapper.Windows()` and `SnapWindow.AppPath`); a shelf of their
+own rather than a row at the top of whichever shelf is first, so an edge that wants them picks them; matched by each
+window's place among its app's windows, as a window has no identity that lasts past its app quitting; frames in the head's
+units, kept per computer. Not from the Assistant yet (it'd be a tool source of the chip's, `windowsets_list` and
+`windowsets_open`, when it's wanted). Tested: `WindowSetTests`. Untried on a screen: moving other apps' windows needs
+Accessibility granted by hand.
+
+**Not built yet, each its own piece**, in the order the plan gives:
+
+- **Joined windows**: it needs each head to hear another app's window moving and resizing (a Mac's `AXObserver` with
+  `kAXMovedNotification` and `kAXResizedNotification` per window; Windows' `EVENT_OBJECT_LOCATIONCHANGE` through
+  `SetWinEventHook`), and to move the others in step at the drag's pace without fighting the system's own dragging; and
+  minimising one to minimise the set. Whether that feels right can only be tried by hand, so it's the next piece.
+- **Drop into any folder**: the file manager's window and folder under the pointer (a Mac's Finder through Accessibility,
+  Explorer through UI Automation), a drag seen in progress (`IFileDrag`, a Mac's only), and a window of folders at the
+  pointer that takes the drop.
+- **Quick edits on a file**: the file picked in the Finder or Explorer (a Mac's Apple events need the Automation
+  permission; Explorer's selection is Shell COM, source-generated), and an SDK interface each for the Converter, Capture's
+  GIF maker, Scan's text and the documents, so the offer knows no chip.
+- **Readings over the menu bar's icons** and **a Dock app's windows** (a Mac's): the status items' and the Dock icons' places
+  through Accessibility (`IMenuBarExtras` has the items already), a rest over one watched as the side's is, and a small
+  window under it.
+
 **Decided on the way**, where the words above were open or didn't fit the code:
 
 - The sides are a chip of their own (`src/Chips/Notcho.Chips.Sides`), not Core's as the plate is: a chip gets its

@@ -21,6 +21,12 @@ public sealed record SnapWindow(string Id, string App, Rect Frame)
 {
     /// <summary>The head's own handle on the window (an Accessibility element on a Mac, an HWND on Windows).</summary>
     public object? Handle { get; init; }
+
+    /// <summary>
+    /// Where its app is on disk (a Mac's bundle, a Windows program's .exe), so a window set can open it again and tell its
+    /// windows from another app's of the same name; null where it can't be told.
+    /// </summary>
+    public string? AppPath { get; init; }
 }
 
 /// <summary>A window being dragged, and where the pointer is, in the head's units (see <see cref="SnapDisplay"/>).</summary>
@@ -57,6 +63,12 @@ public interface IWindowSnapper
 
     /// <summary>The front window of another app than Notcho (so the one in front before the notch opened), or null when there's none.</summary>
     SnapWindow? FrontWindow();
+
+    /// <summary>
+    /// Every other app's ordinary window that's showing, front to back, each with its <see cref="SnapWindow.AppPath"/>: what a
+    /// window set saves and puts back. Minimised windows and those on another Space or virtual desktop aren't among them.
+    /// </summary>
+    IReadOnlyList<SnapWindow> Windows() => [];
 
     /// <summary>
     /// Moves a window to a frame (its visible frame, in the head's units), restoring it first if it's maximised. Returns

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WindowSets" xml:space="preserve">
+    <value>Ensembles de fenêtres</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>fenêtres ensembles disposition espace enregistrer restaurer apps</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Les fenêtres avec lesquelles vous travaillez, enregistrées sous un nom et remises à leur place.</value>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>Un ensemble garde la place de chaque fenêtre. L’ouvrir les remet en place et ouvre les apps qui ont été quittées. Ouvrez aussi un ensemble depuis une encoche latérale ou le Deck.</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Autoriser l’accessibilité</value>
+  </data>
+  <data name="SaveOpen" xml:space="preserve">
+    <value>Enregistrer ce qui est ouvert</value>
+  </data>
+  <data name="SetFormat" xml:space="preserve">
+    <value>Ensemble {0}</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Enregistrés</value>
+  </data>
+  <data name="SavedFooter" xml:space="preserve">
+    <value>Les fenêtres réduites, et celles d’un autre Space ou bureau, ne sont pas enregistrées.</value>
+  </data>
+  <data name="WindowsFormat" xml:space="preserve">
+    <value>{0} fenêtres</value>
+  </data>
+  <data name="NamePlaceholder" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="OpenFormat" xml:space="preserve">
+    <value>Ouvrir {0}</value>
+  </data>
+  <data name="ReplaceFormat" xml:space="preserve">
+    <value>Enregistrer ce qui est ouvert comme {0}</value>
+  </data>
+  <data name="DeleteFormat" xml:space="preserve">
+    <value>Supprimer {0}</value>
+  </data>
+</root>

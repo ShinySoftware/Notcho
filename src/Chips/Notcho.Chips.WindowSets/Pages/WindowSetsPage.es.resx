@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WindowSets" xml:space="preserve">
+    <value>Conjuntos de ventanas</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>ventanas conjuntos disposición espacio guardar restaurar apps</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Las ventanas con las que trabajas, guardadas con un nombre y devueltas a su sitio.</value>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>Un conjunto guarda dónde está cada ventana. Al abrirlo las devuelve a su sitio y abre las apps que se cerraron. También puedes abrirlo desde una muesca lateral o el Deck.</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Permitir Accesibilidad</value>
+  </data>
+  <data name="SaveOpen" xml:space="preserve">
+    <value>Guardar lo abierto</value>
+  </data>
+  <data name="SetFormat" xml:space="preserve">
+    <value>Conjunto {0}</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Guardados</value>
+  </data>
+  <data name="SavedFooter" xml:space="preserve">
+    <value>Las ventanas minimizadas, y las de otro Space o escritorio, no se guardan.</value>
+  </data>
+  <data name="WindowsFormat" xml:space="preserve">
+    <value>{0} ventanas</value>
+  </data>
+  <data name="NamePlaceholder" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="OpenFormat" xml:space="preserve">
+    <value>Abrir {0}</value>
+  </data>
+  <data name="ReplaceFormat" xml:space="preserve">
+    <value>Guardar lo abierto como {0}</value>
+  </data>
+  <data name="DeleteFormat" xml:space="preserve">
+    <value>Eliminar {0}</value>
+  </data>
+</root>

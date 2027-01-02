@@ -383,6 +383,45 @@ sealed class WindowsWindowSnapper : IWindowSnapper
 
     static SnapWindow ToSnap(IntPtr hwnd, Rect frame) => new(hwnd.ToString("X"), AppOf(hwnd), frame) { Handle = hwnd };
 
+    /// <summary>Every snappable window, top to bottom of the stack, with the program it belongs to.</summary>
+    public IReadOnlyList<SnapWindow> Windows()
+    {
+        var found = new List<SnapWindow>();
+        var window = GetTopWindow(IntPtr.Zero);
+        while (window != IntPtr.Zero)
+        {
+            if (IsSnappable(window))
+                found.Add(ToSnap(window, VisibleFrame(window)) with { AppPath = ProgramOf(window) });
+            window = GetWindow(window, GW_HWNDNEXT);
+        }
+        return found;
+    }
+
+    const uint ProcessQueryLimitedInformation = 0x1000;
+
+    [DllImport("kernel32.dll")]
+    static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+
+    [DllImport("kernel32.dll")]
+    static extern bool CloseHandle(IntPtr handle);
+
+    [DllImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", CharSet = CharSet.Unicode)]
+    static extern bool QueryFullProcessImageName(IntPtr process, uint flags, [Out] char[] name, ref uint size);
+
+    /// <summary>The .exe a window's process runs, or null where the system won't say (an elevated program).</summary>
+    static string? ProgramOf(IntPtr hwnd)
+    {
+        GetWindowThreadProcessId(hwnd, out var pid);
+        var process = OpenProcess(ProcessQueryLimitedInformation, false, pid);
+        if (process == IntPtr.Zero)
+            return null;
+        var name = new char[1024];
+        var size = (uint)name.Length;
+        var path = QueryFullProcessImageName(process, 0, name, ref size) ? new string(name, 0, (int)size) : null;
+        CloseHandle(process);
+        return path;
+    }
+
     /// <summary>
     /// Another app's ordinary top-level window that's showing: not Notcho's, not minimised or hidden on another virtual
     /// desktop, not a tool window, not the desktop or the taskbar, and one with a frame (a caption or a resize border).
