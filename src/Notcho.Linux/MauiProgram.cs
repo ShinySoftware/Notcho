@@ -70,6 +70,8 @@ public static class MauiProgram
             builder.Services.AddSingleton<IPlateWindows, LinuxPlateWindows>();
             // Other apps' windows for window sets, through EWMH (there's no Snap on Linux).
             builder.Services.AddSingleton<IAppWindows, LinuxAppWindows>();
+            // The Assistant's border and pill while its Screen works, kept above the other windows as the edge light is.
+            builder.Services.AddSingleton<IAgentHighlight, LinuxAgentHighlight>();
         }
         // Keys watched anywhere (Dictation's push to talk, Capture's key, the Assistant's voice) and text typed into the app
         // in front: XRecord and XTest on X11, the desktop portal's GlobalShortcuts and RemoteDesktop under Wayland. Only

@@ -174,8 +174,11 @@ here is a gap nobody wrote down: add it.
 - **Overlays under Wayland** (Draw, live captions, the Assistant's screen highlight, the tours, the edge light, the
   plate, desktop widgets floated over apps, the camera bubble, On air's cards, Snap): Reason. Wayland lets no app keep a
   window over the others, place its own windows or move another's.
-- **Draw, live captions and the Assistant's highlight on Linux under X11** (`IScreenDrawing`, `ICaptionOverlay`,
-  `IAgentHighlight`): Gap. X11 allows them, as the edge light shows.
+- **Draw and live captions on Linux under X11** (`IScreenDrawing`, `ICaptionOverlay`): Gap. X11 allows them, as the
+  edge light and the Assistant's highlight (`LinuxAgentHighlight`: a click-through border window and a pill window
+  whose buttons never take the keyboard, GTK's CSS over clear windows, kept above) show.
+- **The Assistant's highlight left out of its own looks on Linux** (`LinuxAgentHighlight`): Gap on X11, with the
+  feed's other windows (above); under Wayland there's no highlight.
 - **Virtual displays on Windows on ARM** (`IVirtualDisplays`): Reason, for now. Windows on ARM installs only drivers
   Microsoft has signed, and the Virtual Display Driver is signed through SignPath (its makers' open issue #465); the
   install's refusal (CERT_E_UNTRUSTEDROOT) is said as such. Gone once they ship a Microsoft-signed ARM64 package.
@@ -225,7 +228,9 @@ here is a gap nobody wrote down: add it.
   (with Drive on, `right e4` does it).
 - **The Assistant's Drive on Linux** (`ScreenTools.CanDrive`): Reason under Wayland, which shows no app the person's own
   input (`WatchOwnInput`), so a pause can't be told from Notcho's own moves, and keeps no highlight over the others;
-  Gap under X11, until the Assistant's highlight is there (XTest and XInput2 do the rest). Its controls stay.
+  Gap under X11: the highlight is there; what's left is the person's own hands told from Notcho's posts (XInput2's raw
+  events, whose `sourceid` says XTEST for `X11Input`'s, in the X11 `IInputCapture` the KVM needs too) and the focused
+  control (`CanTellFocus`, AT-SPI's focus). Its controls stay.
 - **Dictation's overlay on Linux** (`IDictationOverlay`): Gap on X11, Reason under Wayland (with the other overlays).
 - **Text expansion on Linux** (`ITypingWatcher`): Gap on X11 (XInput2 hears keys), Reason under Wayland, which gives no
   app another's keys.
