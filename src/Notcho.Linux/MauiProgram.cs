@@ -85,9 +85,12 @@ public static class MauiProgram
         // The pointer and keyboard driven (a phone's touchpad, another computer's keyboard and mouse) the same ways; one
         // that can't says so, and phones are told this computer can't be driven.
         builder.Services.AddSingleton<IRemoteInput>(s => new LinuxRemoteInput(typing, remoteDesktopVersion, s.GetRequiredService<ILogger<LinuxRemoteInput>>()));
-        // The keyboard and mouse taken for driving another computer: the InputCapture portal and libei under Wayland.
+        // The keyboard and mouse taken for driving another computer: the InputCapture portal and libei under Wayland, and
+        // XInput2's raw events with a grab in an X11 session, which also tell the person's own hands from XTest's (Drive).
         if (typing == LinuxInputBackend.Portal && PortalInputCapture.Detect())
             builder.Services.AddSingleton<IInputCapture, PortalInputCapture>();
+        else if (typing == LinuxInputBackend.X11 && XInput2.IsThere())
+            builder.Services.AddSingleton<IInputCapture, X11InputCapture>();
         // This head's own strings (Linux/*.resx), for the classes above. Core's generator made a class of the same
         // name in the same namespace, which InternalsVisibleTo shows here, so the extension method call would be
         // ambiguous: this head's class is named instead, and wins over Core's (that's what CS0436 reports).

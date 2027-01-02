@@ -122,6 +122,53 @@ sealed class LinuxScreenElements : IScreenElements
     }
 
     // ---------------------------------------------------------------------------------------------
+    // The keyboard's control, for Drive
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>AtspiStateType's bit for the control that has the keyboard.</summary>
+    const int FocusedState = 12;
+
+    /// <summary>How long the walk for the focused control may take before it gives the app alone.</summary>
+    static readonly TimeSpan FocusBudget = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>AT-SPI says which control has the keyboard by its state, so the active window is walked for it.</summary>
+    public bool CanTellFocus => true;
+
+    public ScreenFocus? Focused() => Wait(this.FocusedAsync, null, FocusBudget + TimeSpan.FromSeconds(1));
+
+    /// <summary>
+    /// The control in the active window whose state says it has the keyboard, with whether it's a password field (by its
+    /// role, as a read gives it). AT-SPI has no call that names it, so the window is walked a level at a time through what
+    /// shows, as a read is, and stops at the first found; a window too big to walk within <see cref="FocusBudget"/>, or
+    /// with nothing focused, gives its app alone, as the other heads do for an app that doesn't answer.
+    /// </summary>
+    async Task<ScreenFocus?> FocusedAsync()
+    {
+        var bus = await this.BusAsync().ConfigureAwait(false);
+        if (await this.ActiveWindowAsync(null).ConfigureAwait(false) is not { } front)
+            return null;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var level = new List<Node> { front.Window };
+        var seen = 0;
+        var depth = 0;
+        while (level.Count > 0 && depth < Deepest && seen < MostNodes && clock.Elapsed < FocusBudget)
+        {
+            var read = (await Task.WhenAll(level.Select(n => Describe(bus, n))).ConfigureAwait(false)).OfType<Facts>().ToList();
+            seen += read.Count;
+            var focused = read.FirstOrDefault(f => depth > 0 && Has(f.States, FocusedState));
+            if (focused != null)
+            {
+                var secure = focused.Role == PasswordText;
+                var role = Usable.TryGetValue(focused.Role, out var usable) ? usable : Telling.GetValueOrDefault(focused.Role);
+                return new ScreenFocus(front.App, front.ProcessId, role ?? "control", Clean(focused.Name), secure);
+            }
+            level = read.Where(f => Has(f.States, Showing) || depth == 0).SelectMany(f => f.Children).Take(MostNodes - seen).ToList();
+            depth++;
+        }
+        return new ScreenFocus(front.App, front.ProcessId, null, null, false);
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Reading
     // ---------------------------------------------------------------------------------------------
 

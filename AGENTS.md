@@ -211,9 +211,6 @@ here is a gap nobody wrote down: add it.
 - **Files dragged over the edge in Keyboard and Mouse, and files carried to a side's lip opening it, on Windows and Linux**
   (`IFileDrag`): Gap. Windows can see an OLE drag in progress; only the Mac's is built. A drop on a side opened otherwise
   is taken everywhere.
-- **Keyboard and Mouse driving from Linux under X11** (`IInputCapture`): Gap. XInput2's raw motion and a pointer and
-  keyboard grab would do it; under Wayland it's `PortalInputCapture` (the InputCapture portal and libei), and being driven
-  works on both (`LinuxRemoteInput`).
 - **The person's own hands taking a Linux computer back under Wayland, and Next from home** (`IInputCapture.WatchOwnInput`,
   `StartsOnlyAtEdges`): Reason. Wayland shows no app another's input, and the InputCapture portal captures only once the
   pointer is pushed against a barrier.
@@ -228,11 +225,11 @@ here is a gap nobody wrote down: add it.
 - **A control's menu through the Assistant's Screen on Windows** (`ScreenActionKind.ShowMenu`): Reason. UI Automation has
   no pattern that opens a context menu; only a right click or the menu key do, which the Screen's controls never use
   (with Drive on, `right e4` does it).
-- **The Assistant's Drive on Linux** (`ScreenTools.CanDrive`): Reason under Wayland, which shows no app the person's own
-  input (`WatchOwnInput`), so a pause can't be told from Notcho's own moves, and keeps no highlight over the others;
-  Gap under X11: the highlight is there; what's left is the person's own hands told from Notcho's posts (XInput2's raw
-  events, whose `sourceid` says XTEST for `X11Input`'s, in the X11 `IInputCapture` the KVM needs too) and the focused
-  control (`CanTellFocus`, AT-SPI's focus). Its controls stay.
+- **The Assistant's Drive on Linux under Wayland** (`ScreenTools.CanDrive`): Reason. Wayland shows no app the person's
+  own input (`WatchOwnInput`), so a pause can't be told from Notcho's own moves, and keeps no highlight over the others;
+  a Wayland session with Notcho on XWayland is the same (its typing is the portal's, and XWayland hears only X windows).
+  In an X11 session it's offered: `X11InputCapture` tells the person's hands from XTest's, `LinuxScreenElements.Focused`
+  finds the control with the keyboard, and `LinuxAgentHighlight` shows the pill. Its controls stay.
 - **Dictation's overlay on Linux** (`IDictationOverlay`): Gap on X11, Reason under Wayland (with the other overlays).
 - **Text expansion on Linux** (`ITypingWatcher`): Gap on X11 (XInput2 hears keys), Reason under Wayland, which gives no
   app another's keys.
@@ -537,6 +534,9 @@ here is a gap nobody wrote down: add it.
     `Assistant.Screen`, which passes over what Notcho posted), and the Esc watch passes over Notcho's own keys
     (`KeyStroke.Posted`, the event's mark), so a posted Esc never stops it. Dry run shows each place with the ring, a
     drag with an arrow and each key as Draw shows keys, and posts nothing. Get started step `assistant.screen-drive`.
+    On Linux the keyboard's control is found by walking the active window for AT-SPI's focused state (the password role
+    is `Secure`), within 1.5 s; a window too big to walk in that time gives its app alone, as an app that doesn't
+    answer does elsewhere.
   - **Claude's computer actions** (`ComputerUseSteps`, tested): with Drive on and a Claude model that takes the
     `computer_toolset_20260801` toolset (`IComputerUseService`, `ClaudeToolset.TakesComputer`: no Claude 3, Opus 4.x or
     Sonnet 4.x), `ScreenTools` gives `screen_computer` beside `screen_act`, a `ClaudeToolset` that `ClaudeChatClient`
@@ -578,13 +578,20 @@ here is a gap nobody wrote down: add it.
     `.computer`, `.open` (its kind), `.gate`, `.check`, `.stop` (with `from`): never an app, a label, a place, a key, a
     step's text or anything on screen. DevFlow `assistant-screen-drive` reads and dry-runs a Drive batch, and
     `assistant-screen-bench` times a request through the service answering with dry run forced on; neither posts input.
-    What's planned next (realtime services, Drive on Linux) is `docs/plans/assistant-screen.md`.
+  - **Left out for now: realtime services** (spoken sessions over Microsoft.Extensions.AI's `IRealtimeClient`). It's
+    there in 11.1.0 but experimental (`MEAI001`), with only OpenAI behind it; a realtime session is a conversation
+    outside Shiny.AiConversation's, so nothing of it would be stored, searched, compacted or counted in `Usage`'s month,
+    and Ask first has no AG-UI run to post into; and its replies are audio, which no head plays (`ITextToSpeechService`
+    takes text). Once the client is out of preview and the voice library takes one, the Screen needs nothing new: the
+    same tools, gate and highlight, with `ScreenLive`'s frames as the session's input when the screen changes.
   - **Live** (`ScreenLive`): only while a turn works on the screen (`ScreenTask.WorkingChanged`), it takes a look every
     half second (at most 2 a second) through the same feed, size and hidden apps, and keeps a 32×18 thumbnail of each
     (`IScreenThumbnails`, SkiaSharp; `FrameDiff` in the SDK, tested: changed when more than `CellsChanged` cells move by
     more than `CellLevel`). Looks go through it, so a batch's end settles by the screen (`SettleAsync`: until it's still
     for a look, at most 2 s) rather than a fixed wait, and a Claude computer action that changed the screen answers with
-    the picture (only where `SupportsImagesInToolResults`; never in dry run). Nothing of it is stored.
+    the picture (only where `SupportsImagesInToolResults`; never in dry run). Nothing of it is stored. Pruning older
+    pictures (`NewestScreenOnly`) changes earlier turns, which preserved thinking on the newest Claude models checks:
+    watch for dropped thinking blocks on long screen turns.
   - **Planning from the first pause** (`AssistantScreenEarlyPause`, Start while I'm still talking, 600 ms to start
     with, 0 for off, synced): only with the Assistant's voice and Screen given. `EarlyPhrase` (tested) ends the phrase
     handed to the voice once the partial has been still that long, and the words after it go to `ScreenTalk`; a batch
@@ -847,7 +854,10 @@ here is a gap nobody wrote down: add it.
   double tap's time and posting the lone ones again, which Notcho doesn't do to a person's clicks. Settings says why.
 - **The feel** (Settings ▸ Keys and gestures ▸ Trackpad feel, `MachineKeys`): where each side edge starts
   (`TouchLeftPart`, `TouchRightPart`, an `EdgePart` by name), only while Fn or Control is held (`TouchGated`, slides only),
-  the pointer held, and the Magic Mouse (`TouchMagicMouse`, off to start with: its back is where a hand rests).
+  the pointer held, and the Magic Mouse (`TouchMagicMouse`, off to start with: its back is where a hand rests). A Magic
+  Mouse's slide holds the scrolls instead of the pointer (`HoldScroll`: `MacScrollHold`, an active tap on scroll events
+  only while the slide lasts, never past `Longest`), and its corners never wait for Tap to click off, as its back
+  doesn't tap a click.
   `TouchSection` lists each edge and corner, each set beneath it (a dial, or an action each way; a corner's action).
 
 ## Quick buttons
