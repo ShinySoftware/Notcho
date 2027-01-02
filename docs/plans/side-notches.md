@@ -122,7 +122,9 @@ Each is its own piece, after the sides, and any can be left out:
 ## Where each head goes without
 
 - **Sides under Wayland**: Reason, with the other overlays: Wayland lets no app keep a window at an edge over the others.
-- **Sides on Linux under X11**: Gap, with the plate's.
+- **Sides and the plate on Linux under X11**: built (Phase 5), untried on a screen.
+- **Window sets, and the rest of Beyond the edges, on Linux**: Gap on X11 with Snap (no `IWindowSnapper` there), Reason
+  under Wayland.
 - **Clear and Frosted on Windows and Linux**: Reason, as frosted glass is today.
 - **The menu bar's items in a side, readings over the menu bar's icons, and a Dock app's windows on Windows and Linux**:
   Reason. They're the Mac's menu bar and Dock.
@@ -195,6 +197,19 @@ Accessibility granted by hand.
 - **Readings over the menu bar's icons** and **a Dock app's windows** (a Mac's): the status items' and the Dock icons' places
   through Accessibility (`IMenuBarExtras` has the items already), a rest over one watched as the side's is, and a small
   window under it.
+
+**Phase 5 is built**: the sides and the plate on Linux under X11 (XWayland included, the default), `LinuxSideWindows` and
+`LinuxPlateWindows`, registered only there, over `X11Desktop` (the pointer and its buttons, full screen from EWMH's active
+window and its state, a window moved and sized at once, struts and a window's kind). Each lip is a plain GTK window drawn
+with SkiaSharp as the edge light is, with an empty input region, no focus on map, kept above on every workspace; the shelf
+and the plate are MAUI windows made frameless, kept from the keyboard as the notch's window is (`PanelKeyboard`), kept
+above (the plate behind too), and placed again once mapped, as the window manager places a new window itself. Keep clear
+makes the plate a dock window with `_NET_WM_STRUT_PARTIAL` (`PlateStruts`, tested), changed only by hiding it and showing
+it again, as a window's kind is read as it's mapped. Decided: a band where two displays meet reserves nothing, as EWMH's
+struts are measured from the whole desktop's edges and one there would reach across the other display; GTK's animations
+switch is Linux's reduced motion. Built in the Ubuntu VM (a build, and a NativeAOT publish for linux-arm64); untried on a
+screen: whether GNOME's Mutter keeps the struts of a dock window it didn't start with, and whether the lips stay above a
+full-screen window's neighbours, need trying by hand.
 
 **Decided on the way**, where the words above were open or didn't fit the code:
 

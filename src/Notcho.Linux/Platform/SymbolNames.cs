@@ -10,6 +10,12 @@ static class SymbolNames
     static readonly Dictionary<string, string[]> Symbolic = new()
     {
         ["arrow.down.circle.fill"] = ["go-down-symbolic"],
+        // The side notches and window sets.
+        ["sidebar.left"] = ["view-dual-symbolic", "sidebar-show-symbolic"],
+        ["sidebar.right"] = ["sidebar-show-right-symbolic", "view-dual-symbolic"],
+        ["capsule.portrait.fill"] = ["media-record-symbolic"],
+        ["arrow.up.and.down"] = ["object-flip-vertical-symbolic"],
+        ["rectangle.3.group"] = ["view-grid-symbolic", "window-new-symbolic"],
         ["arrow.up.circle.fill"] = ["go-up-symbolic"],
         ["arrow.down.doc.fill"] = ["document-save-symbolic", "go-down-symbolic"],
         ["arrow.up.doc.fill"] = ["document-send-symbolic", "go-up-symbolic"],

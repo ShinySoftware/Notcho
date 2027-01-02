@@ -19,7 +19,7 @@ namespace Notcho.Services;
 /// </para>
 /// <para>
 /// No side while presentation mode is on (the lips go and an open side folds away, back as they were when it stops), nor on a
-/// display a full-screen app has. Without an <see cref="ISideWindows"/> for the head (Linux) there are none, and Settings
+/// display a full-screen app has. Without an <see cref="ISideWindows"/> for the head (Linux under Wayland) there are none, and Settings
 /// doesn't offer them.
 /// </para>
 /// </remarks>

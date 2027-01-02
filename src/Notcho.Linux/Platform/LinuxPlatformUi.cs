@@ -21,6 +21,9 @@ sealed class LinuxPlatformUi : IPlatformUi
     /// </summary>
     public bool CanTypeInPanel => WindowBackend.IsX11;
 
+    /// <summary>GTK's own switch for animations (GNOME's Reduce animation, gsettings' enable-animations) is off.</summary>
+    public bool PrefersReducedMotion => Gtk.Settings.GetDefault()?.GtkEnableAnimations == false;
+
     public void AllowTyping(View view, bool allow, Action? lost = null) => PanelKeyboard.Allow(view, allow, lost);
 
     /// <summary>Focus alone only picks the box within its window: the window asks for the keyboard too, where the window manager grants it.</summary>

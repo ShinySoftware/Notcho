@@ -3,7 +3,7 @@ using Notcho.Services;
 namespace Notcho.Platform;
 
 /// <summary>
-/// The plate's window on a platform that has one (macOS and Windows; see <see cref="NotchoPlate"/>): no frame,
+/// The plate's window on a platform that has one (macOS, Windows, and Linux under X11; see <see cref="NotchoPlate"/>): no frame,
 /// clear round the plate, on every desktop / Space, kept out of the app switcher and taskbar, never taking the
 /// keyboard, at the level its window mode asks, and the room it keeps clear of other windows. Without one the
 /// plate isn't offered.

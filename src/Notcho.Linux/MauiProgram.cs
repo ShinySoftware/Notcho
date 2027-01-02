@@ -64,6 +64,10 @@ public static class MauiProgram
             builder.Services.AddSingleton<IEdgeLight, LinuxEdgeLight>();
             // The screen's decorations too, for the same reason; the notch still dresses up under Wayland.
             builder.Services.AddSingleton<IScreenDecor, LinuxScreenDecor>();
+            // The side notches' lips and shelf, which have to be placed and kept above the other windows.
+            builder.Services.AddSingleton<ISideWindows, LinuxSideWindows>();
+            // The plate's window too: placed, kept above or just above the desktop, and a band kept clear with struts.
+            builder.Services.AddSingleton<IPlateWindows, LinuxPlateWindows>();
         }
         // Keys watched anywhere (Dictation's push to talk, Capture's key, the Assistant's voice) and text typed into the app
         // in front: XRecord and XTest on X11, the desktop portal's GlobalShortcuts and RemoteDesktop under Wayland. Only

@@ -11,7 +11,7 @@ namespace Notcho.Services;
 /// and closes it when off, places it (docked on its edge, revealed at the edge, or floating), keeps windows clear of it or not, ticks it every second, builds
 /// it again when what it shows changes shape, and opens a tile's tab as a desktop widget above it.
 /// </summary>
-/// <remarks>Without an <see cref="IPlateWindows"/> for the platform (Linux) there's no plate, and Settings doesn't offer it.</remarks>
+/// <remarks>Without an <see cref="IPlateWindows"/> for the platform (Linux under Wayland) there's no plate, and Settings doesn't offer it.</remarks>
 [Singleton]
 public sealed class NotchoPlate
 {

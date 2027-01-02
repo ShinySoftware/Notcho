@@ -76,6 +76,12 @@ static partial class PanelKeyboard
         return builder;
     }
 
+    /// <summary>
+    /// Keeps another of Notcho's windows from the keyboard as the notch's is (a side's shelf, which is clicked in but never
+    /// typed in): ICCCM's "no input" kind, set again on every map.
+    /// </summary>
+    public static void KeepFromKeyboard(Gtk.Window native) => Guard(native);
+
     static void Guard(Gtk.Window native)
     {
         var state = StateOf(native);

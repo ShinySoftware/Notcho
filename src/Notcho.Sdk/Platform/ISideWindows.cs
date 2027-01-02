@@ -1,11 +1,11 @@
 namespace Notcho.Platform;
 
 /// <summary>
-/// The side notches' windows on a head that can keep a window at an edge over the others (a Mac and Windows): the lips, drawn
+/// The side notches' windows on a head that can keep a window at an edge over the others (a Mac, Windows, and Linux under X11): the lips, drawn
 /// natively in windows every click goes through and that never take the keyboard, and the shelf's window, which slides out
 /// over the apps without pushing them or taking the keyboard from the app in front. Also what the side needs of the
 /// displays: where they are, the Dock's or taskbar's edge, the pointer and its buttons, and a full-screen app. Without one
-/// (Linux) there are no sides and Settings doesn't offer them.
+/// (Linux under Wayland) there are no sides and Settings doesn't offer them.
 /// </summary>
 /// <remarks>Points from the top left of the primary display, y down, as <see cref="IDesktopWidgetWindows"/>. On the main thread.</remarks>
 public interface ISideWindows

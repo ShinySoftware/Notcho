@@ -9,7 +9,7 @@ namespace Notcho.Chips;
 /// <summary>
 /// Side notches: a lip on the left or right edge of the screen that slides a shelf out beside the work after a rest at the
 /// edge, a shortcut or a Deck key. What a side holds comes from the chips (<see cref="ISideShelf"/>: Capture's Landed to
-/// start with), picked in Settings ▸ Sides. A Mac and Windows; none under Wayland, and not yet on Linux under X11.
+/// start with), picked in Settings ▸ Sides. A Mac, Windows, and Linux under X11; none under Wayland.
 /// </summary>
 public sealed class SidesChip : NotchoChip
 {

@@ -177,8 +177,10 @@ here is a gap nobody wrote down: add it.
 - **Virtual displays on Windows on ARM** (`IVirtualDisplays`): Reason, for now. Windows on ARM installs only drivers
   Microsoft has signed, and the Virtual Display Driver is signed through SignPath (its makers' open issue #465); the
   install's refusal (CERT_E_UNTRUSTEDROOT) is said as such. Gone once they ship a Microsoft-signed ARM64 package.
-- **Notcho Plate on Linux** (`IPlateWindows`): Gap on X11, Reason under Wayland.
-- **Side notches on Linux** (`ISideWindows`): Gap on X11 (with the plate), Reason under Wayland (with the other overlays).
+- **Notcho Plate under Wayland** (`IPlateWindows`): Reason. On X11 it's `LinuxPlateWindows`, a band kept clear by a dock's
+  struts (`PlateStruts`, tested), which EWMH measures from the whole desktop's edges: a band where two displays meet
+  reserves nothing there (Reason).
+- **Side notches under Wayland** (`ISideWindows`): Reason, with the other overlays. On X11 they're `LinuxSideWindows`.
 - **Snap on Linux** (`IWindowSnapper`): Gap on X11, Reason under Wayland.
 - **Window sets on Linux** (`IWindowSnapper.Windows`): Gap on X11 with Snap, Reason under Wayland.
 - **Joined windows, dropping into any folder, quick edits on a file, readings over the menu bar's icons and a Dock app's
@@ -261,7 +263,10 @@ here is a gap nobody wrote down: add it.
   shelf's window. `MacSideWindows` (a non-activating `NSPanel` per lip that ignores the mouse, one `CALayer` pill set with
   actions off; the shelf a borderless MAUI window, both just under the Dock's level) and `WindowsSideWindows` (a layered
   window per lip, `WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`, topmost, drawn with SkiaSharp only when it changes; the shelf
-  borderless, topmost, `MA_NOACTIVATE`). None on Linux. Never a Core Animation animation for the lip.
+  borderless, topmost, `MA_NOACTIVATE`) and, on Linux under X11, `LinuxSideWindows` (a GTK window per lip drawn with SkiaSharp,
+  an empty input region, no focus on map, EWMH's above and sticky; the shelf kept from the keyboard through `PanelKeyboard`
+  and placed by `XMoveResizeWindow`; the pointer, buttons and full screen from `X11Desktop`). None under Wayland. Never a
+  Core Animation animation for the lip.
 - **`SideNotches`** looks at the pointer on a timer only while a side is on: every 200 ms far from every lip, every 40 ms
   near one or while one's out; the lips are drawn again only when their swelling changes. It folds the side away once the
   pointer's been off it 350 ms (unless its shelf holds it), on Esc (every key handed on through `WatchAll`, owner
@@ -286,7 +291,7 @@ here is a gap nobody wrote down: add it.
   dripping in, by `SideMotion` (SDK, tested: one function of time each, no clock), set by a MAUI `Animation` only while it
   moves; the open panel's rows drip in by the same rule with `NotchMotion` Pour (Settings ▸ Notch ▸ Motion, Slide to
   start with: the notch's own morph alone), through `MotionKit.Drip`. Nothing moves where the system asks for less motion
-  (`IPlatformUi.PrefersReducedMotion`: Reduce Motion on a Mac, animation effects off on Windows, never on Linux yet).
+  (`IPlatformUi.PrefersReducedMotion`: Reduce Motion on a Mac, animation effects off on Windows, GTK's animations off on Linux).
 - **Landed** (Capture's, `LandedShelf`, `LandedService`, `LandedRules`, tested): the capture folder's screenshots and
   recordings (in a folder of the person's that holds other things, the Desktop or the home folder, only those named as the
   system names captures) and Notcho's latest, read off the main thread each time it opens; kept ones at the top

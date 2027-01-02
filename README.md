@@ -340,10 +340,10 @@ Click a tile and its tab's desktop widget opens above it (below it, or beside it
 
 - **Edge:** the bottom, the top, the left or the right of the screen. At the bottom or the top the tiles run across; on the left or the right they stack down, each as wide as the widest. It's centred along its edge, clear of the menu bar, the Dock and the taskbar.
 - **Position:** above the Dock, or at the edge on another side (always there), revealed (comes out when the pointer rests on its edge, with show and hide delays), or floating (drag it by its grip; remembered per display).
-- **Windows:** **Keep clear** (the default) reserves the plate's band, as the taskbar does, so windows stop short of it. On Windows it's an app bar on the plate's edge; on a Mac, where apps can't reserve space, Notcho moves other apps' windows out of the band, which needs the Accessibility permission (until it's allowed, the plate is on top). **Always on top** floats over windows; **Behind apps** sits on the desktop under them.
+- **Windows:** **Keep clear** (the default) reserves the plate's band, as the taskbar does, so windows stop short of it. On Windows it's an app bar on the plate's edge, and on Linux a dock's struts (only on an edge of the whole desktop, not where two displays meet); on a Mac, where apps can't reserve space, Notcho moves other apps' windows out of the band, which needs the Accessibility permission (until it's allowed, the plate is on top). **Always on top** floats over windows; **Behind apps** sits on the desktop under them.
 - Small, Medium or Large, any of the notch's colours or frosted glass, tile backgrounds on or off, on the display you pick, and out of the way of full-screen apps.
 
-macOS and Windows; not on Linux.
+macOS, Windows, and Linux under X11 (XWayland, the default); not under Wayland itself, which lets no app place its windows.
 
 ### Now Playing
 Artwork, title, a scrubber and previous/play/next for Apple Music and Spotify, on a card tinted with the artwork's colour. Skipping keeps a playing song playing.
