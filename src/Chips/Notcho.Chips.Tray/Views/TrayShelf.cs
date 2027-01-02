@@ -62,4 +62,9 @@ sealed class TrayShelf : ISideShelf
     }
 
     public void Closed() => this.open = false;
+
+    public bool TakesFiles => true;
+
+    /// <summary>Into the tray, as a drop on the notch puts them, and the shelf shows them at once.</summary>
+    public void Drop(IReadOnlyList<string> paths) => this.tray.Add(paths);
 }

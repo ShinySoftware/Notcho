@@ -9,7 +9,8 @@ public interface IFileDrag
 {
     /// <summary>
     /// Starts or stops noting when each drag could begin (a mouse button going down), so a drag going on now is told from
-    /// what the last one left behind. While the edges are watched. On the main thread.
+    /// what the last one left behind. While the edges are watched. On the main thread. Counted: each feature that starts
+    /// stops once, and the noting stops with the last.
     /// </summary>
     void Watch(bool on);
 

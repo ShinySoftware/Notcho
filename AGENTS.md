@@ -199,8 +199,9 @@ here is a gap nobody wrote down: add it.
 - **The on-device model on Windows and Linux** (`IOnDeviceModel`): Reason. It's macOS's FoundationModels; neither system
   has a model that comes with it for every computer.
 - **Share's photo library on Windows and Linux** (`IPhotoLibrary`): Reason. Windows has no public photo library, Linux none.
-- **Files dragged over the edge in Keyboard and Mouse on Windows and Linux** (`IFileDrag`): Gap. Windows can see an OLE
-  drag in progress; only the Mac's is built.
+- **Files dragged over the edge in Keyboard and Mouse, and files carried to a side's lip opening it, on Windows and Linux**
+  (`IFileDrag`): Gap. Windows can see an OLE drag in progress; only the Mac's is built. A drop on a side opened otherwise
+  is taken everywhere.
 - **Keyboard and Mouse driving from Linux under X11** (`IInputCapture`): Gap. XInput2's raw motion and a pointer and
   keyboard grab would do it; under Wayland it's `PortalInputCapture` (the InputCapture portal and libei), and being driven
   works on both (`LinuxRemoteInput`).
@@ -283,6 +284,10 @@ here is a gap nobody wrote down: add it.
   Plate's, stacked at the plate's largest on a clear fill) and `tab.<tab id>` for every tab that can be a desktop widget,
   built by `TabFactory.Build` as a widget is, its `OnOpen` and refresh as it opens and every minute, watched only while
   it's out. The menu bar's hidden items are the Menu Bar tab's shelf (`tab.menubar`), so a Mac's alone.
+- **Files dropped on a side**: a shelf that `TakesFiles` (the tray's) is handed what's dropped on its open side's window
+  (`Drop`, from Shiny's `IFileDropService`, which every MAUI window has); `Usage` `sides.drop` (the shelf, the count). While
+  a side holding one is on, the head's `IFileDrag` is watched (counted, as Keyboard and Mouse watches it too), and files
+  carried to that lip with the button held count as a rest (`from` `drag`), where a plain button held never does.
 - **Looks and motion**: the sides have a look of their own (`SideNotchLook`: empty for the panel's, or Solid, Clear,
   Frosted, Smoke, Paper, Liquid Glass), the lip its colour made solid. Clear, Smoke and Paper are `NotchFillKind`s
   (stored by name, never renamed) that every surface's fill can be, painted as the kinds a head already draws by

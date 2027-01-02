@@ -31,8 +31,13 @@ sealed class MacFileDrag : IFileDrag
 
     static NSPasteboard DragBoard => NSPasteboard.FromName(NSPasteboardName.Drag.GetConstant()!);
 
+    /// <summary>How many features are watching (Keyboard and Mouse, the sides): the monitors go once the last stops.</summary>
+    int watchers;
+
     public void Watch(bool on)
     {
+        this.watchers = Math.Max(0, this.watchers + (on ? 1 : -1));
+        on = this.watchers > 0;
         if (on && this.global == null)
         {
             this.atDown = DragBoard.ChangeCount;

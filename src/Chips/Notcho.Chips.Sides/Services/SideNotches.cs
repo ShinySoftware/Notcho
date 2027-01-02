@@ -1,4 +1,5 @@
 using Microsoft.Maui.Controls.Shapes;
+using Shiny.Maui.Controls.Desktop.FileDrop;
 using Notcho.Chips;
 using Notcho.Platform;
 using Notcho.Views;
@@ -67,7 +68,11 @@ public sealed class SideNotches : IChipLifecycle
     readonly INotches notches;
     readonly SideNotchesLocalized l;
     readonly GuideMarks? guide;
+    readonly IFileDropService? fileDrop;
+    readonly IFileDrag? drag;
     readonly Dictionary<string, SideRest> rests = [];
+    /// <summary>Drags are noted (<see cref="IFileDrag.Watch"/>) while a side that's on holds a shelf taking files.</summary>
+    bool watchingDrags;
     IReadOnlyList<SideDisplay> displays = [];
     IReadOnlyList<SideSpot> spots = [];
     /// <summary>The lips as last drawn, by key: their swelling, so they're drawn again only when it changes.</summary>
@@ -106,6 +111,8 @@ public sealed class SideNotches : IChipLifecycle
         IEnumerable<IGlobalKey> keys,
         INotches notches,
         SideNotchesLocalized l,
+        IEnumerable<IFileDropService> fileDrop,
+        IEnumerable<IFileDrag> drags,
         TimeProvider? time = null,
         GuideMarks? guide = null)
     {
@@ -119,6 +126,8 @@ public sealed class SideNotches : IChipLifecycle
         this.keys = keys.FirstOrDefault();
         this.notches = notches;
         this.l = l;
+        this.fileDrop = fileDrop.FirstOrDefault();
+        this.drag = drags.FirstOrDefault();
         this.time = time ?? TimeProvider.System;
         this.guide = guide;
     }
@@ -190,6 +199,8 @@ public sealed class SideNotches : IChipLifecycle
             this.keys.Typed += this.OnTyped;
         }
         this.WatchKeys();
+        if (this.fileDrop != null)
+            this.fileDrop.Dropped += (_, e) => this.dispatcher.Dispatch(() => this.Dropped(e));
         // Every shelf offered now is listened to; one a source adds later is as it's first offered.
         _ = this.Shelves;
         // Chips start before the app has a window of its own; the lips wait a moment, as the desktop's other windows do.
@@ -206,6 +217,11 @@ public sealed class SideNotches : IChipLifecycle
             this.Close();
             this.timer?.Stop();
             this.windows?.ShowLips([]);
+            if (this.watchingDrags)
+            {
+                this.watchingDrags = false;
+                this.drag?.Watch(false);
+            }
         });
         return Task.CompletedTask;
     }
@@ -217,6 +233,7 @@ public sealed class SideNotches : IChipLifecycle
         else if (key == nameof(SidesSettings.SideNotchShelves))
         {
             this.drawn = [];
+            this.WatchDrags();
             if (this.open is { } open)
                 this.Show(open.Spot, open.Half, this.ShelfFor(open.Spot.Side, open.Half));
             else if (this.windows != null)
@@ -243,6 +260,7 @@ public sealed class SideNotches : IChipLifecycle
             this.Close();
         this.drawn = [];
         this.DrawLips(this.windows.PointerPosition);
+        this.WatchDrags();
         if (this.spots.Count == 0)
         {
             this.timer?.Stop();
@@ -313,13 +331,43 @@ public sealed class SideNotches : IChipLifecycle
         foreach (var spot in this.Live())
         {
             var atEdge = SideEdge.AtEdge(spot.Display, spot.Side, spot.Span, pointer);
-            if (this.RestOf(spot).Update(atEdge, button, now, rest))
+            var half = this.settings.IsSplit(spot.Side) ? SideEdge.Half(spot.Span, pointer.Y) : SideHalf.Top;
+            // A button held is a window dragged to Snap's half, and no rest; unless it's files carried to a shelf that takes them.
+            var carrying = button && atEdge && this.CarriesFiles(spot.Side, half);
+            if (this.RestOf(spot).Update(atEdge, button && !carrying, now, rest))
             {
-                var half = this.settings.IsSplit(spot.Side) ? SideEdge.Half(spot.Span, pointer.Y) : SideHalf.Top;
-                this.Open(spot, half, "rest");
+                this.Open(spot, half, carrying ? "drag" : "rest");
                 return;
             }
         }
+    }
+
+    /// <summary>Files are being dragged, and the shelf at this edge (and half) takes them.</summary>
+    bool CarriesFiles(NotchSide side, SideHalf half)
+        => this.watchingDrags && this.ShelfFor(side, half) is { TakesFiles: true } && this.drag?.Dragged().Count > 0;
+
+    /// <summary>Notes drags while a side that's on holds a shelf that takes files, and only then.</summary>
+    void WatchDrags()
+    {
+        if (this.drag == null)
+            return;
+        var want = this.Live().Any(s => this.ShelfFor(s.Side, SideHalf.Top) is { TakesFiles: true } || (this.settings.IsSplit(s.Side) && this.ShelfFor(s.Side, SideHalf.Bottom) is { TakesFiles: true }));
+        if (want == this.watchingDrags)
+            return;
+        this.watchingDrags = want;
+        this.drag.Watch(want);
+    }
+
+    /// <summary>Files dropped on the open side's window go to its shelf, when it takes them.</summary>
+    void Dropped(FileDropEventArgs e)
+    {
+        if (this.window == null || e.Window != this.window || this.open is not { Shelf: { TakesFiles: true } shelf })
+            return;
+        var paths = e.Files.Select(f => f.FullPath).OfType<string>().ToList();
+        if (paths.Count == 0)
+            return;
+        shelf.Drop(paths);
+        Usage.Action("sides.drop", ("shelf", shelf.Id), ("files", paths.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
     }
 
     /// <summary>The sides that can open now: not on a display a full-screen app has.</summary>

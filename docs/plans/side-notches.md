@@ -123,8 +123,7 @@ Each is its own piece, after the sides, and any can be left out:
 
 - **Sides under Wayland**: Reason, with the other overlays: Wayland lets no app keep a window at an edge over the others.
 - **Sides and the plate on Linux under X11**: built (Phase 5), untried on a screen.
-- **Window sets, and the rest of Beyond the edges, on Linux**: Gap on X11 with Snap (no `IWindowSnapper` there), Reason
-  under Wayland.
+- **Window sets and joined windows under Wayland**: Reason, as Snap's. On X11 they're built (`LinuxAppWindows`, EWMH).
 - **Clear and Frosted on Windows and Linux**: Reason, as frosted glass is today.
 - **The menu bar's items in a side, readings over the menu bar's icons, and a Dock app's windows on Windows and Linux**:
   Reason. They're the Mac's menu bar and Dock.
@@ -157,16 +156,19 @@ an edge, the lip split into a pill for each half. Decided: the readings are the 
 and orders them), drawn as the plate draws them at its largest, rather than a second list of the closed notch's items; the
 menu bar's hidden items are the Menu Bar tab in a side, rather than a shelf of its own with readings above (pick the
 readings for the other half); a tab's shelf is offered for every tab that can be a desktop widget, as the same rules say
-what lays out on its own. Left for later: a file dropped on the lip shelving it (it needs a drag seen at the edge; see
-Phase 0), and the tray's drop targets in a side (a drop on the shelf's window isn't heard, as the notch's is). Tested:
+what lays out on its own. Since built: a file carried to the lip of a side that holds the tray opens it (the drag seen through
+`IFileDrag`, a Mac's only, counted now so Keyboard and Mouse and the side can both watch), and a drop on the open side's
+window is handed to its shelf (`ISideShelf.TakesFiles`, `Drop`: Shiny's file drop hears every MAUI window, the side's too). Tested:
 `SideHalfTests`; the rest is views, untried on a screen.
 
 **Phase 3 is built**: Clear, Smoke and Paper as fill kinds every surface's look can be (the closed notch, the panel and the
 plate in Settings, with Liquid Glass, Frosted and Solid as they were), the sides' own look, `SideMotion` (the pour, the fold
 and the rows, tested) for the sides, and the panel's Pour in Settings ▸ Notch. Decided: Paper is its warm dark only, a
-gradient like card under a lamp; the light cream by day with serif titles needs every view's text colour to follow the
-fill, which is white everywhere now, so it's left for when the looks reach the text (a gap, on every head). Clear's text
-shadow is the same: not yet. The panel's motion is Slide (the notch window's own morph, as it was) or Pour (that and the
+gradient like card under a lamp, and its light cream while the system's appearance is light, with ink words and serif
+titles; Clear's words have a soft shadow. Both come from `SurfaceText` (SDK), which dresses whatever a surface holds for
+its fill as it's painted, and follows views added or recoloured later, so no view picks its colours for a look: the dark
+palette's own colours become ink and paper, and accents stay (`PaperLookTests`). Untried on a screen: how a view that
+sets a colour of its own outside the palette reads on cream. The panel's motion is Slide (the notch window's own morph, as it was) or Pour (that and the
 rows dripping in), not a third "none": the morph is the head's and can't be left out from here. The desktop widgets keep
 the panel's look rather than one of their own, which would be a setting more for little; the plate already has its own.
 Windows' Mica and Acrylic stay as the shelf's backdrop on Windows (the plate's already), not offered as a look. Untried on
@@ -178,16 +180,24 @@ first. Decided: a chip of its own rather than Snap's, as sets are a feature with
 and Snap's own code is left to Snap (it only gains `IWindowSnapper.Windows()` and `SnapWindow.AppPath`); a shelf of their
 own rather than a row at the top of whichever shelf is first, so an edge that wants them picks them; matched by each
 window's place among its app's windows, as a window has no identity that lasts past its app quitting; frames in the head's
-units, kept per computer. Not from the Assistant yet (it'd be a tool source of the chip's, `windowsets_list` and
-`windowsets_open`, when it's wanted). Tested: `WindowSetTests`. Untried on a screen: moving other apps' windows needs
+units, kept per computer. From the Assistant too (below). Tested: `WindowSetTests`. Untried on a screen: moving other apps' windows needs
 Accessibility granted by hand.
+
+**Joined windows and window sets everywhere are built**: every head has an `IAppWindows` (SDK: a Mac's and Windows' over
+their snapper, with minimising through the window's Accessibility element or `ShowWindow`; Linux under X11's through EWMH's
+client list, `_NET_MOVERESIZE_WINDOW` and `XIconifyWindow`), and `JoinedWindows` in the Window sets chip joins a window let
+go over another's title, arranges them, keeps them together and minimises them together (AGENTS.md's **Window sets**).
+The Assistant opens a set (`windowsets_list`, `windowsets_open`), and a saved set keeps which windows were joined. Decided:
+the windows are looked at on a timer (every 50 ms while the button's held, 250 ms otherwise, and only while joining is on
+or something's joined) rather than a Mac's `AXObserver` and Windows' `SetWinEventHook`, so the three heads are one code
+and tested over a pretend desktop; a window joins by being let go over another's title band after half a second there,
+not on any overlap, so an ordinary drag over a window never joins; joins last while Notcho runs and are kept only in a
+saved set. Tested: `JoinRulesTests`, `JoinedWindowsTests`, `WindowSetTests`. Untried on a screen: whether the others keep
+up with a drag at that pace without fighting the system's own dragging, and whether an app that refuses a size (a minimum)
+sets the others off moving, need trying by hand.
 
 **Not built yet, each its own piece**, in the order the plan gives:
 
-- **Joined windows**: it needs each head to hear another app's window moving and resizing (a Mac's `AXObserver` with
-  `kAXMovedNotification` and `kAXResizedNotification` per window; Windows' `EVENT_OBJECT_LOCATIONCHANGE` through
-  `SetWinEventHook`), and to move the others in step at the drag's pace without fighting the system's own dragging; and
-  minimising one to minimise the set. Whether that feels right can only be tried by hand, so it's the next piece.
 - **Drop into any folder**: the file manager's window and folder under the pointer (a Mac's Finder through Accessibility,
   Explorer through UI Automation), a drag seen in progress (`IFileDrag`, a Mac's only), and a window of folders at the
   pointer that takes the drop.
@@ -260,9 +270,8 @@ drawn on Windows is untried as well.
   left side wants a longer rest, or the right edge). Windows' Snap is a drag with the button held, which never opens a side.
 - Mica and Acrylic: the shelf's window already has `DesktopAcrylicBackdrop`, as the plate's does; whether it reads well
   beside the work is for Phase 3.
-- A file dragged to the edge: a Mac sees it on the drag pasteboard (`IFileDrag`, Keyboard and Mouse's); its `Watch` isn't
-  counted, so the side mustn't turn it off under Keyboard and Mouse: make it counted with the tray's shelf in Phase 2.
-  Windows has no `IFileDrag` yet (a Gap already listed); an OLE drop target on the lip's window would see one arrive.
+- A file dragged to the edge: a Mac sees it on the drag pasteboard (`IFileDrag`, Keyboard and Mouse's, its `Watch` counted
+  now). Windows has no `IFileDrag` yet (a Gap already listed), so there a side is opened otherwise before a drop.
 
 ## Open questions
 

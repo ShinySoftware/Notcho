@@ -44,6 +44,15 @@ public interface ISideShelf
     void Closed() { }
 
     /// <summary>
+    /// Files dropped on the side take it (the File Tray's): a drag reaching its lip opens it where the head sees the drag
+    /// (<see cref="Platform.IFileDrag"/>), and a drop on it is <see cref="Drop"/>.
+    /// </summary>
+    bool TakesFiles => false;
+
+    /// <summary>Files were dropped on the side, on the main thread.</summary>
+    void Drop(IReadOnlyList<string> paths) { }
+
+    /// <summary>
     /// What the shelf shows changed while it's out (a shot landed): the side makes its view again. On the main thread.
     /// </summary>
     event EventHandler? Changed;
