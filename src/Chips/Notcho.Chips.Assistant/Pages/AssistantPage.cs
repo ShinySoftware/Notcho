@@ -36,6 +36,7 @@ sealed class AssistantPage : ChipSettingsPage
     readonly ScreenTools? screen;
     /// <summary>What the screen's tools need the system to allow, asked for in their section.</summary>
     readonly IReadOnlyList<IChipPermission> screenPermissions;
+    readonly ScreenDrivePermission drivePermission;
     readonly AssistantPageLocalized l;
     readonly ILauncher launcher;
     /// <summary>The person's own instructions and saved prompts.</summary>
@@ -72,18 +73,20 @@ sealed class AssistantPage : ChipSettingsPage
         SpeechSettingsPlace speechPlace,
         ScreenSeePermission seePermission,
         ScreenControlsPermission controlsPermission,
+        ScreenDrivePermission drivePermission,
         AssistantPageLocalized l,
         AssistantPromptsSections prompts,
         AssistantCostsSection costs,
         ILauncher launcher,
         Notcho.Services.Deck.IPressBindings presses)
     {
+        this.presses = presses;
         this.launcher = launcher;
         this.costs = costs;
-        this.presses = presses;
         this.prompts = prompts;
         this.screen = sources.OfType<ScreenTools>().FirstOrDefault(s => s.IsSupported);
         this.screenPermissions = [seePermission, controlsPermission];
+        this.drivePermission = drivePermission;
         this.speakers = speakers;
         this.speech = speech;
         this.speechPlace = speechPlace;
@@ -839,11 +842,27 @@ sealed class AssistantPage : ChipSettingsPage
             changes.Description = this.l.ScreenActNote;
             section.Cells.Add(changes);
         }
+        if (on && acting && screen.CanDrive)
+        {
+            var drive = Switch(this.l.ScreenDrive, "cursorarrow.click", Ui.Orange, this.settings.AssistantScreenDrive, value =>
+            {
+                this.settings.AssistantScreenDrive = value;
+                // Turned on where the system hasn't allowed it yet, its own ask comes with it.
+                if (value && this.drivePermission.IsSupported && !this.drivePermission.IsAuthorized)
+                    _ = this.drivePermission.RequestAsync();
+                this.page.RebuildPage();
+            });
+            drive.Description = this.l.ScreenDriveNote;
+            section.Cells.Add(drive);
+        }
         sections.Add(section);
         if (on && this.ToolsSection(screen, this.l.ScreenToolsTitle, writing: acting, notes: null) is { } tools)
             sections.Add(tools);
-        if (on && this.screenPermissions.Any(p => p.IsSupported))
-            sections.Add(PermissionsSection(this.screenPermissions, this.l.ScreenPermissionsFooter, () => this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(2), this.page.RebuildPage)));
+        IReadOnlyList<IChipPermission> permissions = acting && this.settings.AssistantScreenDrive && screen.CanDrive
+            ? [.. this.screenPermissions, this.drivePermission]
+            : this.screenPermissions;
+        if (on && permissions.Any(p => p.IsSupported))
+            sections.Add(PermissionsSection(permissions, this.l.ScreenPermissionsFooter, () => this.page.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(2), this.page.RebuildPage)));
         if (on)
             sections.Add(this.ScreenWorkSection(screen));
         if (on)
