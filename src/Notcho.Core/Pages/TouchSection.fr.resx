@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Trackpad</value>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>Faites glisser un doigt le long d'un bord pour régler un curseur ou lancer une action dans chaque sens ; touchez deux fois un coin pour en lancer une. Maintenez ⇧⌥ en glissant pour des petits pas.</value>
+  </data>
+  <data name="CornersNeedTapOff" xml:space="preserve">
+    <value>Faites glisser un doigt le long d'un bord pour régler un curseur ou lancer une action dans chaque sens. Les coins demandent que Toucher pour cliquer soit désactivé (Réglages Système ▸ Trackpad), car toucher un coin cliquerait aussi sous le pointeur.</value>
+  </data>
+  <data name="Pad" xml:space="preserve">
+    <value>Régler</value>
+  </data>
+  <data name="Trackpad" xml:space="preserve">
+    <value>Trackpad</value>
+  </data>
+  <data name="MagicMouse" xml:space="preserve">
+    <value>Magic Mouse</value>
+  </data>
+  <data name="Nothing" xml:space="preserve">
+    <value>Rien</value>
+  </data>
+  <data name="NotHere" xml:space="preserve">
+    <value>Pas sur cet ordinateur</value>
+  </data>
+  <data name="LeftEdge" xml:space="preserve">
+    <value>Bord gauche</value>
+  </data>
+  <data name="RightEdge" xml:space="preserve">
+    <value>Bord droit</value>
+  </data>
+  <data name="TopEdge" xml:space="preserve">
+    <value>Bord du haut</value>
+  </data>
+  <data name="BottomEdge" xml:space="preserve">
+    <value>Bord du bas</value>
+  </data>
+  <data name="TopLeft" xml:space="preserve">
+    <value>Coin en haut à gauche</value>
+  </data>
+  <data name="TopRight" xml:space="preserve">
+    <value>Coin en haut à droite</value>
+  </data>
+  <data name="BottomLeft" xml:space="preserve">
+    <value>Coin en bas à gauche</value>
+  </data>
+  <data name="BottomRight" xml:space="preserve">
+    <value>Coin en bas à droite</value>
+  </data>
+  <data name="Moves" xml:space="preserve">
+    <value>Glisser règle</value>
+  </data>
+  <data name="ADial" xml:space="preserve">
+    <value>Un curseur</value>
+  </data>
+  <data name="TwoActions" xml:space="preserve">
+    <value>Une action par sens</value>
+  </data>
+  <data name="Dial" xml:space="preserve">
+    <value>Curseur</value>
+  </data>
+  <data name="Way" xml:space="preserve">
+    <value>Quel sens</value>
+  </data>
+  <data name="Up" xml:space="preserve">
+    <value>Vers le haut</value>
+  </data>
+  <data name="Down" xml:space="preserve">
+    <value>Vers le bas</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Vers la droite</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Vers la gauche</value>
+  </data>
+  <data name="Group" xml:space="preserve">
+    <value>Groupe</value>
+  </data>
+  <data name="Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>L'utiliser</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="Feel" xml:space="preserve">
+    <value>Toucher du trackpad</value>
+  </data>
+  <data name="FeelFooter" xml:space="preserve">
+    <value>Un deuxième doigt arrête un glissement ; rien ne reprend avant que tous les doigts aient quitté le trackpad. Les gestes s'interrompent pendant une présentation et quand Clavier et souris pilote un autre ordinateur.</value>
+  </data>
+  <data name="LeftPart" xml:space="preserve">
+    <value>Le bord gauche commence</value>
+  </data>
+  <data name="RightPart" xml:space="preserve">
+    <value>Le bord droit commence</value>
+  </data>
+  <data name="Anywhere" xml:space="preserve">
+    <value>Partout</value>
+  </data>
+  <data name="LowerHalf" xml:space="preserve">
+    <value>Moitié basse</value>
+  </data>
+  <data name="UpperHalf" xml:space="preserve">
+    <value>Moitié haute</value>
+  </data>
+  <data name="LowerThreeQuarters" xml:space="preserve">
+    <value>Trois quarts bas</value>
+  </data>
+  <data name="UpperThreeQuarters" xml:space="preserve">
+    <value>Trois quarts hauts</value>
+  </data>
+  <data name="Gated" xml:space="preserve">
+    <value>Seulement avec Fn ou Contrôle enfoncé</value>
+  </data>
+  <data name="GatedNote" xml:space="preserve">
+    <value>Pour les glissements seulement : les coins ne l'attendent pas.</value>
+  </data>
+  <data name="HoldsPointer" xml:space="preserve">
+    <value>Garder le pointeur immobile en glissant</value>
+  </data>
+  <data name="MagicMouseOn" xml:space="preserve">
+    <value>Bords et coins de la Magic Mouse</value>
+  </data>
+  <data name="MagicMouseNote" xml:space="preserve">
+    <value>Sa surface est là où la main se pose, c'est donc désactivé au départ.</value>
+  </data>
+</root>

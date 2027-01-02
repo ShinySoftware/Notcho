@@ -105,6 +105,8 @@ public sealed class NotchController : INotch, IDisposable
     Mode mode = Mode.Peek;
     string tab;
     HudKind hudKind;
+    /// <summary>What a trackpad slide or corner shows in the flash's place, while one does; null for the volume's or brightness'.</summary>
+    SlideShown? slideShown;
     ILiveView? live;
     string? shownKey;
     /// <summary>What the open panel's neck was built from (see <see cref="BuildNeck"/>).</summary>
@@ -328,6 +330,11 @@ public sealed class NotchController : INotch, IDisposable
             this.ScheduleTick();
         });
         this.On<EventHandler<HudKind>>(h => this.controls.ChangedExternally += h, h => this.controls.ChangedExternally -= h, (_, kind) => this.ShowHud(kind));
+        if (this.services.GetService<TouchPresses>() is { } touch)
+        {
+            this.On<EventHandler<SlideShown>>(h => touch.Shown += h, h => touch.Shown -= h, (_, shown) => this.ShowSlide(shown));
+            this.On<EventHandler>(h => touch.Ended += h, h => touch.Ended -= h, (_, _) => this.SlideEnded());
+        }
         this.On<EventHandler>(h => this.shell.ScreensChanged += h, h => this.shell.ScreensChanged -= h, (_, _) => this.OnScreensChanged());
 
         // Every chip's tabs are built again when what they show changes; their parts of the closed notch too.
@@ -913,8 +920,38 @@ public sealed class NotchController : INotch, IDisposable
         this.Show(Mode.Panel);
     }
 
+    /// <summary>
+    /// The slide pill: a trackpad slide's or a corner's action, its value and its words in the volume flash's place, kept up
+    /// while the finger slides and gone <see cref="TouchPresses.PillLinger"/> after it lifts. Not over the open panel.
+    /// </summary>
+    void ShowSlide(SlideShown shown)
+    {
+        if (this.mode == Mode.Panel)
+            return;
+        ++this.hudToken;
+        this.slideShown = shown;
+        if (this.mode == Mode.Hud && this.live is HudView hud)
+            hud.ShowSlide(shown);
+        else
+            this.Show(Mode.Hud);
+    }
+
+    void SlideEnded()
+    {
+        var token = this.hudToken;
+        this.dispatcher.DispatchDelayed(TouchPresses.PillLinger, () =>
+        {
+            if (token != this.hudToken || this.slideShown == null)
+                return;
+            this.slideShown = null;
+            if (this.mode == Mode.Hud)
+                this.Show(Mode.Peek);
+        });
+    }
+
     void ShowHud(HudKind kind)
     {
+        this.slideShown = null;
         if (this.mode == Mode.Panel)
         {
             // The panel has the sliders under every tab already; just keep them current. Only the bar:
@@ -1111,6 +1148,8 @@ public sealed class NotchController : INotch, IDisposable
             case Mode.Hud:
                 var cutout = this.Cutout;
                 var hud = new HudView(this.hudKind, cutout.Width, Math.Max(this.settings.NotchLeftWidth, this.steady.Left), Math.Max(this.settings.NotchRightWidth, this.steady.Right), this.settings.NotchWidthsLocked, this.PeekMinWidth, this.PeekHeight, this.controls);
+                if (this.slideShown is { } pill)
+                    hud.ShowSlide(pill);
                 this.live = hud;
                 await this.notch.SetContentAsync(hud, this.ConfigurePeek);
                 this.TrimMorph(hud);

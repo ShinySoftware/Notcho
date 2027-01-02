@@ -118,7 +118,7 @@ quietly wins, or both act at once. Before adding any of these, search the whole 
 | Settings page id | Opening Settings on a page (`OpenSettings(id)`) | The chip's tab id when it has one. |
 | `IGlobalKey` owner | Which feature a watched key belongs to; Esc goes to every owner | A key that presses an action is a binding, owner `Press.<binding id>` (`Presses`, below), never a feature's own watch. What's left of feature owners is what isn't pressing an action: `Draw.ShowInput` (every key), `Assistant.Screen` (Esc while it acts), `Kvm.Next` and `Kvm.Lock` (caught in the capture's handler), `SideNotch.Left`/`.Right` (not moved yet). A new one is unique per feature, prefixed by it. A key is a key held on its own (`KeyBinding`) or a shortcut (`KeyShortcuts`, `Control+Option+Left`). Settings offers only keys no other owner has (`Watched`, `IPressBindings.TakenKeys`). |
 | Binding id (`PressBinding.Id`) | The one store of keys and gestures (`AppSettings.Bindings`), its `IGlobalKey` owner | `b-<n>`, the lowest free, given by `Presses`; never changed. |
-| Trigger kind and place (`PressTriggers`) | Each binding's `trigger` and `place` | `key`, `shortcut`, `button-bar`, `button-notch`, `edge`, `corner`, `mouse-edge`, `mouse-corner`; a key's place as `KeyBinding`'s name or `KeyShortcuts.Format`. Never renamed. |
+| Trigger kind and place (`PressTriggers`) | Each binding's `trigger` and `place` | `key`, `shortcut`, `button-bar`, `button-notch`, `edge`, `corner`, `mouse-edge`, `mouse-corner`; a key's place as `KeyBinding`'s name or `KeyShortcuts.Format`; an edge's `left`, `right`, `top`, `bottom` and a corner's `top-left` and the rest (`TouchPresses.PlaceOf`), an edge's `slide` parameter `dial`, `more` or `less`. Never renamed. |
 | Focus holder (`FocusModeService.HoldAsync(owner)`) | Who wants Focus / Do Not Disturb on; the last to let go turns it off | Unique per feature (`"Presentation"`, `"Timer"`, `"Meeting"`). Never turn Focus on through `IFocusMode` directly: hold it, and keep a restore flag in the chip's settings for `PutBackLeftoverAsync`. |
 | Deck action id | Saved in deck layouts | `<chip>.<action>`, unique, never renamed. |
 | Web grant id (`IWebGrant.Id`) | Each paired phone's grants (`DeckPhoneGrants`), a phone page module's `Grant` | Lower case, unique, never renamed (`input`, `draw`, `microphone`). |
@@ -255,6 +255,11 @@ here is a gap nobody wrote down: add it.
 - **Typing in the panel under Wayland** (`CanTypeInPanel`): Reason. Wayland gives an app no way to hand the keyboard back
   to the one it took it from, so there Settings' pages with boxes open in the Settings window (`SettingsPage`) and the
   panel's search, Tasks, the poll editor and the rest ask in the quick entry popup. X11 (XWayland, the default) has it.
+- **Trackpad gestures on Windows** (`ITouchSource`): Gap. A precision touchpad's contacts come through Raw Input's HID
+  digitizer reports (docs/plans/presses.md, phase 7).
+- **Trackpad gestures on Linux** (`ITouchSource`): Reason. Under Wayland no app is given a touchpad's fingers (libinput
+  reads them for the compositor alone), and X11 hands an app a touchpad's motion and the desktop's gestures, not its
+  fingers.
 - **The pointer leaving the notch** (`IPointerPresence`, Linux only): Reason. Only XWayland loses the news; the other
   heads always hear it.
 
@@ -815,6 +820,35 @@ here is a gap nobody wrote down: add it.
   new key is a binding from the start, never a setting.
 - The head's `IGlobalKey.Describe(owner, words)` says what a binding does where the desktop shows it (the portal's
   dialog under Wayland); the feedback library's `key/<owner>` usage leaves `Press.` owners to `deck/<id>`.
+
+## Trackpad gestures
+
+- **An edge slid along or a corner tapped twice** presses an action, as a key does: a binding (`edge`, `corner`, and
+  `mouse-edge`, `mouse-corner` for a Magic Mouse's back) in the one store. An edge moves a dial (`slide=dial`, the dial's
+  id as the action: an absolute one from where it was, `TouchGestures.FullSlide` of the pad across its range; a relative
+  one stepped) or presses an action each way (`slide=more` up or right, `slide=less`), once a `SlideStep`; a corner taps
+  its action through a `DeckPress`. `Usage` `deck/<id>` from `trackpad` or `mouse`.
+- **The head only reads** (`ITouchSource`, SDK): every finger on every pad as frames in the pad's unit square, on a
+  thread of its own, taking nothing from the system. `MacTouchSource` reads MultitouchSupport (private, no permission
+  asked; devices looked for again every 3 s); Windows (phase 7) and Linux (a Reason) have none yet, and Settings hides the
+  section. **`TouchGestures`** (SDK, no clock, tested with recorded frames) is the one place frames become gestures: a
+  slide only once it's gone `SlideStart` along a bound edge in its part (a brush is nothing, a finger heading into the
+  pad the pointer's), a second finger cancelling it until every finger's lifted, palms (`PalmSize`) passed over, and two
+  quick still taps in a square corner within `CornerTapTime`. `EdgeSlide` is a slide's value and steps, ⇧⌥ (Fine) a
+  quarter. Never a gesture rule of a feature's own.
+- **`TouchPresses`** (Core) reads the pads only while a gesture binding is on, never while presenting or while Keyboard
+  and Mouse captures (`IInputCapture.IsCapturing`: a slide meant for the other computer). While a slide is under way the
+  pointer is held (`HoldPointer`: a Mac's `CGAssociateMouseAndMouseCursorPosition`, never moving it; `TouchHoldsPointer`,
+  on), and the **slide pill** shows in the volume flash's place (`SlideShown`, `HudView.ShowSlide`): the action's button
+  symbol or a slider, its level and words, gone `PillLinger` after the lift; never over the open panel, never a window
+  that takes the mouse. An absolute dial is set one value at a time, the newest waiting.
+- **Corners only while a tap doesn't click** (`ITouchSource.TapsClick`, the system's Tap to click): a corner's taps
+  would click where the pointer is too, and dropping those clicks means holding every click in a corner back for the
+  double tap's time and posting the lone ones again, which Notcho doesn't do to a person's clicks. Settings says why.
+- **The feel** (Settings ▸ Keys and gestures ▸ Trackpad feel, `MachineKeys`): where each side edge starts
+  (`TouchLeftPart`, `TouchRightPart`, an `EdgePart` by name), only while Fn or Control is held (`TouchGated`, slides only),
+  the pointer held, and the Magic Mouse (`TouchMagicMouse`, off to start with: its back is where a hand rests).
+  `TouchSection` lists each edge and corner, each set beneath it (a dial, or an action each way; a corner's action).
 
 ## Quick buttons
 

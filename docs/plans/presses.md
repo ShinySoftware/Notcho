@@ -296,6 +296,25 @@ with the action's name. Never a window that takes the mouse.
 - **Presentation mode** and **the KVM driving another computer** pause gestures: a slide meant for the other computer
   mustn't change this one's volume.
 
+**Done (phase 5), and what the code settled** (AGENTS.md's **Trackpad gestures** has the rules):
+
+- **Tap to click, answered by reading rather than trying** (Notcho never posts clicks on the screen it's built on): a
+  tap's click comes from the system's own tap recognition, and by the time the first tap of a corner's double tap has
+  lifted it has already clicked where the pointer is. Dropping it in an event tap would mean holding back every click
+  whose finger was in a corner for `CornerTapTime` and posting the lone ones again (so ordinary clicks elsewhere are never
+  late, but a corner's are, and replayed clicks lose their click count). That's too much to do to a person's clicks for a
+  corner, so **corners are offered only while Tap to click is off** (`ITouchSource.TapsClick`, read from the trackpad's
+  defaults), and Settings says why. Edges don't click: a one-finger slide is a pointer move, held still meanwhile.
+- MultitouchSupport still lists the devices, their families and sizes on macOS 27.3 and takes a contact callback; a
+  finger on a pad was never tried here. Holding the pointer is `CGAssociateMouseAndMouseCursorPosition` (as the KVM's
+  capture), which needs no event tap, so it asks for nothing more than reading does.
+- **The slide pill** is the notch's volume flash showing the slide (`HudView.ShowSlide`) for every slide, the volume's
+  too: Notcho's dials set the system's level without the system's own bezel.
+- An edge binding is a dial's (`slide=dial`, its id in `ActionId`) or up to two actions' (`slide=more`, `slide=less`);
+  setting one way keeps the other, a dial replaces both.
+- Left as the plan said: edges' parts only for the side edges; a second finger cancels; gestures pause while presenting
+  and while the KVM captures.
+
 ## 6. Settings ▸ Keys and gestures
 
 A page of Notcho settings' own (a row under More, as it's for everything rather than one feature), `ShowsInPanel`:
@@ -349,7 +368,7 @@ adds a key setting without a mapping. Settings sync carries none of it: keys are
    editor, the Buttons section.
 4. **Phones hold.** Done (see **Done (phase 4)**). `KeyDown` and `KeyUp` on the Deck's hub, the lost-hold rule, the Deck page sending them for held
    actions.
-5. **The Mac's trackpad.** First the tap-to-click question (see **Conflicts**). Then `MacTouchSource`,
+5. **The Mac's trackpad.** Done (see **Done (phase 5)**). First the tap-to-click question (see **Conflicts**). Then `MacTouchSource`,
    `TouchGestures`, edges, corners, the feel, the slide pill and the Trackpad section.
 6. **The Magic Mouse.** Its edges and corners, off to start with.
 7. **Windows' precision touchpads.** Untried until it's on a PC with one.
@@ -359,8 +378,8 @@ adds a key setting without a mapping. Settings sync carries none of it: keys are
 
 ## Open questions
 
-- Can a Mac drop the click a corner tap makes without being late for ordinary clicks? Try it with an event tap on
-  `kCGEventLeftMouseDown` before building anything for corners.
+- Can a Mac drop the click a corner tap makes without being late for ordinary clicks? Answered in phase 5: only by
+  holding a corner's clicks back and replaying the lone ones, so corners wait for Tap to click off.
 - Does `MultitouchSupport` still hand over contacts for a Magic Mouse on the current macOS? Check before phase 6 is
   planned in detail.
 - Should a slide over a quick button's place (the bar) be possible? Leave it out unless asked.

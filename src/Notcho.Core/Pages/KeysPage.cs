@@ -18,7 +18,7 @@ namespace Notcho.Pages;
 /// More row (no tab's gear opens it), shown where the head can
 /// watch keys in other apps. Nothing is typed: it shows in the panel everywhere.
 /// </summary>
-sealed class KeysPage(Presses presses, QuickToolsService quick, KeysPageLocalized l, ButtonsSectionLocalized bl) : ChipSettingsPage
+sealed class KeysPage(Presses presses, QuickToolsService quick, TouchPresses touch, AppSettings settings, KeysPageLocalized l, ButtonsSectionLocalized bl, TouchSectionLocalized tl) : ChipSettingsPage
 {
     public const string PageId = "Keys";
 
@@ -51,6 +51,8 @@ sealed class KeysPage(Presses presses, QuickToolsService quick, KeysPageLocalize
         sections.Add(this.KeysSection(actions));
         sections.Add(this.AddSection(actions.Values));
         sections.Add(new ButtonsSection(quick, presses, bl).Build(page, footer: null));
+        foreach (var section in new TouchSection(touch, presses, settings, tl).Build(page))
+            sections.Add(section);
     }
 
     TableSection AccessSection()

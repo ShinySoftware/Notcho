@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Trackpad</value>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>Slide one finger along an edge to move a dial or press an action each way; tap a corner twice to press one. Hold ⇧⌥ while sliding for small steps.</value>
+  </data>
+  <data name="CornersNeedTapOff" xml:space="preserve">
+    <value>Slide one finger along an edge to move a dial or press an action each way. Corners need Tap to click off (System Settings ▸ Trackpad), as a corner's taps would also click where the pointer is.</value>
+  </data>
+  <data name="Pad" xml:space="preserve">
+    <value>Set up</value>
+  </data>
+  <data name="Trackpad" xml:space="preserve">
+    <value>Trackpad</value>
+  </data>
+  <data name="MagicMouse" xml:space="preserve">
+    <value>Magic Mouse</value>
+  </data>
+  <data name="Nothing" xml:space="preserve">
+    <value>Nothing</value>
+  </data>
+  <data name="NotHere" xml:space="preserve">
+    <value>Not on this computer</value>
+  </data>
+  <data name="LeftEdge" xml:space="preserve">
+    <value>Left edge</value>
+  </data>
+  <data name="RightEdge" xml:space="preserve">
+    <value>Right edge</value>
+  </data>
+  <data name="TopEdge" xml:space="preserve">
+    <value>Top edge</value>
+  </data>
+  <data name="BottomEdge" xml:space="preserve">
+    <value>Bottom edge</value>
+  </data>
+  <data name="TopLeft" xml:space="preserve">
+    <value>Top left corner</value>
+  </data>
+  <data name="TopRight" xml:space="preserve">
+    <value>Top right corner</value>
+  </data>
+  <data name="BottomLeft" xml:space="preserve">
+    <value>Bottom left corner</value>
+  </data>
+  <data name="BottomRight" xml:space="preserve">
+    <value>Bottom right corner</value>
+  </data>
+  <data name="Moves" xml:space="preserve">
+    <value>Sliding moves</value>
+  </data>
+  <data name="ADial" xml:space="preserve">
+    <value>A dial</value>
+  </data>
+  <data name="TwoActions" xml:space="preserve">
+    <value>An action each way</value>
+  </data>
+  <data name="Dial" xml:space="preserve">
+    <value>Dial</value>
+  </data>
+  <data name="Way" xml:space="preserve">
+    <value>Which way</value>
+  </data>
+  <data name="Up" xml:space="preserve">
+    <value>Up</value>
+  </data>
+  <data name="Down" xml:space="preserve">
+    <value>Down</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>Use it</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Feel" xml:space="preserve">
+    <value>Trackpad feel</value>
+  </data>
+  <data name="FeelFooter" xml:space="preserve">
+    <value>A second finger stops a slide; nothing starts again until every finger is off the pad. Gestures pause while presenting and while Keyboard and Mouse drives another computer.</value>
+  </data>
+  <data name="LeftPart" xml:space="preserve">
+    <value>Left edge starts</value>
+  </data>
+  <data name="RightPart" xml:space="preserve">
+    <value>Right edge starts</value>
+  </data>
+  <data name="Anywhere" xml:space="preserve">
+    <value>Anywhere</value>
+  </data>
+  <data name="LowerHalf" xml:space="preserve">
+    <value>Lower half</value>
+  </data>
+  <data name="UpperHalf" xml:space="preserve">
+    <value>Upper half</value>
+  </data>
+  <data name="LowerThreeQuarters" xml:space="preserve">
+    <value>Lower three quarters</value>
+  </data>
+  <data name="UpperThreeQuarters" xml:space="preserve">
+    <value>Upper three quarters</value>
+  </data>
+  <data name="Gated" xml:space="preserve">
+    <value>Only while Fn or Control is held</value>
+  </data>
+  <data name="GatedNote" xml:space="preserve">
+    <value>For slides only: corners don't wait for it.</value>
+  </data>
+  <data name="HoldsPointer" xml:space="preserve">
+    <value>Keep the pointer still while sliding</value>
+  </data>
+  <data name="MagicMouseOn" xml:space="preserve">
+    <value>Magic Mouse edges and corners</value>
+  </data>
+  <data name="MagicMouseNote" xml:space="preserve">
+    <value>Its back is where a hand rests, so it's off to start with.</value>
+  </data>
+</root>

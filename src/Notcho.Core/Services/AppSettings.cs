@@ -247,6 +247,44 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         set => this.Set(nameof(this.ButtonsMoved), value, notify: false);
     }
 
+    /// <summary>
+    /// Where on the trackpad's left edge a slide may start (an <c>EdgePart</c> by name: <c>Anywhere</c>, <c>LowerHalf</c> and
+    /// the rest), so the rest of the edge stays the pointer's. This computer's trackpad: never synced.
+    /// </summary>
+    public string TouchLeftPart
+    {
+        get => this.Text(nameof(this.TouchLeftPart)) ?? "Anywhere";
+        set => this.Set(nameof(this.TouchLeftPart), value);
+    }
+
+    /// <summary>Where on the trackpad's right edge a slide may start, as <see cref="TouchLeftPart"/>.</summary>
+    public string TouchRightPart
+    {
+        get => this.Text(nameof(this.TouchRightPart)) ?? "Anywhere";
+        set => this.Set(nameof(this.TouchRightPart), value);
+    }
+
+    /// <summary>Slides start only while Fn or Control is held (off to start with), for edges the pointer often reaches.</summary>
+    public bool TouchGated
+    {
+        get => this.Bool(nameof(this.TouchGated), false);
+        set => this.Set(nameof(this.TouchGated), value);
+    }
+
+    /// <summary>The pointer stays where it is while a slide is under way (on to start with).</summary>
+    public bool TouchHoldsPointer
+    {
+        get => this.Bool(nameof(this.TouchHoldsPointer), true);
+        set => this.Set(nameof(this.TouchHoldsPointer), value);
+    }
+
+    /// <summary>A Magic Mouse's edges and corners are read (off to start with): its back is where a hand rests.</summary>
+    public bool TouchMagicMouse
+    {
+        get => this.Bool(nameof(this.TouchMagicMouse), false);
+        set => this.Set(nameof(this.TouchMagicMouse), value);
+    }
+
     /// <summary>Whether <see cref="SettlePeekItems"/> has run here. This computer's own: never backed up or synced.</summary>
     public bool PeekItemsSettled
     {
@@ -764,7 +802,8 @@ public sealed class AppSettings : ChipSettings, INotchSettings
         nameof(UseHardwareNotch), nameof(NotchLeftWidth), nameof(NotchRightWidth), nameof(NotchWidthsLocked), nameof(NotchExtraHeight),
         nameof(NotchDisplays), nameof(NotchPositionLocked), nameof(NotchPositions), nameof(PanelHeights), nameof(StandInCameraHeight),
         nameof(StandInMinWidth), nameof(DesktopWidgets), nameof(WidgetsOnTop), nameof(PlatePosition), nameof(PlateEdge), nameof(PlateWindowMode), nameof(PlateSize),
-        nameof(SettingsSyncOff), nameof(Bindings), nameof(PressesMoved), nameof(ButtonsMoved)
+        nameof(SettingsSyncOff), nameof(Bindings), nameof(PressesMoved), nameof(ButtonsMoved),
+        nameof(TouchLeftPart), nameof(TouchRightPart), nameof(TouchGated), nameof(TouchHoldsPointer), nameof(TouchMagicMouse)
     ];
 
     public override IReadOnlySet<string> MachineKeys => NotSynced;

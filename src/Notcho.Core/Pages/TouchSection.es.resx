@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Trackpad</value>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>Desliza un dedo por un borde para mover un control o lanzar una acción en cada sentido; toca dos veces una esquina para lanzar una. Mantén ⇧⌥ al deslizar para pasos pequeños.</value>
+  </data>
+  <data name="CornersNeedTapOff" xml:space="preserve">
+    <value>Desliza un dedo por un borde para mover un control o lanzar una acción en cada sentido. Las esquinas necesitan Tocar para hacer clic desactivado (Ajustes del Sistema ▸ Trackpad), ya que tocar una esquina también haría clic bajo el puntero.</value>
+  </data>
+  <data name="Pad" xml:space="preserve">
+    <value>Configurar</value>
+  </data>
+  <data name="Trackpad" xml:space="preserve">
+    <value>Trackpad</value>
+  </data>
+  <data name="MagicMouse" xml:space="preserve">
+    <value>Magic Mouse</value>
+  </data>
+  <data name="Nothing" xml:space="preserve">
+    <value>Nada</value>
+  </data>
+  <data name="NotHere" xml:space="preserve">
+    <value>No está en este ordenador</value>
+  </data>
+  <data name="LeftEdge" xml:space="preserve">
+    <value>Borde izquierdo</value>
+  </data>
+  <data name="RightEdge" xml:space="preserve">
+    <value>Borde derecho</value>
+  </data>
+  <data name="TopEdge" xml:space="preserve">
+    <value>Borde superior</value>
+  </data>
+  <data name="BottomEdge" xml:space="preserve">
+    <value>Borde inferior</value>
+  </data>
+  <data name="TopLeft" xml:space="preserve">
+    <value>Esquina superior izquierda</value>
+  </data>
+  <data name="TopRight" xml:space="preserve">
+    <value>Esquina superior derecha</value>
+  </data>
+  <data name="BottomLeft" xml:space="preserve">
+    <value>Esquina inferior izquierda</value>
+  </data>
+  <data name="BottomRight" xml:space="preserve">
+    <value>Esquina inferior derecha</value>
+  </data>
+  <data name="Moves" xml:space="preserve">
+    <value>Deslizar mueve</value>
+  </data>
+  <data name="ADial" xml:space="preserve">
+    <value>Un control</value>
+  </data>
+  <data name="TwoActions" xml:space="preserve">
+    <value>Una acción por sentido</value>
+  </data>
+  <data name="Dial" xml:space="preserve">
+    <value>Control</value>
+  </data>
+  <data name="Way" xml:space="preserve">
+    <value>Qué sentido</value>
+  </data>
+  <data name="Up" xml:space="preserve">
+    <value>Hacia arriba</value>
+  </data>
+  <data name="Down" xml:space="preserve">
+    <value>Hacia abajo</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Hacia la derecha</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Hacia la izquierda</value>
+  </data>
+  <data name="Group" xml:space="preserve">
+    <value>Grupo</value>
+  </data>
+  <data name="Action" xml:space="preserve">
+    <value>Acción</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>Usarla</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="Feel" xml:space="preserve">
+    <value>Tacto del trackpad</value>
+  </data>
+  <data name="FeelFooter" xml:space="preserve">
+    <value>Un segundo dedo detiene un deslizamiento; nada vuelve a empezar hasta que todos los dedos dejan el trackpad. Los gestos se pausan al presentar y mientras Teclado y ratón controla otro ordenador.</value>
+  </data>
+  <data name="LeftPart" xml:space="preserve">
+    <value>El borde izquierdo empieza</value>
+  </data>
+  <data name="RightPart" xml:space="preserve">
+    <value>El borde derecho empieza</value>
+  </data>
+  <data name="Anywhere" xml:space="preserve">
+    <value>En cualquier parte</value>
+  </data>
+  <data name="LowerHalf" xml:space="preserve">
+    <value>Mitad inferior</value>
+  </data>
+  <data name="UpperHalf" xml:space="preserve">
+    <value>Mitad superior</value>
+  </data>
+  <data name="LowerThreeQuarters" xml:space="preserve">
+    <value>Tres cuartos inferiores</value>
+  </data>
+  <data name="UpperThreeQuarters" xml:space="preserve">
+    <value>Tres cuartos superiores</value>
+  </data>
+  <data name="Gated" xml:space="preserve">
+    <value>Solo con Fn o Control pulsado</value>
+  </data>
+  <data name="GatedNote" xml:space="preserve">
+    <value>Solo para deslizamientos: las esquinas no lo esperan.</value>
+  </data>
+  <data name="HoldsPointer" xml:space="preserve">
+    <value>Mantener el puntero quieto al deslizar</value>
+  </data>
+  <data name="MagicMouseOn" xml:space="preserve">
+    <value>Bordes y esquinas del Magic Mouse</value>
+  </data>
+  <data name="MagicMouseNote" xml:space="preserve">
+    <value>Su superficie es donde descansa la mano, así que empieza desactivado.</value>
+  </data>
+</root>

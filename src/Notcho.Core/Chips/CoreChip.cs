@@ -32,6 +32,7 @@ public sealed class CoreChip : NotchoChip
         chip.Lifecycle<SettingsSync>(StartPhase.Late);
         // Every key and shortcut binding watched in one place, the chips' own keys carried over to them once.
         chip.Lifecycle<Presses>(StartPhase.Late);
+        chip.Lifecycle<TouchPresses>(StartPhase.Late);
         chip.Services.AddSingleton<IPressBindings>(sp => sp.GetRequiredService<Presses>());
         chip.DeckActions<CoreDeckActions>();
         chip.PressMigration<CorePressMigration>();

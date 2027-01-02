@@ -54,11 +54,36 @@ sealed class HudView : Grid, ILiveView, IWinged
     public void Show(HudKind kind)
     {
         this.Kind = kind;
+        this.slide = null;
+        this.Tick();
+    }
+
+    SlideShown? slide;
+
+    /// <summary>A trackpad slide's pill in the flash's place: its symbol, how full (the meter hidden for none) and its words.</summary>
+    public void ShowSlide(SlideShown shown)
+    {
+        this.slide = shown;
         this.Tick();
     }
 
     public void Tick()
     {
+        if (this.slide is { } shown)
+        {
+            this.icon.SetSymbol(shown.Symbol, IconSize, shown.Tint);
+            this.meter.IsVisible = shown.Level != null;
+            this.bar.Value = shown.Level ?? 0;
+            this.bar.Fill = shown.Tint;
+            this.meter.Invalidate();
+            this.percent.WidthRequest = shown.Level == null ? MeterWingWidth - 16 : 28;
+            this.percent.LineBreakMode = LineBreakMode.TailTruncation;
+            this.percent.Text = shown.Level == null ? shown.Text : $"{shown.Level * 100:0}";
+            this.percent.TextColor = shown.Tint;
+            return;
+        }
+        this.meter.IsVisible = true;
+        this.percent.WidthRequest = 28;
         string symbol;
         double value;
         Color color;
