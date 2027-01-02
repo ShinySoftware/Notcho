@@ -375,7 +375,12 @@ adds a key setting without a mapping. Settings sync carries none of it: keys are
    back scrolls rather than moving the pointer, so a slide there holds the scrolls (`ITouchSource.HoldScroll`:
    `MacScrollHold`, an active tap on scroll events alone while the slide is under way, never past 15 s, Accessibility
    as the keys need) and not the pointer; and it never taps a click, so its corners don't wait for Tap to click off.
-7. **Windows' precision touchpads.** Untried until it's on a PC with one.
+7. **Windows' precision touchpads.** Done, untried on a PC. `WindowsTouchSource`: Raw Input's touch pad collection
+   with `RIDEV_INPUTSINK` on a thread of its own, each report read with the HID parser by the device's own description
+   (every link collection with an X and a Y a finger; contact id, tip switch, confidence; the contact count putting a
+   hybrid pad's several reports together into one frame), a contact the pad isn't confident of handed on palm sized.
+   Tap to click is Windows' `PrecisionTouchPad\TapsEnabled`; the fine modifier Shift Alt, the gate Control (Windows
+   keeps Fn to the keyboard); the pointer held by putting it back each report, never `ClipCursor`.
 8. **New actions** that make gestures worth having, each its own small piece: rewrite the selection with the
    Assistant's service (`IAiChat`, the Mac's own model included: concise, or professional), the keyboard's light
    (`media.keylight`, a dial, where the Mac has one), Night Shift, the last app, the next display (a Snap action).

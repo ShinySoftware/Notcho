@@ -252,8 +252,8 @@ here is a gap nobody wrote down: add it.
 - **Typing in the panel under Wayland** (`CanTypeInPanel`): Reason. Wayland gives an app no way to hand the keyboard back
   to the one it took it from, so there Settings' pages with boxes open in the Settings window (`SettingsPage`) and the
   panel's search, Tasks, the poll editor and the rest ask in the quick entry popup. X11 (XWayland, the default) has it.
-- **Trackpad gestures on Windows** (`ITouchSource`): Gap. A precision touchpad's contacts come through Raw Input's HID
-  digitizer reports (docs/plans/presses.md, phase 7).
+- **Magic Mouse gestures on Windows** (`ITouchSource.ReadsMagicMouse`): Reason. Windows' Magic Mouse driver hands an
+  app scrolls, never the fingers on its back.
 - **Trackpad gestures on Linux** (`ITouchSource`): Reason. Under Wayland no app is given a touchpad's fingers (libinput
   reads them for the compositor alone), and X11 hands an app a touchpad's motion and the desktop's gestures, not its
   fingers.
@@ -837,8 +837,10 @@ here is a gap nobody wrote down: add it.
   its action through a `DeckPress`. `Usage` `deck/<id>` from `trackpad` or `mouse`.
 - **The head only reads** (`ITouchSource`, SDK): every finger on every pad as frames in the pad's unit square, on a
   thread of its own, taking nothing from the system. `MacTouchSource` reads MultitouchSupport (private, no permission
-  asked; devices looked for again every 3 s); Windows (phase 7) and Linux (a Reason) have none yet, and Settings hides the
-  section. **`TouchGestures`** (SDK, no clock, tested with recorded frames) is the one place frames become gestures: a
+  asked; devices looked for again every 3 s), the Magic Mouse too; `WindowsTouchSource` a precision touchpad's HID reports
+  through Raw Input (read by the device's own description, a hybrid pad's reports put together by the contact count, a
+  contact it isn't confident of handed on as a palm; Shift Alt for fine, Control for the gate); Linux has none (a
+  Reason), and Settings hides the section. **`TouchGestures`** (SDK, no clock, tested with recorded frames) is the one place frames become gestures: a
   slide only once it's gone `SlideStart` along a bound edge in its part (a brush is nothing, a finger heading into the
   pad the pointer's), a second finger cancelling it until every finger's lifted, palms (`PalmSize`) passed over, and two
   quick still taps in a square corner within `CornerTapTime`. `EdgeSlide` is a slide's value and steps, ⇧⌥ (Fine) a
