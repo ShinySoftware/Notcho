@@ -32,10 +32,15 @@ public class TouchPressesTests
 
         public void HoldPointer(bool hold) => this.Holds.Add(hold);
 
+        public List<bool> Scrolls { get; } = [];
+        public TouchPadKind Kind { get; set; } = TouchPadKind.Trackpad;
+
+        public void HoldScroll(bool hold) => this.Scrolls.Add(hold);
+
         public void Finger(double x, double y, bool touching = true, int id = 1, double after = 10)
         {
             this.ms += after;
-            this.handler?.Invoke(new TouchFrame("pad", TouchPadKind.Trackpad, 1.6, TimeSpan.FromMilliseconds(this.ms), [new TouchContact(id, x, y, 9, touching)]));
+            this.handler?.Invoke(new TouchFrame("pad", this.Kind, 1.6, TimeSpan.FromMilliseconds(this.ms), [new TouchContact(id, x, y, 9, touching)]));
         }
 
         sealed class Gone(Action gone) : IDisposable
@@ -188,6 +193,25 @@ public class TouchPressesTests
 
         Assert.Equal(40, this.volume);
         Assert.Empty(pad.Holds);
+    }
+
+    [Fact]
+    public async Task AMagicMouseSlide_HoldsTheScrolls_NotThePointer_AndItsCornersDontWaitForTapToClick()
+    {
+        var (rig, _, pad, _) = await Make();
+        rig.Settings.TouchMagicMouse = true;
+        pad.Kind = TouchPadKind.MagicMouse;
+        pad.TapsClick = true;
+        rig.Presses.Add(new MovedBinding(PressTriggers.MouseEdge, "right", "media.volume", Slide(TouchPresses.SlideDial)));
+        rig.Presses.Add(new MovedBinding(PressTriggers.MouseCorner, "top-left", "media.volume"));
+
+        pad.Finger(0.98, 0.30);
+        pad.Finger(0.98, 0.52);
+        pad.Finger(0.98, 0.52, touching: false);
+
+        Assert.Equal([true, false], pad.Scrolls);
+        Assert.Equal([false], pad.Holds);
+        Assert.Equal([TouchCorner.TopLeft], TouchPresses.FeelOf(rig.Presses.All, rig.Settings, tapsClick: true).Mouse.Corners);
     }
 
     [Fact]

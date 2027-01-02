@@ -34,6 +34,7 @@ sealed unsafe class MacTouchSource : ITouchSource, IDisposable
     readonly Dictionary<IntPtr, Pad> pads = new();
     readonly List<IntPtr> lists = [];
     readonly bool loads;
+    readonly MacScrollHold scrolls = new();
     Action<TouchFrame>? handler;
     Timer? looking;
     int watchers;
@@ -91,6 +92,8 @@ sealed unsafe class MacTouchSource : ITouchSource, IDisposable
 
     public void HoldPointer(bool hold) => CGAssociateMouseAndMouseCursorPosition(!hold);
 
+    public void HoldScroll(bool hold) => this.scrolls.Hold(hold);
+
     public void Dispose()
     {
         lock (this.gate)
@@ -108,8 +111,9 @@ sealed unsafe class MacTouchSource : ITouchSource, IDisposable
                 return;
             this.StopAll();
         }
-        // Never left holding the pointer by a slide that was under way.
+        // Never left holding the pointer or the scrolls by a slide that was under way.
         CGAssociateMouseAndMouseCursorPosition(true);
+        this.scrolls.Hold(false);
     }
 
     void StopAll()

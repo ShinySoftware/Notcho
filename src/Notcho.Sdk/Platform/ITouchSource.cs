@@ -62,4 +62,12 @@ public interface ITouchSource
     /// moves it.
     /// </summary>
     void HoldPointer(bool hold);
+
+    /// <summary>
+    /// Keeps scrolls from reaching apps while true (a slide along a Magic Mouse's back, whose finger also scrolls), and
+    /// lets them through when false. Nothing where the head can't.
+    /// </summary>
+    void HoldScroll(bool hold)
+    {
+    }
 }

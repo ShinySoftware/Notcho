@@ -370,7 +370,11 @@ adds a key setting without a mapping. Settings sync carries none of it: keys are
    actions.
 5. **The Mac's trackpad.** Done (see **Done (phase 5)**). First the tap-to-click question (see **Conflicts**). Then `MacTouchSource`,
    `TouchGestures`, edges, corners, the feel, the slide pill and the Trackpad section.
-6. **The Magic Mouse.** Its edges and corners, off to start with.
+6. **The Magic Mouse.** Done, untried: none was attached here. Its edges and corners (`mouse-edge`, `mouse-corner`),
+   off to start with (`TouchMagicMouse`), set in the same Trackpad section with a Set up switch between the two. Its
+   back scrolls rather than moving the pointer, so a slide there holds the scrolls (`ITouchSource.HoldScroll`:
+   `MacScrollHold`, an active tap on scroll events alone while the slide is under way, never past 15 s, Accessibility
+   as the keys need) and not the pointer; and it never taps a click, so its corners don't wait for Tap to click off.
 7. **Windows' precision touchpads.** Untried until it's on a PC with one.
 8. **New actions** that make gestures worth having, each its own small piece: rewrite the selection with the
    Assistant's service (`IAiChat`, the Mac's own model included: concise, or professional), the keyboard's light
@@ -380,6 +384,7 @@ adds a key setting without a mapping. Settings sync carries none of it: keys are
 
 - Can a Mac drop the click a corner tap makes without being late for ordinary clicks? Answered in phase 5: only by
   holding a corner's clicks back and replaying the lone ones, so corners wait for Tap to click off.
-- Does `MultitouchSupport` still hand over contacts for a Magic Mouse on the current macOS? Check before phase 6 is
-  planned in detail.
+- Does `MultitouchSupport` still hand over contacts for a Magic Mouse on the current macOS? Its device list and
+  callback work on macOS 27.3 (the built-in trackpad listed, family 109); no Magic Mouse was attached to see one's
+  family (112 or 113) or frames, so phase 6 is untried.
 - Should a slide over a quick button's place (the bar) be possible? Leave it out unless asked.

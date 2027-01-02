@@ -218,6 +218,7 @@ static class SymbolNames
         ["folder.badge.person.crop"] = ["folder-remote-symbolic", "folder-publicshare-symbolic"],
         // All tabs.
         ["square.grid.3x3"] = ["view-app-grid-symbolic", "view-grid-symbolic"],
+        ["slider.horizontal.3"] = ["preferences-other-symbolic", "emblem-system-symbolic"],
         // The Translation tab.
         ["translate"] = ["preferences-desktop-locale-symbolic", "accessories-dictionary-symbolic"],
         ["arrow.left.arrow.right"] = ["object-flip-horizontal-symbolic", "media-playlist-repeat-symbolic"],

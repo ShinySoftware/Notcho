@@ -854,7 +854,10 @@ here is a gap nobody wrote down: add it.
   double tap's time and posting the lone ones again, which Notcho doesn't do to a person's clicks. Settings says why.
 - **The feel** (Settings ▸ Keys and gestures ▸ Trackpad feel, `MachineKeys`): where each side edge starts
   (`TouchLeftPart`, `TouchRightPart`, an `EdgePart` by name), only while Fn or Control is held (`TouchGated`, slides only),
-  the pointer held, and the Magic Mouse (`TouchMagicMouse`, off to start with: its back is where a hand rests).
+  the pointer held, and the Magic Mouse (`TouchMagicMouse`, off to start with: its back is where a hand rests). A Magic
+  Mouse's slide holds the scrolls instead of the pointer (`HoldScroll`: `MacScrollHold`, an active tap on scroll events
+  only while the slide lasts, never past `Longest`), and its corners never wait for Tap to click off, as its back
+  doesn't tap a click.
   `TouchSection` lists each edge and corner, each set beneath it (a dial, or an action each way; a corner's action).
 
 ## Quick buttons

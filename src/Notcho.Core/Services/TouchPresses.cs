@@ -109,14 +109,14 @@ public sealed class TouchPresses : IChipLifecycle
 
     /// <summary>
     /// What the pads are read for, from the bindings that are on: the edges and corners bound on each kind of pad. Corners
-    /// only while a tap doesn't click, a Magic Mouse only while Settings says so.
+    /// only while a tap doesn't click (a Magic Mouse's back never taps a click), a Magic Mouse only while Settings says so.
     /// </summary>
     public static (TouchFeel Trackpad, TouchFeel Mouse) FeelOf(IEnumerable<PressBinding> bindings, AppSettings settings, bool tapsClick)
     {
         var on = bindings.Where(b => b.On && PressTriggers.IsGesture(b.Trigger)).ToList();
         TouchFeel Of(string edge, string corner, bool allowed) => !allowed ? TouchFeel.Nothing : new TouchFeel(
             Enum.GetValues<TouchEdge>().Where(e => on.Any(b => b.Trigger == edge && b.Place == PlaceOf(e))).ToList(),
-            tapsClick ? [] : Enum.GetValues<TouchCorner>().Where(c => on.Any(b => b.Trigger == corner && b.Place == PlaceOf(c))).ToList(),
+            tapsClick && corner == PressTriggers.Corner ? [] : Enum.GetValues<TouchCorner>().Where(c => on.Any(b => b.Trigger == corner && b.Place == PlaceOf(c))).ToList(),
             Enum.TryParse<EdgePart>(settings.TouchLeftPart, out var left) ? left : EdgePart.Anywhere,
             Enum.TryParse<EdgePart>(settings.TouchRightPart, out var right) ? right : EdgePart.Anywhere,
             settings.TouchGated);
@@ -221,7 +221,10 @@ public sealed class TouchPresses : IChipLifecycle
         var edgeSlide = value is { } v ? new EdgeSlide(v, dial!.Minimum(), dial.Maximum()) : new EdgeSlide();
         this.slide = new Slide(began.Edge, dial, more.Item1, more.Item2, less.Item1, less.Item2, edgeSlide);
         Usage.Action("deck/" + (dial?.Id ?? more.Item2?.Id ?? less.Item2!.Id), ("from", began.Kind == TouchPadKind.MagicMouse ? "mouse" : "trackpad"));
-        if (this.settings.TouchHoldsPointer)
+        // A trackpad's finger moves the pointer, a Magic Mouse's scrolls: whichever it is waits for the slide to end.
+        if (began.Kind == TouchPadKind.MagicMouse)
+            this.source?.HoldScroll(true);
+        else if (this.settings.TouchHoldsPointer)
             this.source?.HoldPointer(true);
         this.ShowPill(this.slide);
     }
@@ -251,6 +254,7 @@ public sealed class TouchPresses : IChipLifecycle
             return;
         this.slide = null;
         this.source?.HoldPointer(false);
+        this.source?.HoldScroll(false);
         this.Ended?.Invoke(this, EventArgs.Empty);
     }
 
